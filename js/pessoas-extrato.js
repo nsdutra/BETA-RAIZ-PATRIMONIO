@@ -1,6 +1,14 @@
 // ============================================================================
 // pessoas-extrato.js — Raiz Patrimônio · Financeiro › Pessoas: saldo de cada pessoa e o extrato dela
-// Versão: 1.2.0 · 23/11/2026
+// Versão: 1.3.0 · 28/11/2026
+//
+// v1.3.0 (28/11/2026, sessão 20261128-1800-acerto-pessoas, demanda d8061e47; pedido do Nicola 28/11 17:58, "ao clicar na pessoa,
+// entre pessoas, agrupe pra vermos os acertos") — os RATEIOS EM GRUPO voltam a aparecer no Financeiro (o chip Grupos do
+// financeiro.js ficou sem caminho na revisão da aba Pessoas): (1) card "Rateios em grupo" embaixo dos saldos, um por rateio
+// (o "Acerto · <viagem>" incluído), com aberto/fechado, pessoas e total; tocar abre o item. (2) No extrato da pessoa, em Tudo e
+// Entre pessoas, o bloco "Acertos em grupo": cada rateio de que ela participa, com quanto pagou, a parte dela e o saldo (a receber
+// ou deve) — a conta é a da fn_grupo_visao, a mesma do card do item. A pessoa do rateio é achada pelo nome (a visão não expõe o
+// cadastro). Nada de regra nova de dinheiro: lê e mostra.
 //
 // v1.2.0 (23/11/2026, sessão 20261123-2310-cartao-descobrir, demanda 1e32c5a1; pedido do Nicola 23/11 23:09, "esta também, do
 // extrato do Luiz") — pessoa SEM cadastro (o nome digitado numa divisão) passa a abrir o extrato: a mesma fn_balanco_extrato,
@@ -36,7 +44,7 @@
 // O módulo não guarda regra de dinheiro: lê o banco e mostra. O saldo corrido é a soma das linhas na ordem da data, e a
 // última linha bate com o saldo do topo (teste T-FIN-02).
 // ============================================================================
-export const VERSAO = '1.2.0';
+export const VERSAO = '1.3.0';
 
 import { rzToast, rzConfirmar } from './raiz-ui.js';
 
@@ -62,6 +70,42 @@ let FILTRO = 'tudo';
 const saldoPartido = (v) => v > 0.004 ? `<span class="rz-saldo rz-run"><small>a receber</small><b>${esc(moeda(v))}</b></span>`
     : v < -0.004 ? `<span class="rz-saldo rz-warn"><small>deve</small><b>${esc(moeda(-v))}</b></span>` : `<span class="rz-saldo rz-ok"><small>em dia</small></span>`;
 const iniciais = (nome) => String(nome || '?').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+
+// v1.3.0 — rateios em grupo (itens com rateio); a conta de cada um é a fn_grupo_visao, a mesma do card do item
+const semAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+let GRUPOS_RT = null;  // [{ id, titulo, status, ativoId, total, participantes: [...] }]
+async function lerGrupos() {
+    try {
+        const { data: itens } = await dbAuth.from('cofre_itens_controle').select('id, titulo, grupo_status, ativo_id')
+            .eq('cliente_id', CTX.cliente).not('grupo_status', 'is', null).order('criado_em', { ascending: false }).limit(20);
+        const visoes = await Promise.all((itens || []).map(i => dbAuth.rpc('fn_grupo_visao', { p_item_id: i.id }).then(r => r.data?.dados || null, () => null)));
+        GRUPOS_RT = (itens || []).map((i, k) => ({ id: i.id, titulo: i.titulo, status: i.grupo_status, ativoId: i.ativo_id || null,
+            total: num(visoes[k]?.total), participantes: visoes[k]?.participantes || [] }));
+    } catch (e) { console.warn('[pessoas] rateios em grupo', e); GRUPOS_RT = []; }
+}
+const abrirGrupo = (id) => { const r = GRUPOS_RT?.find(x => x.id === id); if (!r) return; g('fecharSheet')?.(); g('abrirAlertaItemControle')?.(r.id, r.ativoId); };
+const stGrupo = (st) => st === 'aberto' ? '<span class="rz-saldo rz-run"><small>aberto</small></span>' : '<span class="rz-saldo rz-ok"><small>fechado</small></span>';
+function gruposHtml() {
+    if (!GRUPOS_RT?.length) return '';
+    return `<div class="rz-card rz-list" style="padding:0"><div class="rz-card-h" style="padding:10px 14px 0;margin-bottom:0"><h3>Rateios em grupo</h3><span class="rz-sub">${GRUPOS_RT.filter(r => r.status === 'aberto').length} aberto(s)</span></div>` +
+        GRUPOS_RT.map(r => { const n = r.participantes.length;
+            return `<div class="rz-row rz-link" role="button" tabindex="0" data-grp="${esc(r.id)}"><div class="rz-ic"><svg data-lucide="users-round"></svg></div>
+            <div class="rz-tx"><b>${esc(r.titulo)}</b><span>${n} pessoa${n === 1 ? '' : 's'} · total ${esc(moeda(r.total))}</span></div>
+            <div class="rz-rt">${stGrupo(r.status)}</div><svg data-lucide="chevron-right" class="rz-chev"></svg></div>`; }).join('') + '</div>';
+}
+function acertosDaPessoaHtml(p) {
+    const nome = semAcento(p.nome);
+    const meus = (GRUPOS_RT || []).map(r => ({ r, x: r.participantes.find(x => semAcento(x.nome) === nome) })).filter(o => o.x);
+    if (!meus.length) return '';
+    return `<div class="rz-group">Acertos em grupo</div><div class="rz-card rz-list">` + meus.map(({ r, x }) =>
+        `<div class="rz-row rz-link" role="button" tabindex="0" data-grp="${esc(r.id)}"><div class="rz-ic"><svg data-lucide="users-round"></svg></div>
+        <div class="rz-tx"><b>${esc(r.titulo)}</b><span>pagou ${esc(moeda(x.pagou))} · parte ${esc(moeda(x.parte))}${r.status === 'aberto' ? '' : ' · fechado'}</span></div>
+        <div class="rz-rt">${saldoPartido(num(x.saldo))}</div><svg data-lucide="chevron-right" class="rz-chev"></svg></div>`).join('') + '</div>';
+}
+const ligarGrupos = (raiz) => raiz.querySelectorAll('[data-grp]').forEach(el => {
+    el.addEventListener('click', () => abrirGrupo(el.dataset.grp));
+    el.addEventListener('keydown', ev => { if (ev.key === 'Enter') abrirGrupo(el.dataset.grp); });
+});
 
 async function carregar() {
     const { data, error } = await dbAuth.rpc('fn_balanco_pessoas', { p_cliente_id: CTX.cliente, p_ate: CTX.ate });
@@ -89,7 +133,7 @@ export async function pessoasRender(ctx) {
     const ab = document.querySelector('#tab-socios .rz-fin-abas button:last-child');
     if (ab && ab.textContent.trim() === 'Balanço') ab.textContent = 'Pessoas';
     corpo.innerHTML = `<p class="text-xs text-center py-3" style="color:var(--sage)">Carregando…</p>`;
-    try { await carregar(); }
+    try { await Promise.all([carregar(), lerGrupos()]); }
     catch (e) {
         console.error('[pessoas] saldos', e);
         corpo.innerHTML = `<div class="rz-card"><div class="rz-empty"><div class="rz-ic"><svg data-lucide="alert-circle"></svg></div><p>Não consegui calcular os saldos agora.<br><small style="color:var(--muted)">${esc(e?.message || e)}</small></p></div></div>`;
@@ -97,17 +141,18 @@ export async function pessoasRender(ctx) {
     }
     const filtro = String(ctx.busca || '').trim().toLowerCase();
     const lista = DADOS.pessoas.filter(p => !filtro || p.nome.toLowerCase().includes(filtro));
-    corpo.innerHTML = lista.length
+    corpo.innerHTML = (lista.length
         ? `<div class="rz-card" style="padding:0"><div class="rz-card-h" style="padding:10px 14px 0;margin-bottom:0"><h3>Saldo de cada pessoa</h3><span class="rz-sub">até ${esc(dataBR(ctx.ate))}</span></div>` +
           lista.map(p => `<div class="rz-pes-lin" role="button" tabindex="0" data-pes="${esc(p.chave)}">
               <div class="rz-pes-h"><em class="rz-pes-av${p.pessoaId ? '' : ' rz-neu'}">${esc(iniciais(p.nome))}</em><b>${esc(p.nome)}</b>${saldoPartido(p.total)}<svg data-lucide="chevron-right" class="rz-chev"></svg></div>
               <div class="rz-pes-c">${GRUPOS.map(([k, n]) => `<span>${n}<b>${esc(sinal(p[k]))}</b></span>`).join('')}</div></div>`).join('') + '</div>'
-        : `<div class="rz-card"><div class="rz-empty"><div class="rz-ic"><svg data-lucide="handshake"></svg></div><p>${filtro ? 'Ninguém com esse nome.' : 'Ninguém tem saldo até aqui. O saldo nasce da distribuição dos sócios, dos reembolsos e das despesas divididas.'}</p></div></div>`;
+        : `<div class="rz-card"><div class="rz-empty"><div class="rz-ic"><svg data-lucide="handshake"></svg></div><p>${filtro ? 'Ninguém com esse nome.' : 'Ninguém tem saldo até aqui. O saldo nasce da distribuição dos sócios, dos reembolsos e das despesas divididas.'}</p></div></div>`) + (filtro ? '' : gruposHtml());
     corpo.querySelectorAll('[data-pes]').forEach(el => {
         const abrir = () => { FILTRO = 'tudo'; abrirExtrato(el.dataset.pes); };
         el.addEventListener('click', abrir);
         el.addEventListener('keydown', ev => { if (ev.key === 'Enter') abrir(); });
     });
+    ligarGrupos(corpo);
     icones();
 }
 
@@ -145,7 +190,7 @@ async function abrirExtrato(chave) {
         const semCadastro = `<p class="rz-desc" style="margin-top:8px">Pessoa sem cadastro: para quitar ou lançar retirada, cadastre em Pessoas (nome e WhatsApp bastam).</p>`;
         if ((FILTRO === 'ret' || FILTRO === 'ext') && !p.pessoaId) corpo = `<p class="rz-desc">Retiradas aparecem para pessoa cadastrada.</p>` + semCadastro;
         else if (FILTRO === 'ret' || FILTRO === 'ext') corpo = retiradasHtml(await lerRetiradas(p), FILTRO === 'ext' ? 'extraordinaria' : 'regular');
-        else corpo = extratoHtml(await lerExtrato(p)) + (p.pessoaId ? '' : semCadastro);
+        else corpo = ((FILTRO === 'tudo' || FILTRO === 'pes') ? acertosDaPessoaHtml(p) : '') + extratoHtml(await lerExtrato(p)) + (p.pessoaId ? '' : semCadastro);
     } catch (e) {
         console.error('[pessoas] extrato', e);
         corpo = `<p class="rz-desc" style="color:var(--danger)">Não consegui ler o extrato: ${esc(e?.message || e)}</p>`;
@@ -165,6 +210,7 @@ async function abrirExtrato(chave) {
     sheet.querySelectorAll('[data-aj]').forEach(el => el.addEventListener('click', () => abrirAjuste(p, el.dataset.aj)));
     sheet.querySelector('[data-ret]')?.addEventListener('click', () => { g('fecharSheet')?.(); CTX.lancarRetirada?.(p.pessoaId); });
     sheet.querySelector('[data-quitar]')?.addEventListener('click', () => escolherQuitar(p, abertos));
+    ligarGrupos(sheet);
     EXT_ATUAL = { p, chave };
     icones();
 }

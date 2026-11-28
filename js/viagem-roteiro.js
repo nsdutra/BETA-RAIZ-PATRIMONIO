@@ -1,6 +1,10 @@
 // ============================================================================
 // viagem-roteiro.js — Raiz Patrimônio · Roteiro da viagem (programa com tipos de ciclo)
-// Versão: 1.11.0 · 28/11/2026
+// Versão: 1.12.0 · 28/11/2026
+//
+// v1.12.0 (28/11/2026, sessão 20261128-1800-acerto-pessoas, demanda d8061e47; pedido do Nicola 28/11 17:58) — o item do acerto passa
+// a se chamar "Acerto · <viagem>" (viagem_acerto_v1b), para aparecer identificado nos Rateios em grupo do Financeiro › Pessoas: a
+// busca do acerto do ciclo e o título da tela de pessoas seguem o novo nome. Versão anterior: 1.11.0
 //
 // v1.11.0 (28/11/2026, sessão 20261128-1725-viagem-acerto, demanda d8061e47; FICHA_PROGRAMA_VIAGEM_ACERTO v1.1.0, de acordo do Nicola
 // 28/11 17:20) — Pessoas › Acerto da viagem: abrir (tela de pessoas do rateio, quem vai já marcado; fn_viagem_acerto_abrir), e depois
@@ -17,16 +21,11 @@
 // "Quem vai" vira "Pessoas" (quem vai, quem pagou por titular da conta e gastos do Financeiro fora do roteiro); no formulário, etapa Pago
 // pede "Pago com" (conta ou cartão) e data e lança no Financeiro (fn_roteiro_salvar v2); documentos do item abrem dali; Excluir usa a regra
 // de exclusão do item (cofre-controles); limpar dia e "Até"; "Até" começa no dia e vira D+1 ao marcar o dia; registro pago também se edita.
-// Versão anterior: 1.7.0
-//
-// v1.7.0 (27/11/2026, sessão 20261127-1233-viagem-icone-catalogo, demanda d8061e47; de acordo do Nicola 27/11 12:33) — REU: o ícone
-// de cada linha vem do catálogo (cofre_controle_subtipos.icone, via fn_ciclo_roteiro → icone), como nos alertas; sai o mapa próprio
-// da v1.6.0. A linha do dia de volta usa undo-2 (está no recorte icones-raiz.js; corner-down-left não estava). Versão anterior: 1.6.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.6.0 … v1.6.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.7.0 … v1.7.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.11.0';
+export const VERSAO = '1.12.0';
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 
@@ -414,7 +413,7 @@ async function acertoNaFolha(raiz, r, fechado) {
     let ac = null;
     try {
         const { data } = await api.dbAuth.from('cofre_itens_controle').select('id, grupo_status').eq('ciclo_id', r.ciclo.id)
-            .eq('titulo', 'Acerto da viagem').not('grupo_status', 'is', null).limit(1);
+            .like('titulo', 'Acerto · %').not('grupo_status', 'is', null).limit(1);
         ac = (data || [])[0] || null;
     } catch (e) { ac = null; }
     if (!ac && (fechado || !ctx?.abrirAcerto)) return;
@@ -433,7 +432,7 @@ async function acertoNaFolha(raiz, r, fechado) {
             return;
         }
         const quem = (r.viajantes || []).map(v => semAcento(v.nome));
-        ctx.abrirAcerto({ titulo: 'Acerto da viagem', sub: r.ciclo.nome,
+        ctx.abrirAcerto({ titulo: 'Acerto · ' + r.ciclo.nome, sub: 'Acerto da viagem',
             descricao: 'Quem divide as despesas da viagem, em partes iguais. Os pagamentos da viagem entram sozinhos, com quem pagou. Até 10 pessoas.',
             marcar: (p) => quem.includes(semAcento(p.nome)),
             aoConfirmar: async (lista) => {

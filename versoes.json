@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-11-28T20:24:07",
+  "gerado_em": "2026-11-28T21:03:15",
   "arquivos": {
-    "index.html": "1.490.123",
+    "index.html": "1.490.124",
     "sw.js": "3.4",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.110.0",
@@ -56,7 +56,7 @@
     "js/contrato-licenca.js": "1.1.0",
     "js/comercial-itens.js": "1.3.0",
     "js/ativo-forma-pagamento.js": "1.0.0",
-    "js/pessoas-extrato.js": "1.2.0",
+    "js/pessoas-extrato.js": "1.3.0",
     "js/comercial-tabelas.js": "1.0.1",
     "js/comum-ramos-oferta.js": "1.3.0",
     "js/conciliacao-pilhas.js": "1.1.0",
@@ -66,7 +66,7 @@
     "js/cartao-descobrir.js": "1.1.0",
     "js/cofre-seguro-renovacao.js": "1.0.0",
     "js/nucleo/colunas.js": "1.0.0",
-    "js/viagem-roteiro.js": "1.11.0",
+    "js/viagem-roteiro.js": "1.12.0",
     "js/viagem-compartilhar.js": "1.2.0",
     "js/investimentos.js": "1.6.0",
     "js/contrato-catalogo.js": "1.0.0",
@@ -292,8 +292,8 @@
       "funcoes": 8
     },
     "js/pessoas-extrato.js": {
-      "linhas": 320,
-      "funcoes": 17
+      "linhas": 366,
+      "funcoes": 20
     },
     "js/comercial-tabelas.js": {
       "linhas": 286,
@@ -332,7 +332,7 @@
       "funcoes": 5
     },
     "js/viagem-roteiro.js": {
-      "linhas": 644,
+      "linhas": 643,
       "funcoes": 28
     },
     "js/viagem-compartilhar.js": {
