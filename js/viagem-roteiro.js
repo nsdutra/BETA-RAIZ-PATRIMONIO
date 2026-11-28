@@ -1,6 +1,10 @@
 // ============================================================================
 // viagem-roteiro.js — Raiz Patrimônio · Roteiro da viagem (programa com tipos de ciclo)
-// Versão: 1.10.0 · 28/11/2026
+// Versão: 1.11.0 · 28/11/2026
+//
+// v1.11.0 (28/11/2026, sessão 20261128-1725-viagem-acerto, demanda d8061e47; FICHA_PROGRAMA_VIAGEM_ACERTO v1.1.0, de acordo do Nicola
+// 28/11 17:20) — Pessoas › Acerto da viagem: abrir (tela de pessoas do rateio, quem vai já marcado; fn_viagem_acerto_abrir), e depois
+// "Ver saldos" atualiza os pagos (fn_viagem_acerto_sincronizar) e abre o rateio na ficha do item. Versão anterior: 1.10.0
 //
 // v1.10.0 (28/11/2026, sessão 20261128-0035-viagem-relatorio-2, demanda d8061e47; pedido do Nicola 28/11 00:32) — totais da viagem
 // numa linha só (Cotado · Reservado · Pago), sem a nota do cartão. Versão anterior: 1.9.0
@@ -18,15 +22,11 @@
 // v1.7.0 (27/11/2026, sessão 20261127-1233-viagem-icone-catalogo, demanda d8061e47; de acordo do Nicola 27/11 12:33) — REU: o ícone
 // de cada linha vem do catálogo (cofre_controle_subtipos.icone, via fn_ciclo_roteiro → icone), como nos alertas; sai o mapa próprio
 // da v1.6.0. A linha do dia de volta usa undo-2 (está no recorte icones-raiz.js; corner-down-left não estava). Versão anterior: 1.6.0
-//
-// v1.6.0 (26/11/2026, sessão 20261126-1213-viagem-icones, demanda d8061e47; de acordo do Nicola 26/11 12:13) — ícone da categoria em
-// cada linha (voo, cama, carro, ingresso, talheres, alfinete) e etapa como etiqueta pequena, com menos texto; "A encaixar" sem a
-// frase de ajuda; abrirRoteiro sem viagem aberta só existe para quem ainda chama (a tela é a da viagem). Versão anterior: 1.5.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.5.0 … v1.5.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.6.0 … v1.6.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.10.0';
+export const VERSAO = '1.11.0';
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 
@@ -401,16 +401,55 @@ function folhaPessoas(r, fechado) {
         ${pags.length ? `<div class="rz-list" style="padding:0">${pags.map(linhaPag).join('')}</div>` : '<p class="rz-hint" style="margin:0">Nada pago no Financeiro ainda. Marque Pago no item e escolha a conta ou o cartão.</p>'}
         ${fin.length ? `<div class="rz-group" style="margin:12px 0 2px"><span>No Financeiro, fora do roteiro</span></div><div class="rz-list" style="padding:0">${fin.map(f =>
             `<div class="rz-row" style="gap:10px"><div class="rz-ic"><i data-lucide="receipt"></i></div><div class="rz-tx"><b>${esc(f.descricao || 'Gasto')}</b><span>${moeda(f.valor)}${f.data ? ' · ' + dm(f.data) : ''}</span></div></div>`).join('')}</div>` : ''}`;
-    const sheet = abrirSheet(cab('Pessoas', r.ciclo.nome) + `<div class="rz-sh-b">${corpo}</div>`, { empilhar: true });
+    const sheet = abrirSheet(cab('Pessoas', r.ciclo.nome) + `<div class="rz-sh-b"><div data-ps-acerto></div>${corpo}</div>`, { empilhar: true });
     icones();
     (sheet || document).querySelector('[data-ps-quem]')?.addEventListener('click', () => { if (!fechado && r.pode_gerir) folhaQuemVai(r); });
+    acertoNaFolha(sheet || document, r, fechado); // v1.11.0
+}
+
+// v1.11.0 — acerto da viagem (rateio de sempre, num item "Acerto da viagem" do ciclo; os pagos entram sozinhos)
+const semAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+async function acertoNaFolha(raiz, r, fechado) {
+    const box = raiz.querySelector('[data-ps-acerto]'); if (!box) return;
+    let ac = null;
+    try {
+        const { data } = await api.dbAuth.from('cofre_itens_controle').select('id, grupo_status').eq('ciclo_id', r.ciclo.id)
+            .eq('titulo', 'Acerto da viagem').not('grupo_status', 'is', null).limit(1);
+        ac = (data || [])[0] || null;
+    } catch (e) { ac = null; }
+    if (!ac && (fechado || !ctx?.abrirAcerto)) return;
+    box.innerHTML = `<button type="button" class="rz-row" data-ps-ac style="width:100%;text-align:left"><div class="rz-ic"><i data-lucide="scale"></i></div>
+        <div class="rz-tx"><b>Acerto da viagem</b><span>${ac ? (ac.grupo_status === 'aberto' ? 'Quem deve a quem · pagos entram sozinhos' : 'Fechado · ver o acerto') : 'Abrir: escolher quem divide as despesas'}</span></div>
+        <i data-lucide="chevron-right"></i></button>`;
+    icones();
+    box.querySelector('[data-ps-ac]').addEventListener('click', async () => {
+        if (ac) {
+            if (ac.grupo_status === 'aberto') {
+                const { data, error } = await api.dbAuth.rpc('fn_viagem_acerto_sincronizar', { p_ciclo_id: r.ciclo.id });
+                if (error) aviso(error.message, 'erro');
+                else if ((data?.sem_pagador || []).length) aviso(`${data.sem_pagador.length} pagamento(s) sem pagador no acerto: ${data.sem_pagador.map(x => x.descricao + ' (' + x.titular + ')').join(', ')}`, 'info');
+            }
+            g('fecharSheet')?.(); ctx?.abrirItem?.(ac.id);
+            return;
+        }
+        const quem = (r.viajantes || []).map(v => semAcento(v.nome));
+        ctx.abrirAcerto({ titulo: 'Acerto da viagem', sub: r.ciclo.nome,
+            descricao: 'Quem divide as despesas da viagem, em partes iguais. Os pagamentos da viagem entram sozinhos, com quem pagou. Até 10 pessoas.',
+            marcar: (p) => quem.includes(semAcento(p.nome)),
+            aoConfirmar: async (lista) => {
+                const { data, error } = await api.dbAuth.rpc('fn_viagem_acerto_abrir', { p_ciclo_id: r.ciclo.id, p_participantes: lista });
+                if (error) return { ok: false, mensagem: error.message };
+                if (data?.ok) { aviso(data.mensagem || 'Acerto aberto.', 'sucesso'); setTimeout(() => ctx?.abrirItem?.(data.item_id), 0); }
+                return data;
+            } });
+    });
 }
 
 /** A viagem aberta já no roteiro. o: { d, abrirItem(id), recarregar(), abrirCiclo(id), novaViagem(), corrigir(), verLista() } */
 export async function abrirViagem(o) {
     const d = o.d, P = d.programa, C0 = d.ciclo;
     if (!ctx || ctx.cicloId !== C0.id) bandejaAberta = null;
-    ctx = { cicloId: C0.id, abrirItem: o.abrirItem, recarregar: o.recarregar, excluirItem: o.excluirItem }; // v1.8.0 — excluirItem
+    ctx = { cicloId: C0.id, abrirItem: o.abrirItem, recarregar: o.recarregar, excluirItem: o.excluirItem, abrirAcerto: o.abrirAcerto }; // v1.8.0 — excluirItem · v1.11.0 — abrirAcerto
     aposEncaixe = null;
     const r = await ler(); if (!r) return;
     if (!r.pode_ver) { aviso('Seu perfil não vê esta viagem.', 'erro'); return; }

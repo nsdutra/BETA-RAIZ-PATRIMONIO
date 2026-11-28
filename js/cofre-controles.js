@@ -1,6 +1,11 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.89.0 · 27/11/2026
+// Versão: 1.90.0 · 28/11/2026
+//
+// v1.90.0 (28/11/2026, sessão 20261128-1725-viagem-acerto, demanda d8061e47; FICHA_PROGRAMA_VIAGEM_ACERTO v1.1.0, de acordo do Nicola
+// 28/11 17:20) — acerto da viagem: abrirNovoRateio aceita opções (título, texto, quem vem marcado e quem confirma), para a viagem abrir
+// o acerto com a mesma tela de escolher pessoas; a viagem recebe abrirAcerto e vê o acerto na ficha do item (rateio de sempre).
+// Versão anterior: 1.89.0
 //
 // v1.89.0 (27/11/2026, sessão 20261127-2230-viagem, demanda d8061e47; FICHA_PROGRAMA_VIAGEM_TOTAIS_PAGADOR v1.1.0, de acordo do Nicola
 // 27/11 22:50) — a viagem recebe excluirItem: o Excluir do formulário do roteiro usa a mesma regra de "Excluir item de vez"
@@ -17,15 +22,11 @@
 // v1.86.0 (25/11/2026, sessão 20261125-2326-viagem-roteiro-ux, demanda d8061e47; de acordo do Nicola 25/11 23:26) — viagem: tocar
 // num item abre as ações dele (Marcar dia e hora, Etapa, Abrir o item — acoesItemViagem da viagem-roteiro.js); quem abre o item
 // pela viagem ou pelo Roteiro volta para a mesma viagem/Roteiro ao sair da ficha (retornoItem). Versão anterior: 1.85.0
-//
-// v1.85.0 (25/11/2026, sessão 20261125-1019-viagem-compartilhar, demanda faf717a1; FICHA_COMPARTILHAR_VIAGEM v1.0.0, de acordo do
-// Nicola 25/11 10:19) — "Compartilhar" no ⋮ do item (viagem-compartilhar.js): dados, registros e documentos escolhidos, pelo
-// compartilhar do celular. Versão anterior: 1.84.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.84.0 … v1.84.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.85.0 … v1.85.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.89.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.90.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -698,7 +699,8 @@ export async function abrirExecucao(apId, cicloId = null, opc = {}) {
             await excluirItemControleAtual();
             if (itemEmFoco) { itemEmFoco = null; retornoItem = null; abrirExecucao(apId, ci); } // não excluiu: volta para a viagem
         };
-        import('./viagem-roteiro.js').then(m => m.abrirViagem({ d, abrirItem, excluirItem, recarregar: () => abrirExecucao(apId, ci), abrirCiclo: (id) => abrirExecucao(apId, id),
+        const abrirAcerto = (o2) => abrirNovoRateio(null, o2); // v1.90.0 — acerto da viagem com a tela de pessoas do rateio
+        import('./viagem-roteiro.js').then(m => m.abrirViagem({ d, abrirItem, excluirItem, abrirAcerto, recarregar: () => abrirExecucao(apId, ci), abrirCiclo: (id) => abrirExecucao(apId, id),
             novaViagem: d.pode_gerir && d.programa.situacao === 'ativo' ? () => abrirFolhaAbrirCiclo(d) : null,
             corrigir: d.pode_gerir ? () => abrirAcoesCorrigirCiclo(d) : null, verLista: () => abrirExecucao(apId, ci, { lista: true }) }));
         return;
@@ -2051,12 +2053,12 @@ async function gravarParticipanteGrupo(item, part) {
     mostrarToast(r.mensagem || '', r.ok ? 'sucesso' : 'erro');
     if (r.ok) { await montarCardGrupo(item); abrirParticipantesGrupo(item); }
 }
-export async function abrirNovoRateio(item) {
-    item = item || itemEmFoco; if (!item || typeof window.abrirSheet !== 'function') return;
+export async function abrirNovoRateio(item, opc = {}) { // v1.90.0 — opc: { titulo, sub, descricao, marcar(p), aoConfirmar(lista) }
+    item = item || itemEmFoco; if ((!item && !opc.aoConfirmar) || typeof window.abrirSheet !== 'function') return;
     const pes = await pessoasDaEmpresaGrupo();
-    const sheet = window.abrirSheet(window.rzSheetCabecalho('Abrir rateio', item.titulo) + `<div class="rz-sh-b">
-        <p class="rz-desc" style="margin:0 0 8px">Cada pessoa recebe o próprio link e entra com o celular. Até 10 pessoas. Enquanto o rateio está aberto, nada vai para o financeiro.</p>
-        <div class="rz-group">Pessoas do Raiz</div><div class="rz-card rz-list">${pes.map(p => `<label class="rz-row" style="gap:10px;cursor:pointer"><input type="checkbox" data-gp="${p.id}" style="width:22px;height:22px;flex:none"><div class="rz-tx"><b>${grupoEsc(p.nome)}</b><span>${grupoEsc(p.whatsapp || 'sem celular: usa só o app')}</span></div></label>`).join('') || '<p class="rz-desc" style="padding:10px">Nenhuma pessoa cadastrada.</p>'}</div>
+    const sheet = window.abrirSheet(window.rzSheetCabecalho(opc.titulo || 'Abrir rateio', opc.sub || item?.titulo || '') + `<div class="rz-sh-b">
+        <p class="rz-desc" style="margin:0 0 8px">${opc.descricao ? grupoEsc(opc.descricao) : 'Cada pessoa recebe o próprio link e entra com o celular. Até 10 pessoas. Enquanto o rateio está aberto, nada vai para o financeiro.'}</p>
+        <div class="rz-group">Pessoas do Raiz</div><div class="rz-card rz-list">${pes.map(p => `<label class="rz-row" style="gap:10px;cursor:pointer"><input type="checkbox" data-gp="${p.id}"${typeof opc.marcar === 'function' && opc.marcar(p) ? ' checked' : ''} style="width:22px;height:22px;flex:none"><div class="rz-tx"><b>${grupoEsc(p.nome)}</b><span>${grupoEsc(p.whatsapp || 'sem celular: usa só o app')}</span></div></label>`).join('') || '<p class="rz-desc" style="padding:10px">Nenhuma pessoa cadastrada.</p>'}</div>
         <div class="rz-group">Pessoas de fora</div><div data-gx-lista>${linhaExternoGrupo(0)}</div>
         <button type="button" class="rz-act" data-gx-mais><div class="rz-ic"><i data-lucide="user-plus"></i></div><div>Mais uma pessoa de fora<small>Nome e celular com DDD</small></div></button>
         <p class="rz-desc" data-gp-conta style="margin-top:8px"></p>
@@ -2073,6 +2075,11 @@ export async function abrirNovoRateio(item) {
     sheet.querySelector('[data-gp-cancelar]').addEventListener('click', () => window.fecharSheet());
     sheet.querySelector('[data-gp-ok]').addEventListener('click', async (ev) => {
         ev.currentTarget.disabled = true;
+        if (typeof opc.aoConfirmar === 'function') { // v1.90.0 — quem chamou grava (acerto da viagem)
+            const btn = ev.currentTarget, r2 = await opc.aoConfirmar(coletar());
+            if (!r2 || !r2.ok) { mostrarToast(r2?.mensagem || 'Não foi possível abrir.', 'erro'); btn.disabled = false; return; }
+            window.fecharSheet(); return;
+        }
         const r = await rpcGrupo('fn_grupo_abrir', { p_item_id: item.id, p_participantes: coletar() });
         if (!r.ok) { mostrarToast(r.mensagem || 'Não foi possível abrir o rateio.', 'erro'); ev.currentTarget.disabled = false; return; }
         window.fecharSheet(); mostrarToast(r.mensagem || 'Rateio aberto.', 'sucesso');
