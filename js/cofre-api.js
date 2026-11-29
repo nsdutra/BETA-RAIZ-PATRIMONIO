@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-api.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.57.0 · 29/11/2026
+// Versão: 1.57.1 · 29/11/2026
+//
+// v1.57.1 (29/11/2026, sessão 20261129-2050-correcoes, demanda d8061e47; achado do Nicola 20:49) — os itens de outro dono em que a pessoa
+// está ligada (vinculos) também trazem a viagem do item (ciclos); sem ela a lista mostrava "Viagem" sem nome e o toque falhava.
+// Versão anterior: 1.57.0
 //
 // v1.57.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; de acordo do Nicola 29/11 12:03) — listarItensControleAtivo
 // traz também a viagem do item (ciclos: nome, início, fim previsto e programa), para a lista do ativo agrupar em "Viagens" o item
@@ -20,15 +24,11 @@
 //   itens de controle do ativo trazem também os itens em que a pessoa está LIGADA (tabela vinculos: a viagem do Nicola
 //   aparece nos Controles do Murilo), marcados com _ligado; listarPessoasDoItem e definirPessoasDoItem
 //   (fn_vinculos_item_definir) para a linha "Pessoas" da ficha do item.
-// Versão anterior: 1.54.0 · 20/10/2026
-//
-// v1.54.0 (20/10/2026, sessão 20261020-2340-controles-grupos, demanda 9404081c) — itens de controle do ativo e da empresa trazem o ícone do
-//   subtipo (cofre_controle_subtipos.icone, migration controles_icones_v1) para o chip Controles.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.53.0 … v1.53.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.54.0 … v1.54.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.57.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.57.1'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
 const SUPABASE_URL = 'https://oduwpttbbemypiypjsux.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9kdXdwdHRiYmVteXBpeXBqc3V4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyODEyOTcsImV4cCI6MjEwMDg1NzI5N30.9-cu1CV1wPbo5UH1G2eAsWqsvS54AWNuQZOlifc9a7w';
 
@@ -1356,7 +1356,7 @@ export async function listarItensControleAtivo(ativoId, incluirEncerrados = fals
         const { data: vs } = await dbAuth.from('vinculos').select('origem_id').eq('origem_tipo', 'item_controle').eq('ativo_id', ativoId);
         const faltam = [...new Set((vs || []).map(v => v.origem_id))].filter(id => !itens.some(i => i.id === id));
         if (faltam.length) {
-            let q2 = dbAuth.from('cofre_itens_controle').select('*, cofre_ocorrencias_controle(*), cofre_controle_subtipos(nome, icone)').in('id', faltam.slice(0, 200));
+            let q2 = dbAuth.from('cofre_itens_controle').select('*, cofre_ocorrencias_controle(*), cofre_controle_subtipos(nome, icone, codigo), ciclos(nome, inicio, fim_previsto, ativo_programa_id)').in('id', faltam.slice(0, 200));
             if (!incluirEncerrados) q2 = q2.eq('ativo', true);
             const { data: ligados } = await q2;
             (ligados || []).forEach(i => itens.push({ ...i, _ligado: true }));

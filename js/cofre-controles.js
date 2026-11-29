@@ -1,6 +1,11 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.93.0 · 29/11/2026
+// Versão: 1.93.1 · 29/11/2026
+//
+// v1.93.1 (29/11/2026, sessão 20261129-2050-correcoes, demanda d8061e47; achado do Nicola 20:49, print com dois grupos "Viagens") — item
+// de outra pessoa ligado a uma viagem que já está no programa desta vida entra na linha dessa viagem (não abre um segundo grupo);
+// o grupo "Viagens" à parte fica só para viagem de outra vida; viagem sem programa conhecido não vira linha que falha ao tocar.
+// Versão anterior: 1.93.0
 //
 // v1.93.0 (29/11/2026, sessão 20261129-1215-programa-novo-item, demanda d8061e47; pedido do Nicola 12:05, de acordo 12:15 "Pode
 // generalizar pra novo item. Pode fazer") — o ⋮ do programa ganha "+ Novo item" (o formulário de sempre, só com os tipos que combinam
@@ -22,16 +27,11 @@
 // v1.90.0 (28/11/2026, sessão 20261128-1725-viagem-acerto, demanda d8061e47; FICHA_PROGRAMA_VIAGEM_ACERTO v1.1.0, de acordo do Nicola
 // 28/11 17:20) — acerto da viagem: abrirNovoRateio aceita opções (título, texto, quem vem marcado e quem confirma), para a viagem abrir
 // o acerto com a mesma tela de escolher pessoas; a viagem recebe abrirAcerto e vê o acerto na ficha do item (rateio de sempre).
-// Versão anterior: 1.89.0
-//
-// v1.89.0 (27/11/2026, sessão 20261127-2230-viagem, demanda d8061e47; FICHA_PROGRAMA_VIAGEM_TOTAIS_PAGADOR v1.1.0, de acordo do Nicola
-// 27/11 22:50) — a viagem recebe excluirItem: o Excluir do formulário do roteiro usa a mesma regra de "Excluir item de vez"
-// (excluirItemControleAtual) e volta para a viagem; se não excluir (cancelou ou bloqueado), reabre a viagem. Versão anterior: 1.88.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.88.0 … v1.88.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.89.0 … v1.89.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.93.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.93.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -439,7 +439,8 @@ function programasAgrupadosHtml(lista) {
     const grupos = [];
     const usados = new Set();
     progs.forEach(p => {
-        const its = lista.filter(i => i.ativo_programa_id === p.id);
+        const idsCiclos = new Set((p.execucao?.ciclos || []).map(c => c.id)); // v1.93.1 — item ligado a uma viagem deste programa entra nela
+        const its = lista.filter(i => !usados.has(i.id) && (i.ativo_programa_id === p.id || (i.ciclo_id && idsCiclos.has(i.ciclo_id))));
         its.forEach(i => usados.add(i.id));
         const ex = p.execucao; // obra (etapas), safra (ciclo e fases) ou animais em ciclo
         const exBtn = !ex ? '' : ex.por_membro ? (ex.em_ciclo ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="heart-pulse"></i>Ver os animais em ciclo</button>` : '')
@@ -462,7 +463,9 @@ function programasAgrupadosHtml(lista) {
         const porCiclo = new Map();
         emViagem.forEach(i => { const c = porCiclo.get(i.ciclo_id) || { id: i.ciclo_id, ...(i.ciclos || {}), its: [] }; c.its.push(i); porCiclo.set(i.ciclo_id, c); });
         const cics = [...porCiclo.values()].sort((x, y) => String(x.inicio || '').localeCompare(String(y.inicio || '')));
-        const linhas = cics.map(c => linhaCicloGrupoHtml({ id: c.ativo_programa_id, icone: 'plane' }, { id: c.id, nome: c.nome || 'Viagem', inicio: c.inicio, fim_previsto: c.fim_previsto }, c.its)).join('');
+        const linhas = cics.map(c => c.ativo_programa_id
+            ? linhaCicloGrupoHtml({ id: c.ativo_programa_id, icone: 'plane' }, { id: c.id, nome: c.nome || 'Viagem', inicio: c.inicio, fim_previsto: c.fim_previsto }, c.its)
+            : c.its.map(i => itemResumoHtml(i).replace('<div class="rz-row rz-link"', '<div class="rz-row rz-link rz-sub-row"')).join('')).join(''); // v1.93.1
         grupos.push({ k: 'v:outras', nome: 'Viagens', itens: emViagem, icone: 'plane', linhas, soltos: [], n: emViagem.length,
             sub: `${cics.length} ${cics.length === 1 ? 'viagem' : 'viagens'} · ${emViagem.length} ${emViagem.length === 1 ? 'item' : 'itens'}` });
     }
