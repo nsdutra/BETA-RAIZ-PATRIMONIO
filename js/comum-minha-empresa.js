@@ -1,6 +1,12 @@
 // ============================================================================
 // comum-minha-empresa.js — Raiz Patrimônio · Administração compartilhada
-// Versão: 1.22.0 · 14/11/2026
+// Versão: 1.23.0 · 29/11/2026
+//
+// v1.23.0 (29/11/2026, sessão 20261129-1702-aviso-cobranca, demanda a32cff71; FICHA_AVISO_COBRANCA_PIX_RAIZ v1.1.0, de acordo do Nicola
+// 29/11 15:37 e 17:02) — a ficha da conta ganha "Chave Pix" (só no tipo Conta) e o favorecido; grava por fn_conta_pix_salvar, que
+// normaliza CPF, CNPJ, e-mail, telefone e chave aleatória. A chave da conta é a que o Aviso de cobrança mostra ao inquilino, na ordem
+// imóvel × proprietário > administradora > pessoa > empresa. A linha da conta mostra "Pix". Conta de parte externa aparece com o nome
+// dela. Versão anterior: 1.22.0.
 //
 // v1.22.0 (14/11/2026, sessão 20261114-1045-crm-f2b-2, demanda 09277cba; FICHA_CRM_AGENDA_OCUPACAO_RAIZ v1.2.0 E5 + PLANO_EXECUCAO_CRM
 // F2B_A_F4 v1.0.1, entrega 2) — Rotinas e alertas ganha a linha "Pedidos de reserva e reunião": prazo em horas (1 a 168, padrão 12)
@@ -24,16 +30,11 @@
 // v1.19.0 (14/10/2026, sessão 20261014-2215-ajustes-9d, demanda a05ad2ee; teste do Nicola 14/10 22:12 — "no menu ativos achei
 // uns itens ainda grandinhos") — textos dentro de condição (sub/titulo com ? :) e dicionários de descrição também no limite
 // da D6 (ação 24, descrição 28). Nada de comportamento mudou.
-// Versão anterior: 1.18.0 · 14/10/2026
-//
-// v1.18.0 (14/10/2026, sessão 20261014-2145-onda9c-textos, demanda a05ad2ee; onda 9c do estudo PROTOTIPO_UX_DENSIDADE_RAMOS_RAIZ
-// v1.2.0, D6 seção 10) — textos no limite: ação até 24 caracteres, descrição até 28, aviso até 40 com o resultado e tela
-// vazia em 1 frase de até 40. A explicação longa fica na confirmação, quando existe. Nada de comportamento mudou.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.17.0 … v1.17.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.18.0 … v1.18.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.22.0'; // v-check (20/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.23.0'; // v-check (20/09/2026): lido por Dev › Versões — manter igual ao header
 import { perguntar } from './cofre-ui.js'; // v1.9.0 (F0.2b) — sem diálogo nativo
 import { rzMostrarBloqueio as rzBloqueio, podeUsar as podeUsarMod } from './comum-licenca.js'; // v1.10.0 — porta de licença (contas)
 export const COMUM_MINHA_EMPRESA_VERSAO = '1.0.0';
@@ -707,6 +708,7 @@ export async function buscarContas(dbAuth, clienteId, incluirEncerradas = false)
 
 export function contaLinhaSub(c) {
     const partes = [c.titular_tipo === 'empresa' ? 'Empresa' : (c.titular_nome || 'Pessoa')];
+    if (c.pix_chave) partes.push('Pix'); // v1.23.0
     if (c.instituicao) partes.push(c.instituicao + (c.final_identificador ? ' ••' + c.final_identificador : ''));
     else if (c.final_identificador) partes.push('••' + c.final_identificador);
     if (c.tipo === 'cartao_credito' && c.cartao_principal_id) partes.push(`adicional do ${c.cartao_principal_nome || 'cartão principal'}`); // v1.17.0
@@ -787,6 +789,11 @@ export async function abrirFichaConta({ dbAuth, clienteId, conta = null, fixarPe
             </div>
             <label class="text-sm" id="cc-contabil-wrap" style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px"><input type="checkbox" id="cc-contabil" ${conta ? (conta.incorpora_contabil ? 'checked' : '') : 'checked'} style="margin-top:3px"><span><b>Entra na contabilidade da empresa</b><br><span class="text-xs" style="color:var(--muted)">Desmarque para conta pessoal que não vai para o contador.</span></span></label>
             <label class="text-sm" id="cc-conciliar-wrap" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="cc-conciliar" ${conta ? (conta.conciliar ? 'checked' : '') : 'checked'} style="margin-top:3px"><span><b>Conciliar extrato desta conta</b></span></label>
+            <div id="cc-pix-wrap" style="margin-top:12px">
+                <div class="rz-f"><label>Chave Pix</label><input type="text" id="cc-pix" maxlength="77" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" value="${escC(conta?.pix_chave)}">
+                    <span class="rz-hint">É a chave que vai no Aviso de cobrança ao inquilino. Deixe em branco se esta conta não recebe aluguel.</span></div>
+                <div class="rz-f"><label>Favorecido</label><input type="text" id="cc-pix-fav" maxlength="60" placeholder="Nome que aparece no banco (opcional)" value="${escC(conta?.pix_favorecido)}"></div>
+            </div>
             <span class="rz-hint" style="display:block;margin-top:10px">Guardamos só os 4 últimos números, nunca a conta inteira.</span>`,
         aoSalvar: async (el) => {
             const tit = el.querySelector('#cc-titular').value;
@@ -813,6 +820,13 @@ export async function abrirFichaConta({ dbAuth, clienteId, conta = null, fixarPe
             });
             if (error) { onToast?.(error.message, 'danger'); return false; }
             if (!data?.ok) { onToast?.(data?.mensagem || 'Não foi possível salvar.', 'danger'); return false; }
+            // v1.23.0 — Pix da conta (só tipo Conta), gravado à parte depois da conta
+            const pixNovo = tipo === 'conta' ? (el.querySelector('#cc-pix')?.value || '').trim() : '';
+            const favNovo = tipo === 'conta' ? (el.querySelector('#cc-pix-fav')?.value || '').trim() : '';
+            if (tipo === 'conta' && (pixNovo !== (conta?.pix_chave || '') || favNovo !== (conta?.pix_favorecido || ''))) {
+                const { data: px, error: ePx } = await dbAuth.rpc('fn_conta_pix_salvar', { p_conta_id: data.id, p_chave: pixNovo || null, p_tipo: null, p_favorecido: favNovo || null });
+                if (ePx || !px?.ok) { onToast?.(`${data.mensagem} Mas a chave Pix não foi salva: ${ePx?.message || px?.mensagem || 'tente de novo'}`, 'danger'); aoSalvar?.(); return; }
+            }
             onToast?.(data.mensagem, 'success');
             aoSalvar?.();
         },
@@ -844,6 +858,7 @@ export async function abrirFichaConta({ dbAuth, clienteId, conta = null, fixarPe
         document.getElementById('cc-adic').style.display = adicional ? 'block' : 'none';
         document.getElementById('cc-dias').style.display = adicional ? 'none' : '';
         document.getElementById('cc-conciliar-wrap').style.display = cartao ? 'none' : 'flex';
+        const pixW = document.getElementById('cc-pix-wrap'); if (pixW) pixW.style.display = v === 'conta' ? '' : 'none'; // v1.23.0
         document.getElementById('cc-final-lb').textContent = adicional ? '4 últimos números do adicional' : cartao ? '4 últimos números do cartão' : '4 últimos números';
         const fin = document.getElementById('cc-final'); if (fin) fin.placeholder = adicional ? 'Obrigatório' : 'Opcional';
         document.getElementById('cc-pagadora-lb').textContent = adicional ? 'Conta em que o adicional cai' : 'Conta que paga a fatura';

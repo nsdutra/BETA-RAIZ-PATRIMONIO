@@ -1,7 +1,12 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.111.0 · 28/11/2026
+// Versão: 1.112.0 · 29/11/2026
+//
+// v1.112.0 (29/11/2026, sessão 20261129-1702-aviso-cobranca, demanda a32cff71; FICHA_AVISO_COBRANCA_PIX_RAIZ v1.1.0, de acordo do Nicola
+// 29/11 15:37 e 17:02) — o detalhe do recebimento ganha o bloco "Cobrança" (js/cobranca-aviso.js 1.0.0): avisos enviados (quando, a
+// quem, entregue e lido), o que a pessoa tocou, o comprovante que chegou pelo robô (Ver e Confirmar baixa) e "Mensagem de cobrança"
+// (texto e Pix, copiar, pedir ao robô para enviar ao inquilino ou ao proprietário). Versão anterior: 1.111.0.
 //
 // v1.111.0 (28/11/2026, sessão 20261128-2052-comprovante-divisao, demanda 955d2336; plano aprovado pelo Nicola 28/11 20:52) — (1) IMPORTAR
 // COMPROVANTE: o ⋮ do Financeiro ganha "Comprovante de recebimento (IA)" (PDF ou foto). A leitura é a mesma do robô
@@ -27,15 +32,11 @@
 // — Estornar tira do recebimento as notas automáticas da conciliação ("Conciliado automaticamente…", "Ligado ao extrato…"); as
 // notas do usuário ficam. A data já voltava ao vencimento. O Desfazer da linha do extrato (banco, fn_extrato_estornar_vinculo)
 // passou a fazer o mesmo e a devolver o vencimento. Versão anterior: 1.108.1.
-//
-// v1.108.1 (26/11/2026, sessão 20261126-0855-selo-extrato, demanda 08dd8ec3; print do Nicola 08:46) — o selo "✨ N% extrato" da linha
-// ocupava a largura toda (ícone em cima, texto embaixo): ficava dentro do <span> da linha e herdava display:block. Agora é <em>,
-// pílula do tamanho do texto, ao lado da data. Versão anterior: 1.108.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.108.0 … v1.108.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.108.1 … v1.108.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.111.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.112.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -49,6 +50,7 @@ import { pessoasRender } from './pessoas-extrato.js'; // v1.96.0 — aba Pessoas
 import { conciliacaoPilhasRender } from './conciliacao-pilhas.js'; // v1.97.0 — Conciliação em pilhas (dem 679b2700)
 import { resumoRender } from './financeiro-resumo.js'; // v1.99.0 — aba Resumo (dem 679b2700, Onda 3)
 import { cartaoDescobrir } from './cartao-descobrir.js'; // v1.103.0 — "Descobrir o que é" (dem 1e32c5a1)
+import { cobrancaBlocoRender } from './cobranca-aviso.js'; // v1.112.0 — bloco Cobrança do recebimento (dem a32cff71)
 
 /** Ponto de entrada do switchTab (1 chamada por troca de aba; barato). */
 // v1.43.0 (etapa 6 · A) — barra digitável de cada aba: o termo mora no campo guardador de sempre.
@@ -2899,6 +2901,11 @@ function financeiroRenderCabecalho(aba) {
                     </div>`;
 
             }
+
+            // v1.112.0 (a32cff71) — bloco Cobrança: avisos, respostas, comprovante e a mensagem com o Pix
+            const cobEl = document.createElement('div'); cobEl.style.marginTop = '12px'; el.appendChild(cobEl);
+            cobrancaBlocoRender({ el: cobEl, dbAuth, mensalidadeId: men.id, pago: men.status === 'Pago', rzToast,
+                aoConfirmar: () => liquidarMensalidadeERefletirDetalhe(men.id) });
 
             switchTab('tab-recebimento-detalhe');
             if (typeof lucide !== 'undefined') lucide.createIcons();
