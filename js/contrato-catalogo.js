@@ -1,6 +1,9 @@
 // ============================================================================
 // js/contrato-catalogo.js — Raiz Patrimônio · contrato por catálogo (formulário e Condições pelo tipo)
-// Versão: 1.1.0 · 29/11/2026
+// Versão: 1.2.0 · 29/11/2026
+//
+// v1.2.0 (29/11/2026, sessão 20261129-1920-investimentos-tesouro-titulo, demanda 885410f9; passo T, F41) — Editar de aplicação do Tesouro
+// mostra o campo "Título" (lista dos títulos do Tesouro, pela investimentos.js); escolhido, Vencimento e Indexador vêm dele, travados.
 //
 // v1.1.0 (29/11/2026, sessão 20261129-0030-investimentos-valor-inicial, demanda 885410f9; Nicola 28/11 23:07 "ao editar um investimento
 // não consigo corrigir o valor de início" e 29/11 00:17 "Não deixe como está") — Editar aplicação mostra "Valor aplicado" quando a
@@ -18,7 +21,7 @@
 // ============================================================================
 import { mesclarCatalogo, camposHtml, ligarCampos, lerCampos, camposTexto } from './nucleo/campos.js';
 
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -156,6 +159,9 @@ export async function abrirEditarContratoCatalogo(contratoId, { aoSalvar } = {})
         }
     }
     const ctx = { novo: false, prefixo: 'cce-', row, partes, infoBtn };
+    // v1.2.0 — T: Tesouro pelo título
+    let inv = null, titulos = null;
+    if (campos.some(c => c.chave === 'titulo')) { try { inv = await import('./investimentos.js'); titulos = await inv.prepararTitulo(campos, ctx); } catch (e) { console.warn('[contrato-catalogo] títulos:', e?.message || e); } }
     abrirSheetForm({
         titulo: row.modelo === 'investimento' ? 'Editar aplicação' : 'Editar contrato', sub: tipoNome,
         corpo: camposHtml(campos, ctx) + notaInicial, rotuloSalvar: 'Salvar',
@@ -177,5 +183,5 @@ export async function abrirEditarContratoCatalogo(contratoId, { aoSalvar } = {})
             return true;
         },
     });
-    setTimeout(() => { ligarCampos(document, campos, ctx); ligarInfos(document, campos); icones(); }, 0);
+    setTimeout(() => { ligarCampos(document, campos, ctx); if (inv && titulos) inv.ligarTitulo(document, titulos, 'cce-'); ligarInfos(document, campos); icones(); }, 0);
 }

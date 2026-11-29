@@ -1,6 +1,11 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.9.0 · 29/11/2026
+// Versão: 1.10.0 · 29/11/2026
+//
+// v1.10.0 (29/11/2026, sessão 20261129-1920-investimentos-tesouro-titulo, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.1.0,
+//   passo T, fichas F40 e F41; de acordo do Nicola 29/11 19:12) — Tesouro pelo título: na Nova aplicação (e no Editar, pela
+//   contrato-catalogo.js) o campo "Título" lista os títulos do Tesouro (tesouro_titulos); ao escolher, Vencimento e Indexador são
+//   preenchidos e ficam travados, e o nome vem sugerido. prepararTitulo e ligarTitulo são exportados.
 //
 // v1.9.0 (29/11/2026, sessão 20261129-1645-investimentos-estimativa-log, demanda 885410f9; Nicola 29/11 16:41 "dá pra ver no card do
 //   bem o dia da última atualização?") — card Aplicações da conta: "atualizado dd/mm" ao lado do total (cofre_ativos.valor_referencia_em,
@@ -19,16 +24,11 @@
 //
 // v1.6.0 (27/11/2026, sessão 20261127-1810-investimentos-i3a-2, demanda 885410f9; FICHA_I3A_COLAR_PRECOS v1.0.0, F30) — "Colar preços"
 // também no Nova aplicação da conta (ações e FII), ao lado de "Várias compras e vendas".
-//
-// v1.5.0 (27/11/2026, sessão 20261127-1730-investimentos-i3a, demanda 885410f9; PLANO_EXECUCAO_I2_I3_I4_INVESTIMENTOS_RAIZ v1.2.0, I3a) —
-// valores que chegam sozinhos: as origens "Cotação" (Tesouro Transparente, CVM e brapi, pela rotina cotacoes-captura) e "Planilha"
-// aparecem no card Valor e nas ocorrências; o valor atual mostra a data e a origem. Card Indicadores ganha "Comparação": CDI do
-// período, % do CDI e ganho acima do IPCA (indicador_valores). IFIX e Ibovespa entram quando a fonte de ações estiver ligada.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.4.0 … v1.4.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.5.0 … v1.5.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.9.0';
+export const VERSAO = '1.10.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -195,6 +195,36 @@ async function abrirNovaAplicacao(a, aoConcluir) {
 }
 
 const campo = (id, rot, html, extra = '') => `<div class="rz-f"${extra}><label for="${id}">${rot}</label>${html}</div>`;
+// v1.10.0 — T: Tesouro pelo título (F40/F41). Enche a lista do campo "titulo" com os títulos do último dia do arquivo do Tesouro.
+export async function prepararTitulo(campos, ctx = {}) {
+    const c = campos.find(x => x.chave === 'titulo' && x.opcoes?.fonte === 'tesouro_titulos'); if (!c) return null;
+    let lista = [];
+    try {
+        const { data } = await db().from('tesouro_titulos').select('codigo, tipo, nome, vencimento, indexador, juros_semestrais, pu_data').gte('vencimento', hoje()).order('tipo').order('vencimento');
+        const ult = (data || []).reduce((m, t) => (String(t.pu_data || '') > m ? String(t.pu_data) : m), '');
+        lista = (data || []).filter(t => String(t.pu_data || '') === ult);
+    } catch (e) { console.warn('[investimentos] títulos do Tesouro:', e?.message || e); }
+    const atual = (ctx.row?.dados_modelo || {}).titulo;
+    const itens = [['', '— escolha o título —'], ...lista.map(t => [t.codigo, `${t.nome} · vence ${dataBR(t.vencimento)}`])];
+    if (atual && !lista.some(t => t.codigo === atual)) itens.push([atual, String(atual).replace('|', ' · vence ')]); // título que saiu do arquivo
+    c.opcoes = { ...(c.opcoes || {}), itens };
+    return lista;
+}
+// Liga o campo: escolhido o título, Vencimento e Indexador vêm dele e ficam travados; o nome vem sugerido se estiver vazio.
+export function ligarTitulo(raiz, lista, prefixo) {
+    const sel = raiz.querySelector(`#${prefixo}titulo`); if (!sel || !lista) return;
+    const fim = raiz.querySelector(`#${prefixo}fim`), idx = raiz.querySelector(`#${prefixo}indexador`), nome = raiz.querySelector(`#${prefixo}descricao`);
+    let sugerido = '';
+    const aplicar = () => {
+        const t = lista.find(x => x.codigo === sel.value);
+        [fim, idx].forEach(el => { if (el) { el.disabled = !!t; el.title = t ? 'Vem do título do Tesouro' : ''; } });
+        if (!t) return;
+        if (fim) fim.value = t.vencimento;
+        if (idx) { idx.value = t.indexador; idx.dispatchEvent(new Event('change')); }
+        if (nome && (!nome.value.trim() || nome.value === sugerido)) { nome.value = t.nome; sugerido = t.nome; }
+    };
+    sel.addEventListener('change', aplicar); aplicar();
+}
 // v1.8.0 — P2: a conta de onde sai (ou para onde vai) o dinheiro do movimento. Padrão: a conta do único dono da conta de
 // investimento (Propriedade); sem dono único com conta, a conta padrão da empresa — a mesma regra da fn_aplicacao_movimento_registrar v4.
 export async function contasDoMovimento(clienteId, ativoId) {
@@ -230,6 +260,7 @@ async function abrirFormAplicacao(a, t, aoConcluir) {
         if (cp) partes = await cat.partesParaCampo(a.cliente_id, cp.opcoes?.papeis_lista || []);
     } catch (e) { toast(e?.message || 'Não consegui ler os campos do tipo.', 'erro'); return; }
     const ctx = { novo: true, prefixo: 'inv-', row: {}, partes, infoBtn: cat.infoBtn };
+    const titulos = await prepararTitulo(campos, ctx); // v1.10.0 — T
     if (EH_RV(t.codigo)) { // v1.4.0 — I2a: começa pela posição que já tem ou por uma compra
         const rv = await moduloRV();
         return rv.abrirNovaRV(a, t, { campos, ctx, nc, cat, aoConcluir, criar: (r) => criarAplicacao(a, t.codigo, r) });
@@ -251,7 +282,7 @@ async function abrirFormAplicacao(a, t, aoConcluir) {
             } catch (e) { toast(e?.message || 'Não consegui registrar a aplicação.', 'erro'); return false; }
         },
     });
-    setTimeout(() => { nc.ligarCampos(document, campos, ctx); cat.ligarInfos(document, campos); icones(); }, 0);
+    setTimeout(() => { nc.ligarCampos(document, campos, ctx); ligarTitulo(document, titulos, 'inv-'); cat.ligarInfos(document, campos); icones(); }, 0);
 }
 
 async function garantirUsoInvestimento(a, inicio) {
