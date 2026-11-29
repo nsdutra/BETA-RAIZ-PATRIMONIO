@@ -1,6 +1,10 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.10.0 · 29/11/2026
+// Versão: 1.11.0 · 29/11/2026
+//
+// v1.11.0 (29/11/2026, sessão 20261129-2040-investimentos-relatorios, demanda 885410f9) — card Indicadores: a posição inicial de renda
+//   variável (investimento_eventos 'posicao_inicial', sem lançamento no caixa) entra como aplicação pelo custo, como na F31 dos relatórios;
+//   antes o valor da posição virava ganho no mês do cadastro.
 //
 // v1.10.0 (29/11/2026, sessão 20261129-1920-investimentos-tesouro-titulo, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.1.0,
 //   passo T, fichas F40 e F41; de acordo do Nicola 29/11 19:12) — Tesouro pelo título: na Nova aplicação (e no Editar, pela
@@ -21,14 +25,11 @@
 // v1.7.0 (29/11/2026, sessão 20261129-0030-investimentos-valor-inicial, demanda 885410f9; Nicola 28/11 23:07 e 29/11 00:17) — corrigir
 // valor: tocar num valor do card Valor (coluna) ou da lista de Ocorrências abre "Corrigir este valor" (Informar valor já com a data
 // e o valor); valor que veio de um movimento diz onde corrigir (Editar aplicação, para a aplicação inicial, ou o Financeiro).
-//
-// v1.6.0 (27/11/2026, sessão 20261127-1810-investimentos-i3a-2, demanda 885410f9; FICHA_I3A_COLAR_PRECOS v1.0.0, F30) — "Colar preços"
-// também no Nova aplicação da conta (ações e FII), ao lado de "Várias compras e vendas".
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.5.0 … v1.5.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.6.0 … v1.6.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.10.0';
+export const VERSAO = '1.11.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -840,6 +841,13 @@ async function dadosIndicadores(ids) {
         historicoValores(ids),
         db().from('lancamentos').select('contrato_id, categoria, valor, data_pagamento, vencimento, competencia, status').in('contrato_id', ids).eq('status', 'realizado'),
     ]);
+    // v1.11.0 — posição inicial de renda variável (sem lançamento no caixa) entra como aplicação pelo custo, senão vira ganho (= F31)
+    let posIni = [];
+    try {
+        const { data: ev } = await db().from('investimento_eventos').select('contrato_id, data, quantidade, preco_unitario, taxas, valor')
+            .in('contrato_id', ids).eq('tipo', 'posicao_inicial').eq('situacao', 'realizado');
+        posIni = (ev || []).map(e => ({ c: e.contrato_id, cat: 'inv_aplicacao', v: Number(e.valor ?? (Number(e.quantidade || 0) * Number(e.preco_unitario || 0) + Number(e.taxas || 0))), d: String(e.data).slice(0, 10) }));
+    } catch (e) { console.warn('[investimentos] posição inicial:', e?.message || e); }
     // v1.5.0 — I3a: CDI e IPCA do mês (indicador_valores) para comparar no período
     const idx = { cdi: {}, ipca: {} };
     try {
@@ -862,7 +870,7 @@ async function dadosIndicadores(ids) {
         const ult = hist.filter(h => h.contrato_id === c.id && h.data_base <= fim).sort((a, b) => a.data_base.localeCompare(b.data_base)).pop();
         return ult ? ult.valor : 0;
     };
-    const fluxos = (lanc || []).map(l => ({ c: l.contrato_id, cat: l.categoria, v: Number(l.valor || 0), d: String(l.data_pagamento || l.vencimento || l.competencia).slice(0, 10) }));
+    const fluxos = (lanc || []).map(l => ({ c: l.contrato_id, cat: l.categoria, v: Number(l.valor || 0), d: String(l.data_pagamento || l.vencimento || l.competencia).slice(0, 10) })).concat(posIni);
     const mm = meses.map((k, i) => {
         let V0 = 0, V1 = 0, A = 0, R = 0, P = 0, T = 0, cap = 0;
         apl.forEach(c => {
