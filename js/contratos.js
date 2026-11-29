@@ -1,7 +1,13 @@
 // ============================================================================
 // contratos.js — Raiz Patrimônio · Contratos (lista · ficha · formulário ·
 //                 status/reajuste/detalhes · fiadores · documentos · histórico)
-// Versão: 1.82.0 · 26/11/2026
+// Versão: 1.83.0 · 29/11/2026
+//
+// v1.83.0 (29/11/2026, sessão 20261129-1021-cobranca-por-tipo, demanda db5c60c8; Nicola 29/11 09:56 e 10:21 "Na tela mostra só o
+// que faz sentido") — O ENVIO DA COBRANÇA É DO TIPO DE CONTRATO: a linha e o campo "Envio" só aparecem nos tipos que têm o campo
+// cobranca_envio no catálogo de campos (contrato_tipos_campos: aluguéis, licença de uso, locação de bem, cowork e fornecimento de
+// leite). Condomínio e IPTU só aparecem em aluguel. Tipo sem nenhum dos dois (temporada, investimento, obra, agro…) não mostra o
+// card. O padrão do contrato novo é "Desligado" (migration contratos_cobranca_envio_padrao_desligado). Versão anterior: 1.82.0.
 //
 // v1.82.0 (26/11/2026, sessão 20261126-1023-contrato-recebimentos; de acordo do Nicola 10:23) — contrato salvo no formulário
 // já como Ativo (novo, ou que passa a Ativo na edição) gera os recebimentos na hora: mesma pergunta de retroativos e mesma
@@ -30,16 +36,8 @@
 // locatário em contrato ativo pergunta: corrigir o cadastro (mesmo contrato) ou inquilino novo (abre o Encerrar e, ao
 // encerrar, o contrato novo preenchido). Aplicar = o formulário completo de edição (editarContrato) já preenchido com o que foi
 // marcado; o salvar e o histórico "Alteração" são os de sempre. O documento é anexado ao contrato na hora. Versão anterior: 1.78.0.
-//
-// v1.78.0 (25/11/2026, sessão 20261125-1954-investimentos-i1-2, demanda 09dff31b; PLANO_EXECUCAO_I1_2_APLICACAO_FINANCEIRO_RAIZ v1.1.0
-// itens A, C, D e E e FICHA_F10_CATALOGO_CAMPOS_CONTRATO_RAIZ v1.0.0 fase 1; de acordo do Nicola 25/11 12:43, 13:40 e 19:54) —
-// (A) tipo de contrato com formulario = 'catalogo' (hoje os 7 de aplicação): editarContrato e o ⋮ de Condições abrem o formulário
-// por catálogo (js/contrato-catalogo.js), sem os campos do aluguel; a aplicação não mostra o selo "Reajustar" nem o alerta de
-// reajuste. (C) o card Distribuição da aplicação diz "Divisão dos rendimentos". (D) o card Financeiro da aplicação usa o olhar
-// do investimento (rzFinCompetencias com escopo.investimento). (E) "Adicionar recebimento" vira "Registrar movimento" (mesmo
-// recebimento avulso, mais a despesa; na aplicação, os movimentos dela) — rzRegistrarMovimento do financeiro.js.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.77.0 … v1.77.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.78.0 … v1.78.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { avaliarProntidaoContratoParaMinuta } from './minutas.js'; // v1.0.1
@@ -52,7 +50,7 @@ import { renderizarBlocoEndereco, lerBlocoEndereco } from './comum-endereco.js';
 import { formatarEnderecoParte } from './comum-partes.js';
 import { sincronizarAdministradoraContrato } from './nucleo/porta.js'; // v1.72.0 — M3 prestadores→partes
 
-export const VERSAO = '1.82.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.83.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // Faixa do cabeçalho da ficha do contrato: o resumo que se procura primeiro (valor, o que está em aberto e até quando vai).
 // Fim em mês/ano curto ("fev/28"); a data inteira fica no card Condições.
@@ -5638,6 +5636,12 @@ function rzCobEnvioTexto(r) {
 }
 const RZ_COB_ENVIO = [['gestor', 'Mensagem pronta (aviso ao dono)'], ['robo', 'O robô manda ao inquilino'], ['desligado', 'Desligado']];
 const rzCobRotulo = (lista, v) => (lista.find(x => x[0] === v) || [null, '—'])[1];
+// v1.83.0 — o tipo de contrato tem o campo "Envio da cobrança" no catálogo (contrato_tipos_campos, chave cobranca_envio)?
+async function rzCobTemEnvio(con) {
+    if (!con?.tipoContrato) return false;
+    try { const m = await import('./contrato-catalogo.js'); return (await m.camposDoTipo(con.tipoContrato)).some(c => c.chave === 'cobranca_envio'); }
+    catch (e) { console.warn('[contratos] catálogo da cobrança:', e?.message || e); return false; }
+}
 function rzCobLiberada() {
     return typeof podeUsar === 'function' ? !!podeUsar('encargos.esteira')?.ok : false;
 }
@@ -5663,13 +5667,19 @@ export async function montarCobrancaContrato(contratoId) {
     const el = document.getElementById('fc-cobranca');
     if (!el || fichaContratoAtualId !== contratoId) return;
     try {
+        // v1.83.0 — só o que faz sentido no tipo: encargos no aluguel; Envio onde o catálogo tem o campo
+        const con = contratos.find(c => c.id === contratoId);
+        const ehAluguel = (con?.modelo || 'aluguel') === 'aluguel';
+        const temEnvio = await rzCobTemEnvio(con);
+        if (!ehAluguel && !temEnvio) { document.getElementById('fc-card-cobranca')?.remove(); return; }
         const r = await rzCobLer(contratoId);
         const semCond = r?.possui_condominio === 'Não';
         const kvC = (rot, v) => `<div class="rz-full"><small>${rot}</small><b style="font-weight:500">${v}</b></div>`;
+        if (!ehAluguel) { const sub = document.querySelector('#fc-card-cobranca .rz-sub'); if (sub) sub.textContent = 'Lembrete do vencimento'; }
         el.innerHTML = `<div class="rz-kv">
-            ${semCond ? kvC('Condomínio', 'Imóvel sem condomínio') : kvC('Condomínio', escapeHtmlSaidas(rzCobRotulo(RZ_COB_REGRAS, r?.encargos?.condominio?.regra) + rzCobDetalhe(r?.encargos?.condominio)))}
-            ${kvC('IPTU', escapeHtmlSaidas(rzCobRotulo(RZ_COB_REGRAS, r?.encargos?.iptu?.regra) + rzCobDetalhe(r?.encargos?.iptu)))}
-            ${kvC('Envio', escapeHtmlSaidas(`${rzCobEnvioTexto(r)} · ${r?.dias_antes ?? 5} dias antes · recibo ${r?.recibo_auto ? 'automático' : 'manual'}`))}
+            ${!ehAluguel ? '' : semCond ? kvC('Condomínio', 'Imóvel sem condomínio') : kvC('Condomínio', escapeHtmlSaidas(rzCobRotulo(RZ_COB_REGRAS, r?.encargos?.condominio?.regra) + rzCobDetalhe(r?.encargos?.condominio)))}
+            ${ehAluguel ? kvC('IPTU', escapeHtmlSaidas(rzCobRotulo(RZ_COB_REGRAS, r?.encargos?.iptu?.regra) + rzCobDetalhe(r?.encargos?.iptu))) : ''}
+            ${temEnvio ? kvC('Envio', escapeHtmlSaidas(`${rzCobEnvioTexto(r)} · ${r?.dias_antes ?? 5} dias antes · recibo ${r?.recibo_auto ? 'automático' : 'manual'}`)) : ''}
         </div>`;
     } catch (err) {
         el.innerHTML = `<p class="rz-desc">Não consegui carregar a cobrança do mês.</p>`;
@@ -5693,11 +5703,14 @@ export async function abrirCobrancaContrato(contratoId) {
     let r;
     try { r = await rzCobLer(contratoId); } catch (err) { mostrarToast('Não consegui abrir a cobrança', 'danger'); return; }
     const pc = r?.possui_condominio || '';
-    const corpo = `<p class="rz-desc" style="margin:0 2px 10px">Quem paga cada conta e como ela chega ao inquilino. Vale do mês seguinte em diante; o que já foi lançado não muda.</p>
-        ${pc ? '' : `<div class="rz-f"><label>O imóvel tem condomínio?</label>${rzCobSelect('cob-tem-cond', [['', 'Não sei ainda'], ['Sim', 'Sim'], ['Não', 'Não (casa de rua)']], '')}<span class="rz-hint">Fica guardado no imóvel</span></div>`}
-        <div id="cob-bloco-cond"${pc === 'Não' ? ' style="display:none"' : ''}>${rzCobBlocoEncargo('condominio', 'Condomínio', r?.encargos?.condominio)}</div>
-        ${rzCobBlocoEncargo('iptu', 'IPTU', r?.encargos?.iptu)}
-        <div class="rz-f"><label>Envio da cobrança</label>${rzCobSelect('cob-envio', RZ_COB_ENVIO, r?.envio || 'gestor')}<span class="rz-hint">O envio direto pelo robô começa quando os modelos de mensagem forem aprovados pelo WhatsApp</span></div>
+    // v1.83.0 — encargos só no aluguel; Envio só onde o tipo tem o campo no catálogo
+    const ehAluguel = (con?.modelo || 'aluguel') === 'aluguel';
+    const temEnvio = await rzCobTemEnvio(con);
+    const corpo = `<p class="rz-desc" style="margin:0 2px 10px">${ehAluguel ? 'Quem paga cada conta e como ela chega ao inquilino.' : 'Como o lembrete do vencimento é enviado.'} Vale do mês seguinte em diante; o que já foi lançado não muda.</p>
+        ${!ehAluguel || pc ? '' : `<div class="rz-f"><label>O imóvel tem condomínio?</label>${rzCobSelect('cob-tem-cond', [['', 'Não sei ainda'], ['Sim', 'Sim'], ['Não', 'Não (casa de rua)']], '')}<span class="rz-hint">Fica guardado no imóvel</span></div>`}
+        ${ehAluguel ? `<div id="cob-bloco-cond"${pc === 'Não' ? ' style="display:none"' : ''}>${rzCobBlocoEncargo('condominio', 'Condomínio', r?.encargos?.condominio)}</div>
+        ${rzCobBlocoEncargo('iptu', 'IPTU', r?.encargos?.iptu)}` : ''}
+        ${temEnvio ? `<div class="rz-f"><label>Envio da cobrança</label>${rzCobSelect('cob-envio', RZ_COB_ENVIO, r?.envio || 'desligado')}<span class="rz-hint">O envio direto pelo robô começa quando os modelos de mensagem forem aprovados pelo WhatsApp</span></div>` : ''}
         <div class="rz-f2">
             <div class="rz-f"><label>Dias antes do vencimento</label><input type="number" min="0" max="20" step="1" id="cob-dias" value="${r?.dias_antes ?? 5}"></div>
             <div class="rz-f"><label>Recibo</label>${rzCobSelect('cob-recibo', [['sim', 'Automático'], ['nao', 'Manual']], r?.recibo_auto === false ? 'nao' : 'sim')}</div>
@@ -5714,7 +5727,8 @@ export async function abrirCobrancaContrato(contratoId) {
                     if (dias) dias.style.visibility = v === 'proprietario_reembolso' ? 'visible' : 'hidden';
                 });
                 const tc = el.querySelector('#cob-tem-cond');
-                if (tc) el.querySelector('#cob-bloco-cond').style.display = tc.value === 'Não' ? 'none' : '';
+                const bc = el.querySelector('#cob-bloco-cond');
+                if (tc && bc) bc.style.display = tc.value === 'Não' ? 'none' : '';
             };
             el.addEventListener('change', ajustar);
         },
@@ -5730,11 +5744,12 @@ export async function abrirCobrancaContrato(contratoId) {
             }
             const encargos = {};
             ['condominio', 'iptu'].forEach(cod => {
+                if (!ehAluguel) return; // v1.83.0 — encargos só no aluguel
                 if (cod === 'condominio' && semCond) return;
                 encargos[cod] = { regra: el.querySelector(`#cob-${cod}-regra`).value, aprovar_ate_pct: num(`#cob-${cod}-pct`), dias_reembolso: num(`#cob-${cod}-dias`) };
             });
             const { data, error } = await dbAuth.rpc('fn_contrato_cobranca_definir', {
-                p_contrato: contratoId, p_envio: el.querySelector('#cob-envio').value, p_dias_antes: num('#cob-dias') ?? 5,
+                p_contrato: contratoId, p_envio: el.querySelector('#cob-envio')?.value ?? null, p_dias_antes: num('#cob-dias') ?? 5,
                 p_recibo_auto: el.querySelector('#cob-recibo').value === 'sim', p_encargos: encargos, p_pessoa_id: null, p_canal: null,
             });
             if (error) throw error;
