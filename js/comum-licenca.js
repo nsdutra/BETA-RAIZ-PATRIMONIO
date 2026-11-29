@@ -1,6 +1,10 @@
 // ============================================================================
 // comum-licenca.js — Raiz Patrimônio · Administração compartilhada
-// Versão: 1.15.0 · 26/11/2026
+// Versão: 1.16.0 · 29/11/2026
+//
+// v1.16.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; de acordo do Nicola 29/11 12:03) — Uso do plano: embaixo
+// da linha dos itens de controle, quantos itens ativos estão em cada programa e quantos fora ("Viagens 25 · Documentos pessoais 2 ·
+// Fora de programa 40"). Só leitura dos itens. Versão anterior: 1.15.0
 //
 // v1.15.0 (26/11/2026, sessão 20261126-1215-investimentos-i4, demanda 885410f9; PLANO_EXECUCAO_I2_I3_I4_INVESTIMENTOS_RAIZ v1.2.0, passo 0;
 // achado do Nicola 26/11 10:19 no print do Uso do plano da Maia Dutra) — Uso do plano mostra o limite efetivo (plano principal +
@@ -22,19 +26,11 @@
 //
 // v1.12.0 (17/11/2026, sessão 20261117-2340-precos-f2, demanda 14a20035; FICHA_PRECIFICACAO_RAMOS_DEGRAUS v1.1.0 F2) — Licença:
 // nomes legíveis para o plano da empresa e para cada ramo (antes aparecia o código, ex.: "imoveis_ramo", "familia_cortesia").
-// Versão anterior: 1.11.0 · 13/11/2026
-//
-// v1.11.0 (13/11/2026, sessão 20261113-0654-upsell-licencas, demanda e619156c; PLANO_EXECUCAO_UPSELL_LICENCAS_RAIZ v1.0.0
-// F2, de acordo do Nicola 13/11 06:54) — gancho de oferta (G1 cadeado, G2 limite): rzMostrarBloqueio abre um sheet em vez do
-// toast quando o bloqueio é de plano ou de limite. O sheet mostra o que a função faz, o plano que resolve e quanto custa a
-// mais por mês, com o preço de tabela riscado — tudo da oferta de fn_porta_mensagem v2 (quem não contrata não recebe preço;
-// "Agora não" grava fn_porta_oferta_dispensar e silencia o preço por 30 dias; função só do Premium leva para a conversa).
-// "Ver o plano" abre a renovação já no plano oferecido. podeUsar devolve também a descrição comercial.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.10.0 … v1.10.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.11.0 … v1.11.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.15.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.16.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
 export const COMUM_LICENCA_VERSAO = '1.0.0';
 
 // ----------------------------------------------------------------------------
@@ -326,9 +322,21 @@ async function buscarFuncionalidadesDoPlano(dbAuth, clienteId, licenca) {
             .catch(() => null);
     }));
 
+    // v1.16.0 — itens de controle por programa (os mesmos que contam: ativos, fora sistema e conta)
+    let porPrograma = null;
+    if (funcs.some(f => (f.funcionalidade_codigo || f.funcionalidade || f.codigo) === 'cofre.controles.criar')) {
+        try {
+            const { data: its } = await dbAuth.from('cofre_itens_controle').select('ativo_programa_id, ciclo_id, ativo_programas(programa_codigo, programas(nome)), ciclos(ativo_programas(programas(nome)))')
+                .eq('cliente_id', clienteId).eq('ativo', true).not('tipo', 'in', '(sistema,conta)').limit(10000);
+            const cont = new Map();
+            (its || []).forEach(it => { const n = it.ativo_programas?.programas?.nome || it.ciclos?.ativo_programas?.programas?.nome || 'Fora de programa'; cont.set(n, (cont.get(n) || 0) + 1); });
+            porPrograma = [...cont.entries()].sort((x, y) => (x[0] === 'Fora de programa') - (y[0] === 'Fora de programa') || y[1] - x[1]).map(([n, q]) => `${n} ${q}`).join(' · ');
+        } catch (e) { porPrograma = null; }
+    }
     return funcs.map((f, i) => {
         const codigo = f.funcionalidade_codigo || f.funcionalidade || f.codigo || '-';
         return {
+            porPrograma: codigo === 'cofre.controles.criar' ? porPrograma : null, // v1.16.0
             codigo,
             rotulo: nomesComerciais[codigo] || codigo,
             usado: (usos[i] && usos[i].usado != null) ? usos[i].usado : 0,
@@ -501,7 +509,7 @@ function cardLicencaHtml(licenca, funcionalidades, mostrarRotuloModulo, comp) {
             const conta = f.cotaTipo === 'estoque' ? 'em uso' : f.cotaTipo === 'bytes' ? 'de espaço' : 'no mês';
             return `<div class="rz-row rz-uso">
                 <div class="rz-tx"><b>${esc(f.rotulo)}</b><span>${f.usado}${unidade} de ${f.limite}${unidade} ${conta}${f.limiteAviso ? ` · aviso a partir de ${f.limiteAviso}` : ''}</span>
-                <div class="rz-uso-bar"><i class="${sem}" style="width:${pct}%"></i></div></div>
+                <div class="rz-uso-bar"><i class="${sem}" style="width:${pct}%"></i></div>${f.porPrograma ? `<small class="rz-hint">Por programa: ${esc(f.porPrograma)}</small>` : ''}</div>
             </div>`;
         }).join('');
 

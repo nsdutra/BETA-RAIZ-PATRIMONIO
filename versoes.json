@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-11-29T12:55:07",
+  "gerado_em": "2026-11-29T15:09:02",
   "arquivos": {
-    "index.html": "1.490.128",
+    "index.html": "1.490.129",
     "sw.js": "3.4",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.111.0",
@@ -11,17 +11,17 @@
     "js/minutas.js": "1.9.0",
     "js/vitrine.js": "1.8.0",
     "js/imoveis.js": "1.11.0",
-    "js/cofre-api.js": "1.56.0",
+    "js/cofre-api.js": "1.57.0",
     "js/cofre-app.js": "1.53.0",
     "js/cofre-ativos.js": "1.174.0",
-    "js/cofre-controles.js": "1.91.0",
+    "js/cofre-controles.js": "1.92.0",
     "js/cofre-documentos.js": "2.46.0",
     "js/cofre-imagem.js": "1.2.0",
     "js/cofre-estado.js": "1.5.2",
     "js/cofre-navegacao.js": "1.10.0",
     "js/cofre-ui.js": "1.7.2",
     "js/cofre-validacoes.js": "2.15.0",
-    "js/comum-licenca.js": "1.15.0",
+    "js/comum-licenca.js": "1.16.0",
     "js/comum-renovacao.js": "1.6.0",
     "js/comum-minha-empresa.js": "1.22.0",
     "js/comum-pessoas.js": "1.218.0",
@@ -124,8 +124,8 @@
       "funcoes": 215
     },
     "js/cofre-controles.js": {
-      "linhas": 4118,
-      "funcoes": 199
+      "linhas": 4164,
+      "funcoes": 202
     },
     "js/cofre-documentos.js": {
       "linhas": 3003,
@@ -152,7 +152,7 @@
       "funcoes": 35
     },
     "js/comum-licenca.js": {
-      "linhas": 652,
+      "linhas": 660,
       "funcoes": 28
     },
     "js/comum-renovacao.js": {

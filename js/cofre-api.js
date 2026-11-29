@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-api.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.56.0 · 12/11/2026
+// Versão: 1.57.0 · 29/11/2026
+//
+// v1.57.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; de acordo do Nicola 29/11 12:03) — listarItensControleAtivo
+// traz também a viagem do item (ciclos: nome, início, fim previsto e programa), para a lista do ativo agrupar em "Viagens" o item
+// ligado a uma viagem de outra vida. Versão anterior: 1.56.0
 //
 // v1.56.0 (12/11/2026, sessão 20261112-2258-lupa-partes, demanda f6be5483; de acordo do Nicola 12/11 22:58) — buscarResumoImoveisParaCards monta também os nomes das pessoas
 // relacionadas a cada ativo e contrato (locatários, administradora e partes com papel no contrato ou no ativo) em
@@ -20,15 +24,11 @@
 //
 // v1.54.0 (20/10/2026, sessão 20261020-2340-controles-grupos, demanda 9404081c) — itens de controle do ativo e da empresa trazem o ícone do
 //   subtipo (cofre_controle_subtipos.icone, migration controles_icones_v1) para o chip Controles.
-// Versão anterior: 1.53.0 · 19/10/2026
-//
-// v1.53.0 (19/10/2026, sessão 20261019-0935-carga-silva-l5b, demanda 9404081c, L5-B; ficha F2 com de acordo do Nicola 18/10
-// 23:43) — listarAtivosArquivados (chip Arquivados) e excluirAtivoDeVerdade (fn_ativo_excluir).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.52.0 … v1.52.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.53.0 … v1.53.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.56.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.57.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
 const SUPABASE_URL = 'https://oduwpttbbemypiypjsux.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9kdXdwdHRiYmVteXBpeXBqc3V4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyODEyOTcsImV4cCI6MjEwMDg1NzI5N30.9-cu1CV1wPbo5UH1G2eAsWqsvS54AWNuQZOlifc9a7w';
 
@@ -1345,7 +1345,7 @@ export async function arquivarSubtipoControle(id) {
 
 export async function listarItensControleAtivo(ativoId, incluirEncerrados = false) { // v1.21.0 — incluirEncerrados
     let q = dbAuth.from('cofre_itens_controle')
-        .select('*, cofre_ocorrencias_controle(*), cofre_controle_subtipos(nome, icone)')
+        .select('*, cofre_ocorrencias_controle(*), cofre_controle_subtipos(nome, icone, codigo), ciclos(nome, inicio, fim_previsto, ativo_programa_id)')
         .eq('ativo_id', ativoId).order('criado_em');
     if (!incluirEncerrados) q = q.eq('ativo', true);
     const { data, error } = await q;

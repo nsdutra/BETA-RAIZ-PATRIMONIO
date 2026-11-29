@@ -1,6 +1,12 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.91.0 · 29/11/2026
+// Versão: 1.92.0 · 29/11/2026
+//
+// v1.92.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; de acordo do Nicola 29/11 12:03) — (1) CPF DIGITADO: no
+// novo item, escolher o documento CPF mostra "Número do CPF"; salvar guarda o número na pessoa e cria o item CPF sem alerta
+// (fn_vida_cpf_garantir), sem pedir datas. (2) Item ligado a uma viagem de OUTRA vida (o programa Viagens está em outra pessoa) sai
+// de "Eventos e viagens" e vira a linha "Viagens › <viagem> · N itens", que abre a viagem. (3) O grupo do programa com viagens conta
+// os itens ("3 viagens · 25 itens"). Versão anterior: 1.91.0
 //
 // v1.91.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; FICHA_ITENS_NO_PROGRAMA_E_CPF v1.1.0, de acordo do Nicola
 // 29/11 09:44) — o ⋮ do item ganha "Vincular a um programa" (fora de programa) ou "Desvincular de <programa>" (dentro). A lista vem da
@@ -19,15 +25,11 @@
 //
 // v1.88.0 (26/11/2026, sessão 20261126-1213-viagem-icones, demanda d8061e47; de acordo do Nicola 26/11 12:13) — uma tela só para a
 // viagem: o botão Roteiro da "Ver como lista" abre a viagem (abrirExecucao), não mais o Roteiro avulso. Versão anterior: 1.87.0
-//
-// v1.87.0 (26/11/2026, sessão 20261126-1015-viagem-2b3, demanda d8061e47; FICHA_PROGRAMA_VIAGEM_FATIA2B3 v1.1.0, de acordo do
-// Nicola 26/11 10:15) — viagem (programa com tipos) abre direto no roteiro (abrirViagem da viagem-roteiro.js), com "+ Nova viagem",
-// Corrigir e "Ver como lista" no "Mais"; abrirExecucao(apId, cicloId, { lista: true }) mantém a tela antiga. Safra e obra não mudam.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.86.0 … v1.86.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.87.0 … v1.87.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.91.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.92.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -408,7 +410,7 @@ function grupoControlesHtml(g, aberto, cor) {
     const etiqueta = ['bad', 'warn', 'run'].includes(pior[0]) ? `<div class="rz-rt">${statusHtml(pior[0], pior[1])}</div>` : '';
     const mais = g.prog && (g.prog.acoes || []).length
         ? `<button type="button" class="rz-more" data-prog-mais="${g.prog.id}" aria-label="Ações do programa ${escapeHtml(g.nome)}"><i data-lucide="ellipsis-vertical"></i></button>` : '';
-    const sub = g.prog && g.prog.situacao === 'pausado' ? '<span>Pausado · os itens não avisam</span>' : '';
+    const sub = g.prog && g.prog.situacao === 'pausado' ? '<span>Pausado · os itens não avisam</span>' : (g.sub ? `<span>${escapeHtml(g.sub)}</span>` : ''); // v1.92.0
     return `<div class="rz-row rz-link rz-ctl-grp" role="button" tabindex="0" aria-expanded="${aberto}" data-ctl-grp="${escapeHtml(g.k)}" style="--ramo-grupo:${cor}">
             <div class="rz-ic rz-ic-grupo"><i data-lucide="${escapeHtml(g.icone)}"></i><span class="rz-ic-n">${g.n ?? g.itens.length}</span></div>
             <div class="rz-tx"><b>${escapeHtml(g.nome)}</b>${sub}</div>${etiqueta}${mais}
@@ -444,11 +446,23 @@ function programasAgrupadosHtml(lista) {
         if (ex && !ex.por_membro && (cics.length > 1 || cics.some(c => c.variante))) {
             const linhas = cics.map(c => linhaCicloGrupoHtml(p, c, its.filter(i => i.ciclo_id === c.id))).join('');
             const soltos = its.filter(i => !cics.some(c => c.id === i.ciclo_id));
-            grupos.push({ k: 'p:' + p.id, nome: p.nome, itens: its, icone: p.icone || 'package', prog: p, exBtn: '', linhas, soltos, n: cics.length + soltos.length });
+            grupos.push({ k: 'p:' + p.id, nome: p.nome, itens: its, icone: p.icone || 'package', prog: p, exBtn: '', linhas, soltos, n: its.length,
+                sub: `${cics.length} ${cics.length === 1 ? 'viagem' : 'viagens'} · ${its.length} ${its.length === 1 ? 'item' : 'itens'}` }); // v1.92.0 — conta os itens
             return;
         }
         grupos.push({ k: 'p:' + p.id, nome: p.nome, itens: its, icone: p.icone || 'package', prog: p, exBtn });
     });
+    // v1.92.0 — item ligado a uma viagem de outra vida: fica numa linha por viagem, em "Viagens", e não nos avulsos
+    const emViagem = lista.filter(i => !usados.has(i.id) && i.ciclo_id);
+    if (emViagem.length) {
+        emViagem.forEach(i => usados.add(i.id));
+        const porCiclo = new Map();
+        emViagem.forEach(i => { const c = porCiclo.get(i.ciclo_id) || { id: i.ciclo_id, ...(i.ciclos || {}), its: [] }; c.its.push(i); porCiclo.set(i.ciclo_id, c); });
+        const cics = [...porCiclo.values()].sort((x, y) => String(x.inicio || '').localeCompare(String(y.inicio || '')));
+        const linhas = cics.map(c => linhaCicloGrupoHtml({ id: c.ativo_programa_id, icone: 'plane' }, { id: c.id, nome: c.nome || 'Viagem', inicio: c.inicio, fim_previsto: c.fim_previsto }, c.its)).join('');
+        grupos.push({ k: 'v:outras', nome: 'Viagens', itens: emViagem, icone: 'plane', linhas, soltos: [], n: emViagem.length,
+            sub: `${cics.length} ${cics.length === 1 ? 'viagem' : 'viagens'} · ${emViagem.length} ${emViagem.length === 1 ? 'item' : 'itens'}` });
+    }
     const resto = lista.filter(i => !usados.has(i.id));
     const cat = catalogoTiposControle || [];
     const ordemCat = (t) => { const c = cat.find(x => x.codigo === t); return c ? (c.ordem ?? 999) : 999; };
@@ -3484,6 +3498,7 @@ export function aoMudarTipoControleForm() {
 // sempre com o número fixo '7', mesmo trocando o subtipo.
 export function aoMudarSubtipoControleForm() {
     const subtipoId = document.getElementById('ic-subtipo')?.value;
+    mostrarCampoCpf(subtipoEhCpf(subtipoId)); // v1.92.0
     if (!subtipoId) return;
     const lista = subtiposDoAtivoCache.lista || subtiposCache || [];
     const s = lista.find(x => x.id === subtipoId);
@@ -3491,9 +3506,40 @@ export function aoMudarSubtipoControleForm() {
     if (s && s.antecedencia_padrao_dias != null && campo) campo.value = s.antecedencia_padrao_dias;
 }
 
+// v1.92.0 — CPF digitado: um campo só, no lugar das datas; quem grava é a fn_vida_cpf_garantir
+function subtipoEhCpf(subtipoId) {
+    if (!subtipoId) return false;
+    const s = (subtiposDoAtivoCache.lista || subtiposCache || []).find(x => x.id === subtipoId);
+    return s?.codigo === 'cpf';
+}
+function mostrarCampoCpf(mostrar) {
+    const sel = document.getElementById('ic-subtipo'); if (!sel) return;
+    let w = document.getElementById('ic-cpf-wrap');
+    if (!w && mostrar) {
+        w = document.createElement('div'); w.id = 'ic-cpf-wrap'; w.className = 'rz-f';
+        w.innerHTML = '<label for="ic-cpf">Número do CPF</label><input type="text" id="ic-cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"><small class="rz-hint">Fica no cadastro da pessoa e no resumo de documentos. CPF não vence: o item nasce sem alerta.</small>';
+        (sel.closest('.rz-f') || sel.parentElement)?.insertAdjacentElement('afterend', w);
+    }
+    if (w) w.classList.toggle('hidden', !mostrar);
+}
+async function salvarCpfDigitado(a) {
+    const cpf = (document.getElementById('ic-cpf')?.value || '').trim();
+    if (!cpf) { mostrarToast('Informe o número do CPF.', 'erro'); return; }
+    const { data, error } = await api.dbAuth.rpc('fn_vida_cpf_garantir', { p_ativo_id: a.id, p_cpf: cpf });
+    if (error) { mostrarToast(error.message || 'Não foi possível.', 'erro'); return; }
+    if (!data?.ok) { mostrarToast(data?.mensagem || 'Não foi possível.', 'erro'); return; }
+    mostrarToast(data.mensagem || (data.acao === 'ja_tinha' ? 'Esse CPF já estava guardado.' : 'CPF guardado.'), data.acao === 'divergente' ? 'aviso' : 'sucesso');
+    fecharFormControle();
+    itensDoAtivoAtual = await api.listarItensControleAtivo(a.id);
+    renderizarListaControles();
+    window.dispatchEvent(new CustomEvent('cofre:recarregar-eventos'));
+    emitirEscrita('controle', { id: data.item_id, acao: 'criar' });
+}
+
 export async function salvarItemControle() {
     const empresa = novoItemVinculo === 'empresa'; // v1.49.0 (demanda a30da78b)
     const a = empresa ? null : estado.ativoEmFoco;
+    if (!empresa && a && subtipoEhCpf(document.getElementById('ic-subtipo')?.value)) { try { await salvarCpfDigitado(a); } catch (err) { mostrarToast('Erro: ' + err.message, 'erro'); } return; } // v1.92.0
     const tipo = document.getElementById('ic-tipo').value;
     const subtipoId = document.getElementById('ic-subtipo').value || null;
     const titulo = document.getElementById('ic-titulo').value.trim();
