@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-11-29T15:09:02",
+  "gerado_em": "2026-11-29T15:18:10",
   "arquivos": {
-    "index.html": "1.490.129",
+    "index.html": "1.490.130",
     "sw.js": "3.4",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.111.0",
@@ -14,7 +14,7 @@
     "js/cofre-api.js": "1.57.0",
     "js/cofre-app.js": "1.53.0",
     "js/cofre-ativos.js": "1.174.0",
-    "js/cofre-controles.js": "1.92.0",
+    "js/cofre-controles.js": "1.93.0",
     "js/cofre-documentos.js": "2.46.0",
     "js/cofre-imagem.js": "1.2.0",
     "js/cofre-estado.js": "1.5.2",
@@ -124,8 +124,8 @@
       "funcoes": 215
     },
     "js/cofre-controles.js": {
-      "linhas": 4164,
-      "funcoes": 202
+      "linhas": 4198,
+      "funcoes": 203
     },
     "js/cofre-documentos.js": {
       "linhas": 3003,

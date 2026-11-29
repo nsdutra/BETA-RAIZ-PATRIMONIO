@@ -1,6 +1,11 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.92.0 · 29/11/2026
+// Versão: 1.93.0 · 29/11/2026
+//
+// v1.93.0 (29/11/2026, sessão 20261129-1215-programa-novo-item, demanda d8061e47; pedido do Nicola 12:05, de acordo 12:15 "Pode
+// generalizar pra novo item. Pode fazer") — o ⋮ do programa ganha "+ Novo item" (o formulário de sempre, só com os tipos que combinam
+// com o programa; ao salvar, o item já nasce vinculado pela fn_item_programa_definir) e, no programa com viagens ou safras,
+// "+ Nova viagem" / "+ Nova safra" (a mesma folha que ficava dentro da viagem, abrirFolhaAbrirCiclo). Versão anterior: 1.92.0
 //
 // v1.92.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; de acordo do Nicola 29/11 12:03) — (1) CPF DIGITADO: no
 // novo item, escolher o documento CPF mostra "Número do CPF"; salvar guarda o número na pessoa e cria o item CPF sem alerta
@@ -22,14 +27,11 @@
 // v1.89.0 (27/11/2026, sessão 20261127-2230-viagem, demanda d8061e47; FICHA_PROGRAMA_VIAGEM_TOTAIS_PAGADOR v1.1.0, de acordo do Nicola
 // 27/11 22:50) — a viagem recebe excluirItem: o Excluir do formulário do roteiro usa a mesma regra de "Excluir item de vez"
 // (excluirItemControleAtual) e volta para a viagem; se não excluir (cancelou ou bloqueado), reabre a viagem. Versão anterior: 1.88.0
-//
-// v1.88.0 (26/11/2026, sessão 20261126-1213-viagem-icones, demanda d8061e47; de acordo do Nicola 26/11 12:13) — uma tela só para a
-// viagem: o botão Roteiro da "Ver como lista" abre a viagem (abrirExecucao), não mais o Roteiro avulso. Versão anterior: 1.87.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.87.0 … v1.87.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.88.0 … v1.88.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.92.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.93.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -86,6 +88,7 @@ let retornoItem = null; // v1.86.0 — ao sair da ficha do item aberta pela viag
 let itensEmpresaAtual = [];
 let filtroControlesEmpresa = 'ativos';
 let novoItemVinculo = null;
+let novoItemPrograma = null; // v1.93.0 — { codigo, nome }: o novo item nasce dentro deste programa
 let ocorrenciaEmAcao = null; // { ocorrenciaId, modo: 'tratar'|'reagendar'|'estornar' }
 // E14.4 — contatosDoItemAtual/contatoEmEdicaoId removidas (Contatos
 // unificado com Partes, ver comentário mais abaixo).
@@ -579,9 +582,21 @@ function abrirAcoesPrograma(id) {
         sub: `${ex.em_ciclo} em ciclo`, aoTocar: () => abrirExecucao(p.id) }] : []) : ex ? [{ icone: ex.tem_etapas ? 'hard-hat' : 'sprout', codigo: 'ciclos.ver',
         titulo: `${ex.aberta ? 'Ver' : 'Abrir'} a ${ex.tem_etapas ? 'obra' : (ex.ciclo_rotulo || 'ciclo').toLowerCase()}`,
         sub: ex.aberta ? `${ex.fase_atual || ''} (${ex.posicao} de ${ex.total})` : (ex.tem_etapas ? 'Etapas e custo' : 'Fases e custo'), aoTocar: () => abrirExecucao(p.id) }] : [];
-    sheetAcoes({ titulo: p.nome, sub: estado.ativoEmFoco?.nome_exibicao || '', acoes: [...exAcao, ...(p.acoes || []).map(m => ({
+    // v1.93.0 — criar dentro do programa: novo item (todos) e nova viagem/safra (programa com ciclos)
+    const rotCiclo = String(ex?.ciclo_rotulo || (ex?.tem_etapas ? '' : 'ciclo')).toLowerCase();
+    const novoCiclo = ex && ex.tem_ciclo && !ex.por_membro && p.situacao === 'ativo' ? [{ icone: 'plus', codigo: 'ciclos.gerir',
+        titulo: `+ Nova ${rotCiclo || 'execução'}`, sub: 'Nome, datas e tipo', aoTocar: () => novoCicloDoPrograma(p.id) }] : [];
+    const novoItem = p.situacao === 'ativo' ? [{ icone: 'plus-circle', codigo: 'cofre.controles.criar', titulo: '+ Novo item',
+        sub: `Já nasce dentro de ${p.nome}`, aoTocar: () => { novoItemPrograma = { codigo: p.codigo, nome: p.nome }; abrirFormControle(); } }] : [];
+    sheetAcoes({ titulo: p.nome, sub: estado.ativoEmFoco?.nome_exibicao || '', acoes: [...novoCiclo, ...novoItem, ...exAcao, ...(p.acoes || []).map(m => ({
         icone: ICONE[m.acao] || 'circle-dot', titulo: m.rotulo + ' programa', codigo: m.codigo, sub: SUB[m.acao] || '', aoTocar: () => transicionarPrograma(p, m) })),
         { icone: 'trash-2', titulo: 'Excluir programa', codigo: 'programas.aceitar', sub: 'Só sem vínculo', tipo: 'bad', aoTocar: () => excluirPrograma(p) }] }); // v1.64.0
+}
+// v1.93.0 — "+ Nova viagem/safra" pelo ⋮ do programa: lê a execução e abre a folha de sempre
+async function novoCicloDoPrograma(apId) {
+    const d = await lerExecucao(apId); if (!d) return;
+    if (!d.pode_gerir) { mostrarToast('Seu perfil não pode abrir uma nova.', 'erro'); return; }
+    abrirFolhaAbrirCiclo(d);
 }
 // v1.64.0 (item 56) — excluir o programa aceito por engano (ou sem uso). A regra (vínculos, item que já existia) fica no banco.
 function excluirPrograma(p) {
@@ -3299,6 +3314,16 @@ export async function abrirFormControle(opcoes) {
         try { modelosCache = await api.listarModelosItemControle(estado.clienteId); }
         catch (err) { modelosCache = []; /* não bloqueia a criação manual se os modelos falharem ao carregar */ }
     }
+    // v1.93.0 — aberto pelo ⋮ do programa: só os tipos que combinam (modelo do programa, ou mesmo tipo e categoria; viagens: viagem.*)
+    if (novoItemPrograma && novoItemVinculo !== 'empresa') {
+        const cod = novoItemPrograma.codigo, base = subtiposDoAtivoCache.lista || subtiposCache || [];
+        const mods = (modelosCache || []).filter(m => m.escopo_tipo === 'programa' && m.escopo_valor === cod && m.ativo !== false);
+        const ids = new Set(mods.map(m => m.subtipo_id).filter(Boolean));
+        const cats = new Set((subtiposCache || []).filter(x => ids.has(x.id)).map(x => x.categoria_codigo).filter(Boolean));
+        const combina = (x) => ids.has(x.id) || (cats.has(x.categoria_codigo) && mods.some(m => m.tipo === x.tipo)) || (cod === 'viagem' && String(x.categoria_codigo || '').startsWith('viagem.'));
+        const lista = base.filter(combina);
+        if (lista.length) subtiposDoAtivoCache = { tipoAtivo: '__prog:' + cod, lista };
+    }
     // v1.45.0 — tipos limitados aos que têm subtipo válido para o ativo; abre no primeiro
     if (subtiposDoAtivoCache.lista) popularComboTipoControle('ic-tipo', null, new Set(subtiposDoAtivoCache.lista.map(s => s.tipo)));
     // v1.55.0 (47eed96b) — conta e cartão nascem pelo item: no ativo vida (pessoa) e nos Controles da empresa, a opção
@@ -3395,6 +3420,7 @@ function atualizarCaminhoNovoItem() {
     const selTipo = document.getElementById('ic-tipo');
     const selSub = document.getElementById('ic-subtipo');
     const partes = [novoItemVinculo === 'empresa' ? 'Minha empresa' : '', a?.nome_exibicao, a?.tipo_ativo ? rotuloTipoAtivo(a.tipo_ativo) : '',
+        novoItemPrograma && novoItemVinculo !== 'empresa' ? novoItemPrograma.nome : '', // v1.93.0
         selTipo?.value ? selTipo.options[selTipo.selectedIndex]?.text : '',
         selSub?.value ? selSub.options[selSub.selectedIndex]?.text : ''].filter(Boolean);
     caminho.innerHTML = partes.map(p => `<span class="rz-chip">${escapeHtml(p)}</span>`).join('');
@@ -3455,6 +3481,7 @@ export function aplicarModeloAoForm(modeloId) {
 
 export function fecharFormControle() {
     fecharModal('modal-criar-item-controle');
+    novoItemPrograma = null; // v1.93.0
     // v1.49.0 (demanda a30da78b) — aberto pelo card da empresa: volta para Minha empresa
     if (novoItemVinculo === 'empresa') {
         novoItemVinculo = null;
@@ -3522,12 +3549,13 @@ function mostrarCampoCpf(mostrar) {
     }
     if (w) w.classList.toggle('hidden', !mostrar);
 }
-async function salvarCpfDigitado(a) {
+async function salvarCpfDigitado(a, progNovo = null) {
     const cpf = (document.getElementById('ic-cpf')?.value || '').trim();
     if (!cpf) { mostrarToast('Informe o número do CPF.', 'erro'); return; }
     const { data, error } = await api.dbAuth.rpc('fn_vida_cpf_garantir', { p_ativo_id: a.id, p_cpf: cpf });
     if (error) { mostrarToast(error.message || 'Não foi possível.', 'erro'); return; }
     if (!data?.ok) { mostrarToast(data?.mensagem || 'Não foi possível.', 'erro'); return; }
+    if (progNovo && data.item_id) { try { await api.dbAuth.rpc('fn_item_programa_definir', { p_item_id: data.item_id, p_programa: progNovo.codigo, p_ciclo_id: null }); } catch (e) { /* já pode estar no programa */ } } // v1.93.0
     mostrarToast(data.mensagem || (data.acao === 'ja_tinha' ? 'Esse CPF já estava guardado.' : 'CPF guardado.'), data.acao === 'divergente' ? 'aviso' : 'sucesso');
     fecharFormControle();
     itensDoAtivoAtual = await api.listarItensControleAtivo(a.id);
@@ -3539,7 +3567,8 @@ async function salvarCpfDigitado(a) {
 export async function salvarItemControle() {
     const empresa = novoItemVinculo === 'empresa'; // v1.49.0 (demanda a30da78b)
     const a = empresa ? null : estado.ativoEmFoco;
-    if (!empresa && a && subtipoEhCpf(document.getElementById('ic-subtipo')?.value)) { try { await salvarCpfDigitado(a); } catch (err) { mostrarToast('Erro: ' + err.message, 'erro'); } return; } // v1.92.0
+    const progNovo = !empresa ? novoItemPrograma : null; // v1.93.0
+    if (!empresa && a && subtipoEhCpf(document.getElementById('ic-subtipo')?.value)) { try { await salvarCpfDigitado(a, progNovo); } catch (err) { mostrarToast('Erro: ' + err.message, 'erro'); } return; } // v1.92.0
     const tipo = document.getElementById('ic-tipo').value;
     const subtipoId = document.getElementById('ic-subtipo').value || null;
     const titulo = document.getElementById('ic-titulo').value.trim();
@@ -3599,7 +3628,12 @@ export async function salvarItemControle() {
         await api.criarOcorrenciasControleBatch(payloads);
 
         await api.registrarLogAcessos(estado.clienteId, estado.pessoa.id, 'cofre.controles.criar', { ativoId: a?.id || null, empresa, itemId: item.id, ocorrenciasGeradas: payloads.length });
-        mostrarToast(`Item criado · ${payloads.length} ocorrências`);
+        let noPrograma = ''; // v1.93.0 — aberto pelo ⋮ do programa: já nasce dentro dele
+        if (progNovo) {
+            const { error: eV } = await api.dbAuth.rpc('fn_item_programa_definir', { p_item_id: item.id, p_programa: progNovo.codigo, p_ciclo_id: null });
+            noPrograma = eV ? ` · não vinculou: ${eV.message}` : ` · em ${progNovo.nome}`;
+        }
+        mostrarToast(`Item criado · ${payloads.length} ocorrências${noPrograma}`);
         fecharFormControle(); // v1.49.0 — no caso da empresa, já volta para Minha empresa (remonta o card)
         if (!empresa) {
             itensDoAtivoAtual = await api.listarItensControleAtivo(a.id);
