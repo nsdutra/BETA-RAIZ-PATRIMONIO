@@ -1,6 +1,9 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.27.0 · 28/11/2026
+// Versão: 1.28.0 · 29/11/2026
+//
+// v1.28.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; FICHA_ITENS_NO_PROGRAMA_E_CPF v1.1.0) — Relatório de
+// viagem: o CPF entra na lista de documentos dos viajantes (fn_viagem_relatorio passou a trazê-lo). Versão anterior: 1.27.0
 //
 // v1.27.0 (28/11/2026, sessão 20261128-2220-ficha-meses; pedido do Nicola 28/11 22:16 "neste relatório peço colocar o mês nos
 //   quadradinhos") — Ficha do imóvel › Imóveis: o mês (jan…dez) escrito embaixo de cada quadradinho da linha do ano. Versão anterior: 1.26.0
@@ -14,21 +17,15 @@
 //
 // v1.24.0 (28/11/2026, sessão 20261128-0040-viagens-resumo, demanda d8061e47; revisão do Nicola 28/11 00:37) — relatório Viagens sem
 //   texto espremido: Viagem (tipo e pessoas embaixo), Período, Dias, Cotado, Pago; sai Reservado e as menções a "fora do Financeiro".
-//   Versão anterior: 1.23.0
-//
-// v1.23.0 (28/11/2026, sessão 20261128-0035-viagem-relatorio-2, demanda d8061e47; revisão do Nicola 28/11 00:32) — Relatório de viagem
-//   mais enxuto: resumo com período, duração e os totais da tela (sem "faltam N dias"); participantes com ✓ nos documentos que estão
-//   no Raiz; sai o resumo por tipo e a lista de documentos do fim; roteiro por trecho e dia, uma linha por entrada (hora · ícone ·
-//   nome · observação); custos por categoria e balanço por pessoa (quem pagou), sem forma de pagamento. Versão anterior: 1.22.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.22.0 … v1.22.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.23.0 … v1.23.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.27.0';
+export const VERSAO = '1.28.0';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -1370,7 +1367,7 @@ async function quemGera() {
 const VG_CAT = [['viagem_deslocamento', 'Voos e deslocamentos'], ['viagem_hospedagem', 'Hospedagem'], ['viagem_locomocao', 'Carro e transporte'],
     ['viagem_atracao', 'Ingressos e atrações'], ['viagem_alimentacao', 'Restaurantes'], ['evento_viagem', 'Outros'], ['viagem_lugar', 'Lugares']];
 const VG_ETAPA = { a_cotar: 'A cotar', cotado: 'Cotado', reservado: 'Reservado', pago: 'Pago', cancelado: 'Cancelado' };
-const VG_DOC = { passaporte: 'Passaporte', visto: 'Visto', cnh: 'CNH' };
+const VG_DOC = { cpf: 'CPF', passaporte: 'Passaporte', visto: 'Visto', cnh: 'CNH' };
 function vgQuando(iniTs, fimTs, dia) {
     const f = (t) => { if (!t) return null; const p = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(t)).replace(',', '');
         return p.endsWith(' 00:00') ? p.slice(0, 5) : p; };

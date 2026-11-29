@@ -1,6 +1,11 @@
 // ============================================================================
 // cofre-documentos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 2.45.0 · 28/11/2026
+// Versão: 2.46.0 · 29/11/2026
+//
+// v2.46.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; FICHA_ITENS_NO_PROGRAMA_E_CPF v1.1.0, de acordo do Nicola
+// 29/11 09:44) — na confirmação do upload: (1) documento de uma vida que traz CPF (CNH, RG/CIN, passaporte, CPF) garante o CPF da
+// vida (fn_vida_cpf_garantir: guarda o número e cria o item CPF se faltar; CPF diferente só avisa); (2) com o item criado, o Raiz
+// indica o programa que combina e a pessoa escolhe ou deixa fora (sugerirProgramaItem do cofre-controles.js). Versão anterior: 2.45.0
 //
 // v2.45.0 (28/11/2026, sessão 20261128-2052-comprovante-divisao, demanda 955d2336; pedido do Nicola 28/11 17:51, plano aprovado 20:52) —
 // COMPROVANTE VIRA RECEBIMENTO: quando a leitura parece um comprovante de PIX/transferência, a tela "Leitura concluída" ganha
@@ -25,17 +30,11 @@
 // (coberturas, assistências, formas de pagamento) aparece como resumo ("8 itens: …") e é gravado como veio da leitura — antes
 // virava "[object Object]" no formulário e na gravação; (c) leitura: o aviso "Mantenha o app aberto" em vermelho, o tempo em
 // m:ss a partir de 1 minuto e, passados 2 minutos, "está demorando mais que o normal". Versão anterior: 2.41.0
-//
-// v2.41.0 (16/11/2026, sessão 20261116-0853-doc-criar-item, demanda 711f52e5; FICHA_DOCUMENTO_CRIAR_ITEM_AGENDA_RAIZ v1.0.0, de
-// acordo do Nicola 16/11 08:53) — CRIAR ITEM NA AGENDA pela ficha do documento: todo documento sem item de controle ganha o botão,
-// que abre a cortina Novo compromisso (agenda.js) com título (nome legível do arquivo), data (validade / data do evento), horário,
-// tipo (palpite pelo subtipo ou pelo nome) e as pessoas/bens já ligados marcados. Ao salvar, o documento fica vinculado ao item
-// e a cada pessoa/bem escolhido (sai da triagem) e a ficha reabre mostrando o item nos vínculos.
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.40.0 … v2.40.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.41.0 … v2.41.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.45.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '2.46.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 // v2.3.1 — import TOLERANTE: na v2.2.0 isto era um import estático. Quando o
 // cofre-imagem.js não subiu no deploy (faltava a linha no manifesto), o import
@@ -2122,6 +2121,15 @@ export async function salvarConfirmacaoUpload() {
         } catch (err) { avisos.push('controle: ' + err.message); }
     }
 
+    // v2.46.0 — CPF lido num documento da vida: garante o CPF dela (número + item CPF), sem trocar o que já existe
+    let avisoCpf = null;
+    if (up.vinculo?.tipo === 'ativo' && up.vinculo.id && dadosEstruturados.cpf) {
+        try {
+            const { data: rc } = await dbAuth.rpc('fn_vida_cpf_garantir', { p_ativo_id: up.vinculo.id, p_cpf: String(dadosEstruturados.cpf) });
+            if (rc?.ok && rc.mensagem) avisoCpf = rc.mensagem;
+        } catch (err) { console.warn('CPF da vida:', err.message); }
+    }
+
     // Minimização (A.12): categoria "só dados" → arquivo sai do Storage, dados ficam.
     if (!manter) {
         try {
@@ -2142,6 +2150,7 @@ export async function salvarConfirmacaoUpload() {
     if (!manter) partes.push('só os dados guardados');
     mostrarToast(partes.join(' · ') + ' ✅');
     avisos.forEach(a => mostrarToast('Atenção — ' + a, 'aviso'));
+    if (avisoCpf) mostrarToast(avisoCpf, 'sucesso');
     fecharModal('modal-confirmar-upload');
     const documentoIdSalvo = up.documentoId; // capturado antes de `up = null` (linha abaixo)
     // v2.26.0 (D2) — o que acontece depois de salvar, capturado antes de `up = null`.
@@ -2157,6 +2166,11 @@ export async function salvarConfirmacaoUpload() {
     // v2.21.0 (Fase 1 do wrapper de escrita) — evento novo pra fora do Cofre.
     emitirEscrita('documento', { id: documentoIdSalvo, acao: 'criar' });
     await depoisDeSalvarUpload(documentoIdSalvo, posSalvar); // v2.26.0 (D2)
+    // v2.46.0 — o item nasceu: indica o programa que combina, e a pessoa escolhe (ou deixa fora)
+    if (itemCriado?.id && !posSalvar.criarContrato && !posSalvar.atualizarContratoId) {
+        try { const ctl = await import('./cofre-controles.js'); await ctl.sugerirProgramaItem?.(itemCriado.id, itemCriado.titulo); }
+        catch (err) { console.warn('programa do item:', err.message); }
+    }
 }
 
 function marcarErroConfirmacao(msg) {

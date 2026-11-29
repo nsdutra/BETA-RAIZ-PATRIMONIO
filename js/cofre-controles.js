@@ -1,6 +1,12 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.90.0 · 28/11/2026
+// Versão: 1.91.0 · 29/11/2026
+//
+// v1.91.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; FICHA_ITENS_NO_PROGRAMA_E_CPF v1.1.0, de acordo do Nicola
+// 29/11 09:44) — o ⋮ do item ganha "Vincular a um programa" (fora de programa) ou "Desvincular de <programa>" (dentro). A lista vem da
+// fn_item_programas_possiveis (programas que combinam com o item na mesma vida; viagens não fechadas, a que cobre a data primeiro) e
+// grava pela fn_item_programa_definir; sem falar em programa ativo/inativo. Export sugerirProgramaItem(itemId, titulo): a importação
+// (cofre-documentos.js) indica o programa depois de criar o item, com "Deixar fora de programa". Versão anterior: 1.90.0
 //
 // v1.90.0 (28/11/2026, sessão 20261128-1725-viagem-acerto, demanda d8061e47; FICHA_PROGRAMA_VIAGEM_ACERTO v1.1.0, de acordo do Nicola
 // 28/11 17:20) — acerto da viagem: abrirNovoRateio aceita opções (título, texto, quem vem marcado e quem confirma), para a viagem abrir
@@ -17,16 +23,11 @@
 // v1.87.0 (26/11/2026, sessão 20261126-1015-viagem-2b3, demanda d8061e47; FICHA_PROGRAMA_VIAGEM_FATIA2B3 v1.1.0, de acordo do
 // Nicola 26/11 10:15) — viagem (programa com tipos) abre direto no roteiro (abrirViagem da viagem-roteiro.js), com "+ Nova viagem",
 // Corrigir e "Ver como lista" no "Mais"; abrirExecucao(apId, cicloId, { lista: true }) mantém a tela antiga. Safra e obra não mudam.
-// Versão anterior: 1.86.0
-//
-// v1.86.0 (25/11/2026, sessão 20261125-2326-viagem-roteiro-ux, demanda d8061e47; de acordo do Nicola 25/11 23:26) — viagem: tocar
-// num item abre as ações dele (Marcar dia e hora, Etapa, Abrir o item — acoesItemViagem da viagem-roteiro.js); quem abre o item
-// pela viagem ou pelo Roteiro volta para a mesma viagem/Roteiro ao sair da ficha (retornoItem). Versão anterior: 1.85.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.85.0 … v1.85.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.86.0 … v1.86.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.90.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.91.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -2203,7 +2204,17 @@ export async function abrirAcoesDadosItem() {
     const doCatalogo = (maquina || []).map(m => ({ icone: ICONE[m.acao] || 'circle-dot', titulo: m.rotulo + (m.acao === 'concluir' || m.acao === 'reabrir' ? ' item' : ''),
         codigo: m.codigo, sub: SUB[m.acao] || '', aoTocar: () => transicionarItemAtual(item, m) }));
     const ativoItem = (item.situacao || (item.ativo === false ? 'concluido' : 'ativo')) === 'ativo';
+    // v1.91.0 — vincular / desvincular de programa
+    let prog = null;
+    try { const { data } = await api.dbAuth.rpc('fn_item_programas_possiveis', { p_item_id: item.id }); if (data?.ok) prog = data; } catch (e) { prog = null; }
+    const atual = prog?.atual || null, opProg = prog?.opcoes || [];
+    const acaoProg = atual && !(item.grupo_status && atual.ciclo_id)
+        ? [{ icone: 'unlink', titulo: 'Desvincular de ' + (atual.ciclo_nome || atual.nome || 'programa'), codigo: 'cofre.controles.editar', sub: 'O item continua; só sai do programa', aoTocar: () => desvincularProgramaItem(item, atual) }]
+        : (!atual && opProg.length ? [{ icone: 'link', titulo: 'Vincular a um programa', codigo: 'cofre.controles.editar',
+            sub: (opProg.find(o => o.indicado) ? 'Indicado: ' + (opProg.find(o => o.indicado).ciclo_nome || opProg.find(o => o.indicado).nome) : opProg.length + ' opção(ões)'),
+            aoTocar: () => escolherProgramaItem(item, opProg) }] : []);
     sheetAcoes({ titulo: item.titulo, sub: rotuloTipoControle(item.tipo), acoes: [
+        ...acaoProg,
         { icone: 'share-2', titulo: 'Compartilhar', codigo: 'cofre.controles.ver', sub: 'Escolher dados e documentos e mandar', // v1.85.0
             aoTocar: () => import('./viagem-compartilhar.js').then(m => m.compartilharItem({ itemId: item.id })) },
         ...(ativoItem && !item.grupo_status ? [{ icone: 'users-round', titulo: 'Abrir rateio', codigo: 'grupos.gerenciar', sub: 'Dividir despesas por link', aoTocar: () => abrirNovoRateio(item) }] : []), // v1.52.0
@@ -2216,6 +2227,41 @@ export async function abrirAcoesDadosItem() {
         ])),
         { icone: 'trash-2', titulo: 'Excluir item de vez', codigo: 'cofre.controles.desativar', sub: 'Só sem ocorrência tratada', tipo: 'bad', aoTocar: () => excluirItemControleAtual() },
     ] });
+}
+
+// v1.91.0 — escolher o programa (ou a viagem) e vincular; desvincular com confirmação
+function rotuloOpcaoPrograma(o) {
+    if (!o.ciclo_id) return { titulo: o.nome, sub: o.indicado ? 'Indicado' : 'Programa' };
+    const q = o.inicio ? formatarDataBR(o.inicio).slice(0, 5) + (o.fim && o.fim !== o.inicio ? ' a ' + formatarDataBR(o.fim) : '') : '';
+    return { titulo: o.ciclo_nome, sub: [o.nome, q, o.indicado ? 'indicado' : ''].filter(Boolean).join(' · ') };
+}
+function escolherProgramaItem(item, opcoes, opc = {}) {
+    sheetAcoes({ titulo: opc.titulo || 'Vincular a um programa', sub: item.titulo, acoes: [...opcoes.map(o => {
+        const r = rotuloOpcaoPrograma(o);
+        return { icone: o.ciclo_id ? 'plane' : 'folder-open', titulo: r.titulo, sub: r.sub, aoTocar: () => gravarProgramaItem(item, o.ciclo_id ? null : o.programa, o.ciclo_id || null, opc) };
+    }), ...(opc.deixarFora ? [{ icone: 'x', titulo: 'Deixar fora de programa', sub: 'Dá para vincular depois pelo ⋮ do item', aoTocar: () => {} }] : [])] });
+}
+/** v1.91.0 — na importação: depois de criar o item, indica o programa que combina e a pessoa escolhe (ou deixa fora). */
+export async function sugerirProgramaItem(itemId, titulo) {
+    try {
+        const { data } = await api.dbAuth.rpc('fn_item_programas_possiveis', { p_item_id: itemId });
+        if (!data?.ok || data.atual || !(data.opcoes || []).length) return false;
+        escolherProgramaItem({ id: itemId, titulo: titulo || data.titulo }, data.opcoes, { titulo: 'Vincular a um programa?', deixarFora: true, semFicha: true });
+        return true;
+    } catch (e) { console.warn('[cofre-controles] programa do item:', e?.message || e); return false; }
+}
+async function desvincularProgramaItem(item, atual) {
+    const nome = atual.ciclo_nome || atual.nome || 'programa';
+    if (!await perguntar({ titulo: `Desvincular de ${nome}?`, impacto: 'O item continua existindo, com documentos e histórico; só deixa de aparecer dentro do programa.', rotuloConfirmar: 'Desvincular' })) return;
+    await gravarProgramaItem(item, null, null);
+}
+async function gravarProgramaItem(item, programa, cicloId, opc = {}) {
+    const { data, error } = await api.dbAuth.rpc('fn_item_programa_definir', { p_item_id: item.id, p_programa: programa, p_ciclo_id: cicloId });
+    if (error) { mostrarToast(error.message || 'Não foi possível.', 'erro'); return; }
+    mostrarToast(data?.mensagem || 'Feito.', 'sucesso');
+    emitirEscrita('controle', { id: item.id, acao: 'programa' });
+    window.dispatchEvent(new CustomEvent('cofre:recarregar-eventos'));
+    if (!opc.semFicha) await recarregarFichaItemControle();
 }
 
 // v1.56.0 — uma transição do item pela porta única; pede o motivo quando o catálogo exige
