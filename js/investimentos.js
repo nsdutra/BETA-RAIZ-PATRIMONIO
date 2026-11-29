@@ -1,6 +1,10 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.6.0 · 27/11/2026
+// Versão: 1.7.0 · 29/11/2026
+//
+// v1.7.0 (29/11/2026, sessão 20261129-0030-investimentos-valor-inicial, demanda 885410f9; Nicola 28/11 23:07 e 29/11 00:17) — corrigir
+// valor: tocar num valor do card Valor (coluna) ou da lista de Ocorrências abre "Corrigir este valor" (Informar valor já com a data
+// e o valor); valor que veio de um movimento diz onde corrigir (Editar aplicação, para a aplicação inicial, ou o Financeiro).
 //
 // v1.6.0 (27/11/2026, sessão 20261127-1810-investimentos-i3a-2, demanda 885410f9; FICHA_I3A_COLAR_PRECOS v1.0.0, F30) — "Colar preços"
 // também no Nova aplicação da conta (ações e FII), ao lado de "Várias compras e vendas".
@@ -25,27 +29,11 @@
 //   C · "Excluir movimento" com confirmação: fn_aplicacao_movimento_excluir (F11) apaga o movimento e os descontos dele e
 //       desfaz o efeito no valor; o último resgate de aplicação encerrada a reabre e pede para conferir o vencimento.
 //   Aberto pelo Financeiro da conta, volta para a conta (chip Movimento).
-//
-// v1.2.0 (25/11/2026, sessão 20261125-1954-investimentos-i1-2, demanda 09dff31b; PLANO_EXECUCAO_I1_2_APLICACAO_FINANCEIRO_RAIZ v1.1.0,
-// FICHA_F10_CATALOGO_CAMPOS_CONTRATO_RAIZ v1.0.0 fase 1 e PROTOTIPO_INVESTIMENTOS_FINANCEIRO_INDICADORES_RAIZ v1.2.0; de acordo do
-// Nicola 25/11 12:43, 13:40 e 19:54):
-//   A · Nova aplicação, Editar e Condições montados pelo catálogo do tipo (contrato_tipos_campos, js/contrato-catalogo.js e
-//       js/nucleo/campos.js), cada campo com o "i" da ajuda.
-//   C · na criação, a aplicação herda a divisão da Propriedade da conta (divisao_repasse_contrato), card Distribuição do aluguel.
-//   D · o card Financeiro da aplicação e o da conta são o mesmo do aluguel (rzFinCompetencias, olhar do investimento): este
-//       módulo dá a série do ganho do mês (window.__rzFinInvest) e recebe o filtro do gráfico (aoFiltrar).
-//   F · resgate com Bruto, IR, IOF, Taxa e Líquido: dois lados fecham o terceiro, cada desconto com o % do bruto e o IR também
-//       com o % sobre o ganho estimado e a alíquota da tabela (fn_aplicacao_movimento_registrar v3).
-//   G · um link só, "Rendimento": o tipo (juros/cupom, amortização, dividendos, JCP, rendimento; bonificação no I2) é o primeiro
-//       campo e a tela se ajusta, com o "i" do tipo; bruto, IR e líquido com o IR sugerido por tipo.
-//   H · card Indicadores separado, abaixo do Financeiro, sem filtro próprio: segue o filtro do card Financeiro (ano ou mês) e
-//       mostra sempre No ano · 12 meses · Desde o início. Ganho e rentabilidade pelo método de Dietz modificado, mês a mês,
-//       encadeado nos períodos maiores; cada métrica com o "i". O card Valor da aplicação perde o % "desde a aplicação".
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.0.0 … v1.1.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.2.0 … v1.2.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.6.0';
+export const VERSAO = '1.7.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -373,8 +361,8 @@ async function montarValorAplicacao(con) {
         const cols = ca.vbSerie(hist, m);
         card.querySelectorAll('[data-vb-grafico] .rz-vb-col').forEach(g => g.addEventListener('click', () => {
             const c = cols[Number(g.getAttribute('data-i'))]; if (!c) return;
-            const linhas = c.estado === 'est' ? [`${moeda(c.valor)} em ${c.longo}.`, `Sem valor novo neste período: repete o de ${dataBR(c.linha.data_base)}.`]
-                : [`${moeda(c.valor)} em ${c.longo}.`, `Valor de ${dataBR(c.linha.data_base)} · ${rot(c.linha)}.`];
+            if (c.estado !== 'est') { tocarValor(con, { data: c.linha.data_base, valor: c.linha.valor, origem: c.linha.fonte, obs: c.linha.obs }); return; }
+            const linhas = [`${moeda(c.valor)} em ${c.longo}.`, `Sem valor novo neste período: repete o de ${dataBR(c.linha.data_base)}.`];
             if (typeof rzAviso === 'function') rzAviso({ titulo: `Valor · ${c.longo}`, linhas }); else toast(linhas.join(' '));
         }));
     };
@@ -394,13 +382,27 @@ async function montarValorAplicacao(con) {
     ] }));
     icones();
 }
+// v1.7.0 — tocar num valor: corrigir (Informar valor preenchido) ou, se veio de um movimento, onde corrigir
+function tocarValor(con, { data, valor, origem, obs }) {
+    const rotO = ORIGEM_ROT[origem] || 'Informado', d = String(data).slice(0, 10);
+    if (origem === 'movimento') {
+        const linhas = [`${dataBR(d)} · ${moeda(valor)} · ${rotO}`, obs || '', 'Este valor vem de um movimento. A aplicação inicial se corrige em ⋮ › Editar aplicação; aportes e resgates, no Financeiro, tocando no lançamento.'].filter(Boolean);
+        if (typeof rzAviso === 'function') rzAviso({ titulo: 'Valor', linhas }); else toast(linhas.join(' '));
+        return;
+    }
+    abrirSheetAcoes({ titulo: `${moeda(valor)} · ${dataBR(d)}`, sub: `${rotO}${obs ? ' · ' + obs : ''}`, empilhar: true, acoes: [
+        { icone: 'pencil', titulo: 'Corrigir este valor', sub: 'Mesma data, valor certo', codigo: 'cofre.editar', aoTocar: () => abrirInformarValor(con, d, valor, 'Corrigir valor') },
+        { icone: 'plus', titulo: 'Informar outro valor', sub: 'Outra data', codigo: 'cofre.editar', aoTocar: () => abrirInformarValor(con) },
+    ] });
+}
 const somaDias = (iso, n) => { const d = new Date(String(iso).slice(0, 10) + 'T12:00:00'); d.setDate(d.getDate() + Number(n || 0)); return d.toISOString().slice(0, 10); };
 
-function abrirInformarValor(con, dataSugerida) {
+function abrirInformarValor(con, dataSugerida, valorSugerido = null, titulo = 'Informar valor') {
     const dIni = dataSugerida && String(dataSugerida).slice(0, 10) <= hoje() ? String(dataSugerida).slice(0, 10) : hoje();
-    abrirSheetForm({ titulo: 'Informar valor', sub: con.descricao || '', rotuloSalvar: 'Salvar valor', empilhar: true,
-        corpo: `<div class="rz-f2">${campo('inv-v-data', 'Data', `<input type="date" id="inv-v-data" max="${hoje()}" value="${dIni}">`)}${campo('inv-v-valor', 'Valor (R$)', `<input type="number" id="inv-v-valor" step="0.01" min="0" inputmode="decimal">`)}</div>
-            ${campo('inv-v-origem', 'De onde veio', `<select id="inv-v-origem"><option value="manual">App ou site do banco</option><option value="extrato">Extrato</option></select>`)}`,
+    abrirSheetForm({ titulo, sub: con.descricao || '', rotuloSalvar: 'Salvar valor', empilhar: true,
+        corpo: `<div class="rz-f2">${campo('inv-v-data', 'Data', `<input type="date" id="inv-v-data" max="${hoje()}" value="${dIni}">`)}${campo('inv-v-valor', 'Valor (R$)', `<input type="number" id="inv-v-valor" step="0.01" min="0" inputmode="decimal" value="${valorSugerido != null ? esc(valorSugerido) : ''}">`)}</div>
+            ${campo('inv-v-origem', 'De onde veio', `<select id="inv-v-origem"><option value="manual">App ou site do banco</option><option value="extrato">Extrato</option></select>`)}
+            ${valorSugerido != null ? '<p class="rz-desc">Na mesma data (e no mesmo mês), o valor novo substitui o anterior.</p>' : ''}`,
         aoSalvar: async () => {
             const data = document.getElementById('inv-v-data')?.value, valor = Number(String(document.getElementById('inv-v-valor')?.value || '').replace(',', '.'));
             if (!data || !(valor > 0)) { toast('Informe a data e o valor.', 'erro'); return false; }
@@ -943,6 +945,7 @@ async function montarOcorrenciasAplicacao(con) {
         const o = oc.find(x => x.id === r.dataset.aplOc); if (!o) return;
         if (o.status_execucao === 'aberto') { if (ehAporte(o)) abrirFormAporte(con); else abrirInformarValor(con, o.data_prevista_atual); return; }
         const it = porItem[o.item_controle_id] || {};
+        if (o.valor_real != null && !ehAporte(o)) { tocarValor(con, { data: o.data_prevista_atual, valor: o.valor_real, origem: o.origem, obs: o.tratamento_descricao }); return; }
         const linhas = [`${mesAno(o.data_prevista_atual)} · ${dataBR(o.data_prevista_atual)}`, o.valor_real != null ? `Valor: ${moeda(o.valor_real)}` : '', `Origem: ${ORIGEM_ROT[o.origem] || 'Informado'}`, o.tratamento_descricao || ''].filter(Boolean);
         if (typeof rzAviso === 'function') rzAviso({ titulo: it.titulo || 'Ocorrência', linhas }); else toast(linhas.join(' · '));
     }));
