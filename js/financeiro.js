@@ -1,7 +1,14 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.110.0 · 27/11/2026
+// Versão: 1.111.0 · 28/11/2026
+//
+// v1.111.0 (28/11/2026, sessão 20261128-2052-comprovante-divisao, demanda 955d2336; plano aprovado pelo Nicola 28/11 20:52) — (1) IMPORTAR
+// COMPROVANTE: o ⋮ do Financeiro ganha "Comprovante de recebimento (IA)" (PDF ou foto). A leitura é a mesma do robô
+// (extrato-extrair-transacoes tipo 'comprovante') e a linha segue o caminho da importação de extrato: concilia o esperado, sugere
+// divisão ou fica em "Para você decidir". processarExtratoViaIA(file, input, { tipo: 'comprovante' }) também é usada pelo Cofre
+// ("Lançar como recebimento"). (2) DIVIDIR EM N MESES: a carta da Conciliação chama ctx.dividir e abrirDividirRecebimento aceita
+// { mensalidades } para abrir já preenchida com os meses sugeridos pelo motor (dar_baixa_multipla). Versão anterior: 1.110.0.
 //
 // v1.110.0 (27/11/2026, sessão 20261127-2235-busca-geral; FICHA_BUSCA_E_FILTRO_DAS_TELAS_RAIZ v1.1.0, D3 de acordo do Nicola 27/11 22:31)
 // — buscarLancamentosTexto e abrirLancamentoDaBusca: a busca geral acha lançamentos e recebimentos do mês e abre a aba já filtrada.
@@ -24,20 +31,11 @@
 // v1.108.1 (26/11/2026, sessão 20261126-0855-selo-extrato, demanda 08dd8ec3; print do Nicola 08:46) — o selo "✨ N% extrato" da linha
 // ocupava a largura toda (ícone em cima, texto embaixo): ficava dentro do <span> da linha e herdava display:block. Agora é <em>,
 // pílula do tamanho do texto, ao lado da data. Versão anterior: 1.108.0.
-//
-// v1.108.0 (26/11/2026, sessão 20261126-0815-recebimento-rastreavel, demanda 08dd8ec3; plano de 25/11 23:52 + pedido do Nicola
-// de 26/11 08:06) — RECEBIMENTO RASTREÁVEL. (1) "Histórico" no ⋮ de todo recebimento (abrirHistoricoRecebimento): quem baixou,
-// quando, por qual canal e processo e a linha do extrato, lidos de status_historico (trg_mensalidade_historico, migration
-// recebimento_rastreavel_v1); antes de 26/11, a linha do extrato ligada e o registro de ações. (2) Extrato provável: a leitura da
-// Conciliação (fn_conciliacao_sugestoes) invertida por recebimento — selo "✨ N% extrato" nos itens em aberto e em atraso
-// (Recebimentos, Atrasados e a tabela do computador), atalho "Extrato provável" no ⋮ e cartão no Dar baixa com data, valor,
-// nome, documento e histórico da linha para conferir, com "Usar o extrato" (vínculo, fn_extrato_vincular_recebimento) ou
-// "Confirmar recebimento" (baixa manual). Versão anterior: 1.107.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.107.0 … v1.107.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.108.0 … v1.108.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.110.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.111.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -439,6 +437,7 @@ export function abrirLancarFinanceiro(aba) {
     const irPara = (tab) => { if (!document.getElementById(tab)?.classList.contains('active') && typeof switchTab === 'function') switchTab(tab); };
     const importar = [
         { icone: 'file-down', tipo: 'ia', titulo: 'Extrato (IA)', codigo: 'conciliacao.importar', sub: 'Excel, PDF ou foto', aoTocar: () => document.getElementById('extrato-file-input')?.click() },
+        { icone: 'receipt', tipo: 'ia', titulo: 'Comprovante (IA)', codigo: 'conciliacao.importar', sub: 'PIX ou TED recebido', aoTocar: () => financeiroImportarComprovante() }, // v1.111.0 (955d2336)
         { icone: 'credit-card', tipo: 'ia', titulo: 'Fatura do cartão (IA)', codigo: 'cartao.importar', sub: 'PDF ou foto', aoTocar: () => financeiroImportarFatura() }, // v1.37.0 (P5a)
         { icone: 'file-plus', tipo: 'ia', titulo: 'Documento (IA)', codigo: 'cofre.analisar_ia', sub: 'Comprovante, boleto, nota', aoTocar: () => { if (typeof abrirUploadDocumentoNoApp === 'function') abrirUploadDocumentoNoApp(); } },
     ];
@@ -3250,10 +3249,15 @@ function financeiroRenderCabecalho(aba) {
                 nome.endsWith('.pdf') || nome.endsWith('.jpg') || nome.endsWith('.jpeg') || nome.endsWith('.png');
         }
 
-        export async function processarExtratoViaIA(file, inputElement) {
+        // v1.111.0 (955d2336) — opcoes.tipo 'comprovante': lê um comprovante (mesma leitura do robô) e segue o mesmo caminho do extrato.
+        export async function processarExtratoViaIA(file, inputElement, opcoes = {}) {
 
-            const prog = window.rzProgressoLeitura({ titulo: 'Lendo o extrato', arquivo: file, passoIa: 1, tempoTipicoS: 40,
-                passos: ['Enviando o extrato', 'Raiz IA lendo os lançamentos', 'Conferindo com o que já está no Raiz', 'Pronto'] });
+            const ehComprovante = opcoes?.tipo === 'comprovante';
+            const prog = window.rzProgressoLeitura(ehComprovante
+                ? { titulo: 'Lendo o comprovante', arquivo: file, passoIa: 1, tempoTipicoS: 15,
+                    passos: ['Enviando o comprovante', 'Raiz IA lendo o pagamento', 'Conferindo com o que já está no Raiz', 'Pronto'] }
+                : { titulo: 'Lendo o extrato', arquivo: file, passoIa: 1, tempoTipicoS: 40,
+                    passos: ['Enviando o extrato', 'Raiz IA lendo os lançamentos', 'Conferindo com o que já está no Raiz', 'Pronto'] });
             let progEntregueIa = false; // v1.87.0 (P3)
 
             try {
@@ -3262,7 +3266,7 @@ function financeiroRenderCabecalho(aba) {
                 prog.passo(1);
 
                 const { data, error } = await dbAuth.functions.invoke('extrato-extrair-transacoes', {
-                    body: { arquivo_base64: base64, mime_type: file.type || 'application/pdf', cliente_id: CLIENTE_ID_SUPABASE },
+                    body: { arquivo_base64: base64, mime_type: file.type || 'application/pdf', cliente_id: CLIENTE_ID_SUPABASE, ...(ehComprovante ? { tipo: 'comprovante' } : {}) },
                 });
 
                 if (error) throw new Error(error.message || 'Falha ao chamar a extração por IA.');
@@ -3271,7 +3275,7 @@ function financeiroRenderCabecalho(aba) {
                     prog.fim();
                     rzToast(data?.motivo || 'Não consegui ler as transações desse arquivo.', { tipo: 'danger' });
                     inputElement.value = '';
-                    return;
+                    return false;
                 }
 
                 // v1.6.0 — Etapa 8 (achado A3/A4, "a alavanca nº 1"): o
@@ -3294,20 +3298,21 @@ function financeiroRenderCabecalho(aba) {
                     prog.fim();
                     rzToast('Nenhum lançamento no arquivo.', { tipo: 'danger' });
                     inputElement.value = '';
-                    return;
+                    return false;
                 }
 
                 // v1.6.0 — banco detectado pela IA agora É gravado (achado
                 // A5), não só mostrado no toast. 'Banco (PDF/foto)' quando a
                 // IA não identifica — nunca mais 'Itaú' chutado.
-                const bancoDetectado = data.resultado.banco || 'Banco (PDF/foto)';
-                const tituloResumo = data.resultado.banco
+                const bancoDetectado = ehComprovante ? 'Comprovante (app)' : (data.resultado.banco || 'Banco (PDF/foto)');
+                const tituloResumo = ehComprovante ? '📥 Comprovante lido via IA!' : data.resultado.banco
                     ? `📥 Extrato do ${data.resultado.banco} lido via IA!`
                     : '📥 Extrato lido via IA!';
 
                 // v1.87.0 (P3) — o progresso segue aberto na etapa "Conferindo" até a conciliação terminar
                 progEntregueIa = true;
                 await conciliarTransacoes(transacoes, tituloResumo, bancoDetectado, { prog, passoConferir: 2, passoRegras: 2 });
+                return true; // v1.111.0 — quem chama (Cofre) sabe se lançou
 
             } catch (err) {
 
@@ -3316,11 +3321,25 @@ function financeiroRenderCabecalho(aba) {
                 rzToast('Não consegui ler o arquivo: ' + err.message, { tipo: 'danger' });
 
                 devLog("ERRO_EXTRATO_IA", `Falha ao processar extrato via IA: ${err.message}`);
+                return false;
 
             }
 
             inputElement.value = '';
 
+        }
+
+        // v1.111.0 (955d2336) — ⋮ › Comprovante (IA): seletor próprio (sem mexer no index.html), PDF ou foto
+        export function financeiroImportarComprovante() {
+            const inp = document.createElement('input');
+            inp.type = 'file'; inp.accept = '.pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*';
+            inp.addEventListener('change', async () => {
+                const file = inp.files?.[0];
+                if (!file) return;
+                if (!arquivoEhExtratoImagemOuPdf(file)) { rzToast('Use um PDF ou uma foto do comprovante.', { tipo: 'danger' }); return; }
+                await processarExtratoViaIA(file, inp, { tipo: 'comprovante' });
+            });
+            inp.click();
         }
 
         export async function processarExtratoImportado(inputElement) {
@@ -4223,6 +4242,11 @@ function financeiroRenderCabecalho(aba) {
                 const r = conciliacaoRecebimentoResumo(sug.destino_id);
                 return { icone: 'sparkles', tipo: 'ia', titulo: `Ligar à baixa de ${r?.referencia || 'o mês'} · ${pct}%`, sub: 'Mostra o antes e o depois do recebimento (data e valor do extrato)', aoTocar: () => abrirLigarBaixaConciliacao(f, sug) };
             }
+            if (sug.acao === 'dar_baixa_multipla' && Array.isArray(sug.candidatos) && sug.candidatos.length > 1) { // v1.111.0 (955d2336)
+                const refs = sug.candidatos.map(id => mensalidades.find(x => x.id === id)?.referencia).filter(Boolean).join(' e ');
+                return { icone: 'split', tipo: 'ia', titulo: `Dividir em ${sug.candidatos.length} meses · ${pct}%`, sub: refs ? `Abre a divisão com ${refs}` : 'Abre a divisão já preenchida',
+                         aoTocar: () => abrirDividirRecebimento(f.id, { mensalidades: sug.candidatos }) };
+            }
             if (sug.acao === 'ligar_baixa') {
                 const m = mensalidades.find(x => x.id === sug.destino_id);
                 return { icone: 'sparkles', tipo: 'ia', titulo, sub: `Liga esta linha à baixa já feita de ${m?.referencia || 'o mês'} (a baixa não muda)`, aoTocar: ir };
@@ -4492,6 +4516,7 @@ function financeiroRenderCabecalho(aba) {
                 recebimento: conciliacaoRecebimentoResumo, // v1.98.0
                 ligarBaixa: conciliacaoLigarBaixa,         // v1.98.0
                 outra: (id) => abrirAcoesConciliacaoLinha(id),
+                dividir: (id, ids) => abrirDividirRecebimento(id, { mensalidades: ids }), // v1.111.0 (955d2336)
             });
         }
 
@@ -4817,7 +4842,8 @@ function financeiroRenderCabecalho(aba) {
         const divNum = (v) => { const n = parseFloat(String(v ?? '').replace(/\./g, '').replace(',', '.')); return isNaN(n) ? 0 : Math.round(n * 100) / 100; };
         const divFmt = (v) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-        export async function abrirDividirRecebimento(fingerprintId) {
+        // v1.111.0 (955d2336) — opcoes.mensalidades: ids sugeridos pelo motor (dar_baixa_multipla); a divisão abre já com eles
+        export async function abrirDividirRecebimento(fingerprintId, opcoes = {}) {
             const f = conciliacaoUniCache.find(x => x.id === fingerprintId);
             if (!f) return;
             fecharSheet();
@@ -4843,7 +4869,8 @@ function financeiroRenderCabecalho(aba) {
                 const liq = Number(m.valor_confirmado || 0), bruto = Number(m.valor_bruto || liq), taxa = Number(m.valor_taxa_adm || Math.max(0, bruto - liq));
                 partes.push({ k: ++seq, tipo: 'mensalidade', mensalidade_id: m.id, rotulo: `${conNome(m.contrato_id)} · ${ref(m.competencia)}`, bruto, taxa, liquido: Math.round((bruto - taxa) * 100) / 100 });
             };
-            sugeridos.slice(0, 1).forEach(id => { const m = abertos.find(x => x.id === id); if (m) addMens(m); });
+            const preDefinidos = Array.isArray(opcoes?.mensalidades) ? opcoes.mensalidades.filter(id => abertos.some(x => x.id === id)) : [];
+            (preDefinidos.length ? preDefinidos : sugeridos.slice(0, 1)).forEach(id => { const m = abertos.find(x => x.id === id); if (m) addMens(m); });
 
             const corpo = `<div id="div-corpo"></div>`;
             const sheet = abrirSheetForm({

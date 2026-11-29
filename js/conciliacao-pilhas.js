@@ -1,6 +1,11 @@
 // ============================================================================
 // conciliacao-pilhas.js — Raiz Patrimônio · Financeiro › Conciliação: as linhas do extrato do mês em 4 pilhas
-// Versão: 1.1.0 · 17/11/2026
+// Versão: 1.2.0 · 28/11/2026
+//
+// v1.2.0 (28/11/2026, sessão 20261128-2052-comprovante-divisao, demanda 955d2336; plano aprovado pelo Nicola 28/11 20:52) — (1) "É outra
+// coisa" passa a se chamar "Outras ações" (o menu é o mesmo: Buscar manualmente, Dividir recebimento, Lançar entrada…). (2) Quando o
+// motor lê a linha como 2 ou 3 meses do contrato (acao dar_baixa_multipla, R05 v5 ou R04), o botão principal é "Dividir em N meses":
+// abre a divisão já preenchida com os meses sugeridos (ctx.dividir). Versão anterior: 1.1.0.
 //
 // v1.1.0 (17/11/2026, sessão 20261117-0755-financeiro-conciliacao, demanda 679b2700; teste do Nicola 17/11 10:01 e de acordo
 // 13:14; FICHA_CONCILIACAO_LIGAR_BAIXA_RAIZ v1.1.0) — (1) A LISTA BATE COM O NÚMERO: a pilha com linhas para tratar mostra só
@@ -19,12 +24,12 @@
 //     sugestões de não controlar);
 //   · LISTA igual nas 4: marcar, Marcar todas, e "Aceitar as N marcadas" ou "Aceitar todas (N)" — "Aplicar" em Sempre fazer
 //     assim e "Manter fora" em Não controlados. Só entra no lote a sugestão que se confirma sozinha;
-//   · DETALHE igual nas 4: o cartão "O que o Raiz leu", anterior e próximo, Aceitar, É outra coisa, Pular, Não controlar
+//   · DETALHE igual nas 4: o cartão "O que o Raiz leu", anterior e próximo, Aceitar, Outras ações (v1.2.0; antes "É outra coisa"), Pular, Não controlar
 //     (Controlar em Não controlados) e Desfazer.
 // Banco: quem grava é o financeiro.js (ctx.tratarLote, ctx.estornarLote, ctx.ligarBaixa). "Pular" vale só enquanto a página
 // está aberta e não grava nada. A recomendação é sempre a do motor (ctx.sugestoes): esta tela não recalcula nada.
 // ============================================================================
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 
 import { rzToast } from './raiz-ui.js';
 
@@ -113,7 +118,7 @@ function subVista(v) {
  *   nome(f), nomeRegra(codigo), elegivel(f, sug), efeito(f, sug), cartaoLido(f, sug) → html, enriquecer(el, f, sug),
  *   recebimento(mensalidade_id) → {referencia, data, valor, locatario} | null,
  *   tratarLote(ids, modo 'aceitar'|'nao_controlar') → {feitas, falhas}, estornarLote(ids) → {feitas, falhas},
- *   ligarBaixa(id, mensalidade_id, atualizar) → boolean, aceitarComFormulario(id), outra(id).
+ *   ligarBaixa(id, mensalidade_id, atualizar) → boolean, aceitarComFormulario(id), outra(id), dividir(id, mensalidade_ids) (v1.2.0).
  */
 export function conciliacaoPilhasRender(ctx) {
     CTX = ctx;
@@ -238,6 +243,7 @@ function abrirItem(id) {
     const estado = f.status_conciliacao === 'conciliado' ? 'feito' : f.status_conciliacao === 'nao_controlado' ? 'fora do resultado' : pulados.has(f.id) ? 'pulada' : '';
     const pode = elegivel(f), efeito = sug ? (CTX.efeito(f, sug) || '') : '';
     const ligar = pend && ehLigarBaixa(sug) ? CTX.recebimento?.(sug.destino_id) : null;
+    const multipla = pend && !ligar && sug?.acao === 'dar_baixa_multipla' && Array.isArray(sug.candidatos) && sug.candidatos.length > 1 && CTX.dividir; // v1.2.0
     const sugHtml = sug && pend
         ? `<div class="rz-seq-sug"><small>${k === 'regra' ? 'Sua regra' : 'Sugestão da Raiz IA'} · ${Math.round(num(sug.confianca))}%</small><b>${esc(sug.detalhe || CTX.nomeRegra(sug.regra_codigo))}</b>${efeito && !ligar ? `<span class="rz-desc">${esc(efeito)}</span>` : ''}</div>`
         : pend ? '<div class="rz-seq-sug rz-sem"><small>Sem sugestão</small><b>Escolha o que é esta linha</b></div>'
@@ -246,12 +252,13 @@ function abrirItem(id) {
     if (pend) {
         const principal = ligar
             ? `<button type="button" class="rz-btn rz-btn-1" data-cp-a="ligar">Ligar à baixa de ${esc(ligar.referencia)}</button>`
+            : multipla ? `<button type="button" class="rz-btn rz-btn-1" data-cp-a="dividir">Dividir em ${sug.candidatos.length} meses</button>`
             : sug ? `<button type="button" class="rz-btn rz-btn-1" data-cp-a="aceitar">${p.verbo}</button>` : '';
-        botoes = `<div class="rz-seq-btns"><button type="button" class="rz-btn ${principal ? 'rz-btn-2' : 'rz-btn-1'}" data-cp-a="outra">${principal ? 'É outra coisa' : 'Escolher o que é'}</button>${principal}</div>
+        botoes = `<div class="rz-seq-btns"><button type="button" class="rz-btn ${principal ? 'rz-btn-2' : 'rz-btn-1'}" data-cp-a="outra">${principal ? 'Outras ações' : 'Escolher o que é'}</button>${principal}</div>
             ${ligar ? ligarPainelHtml(f, ligar) : ''}
             <div class="rz-seq-btns rz-cp-mais"><button type="button" class="rz-btn rz-btn-2" data-cp-a="pular"><svg data-lucide="skip-forward"></svg>Pular</button>
             ${nao ? '<button type="button" class="rz-btn rz-btn-2" data-cp-a="outra"><svg data-lucide="eye"></svg>Controlar</button>' : '<button type="button" class="rz-btn rz-btn-2" data-cp-a="nao"><svg data-lucide="eye-off"></svg>Não controlar</button>'}</div>
-            ${sug && !pode && !ligar ? '<p class="rz-desc rz-cp-dica">Esta sugestão pede um formulário: o Aceitar abre ele já preenchido.</p>' : ''}`;
+            ${sug && !pode && !ligar && !multipla ? '<p class="rz-desc rz-cp-dica">Esta sugestão pede um formulário: o Aceitar abre ele já preenchido.</p>' : ''}`;
     } else {
         botoes = `<div class="rz-seq-btns"><button type="button" class="rz-btn rz-btn-2" data-cp-a="ver">${f.status_conciliacao === 'conciliado' ? 'Ver o que foi feito' : 'Ver opções'}</button></div>
             <button type="button" class="rz-act rz-cp-desfazer" data-cp-a="desfazer"><div class="rz-ic"><svg data-lucide="undo-2"></svg></div><div>Desfazer<small>a linha volta para tratar${f.status_conciliacao === 'conciliado' ? (f.regra_codigo === 'CT05' ? '; o recebimento volta ao que era antes e continua pago' : '; a despesa criada por ela sai, a que já existia volta a prevista') : ''}</small></div></button>`;
@@ -330,6 +337,7 @@ async function agir(acao, f) {
         return;
     }
     if (acao === 'outra' || acao === 'ver') { CTX.outra(f.id); return; } // o menu de opções (troca o sheet)
+    if (acao === 'dividir') { CTX.dividir(f.id, sugDe(f)?.candidatos || []); return; } // v1.2.0 — divisão já preenchida
     if (acao === 'aceitar' && !elegivel(f)) { CTX.aceitarComFormulario(f.id); return; } // formulário já preenchido
     if (acao === 'ligar') { // abre o antes e o depois na própria carta
         const painel = carta?.querySelector('.rz-cp-ligar'), btn = carta?.querySelector('[data-cp-a="ligar"]');

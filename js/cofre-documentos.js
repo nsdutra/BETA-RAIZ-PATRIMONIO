@@ -1,6 +1,12 @@
 // ============================================================================
 // cofre-documentos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 2.44.0 · 25/11/2026
+// Versão: 2.45.0 · 28/11/2026
+//
+// v2.45.0 (28/11/2026, sessão 20261128-2052-comprovante-divisao, demanda 955d2336; pedido do Nicola 28/11 17:51, plano aprovado 20:52) —
+// COMPROVANTE VIRA RECEBIMENTO: quando a leitura parece um comprovante de PIX/transferência, a tela "Leitura concluída" ganha
+// "Lançar como recebimento". Ele manda o mesmo arquivo para o Financeiro (processarExtratoViaIA com tipo 'comprovante', a mesma
+// leitura do robô): concilia o recebimento esperado, sugere divisão em meses ou deixa a linha em "Para você decidir". O documento
+// continua indo para o Cofre pelo "Conferir e salvar", como hoje. Versão anterior: 2.44.0.
 //
 // v2.44.0 (25/11/2026, sessão 20261125-2250-doc-atualiza-1-etapa, demanda 25856a66; pedido do Nicola 22:46 "sem 2 etapas") —
 // "Atualizar um contrato que já existe" mostra as caixas No cadastro × No documento na própria tela de confirmação (comparação
@@ -25,17 +31,11 @@
 // que abre a cortina Novo compromisso (agenda.js) com título (nome legível do arquivo), data (validade / data do evento), horário,
 // tipo (palpite pelo subtipo ou pelo nome) e as pessoas/bens já ligados marcados. Ao salvar, o documento fica vinculado ao item
 // e a cada pessoa/bem escolhido (sai da triagem) e a ficha reabre mostrando o item nos vínculos.
-// Versão anterior: 2.40.0 · 09/11/2026
-//
-// v2.40.0 (09/11/2026, sessão 20261109-0917-doc-agenda-nome, demanda 16996755; pedido do Nicola 09/11 09:17) — VER O DOCUMENTO
-// NO APP: a ficha do documento mostra a miniatura da imagem e, para PDF, "Ver o documento"; tocar abre o visualizador em tela
-// cheia (imagem com zoom do aparelho; PDF página a página pelo pdf.js de bibliotecas.js), com Baixar e Fechar. Vale em todo
-// lugar que abre a ficha (Cofre, Anexos do ativo, contrato, item). Outros formatos continuam só com Baixar.
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.39.1 … v2.39.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.40.0 … v2.40.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.44.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '2.45.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 // v2.3.1 — import TOLERANTE: na v2.2.0 isto era um import estático. Quando o
 // cofre-imagem.js não subiu no deploy (faltava a linha no manifesto), o import
@@ -686,6 +686,16 @@ function atualizarRelogioLeitura() {
     }
 }
 
+// v2.45.0 (955d2336) — a leitura parece comprovante de pagamento (PIX/TED/transferência) e o Financeiro está carregado
+function pareceComprovanteRecebimento() {
+    if (typeof window === 'undefined' || typeof window.processarExtratoViaIA !== 'function' || !up?.arquivo) return false;
+    const txt = [up?.motor?.subtipo_codigo, up?.motor?.subtipo_nome, up?.ia?.tipoDocumentoDetectado, up?.ia?.resumo, up?.arquivo?.name].filter(Boolean).join(' ');
+    return /comprovante|\bpix\b|transfer[eê]ncia|\bted\b|\bdoc\b/i.test(txt);
+}
+function botaoLancarRecebimento() {
+    return pareceComprovanteRecebimento() ? '<button type="button" class="rz-btn rz-btn-2" data-up="recebimento">Lançar como recebimento</button>' : '';
+}
+
 function rotuloConfiancaLeitura() {
     const m = up?.motor, r = up?.ia;
     if (m && typeof m.confianca === 'number') return m.confianca >= LIMIAR_CONFIRA ? 'Leitura segura' : (m.confianca >= 0.55 ? 'Confira com atenção' : 'Leitura incerta, confira com atenção');
@@ -715,6 +725,7 @@ function mostrarResultadoLeitura(estadoRes, info = {}) {
             ${cartaoArquivoLeitura()}${aviso}
             <div class="up-acoes">
                 <button type="button" class="rz-btn rz-btn-1" data-up="conferir">Conferir e classificar</button>
+                ${botaoLancarRecebimento()}
                 <button type="button" class="rz-btn rz-btn-2" data-up="outra">${outra}</button>
                 ${up?.config ? '<button type="button" class="rz-btn rz-btn-2" data-up="equipe">Pedir para a equipe Raiz</button>' : ''}
                 <button type="button" class="rz-btn rz-btn-3" data-up="cancelar">Cancelar o envio</button>
@@ -725,7 +736,7 @@ function mostrarResultadoLeitura(estadoRes, info = {}) {
         html = `<div class="up-res ok"><div class="up-res-ic">✓</div><div><b>Pronto. Lido como ${escapeHtml(tipo)}</b><span>${rotuloConfiancaLeitura()} · ${seg} s${fora}</span></div></div>
             ${up?.ia?.resumo ? `<div class="up-resumo">${escapeHtml(up.ia.resumo)}</div>` : cartaoArquivoLeitura()}
             ${aviso}
-            <div class="up-acoes"><button type="button" class="rz-btn rz-btn-1" data-up="conferir">Conferir e salvar</button></div>
+            <div class="up-acoes"><button type="button" class="rz-btn rz-btn-1" data-up="conferir">Conferir e salvar</button>${botaoLancarRecebimento()}</div>
             <div class="up-trava">Na próxima tela você confere os dados lidos, ajusta o tipo se precisar e salva. Nada é gravado antes disso.</div>`;
     } else if (estadoRes === 'falha' && info.falhaIA) {
         tituloEnvio('Leitura indisponível');
@@ -775,6 +786,19 @@ async function aoTocarResultadoLeitura(ev) {
     const acao = b.dataset.up;
     if (acao === 'conferir' || acao === 'preencher') { seguirParaConfira(); return; }
     if (acao === 'equipe') { seguirParaConfira(); await pedirEquipeConfiguracao(); return; }
+    if (acao === 'recebimento') { // v2.45.0 (955d2336) — o mesmo arquivo vai para o Financeiro; o Cofre segue aberto para salvar
+        if (b.disabled) return;
+        b.disabled = true; b.textContent = 'Lançando no Financeiro…';
+        try {
+            const ok = await window.processarExtratoViaIA(up.arquivo, { value: '' }, { tipo: 'comprovante' });
+            if (ok === false) { b.disabled = false; b.textContent = 'Lançar como recebimento'; return; }
+            b.textContent = 'Lançado no Financeiro';
+        } catch (e) {
+            b.disabled = false; b.textContent = 'Lançar como recebimento';
+            mostrarToast('Não consegui lançar: ' + (e?.message || e), 'erro');
+        }
+        return;
+    }
     if (acao === 'ler-de-novo') {
         leitura.estado = 'lendo'; leitura.inicio = Date.now(); leitura.inicioIa = null; leitura.saiuDaTela = false;
         tituloEnvio('Lendo o documento'); pedirTelaAcesa();
