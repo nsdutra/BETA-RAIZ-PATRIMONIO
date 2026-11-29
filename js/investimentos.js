@@ -1,6 +1,10 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.8.0 · 29/11/2026
+// Versão: 1.9.0 · 29/11/2026
+//
+// v1.9.0 (29/11/2026, sessão 20261129-1645-investimentos-estimativa-log, demanda 885410f9; Nicola 29/11 16:41 "dá pra ver no card do
+//   bem o dia da última atualização?") — card Aplicações da conta: "atualizado dd/mm" ao lado do total (cofre_ativos.valor_referencia_em,
+//   gravado pela F3 a cada valor novo, inclusive a estimativa diária).
 //
 // v1.8.0 (29/11/2026, sessão 20261129-1610-investimentos-p1-p5, demanda 885410f9; de acordo do Nicola 29/11 16:03 "Todas ok") —
 //   P1 · indexador "CDI +" (cdi_mais): "CDI + 2,55%" no texto da aplicação (a opção vem do catálogo do campo).
@@ -20,17 +24,11 @@
 // valores que chegam sozinhos: as origens "Cotação" (Tesouro Transparente, CVM e brapi, pela rotina cotacoes-captura) e "Planilha"
 // aparecem no card Valor e nas ocorrências; o valor atual mostra a data e a origem. Card Indicadores ganha "Comparação": CDI do
 // período, % do CDI e ganho acima do IPCA (indicador_valores). IFIX e Ibovespa entram quando a fonte de ações estiver ligada.
-//
-// v1.4.0 (26/11/2026, sessão 20261126-1330-investimentos-i2a, demanda 885410f9; PLANO_EXECUCAO_I2_I3_I4_INVESTIMENTOS_RAIZ v1.2.0, I2a, e
-// PROTOTIPO_INVESTIMENTOS_I2_I4_POSICAO_FGC v1.1.0; de acordo do Nicola 26/11 12:12 e 13:24) — renda variável pelo módulo novo
-// js/investimentos-rv.js: Nova aplicação (Ação / BDR / ETF e Fundo imobiliário) começa pela posição ou por uma compra e ganha o atalho
-// "Várias compras e vendas"; a ficha ganha o card Posição e custo médio; Registrar movimento e a linha do Financeiro de compra,
-// venda e amortização vão para o módulo. Grupo "Renda variável" no card Aplicações; posição zerada aparece como "Zerada".
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.3.0 … v1.3.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.4.0 … v1.4.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.8.0';
+export const VERSAO = '1.9.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -136,7 +134,10 @@ export async function montarCardAplicacoes(a, { abrirContrato, aoContar } = {}) 
     if (!card) { card = document.createElement('div'); card.className = 'rz-card rz-list'; card.id = 'fa-card-aplicacoes'; base.insertAdjacentElement('afterend', card); }
     card.innerHTML = `<div class="rz-card-h"><h3>Aplicações</h3></div>${sk(3)}`;
     let apl = [];
-    try { await tiposAplicacao(); apl = await aplicacoesDaConta(a.id); } catch (e) { card.innerHTML = `<div class="rz-card-h"><h3>Aplicações</h3></div><p class="rz-desc">${esc(e?.message || 'Não consegui ler as aplicações.')}</p>`; return; }
+    let atualizadoEm = null; // v1.9.0 — dia da última atualização do valor da conta
+    try { await tiposAplicacao(); apl = await aplicacoesDaConta(a.id);
+        try { const { data: va } = await db().from('cofre_ativos').select('valor_referencia_em').eq('id', a.id).maybeSingle(); atualizadoEm = va?.valor_referencia_em || null; } catch (e) { /* sem a data, o card segue */ }
+    } catch (e) { card.innerHTML = `<div class="rz-card-h"><h3>Aplicações</h3></div><p class="rz-desc">${esc(e?.message || 'Não consegui ler as aplicações.')}</p>`; return; }
     const ativas = apl.filter(c => !encerrada(c)), fechadas = apl.filter(encerrada);
     aoContar?.(ativas.length);
     const total = ativas.reduce((s, c) => s + Number(c.valor || 0), 0);
@@ -165,7 +166,7 @@ export async function montarCardAplicacoes(a, { abrirContrato, aoContar } = {}) 
         if (sV.length) corpo += '<div class="rz-group">Sem vencimento · pelo valor</div>' + sV.map(linha).join('');
     }
     if (fechadas.length) corpo += `<div class="rz-group">Encerradas · ${fechadas.length}</div>` + fechadas.sort((x, y) => String(y.fim || '').localeCompare(String(x.fim || ''))).map(linha).join('');
-    card.innerHTML = `<div class="rz-card-h"><h3>Aplicações</h3><span class="rz-sub">${ativas.length} · ${esc(moeda(total))}</span></div>
+    card.innerHTML = `<div class="rz-card-h"><h3>Aplicações</h3><span class="rz-sub">${ativas.length} · ${esc(moeda(total))}${atualizadoEm && ativas.length ? ` · atualizado ${esc(dataBR(atualizadoEm).slice(0, 5))}` : ''}</span></div>
         ${apl.length ? `<div class="rz-seg rz-apl-seg" role="group" aria-label="Organizar aplicações"><button type="button" data-apl-modo="tipo" class="${modo === 'tipo' ? 'rz-on' : ''}">Por tipo</button><button type="button" data-apl-modo="venc" class="${modo === 'venc' ? 'rz-on' : ''}">Por vencimento</button></div>` : ''}
         ${corpo}
         <button type="button" class="rz-add" data-rz-codigo="contratos.criar" data-apl-nova><i data-lucide="plus"></i> Nova aplicação</button>`;
