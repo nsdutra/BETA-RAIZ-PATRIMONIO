@@ -1,6 +1,13 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.7.0 · 29/11/2026
+// Versão: 1.8.0 · 29/11/2026
+//
+// v1.8.0 (29/11/2026, sessão 20261129-1610-investimentos-p1-p5, demanda 885410f9; de acordo do Nicola 29/11 16:03 "Todas ok") —
+//   P1 · indexador "CDI +" (cdi_mais): "CDI + 2,55%" no texto da aplicação (a opção vem do catálogo do campo).
+//   P2 · conta do movimento: Nova aplicação, Aplicação, Resgate, Rendimento, Amortização e Taxa ganham o campo "Conta", já com a
+//        conta do único dono da conta de investimento (Propriedade); sem dono único com conta, a conta da empresa. Só aparece com
+//        mais de uma conta. Vai como p_conta_id (fn_aplicacao_movimento_registrar v4) ou conta_id do lançamento.
+//   P3 · card Indicadores da conta sem a lista "Por aplicação": o retorno de cada aplicação fica no chip Financeiro dela.
 //
 // v1.7.0 (29/11/2026, sessão 20261129-0030-investimentos-valor-inicial, demanda 885410f9; Nicola 28/11 23:07 e 29/11 00:17) — corrigir
 // valor: tocar num valor do card Valor (coluna) ou da lista de Ocorrências abre "Corrigir este valor" (Informar valor já com a data
@@ -19,21 +26,11 @@
 // js/investimentos-rv.js: Nova aplicação (Ação / BDR / ETF e Fundo imobiliário) começa pela posição ou por uma compra e ganha o atalho
 // "Várias compras e vendas"; a ficha ganha o card Posição e custo médio; Registrar movimento e a linha do Financeiro de compra,
 // venda e amortização vão para o módulo. Grupo "Renda variável" no card Aplicações; posição zerada aparece como "Zerada".
-//
-// v1.3.0 (25/11/2026, sessão 20261125-2135-investimentos-i1-3, demanda e2b658a8; PLANO_EXECUCAO_I1_3_MOVIMENTOS_EDITAR_RAIZ v1.0.0
-// e ficha F11; de acordo do Nicola 25/11 21:35 "A B e C ok", "F11 ok") — movimento lançado se corrige e se exclui:
-//   A · abrirMovimento(lancId): a linha do movimento no card Financeiro (aplicação e conta) abre a ficha do movimento — tipo,
-//       data, bruto, IR, IOF, taxa (com o % do bruto), líquido e observação, com o "i" do tipo.
-//   B · "Corrigir dados": data e observação (em aplicação, resgate e amortização só a observação, porque a data deles também está no
-//       histórico de valor) e "Excluir e lançar de novo": o formulário do tipo vem preenchido e, ao salvar, exclui o antigo antes.
-//   C · "Excluir movimento" com confirmação: fn_aplicacao_movimento_excluir (F11) apaga o movimento e os descontos dele e
-//       desfaz o efeito no valor; o último resgate de aplicação encerrada a reabre e pede para conferir o vencimento.
-//   Aberto pelo Financeiro da conta, volta para a conta (chip Movimento).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.2.0 … v1.2.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.3.0 … v1.3.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.7.0';
+export const VERSAO = '1.8.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -54,7 +51,7 @@ const ICONE_TIPO = { inv_rf_cdb: 'percent', inv_rf_lci: 'percent', inv_rf_tesour
 const EH_RV = (cod) => String(cod || '').startsWith('inv_rv_');
 const moduloRV = () => import('./investimentos-rv.js');
 const TEM_VENC = (cod) => String(cod || '').startsWith('inv_rf_');
-const INDEXADORES = [['cdi', '% do CDI'], ['ipca', 'IPCA +'], ['pre', 'Prefixado'], ['selic', 'Selic +'], ['poupanca', 'Poupança'], ['outro', 'Outro']];
+const INDEXADORES = [['cdi', '% do CDI'], ['cdi_mais', 'CDI +'], ['ipca', 'IPCA +'], ['pre', 'Prefixado'], ['selic', 'Selic +'], ['poupanca', 'Poupança'], ['outro', 'Outro']];
 const LIQUIDEZ = [['vencimento', 'No vencimento'], ['diaria', 'Diária'], ['carencia', 'Depois da carência']];
 let tiposCache = null;
 async function tiposAplicacao() {
@@ -69,6 +66,7 @@ function indexadorTexto(dm) {
     const t = dm?.taxa != null && dm?.taxa !== '' ? Number(dm.taxa).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '';
     switch (dm?.indexador) {
         case 'cdi': return t ? `${t}% do CDI` : 'CDI';
+        case 'cdi_mais': return t ? `CDI + ${t}%` : 'CDI +'; // v1.8.0 — P1
         case 'ipca': return t ? `IPCA + ${t}%` : 'IPCA';
         case 'pre': return t ? `${t}% a.a.` : 'Prefixado';
         case 'selic': return t ? `Selic + ${t}%` : 'Selic';
@@ -196,6 +194,27 @@ async function abrirNovaAplicacao(a, aoConcluir) {
 }
 
 const campo = (id, rot, html, extra = '') => `<div class="rz-f"${extra}><label for="${id}">${rot}</label>${html}</div>`;
+// v1.8.0 — P2: a conta de onde sai (ou para onde vai) o dinheiro do movimento. Padrão: a conta do único dono da conta de
+// investimento (Propriedade); sem dono único com conta, a conta padrão da empresa — a mesma regra da fn_aplicacao_movimento_registrar v4.
+export async function contasDoMovimento(clienteId, ativoId) {
+    try {
+        const [k, p] = await Promise.all([
+            db().from('conta_controle').select('id, nome, titular_tipo, pessoa_id, padrao, criado_em').eq('cliente_id', clienteId).eq('situacao', 'ativa').eq('tipo', 'conta'),
+            ativoId ? db().from('propriedade_ativo').select('pessoa_id').eq('ativo_id', ativoId) : Promise.resolve({ data: [] }),
+        ]);
+        const contas = (k.data || []).slice().sort((a, b) => (b.padrao ? 1 : 0) - (a.padrao ? 1 : 0) || String(a.criado_em).localeCompare(String(b.criado_em)));
+        const donos = p.data || [], dono = donos.length === 1 ? donos[0].pessoa_id : null;
+        const doDono = dono ? contas.find(c => c.titular_tipo === 'pessoa' && c.pessoa_id === dono) : null;
+        const padrao = doDono || contas.find(c => c.titular_tipo === 'empresa') || contas[0] || null;
+        return { contas, padrao: padrao?.id || null, doDono: !!doDono };
+    } catch (e) { console.warn('[investimentos] contas:', e?.message || e); return { contas: [], padrao: null, doDono: false }; }
+}
+export function campoContaHtml(id, info, rotulo = 'Conta') {
+    if (!info || info.contas.length < 2) return '';
+    const op = info.contas.map(c => `<option value="${esc(c.id)}"${c.id === info.padrao ? ' selected' : ''}>${esc(c.nome)}${c.titular_tipo === 'empresa' ? ' · empresa' : ''}</option>`).join('');
+    return campo(id, rotulo, `<select id="${id}">${op}</select><span class="rz-hint">${info.doDono ? 'Padrão: a conta do dono' : 'Padrão: a conta da empresa'}</span>`);
+}
+export const contaLida = (id, info) => document.getElementById(id)?.value || info?.padrao || null;
 const catalogo = () => import('./contrato-catalogo.js');
 const nucleoCampos = () => import('./nucleo/campos.js');
 
@@ -214,16 +233,17 @@ async function abrirFormAplicacao(a, t, aoConcluir) {
         const rv = await moduloRV();
         return rv.abrirNovaRV(a, t, { campos, ctx, nc, cat, aoConcluir, criar: (r) => criarAplicacao(a, t.codigo, r) });
     }
+    const contasInfo = await contasDoMovimento(a.cliente_id, a.id); // v1.8.0 — P2
     abrirSheetForm({
         titulo: t.nome, sub: a.nome_exibicao, rotuloSalvar: 'Salvar aplicação',
-        corpo: nc.camposHtml(campos, ctx) + '<p class="rz-desc">A aplicação conta no limite de contratos do plano. Novas aplicações no mesmo título e resgates entram depois, em "Registrar movimento".</p>',
+        corpo: nc.camposHtml(campos, ctx) + campoContaHtml('inv-n-conta', contasInfo, 'Sai da conta') + '<p class="rz-desc">A aplicação conta no limite de contratos do plano. Novas aplicações no mesmo título e resgates entram depois, em "Registrar movimento".</p>',
         aoSalvar: async () => {
             const r = nc.lerCampos(document, campos, ctx);
             if (!r.ok) { toast(r.erro, 'erro'); return false; }
             const valor = Number(r.dados.aplicado_inicial || 0);
             if (!(valor > 0)) { toast('Informe o valor aplicado.', 'erro'); return false; }
             try {
-                await criarAplicacao(a, t.codigo, r);
+                await criarAplicacao(a, t.codigo, r, contaLida('inv-n-conta', contasInfo));
                 toast('Aplicação registrada', 'sucesso');
                 aoConcluir?.();
                 return true;
@@ -248,7 +268,7 @@ async function herdarDivisaoDaConta(ativoId, contratoId) {
         pessoa_id: p.pessoa_id, nome_externo: p.nome_externo, percentual: p.percentual })));
     if (error) throw error;
 }
-async function criarAplicacao(a, cod, r) {
+async function criarAplicacao(a, cod, r, contaId = null) {
     const clienteId = a.cliente_id, cat = await catalogo();
     const data = r.colunas.inicio, valor = Number(r.dados.aplicado_inicial || 0);
     await garantirUsoInvestimento(a, data);
@@ -267,7 +287,7 @@ async function criarAplicacao(a, cod, r) {
         if (ids.length) await db().rpc('fn_contrato_itens_sugeridos_criar', { p_contrato_id: con.id, p_modelos: ids, p_canal: 'app' });
     } catch (e) { console.warn('[investimentos] itens:', e?.message || e); }
     if (!EH_RV(cod)) { // v1.4.0 — na renda variável a primeira posição vem por fn_rv_evento_registrar (investimentos-rv.js)
-        const { error: eMov } = await db().rpc('fn_aplicacao_movimento_registrar', { p_contrato_id: con.id, p_tipo: 'aplicacao', p_data: data, p_valor: valor, p_observacao: 'Aplicação inicial' });
+        const { error: eMov } = await db().rpc('fn_aplicacao_movimento_registrar', { p_contrato_id: con.id, p_tipo: 'aplicacao', p_data: data, p_valor: valor, p_observacao: 'Aplicação inicial', p_conta_id: contaId || null });
         if (eMov) throw eMov;
     }
     await recarregarContratosApp();
@@ -480,16 +500,18 @@ function ligarInfosMov(extra = {}) {
     });
     icones();
 }
-function abrirFormAporte(con, pre = null) {
+async function abrirFormAporte(con, pre = null) {
+    const contasInfo = await contasDoMovimento(con.clienteId, con.ativoId); // v1.8.0 — P2
     abrirSheetForm({ titulo: 'Aplicação', sub: con.descricao || '', rotuloSalvar: pre ? 'Excluir o antigo e registrar' : 'Registrar aplicação', empilhar: true,
         corpo: `<p class="rz-desc">${esc(INFO_MOV.aplicacao[1])}</p>
             <div class="rz-f2">${campo('inv-m-data', 'Data', `<input type="date" id="inv-m-data" max="${hoje()}" value="${esc(pre?.data || hoje())}">`)}${campo('inv-m-valor', 'Valor (R$)', `<input type="number" id="inv-m-valor" step="0.01" min="0" inputmode="decimal" value="${valorPre(pre?.bruto)}">`)}</div>
+            ${campoContaHtml('inv-m-conta', contasInfo, 'Sai da conta')}
             ${campo('inv-m-obs', 'Observação (opcional)', `<input type="text" id="inv-m-obs" maxlength="120" value="${esc(pre?.obs || '')}">`)}`,
         aoSalvar: async () => {
             const data = document.getElementById('inv-m-data')?.value, valor = numero('inv-m-valor');
             if (!data || !(valor > 0)) { toast('Informe a data e o valor.', 'erro'); return false; }
             if (!(await antesDeSalvar(pre))) return false;
-            const { error } = await db().rpc('fn_aplicacao_movimento_registrar', { p_contrato_id: con.id, p_tipo: 'aplicacao', p_data: data, p_valor: valor, p_observacao: document.getElementById('inv-m-obs')?.value || null });
+            const { error } = await db().rpc('fn_aplicacao_movimento_registrar', { p_contrato_id: con.id, p_tipo: 'aplicacao', p_data: data, p_valor: valor, p_observacao: document.getElementById('inv-m-obs')?.value || null, p_conta_id: contaLida('inv-m-conta', contasInfo) });
             if (error) { erroRelancar(pre, error); return false; }
             toast('Aplicação registrada', 'sucesso'); await depoisDoMovimento(con); return true;
         } });
@@ -503,6 +525,7 @@ async function abrirFormResgate(con, tipo, pre = null) {
     const tirado = (lanc || []).filter(l => l.categoria !== 'inv_aplicacao').reduce((s, l) => s + Number(l.valor || 0), 0);
     const custo = Math.max(aplicado - tirado, 0), valorAtual = Number(con.valor || 0);
     const isento = !!con.dadosModelo?.isento_ir, dias = diasDesde(con.inicio), aliq = aliqTabela(dias);
+    const contasInfo = await contasDoMovimento(con.clienteId, con.ativoId); // v1.8.0 — P2
     const vl = (id, rot) => campo(id, rot, `<input type="number" id="${id}" step="0.01" min="0" inputmode="decimal"><span class="rz-hint" id="${id}-pc"></span>`);
     abrirSheetForm({ titulo: INFO_MOV[tipo][0], sub: con.descricao || '', rotuloSalvar: pre ? 'Excluir o antigo e registrar' : 'Registrar resgate', empilhar: true,
         corpo: `<p class="rz-desc">${esc(INFO_MOV[tipo][1])} ${infoBtnHtml(tipo)}</p>
@@ -512,6 +535,7 @@ async function abrirFormResgate(con, tipo, pre = null) {
             ${vl('inv-r-taxa', 'Taxa')}
             ${vl('inv-r-liq', 'Líquido (cai no caixa)')}
             <p class="rz-desc" id="inv-r-calc">Preencha dois lados: bruto e descontos, bruto e líquido, ou líquido e descontos.</p>
+            ${campoContaHtml('inv-r-conta', contasInfo, 'Cai na conta')}
             ${campo('inv-r-obs', 'Observação (opcional)', `<input type="text" id="inv-r-obs" maxlength="120" value="${esc(pre?.obs || '')}">`)}`,
         aoSalvar: async () => {
             const data = document.getElementById('inv-r-data')?.value;
@@ -520,7 +544,7 @@ async function abrirFormResgate(con, tipo, pre = null) {
             if (bruto - ir - iof - taxa <= 0) { toast('Os descontos passam do bruto.', 'erro'); return false; }
             if (!(await antesDeSalvar(pre))) return false;
             const { error } = await db().rpc('fn_aplicacao_movimento_registrar', { p_contrato_id: con.id, p_tipo: tipo, p_data: data, p_valor: bruto,
-                p_observacao: document.getElementById('inv-r-obs')?.value || null, p_ir: ir, p_iof: iof, p_taxa: taxa });
+                p_observacao: document.getElementById('inv-r-obs')?.value || null, p_ir: ir, p_iof: iof, p_taxa: taxa, p_conta_id: contaLida('inv-r-conta', contasInfo) });
             if (error) { erroRelancar(pre, error); return false; }
             toast('Resgate registrado', 'sucesso'); await depoisDoMovimento(con); return true;
         } });
@@ -556,7 +580,8 @@ async function abrirFormResgate(con, tipo, pre = null) {
 }
 
 // G — um link só "Rendimento": o tipo é o primeiro campo e a tela se ajusta
-function abrirFormRendimento(con, tipo, pre = null) {
+async function abrirFormRendimento(con, tipo, pre = null) {
+    const contasInfo = await contasDoMovimento(con.clienteId, con.ativoId); // v1.8.0 — P2
     const T = TIPOS_REND[tipo] || TIPOS_REND.jcp;
     const dias = diasDesde(con.inicio), isento = !!con.dadosModelo?.isento_ir;
     const sug = tipo === 'jcp' ? 0.15 : tipo === 'juros' ? (isento ? 0 : aliqTabela(dias)) : 0;
@@ -570,6 +595,7 @@ function abrirFormRendimento(con, tipo, pre = null) {
             ${vl('inv-p-bruto', 'Bruto')}
             ${vl('inv-p-ir', `IR <small>${esc(sugTxt)}</small>`)}
             ${vl('inv-p-liq', 'Líquido (cai no caixa)')}
+            ${campoContaHtml('inv-p-conta', contasInfo, 'Cai na conta')}
             ${tipo === 'amortizacao' ? '<p class="rz-desc">O bruto sai da aplicação (o valor dela cai), como num resgate; não conta como rendimento.</p>' : ''}`,
         aoSalvar: async () => {
             const data = document.getElementById('inv-p-data')?.value, bruto = numero('inv-p-bruto'), ir = numero('inv-p-ir');
@@ -577,12 +603,13 @@ function abrirFormRendimento(con, tipo, pre = null) {
             if (ir >= bruto) { toast('O IR passa do bruto.', 'erro'); return false; }
             if (!(await antesDeSalvar(pre))) return false;
             if (tipo === 'amortizacao') {
-                const { error } = await db().rpc('fn_aplicacao_movimento_registrar', { p_contrato_id: con.id, p_tipo: 'amortizacao', p_data: data, p_valor: bruto, p_observacao: pre?.obs || null, p_ir: ir, p_iof: 0, p_taxa: 0 });
+                const { error } = await db().rpc('fn_aplicacao_movimento_registrar', { p_contrato_id: con.id, p_tipo: 'amortizacao', p_data: data, p_valor: bruto, p_observacao: pre?.obs || null, p_ir: ir, p_iof: 0, p_taxa: 0, p_conta_id: contaLida('inv-p-conta', contasInfo) });
                 if (error) { erroRelancar(pre, error); return false; }
             } else {
                 const origem = (crypto?.randomUUID ? crypto.randomUUID() : null);
                 const base = { cliente_id: con.clienteId, ativo_id: con.ativoId || null, contrato_id: con.id, competencia: data.slice(0, 7) + '-01', status: 'realizado', reembolsavel: false,
                     origem_tipo: 'manual', origem_id: origem, vencimento: data, data_pagamento: data, incluir_contabilidade: true, natureza_economica: 'operacao', observacao: pre?.obs || null };
+                const contaP = contaLida('inv-p-conta', contasInfo); if (contaP) base.conta_id = contaP; // v1.8.0 — P2
                 const linhas = [{ ...base, direcao: 'entrada', categoria: T.cat, valor: bruto, descricao: `${T.nome} · ${con.descricao || ''}` }];
                 if (ir > 0) linhas.push({ ...base, direcao: 'saida', categoria: 'inv_ir', valor: ir, descricao: `IR retido · ${T.nome} · ${con.descricao || ''}` });
                 const { error } = await db().from('lancamentos').insert(linhas);
@@ -607,17 +634,20 @@ function abrirFormRendimento(con, tipo, pre = null) {
         ligarInfosMov({ ['tipo_' + tipo]: [T.nome, T.info] });
     }, 0);
 }
-function abrirFormTaxa(con, pre = null) {
+async function abrirFormTaxa(con, pre = null) {
+    const contasInfo = await contasDoMovimento(con.clienteId, con.ativoId); // v1.8.0 — P2
     abrirSheetForm({ titulo: 'Taxa ou custódia', sub: con.descricao || '', rotuloSalvar: pre ? 'Excluir o antigo e lançar' : 'Lançar', empilhar: true,
         corpo: `<p class="rz-desc">${esc(INFO_MOV.taxa[1])}</p>
-            <div class="rz-f2">${campo('inv-t-data', 'Data', `<input type="date" id="inv-t-data" max="${hoje()}" value="${esc(pre?.data || hoje())}">`)}${campo('inv-t-valor', 'Valor (R$)', `<input type="number" id="inv-t-valor" step="0.01" min="0" inputmode="decimal" value="${valorPre(pre?.bruto)}">`)}</div>`,
+            <div class="rz-f2">${campo('inv-t-data', 'Data', `<input type="date" id="inv-t-data" max="${hoje()}" value="${esc(pre?.data || hoje())}">`)}${campo('inv-t-valor', 'Valor (R$)', `<input type="number" id="inv-t-valor" step="0.01" min="0" inputmode="decimal" value="${valorPre(pre?.bruto)}">`)}</div>
+            ${campoContaHtml('inv-t-conta', contasInfo, 'Sai da conta')}`,
         aoSalvar: async () => {
             const data = document.getElementById('inv-t-data')?.value, valor = numero('inv-t-valor');
             if (!data || !(valor > 0)) { toast('Informe a data e o valor.', 'erro'); return false; }
             if (!(await antesDeSalvar(pre))) return false;
             const { error } = await db().from('lancamentos').insert({ cliente_id: con.clienteId, direcao: 'saida', categoria: 'inv_taxa', ativo_id: con.ativoId || null, contrato_id: con.id,
                 competencia: data.slice(0, 7) + '-01', valor, status: 'realizado', reembolsavel: false, origem_tipo: 'manual', descricao: 'Taxa · ' + (con.descricao || ''),
-                vencimento: data, data_pagamento: data, incluir_contabilidade: true, natureza_economica: 'operacao', observacao: pre?.obs || null });
+                vencimento: data, data_pagamento: data, incluir_contabilidade: true, natureza_economica: 'operacao', observacao: pre?.obs || null,
+                ...(contaLida('inv-t-conta', contasInfo) ? { conta_id: contaLida('inv-t-conta', contasInfo) } : {}) });
             if (error) { erroRelancar(pre, error); return false; }
             toast('Taxa registrada', 'sucesso'); await depoisDoMovimento(con); return true;
         } });
@@ -891,22 +921,14 @@ async function prepararIndicadores(ids, finId, cardId) {
     desenharIndicadores(document.getElementById(cardId), d, new Date().getFullYear(), new Date().getMonth());
     try { (await import('./financeiro.js')).rzFinRedesenhar(finId); } catch (e) { console.warn('[investimentos] financeiro:', e?.message || e); }
 }
-// H — conta: os mesmos indicadores somando as aplicações, com a tabela por aplicação no fim
+// H — conta: os mesmos indicadores somando as aplicações (v1.8.0: sem a tabela por aplicação)
 export async function montarIndicadoresConta(a, finId, cardId) {
     const card = document.getElementById(cardId); if (card) card.innerHTML = sk(3);
     await tiposAplicacao().catch(() => []);
     const apl = await aplicacoesDaConta(a.id);
     if (!apl.length) { if (card) card.innerHTML = '<div class="rz-card-h"><h3>Indicadores</h3></div><p class="rz-desc">Nenhuma aplicação nesta conta ainda.</p>'; return; }
-    const d = await dadosIndicadores(apl.map(c => c.id));
-    const porApl = {};
-    await Promise.all(apl.map(async c => { porApl[c.id] = await dadosIndicadores([c.id]); }));
-    const porAplicacao = (de, ate, rotP) => `<div class="rz-group">Por aplicação · ${esc(rotP)}</div>` + apl.map(c => {
-        const x = periodo(porApl[c.id], de, ate); if (!x || (!x.V0 && !x.V1 && !x.A && !x.R)) return '';
-        return `<div class="rz-row"><div class="rz-ic"><i data-lucide="${ICONE_TIPO[c.tipo_contrato] || 'coins'}"></i></div><div class="rz-tx"><b>${esc(c.descricao || nomeTipo(c.tipo_contrato))}</b><span>${esc(`ganho ${moedaS(x.ganho)} · saldo ${moeda(x.V1)}`)}</span></div><div class="rz-rt"><b class="${x.r >= 0 ? 'rz-in' : ''}">${pctS(x.r)}</b></div></div>`;
-    }).join('');
-    registrarFinanceiro(finId, d, () => document.getElementById(cardId), porAplicacao);
-    desenharIndicadores(document.getElementById(cardId), d, new Date().getFullYear(), new Date().getMonth(), porAplicacao);
-    try { (await import('./financeiro.js')).rzFinRedesenhar(finId); } catch (e) { console.warn('[investimentos] financeiro:', e?.message || e); }
+    // v1.8.0 — P3 (Nicola 29/11 15:44): sem a lista "Por aplicação"; o retorno de cada aplicação fica no chip Financeiro dela
+    await prepararIndicadores(apl.map(c => c.id), finId, cardId);
 }
 
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];

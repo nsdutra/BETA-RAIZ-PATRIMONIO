@@ -1,6 +1,10 @@
 // ============================================================================
 // investimentos-rv.js — Raiz Patrimônio · Ramo Investimentos · renda variável (ações, BDR, ETF e fundos imobiliários)
-// Versão: 1.2.0 · 27/11/2026
+// Versão: 1.3.0 · 29/11/2026
+//
+// v1.3.0 (29/11/2026, sessão 20261129-1610-investimentos-p1-p5, demanda 885410f9; de acordo do Nicola 29/11 16:03, P2) — Compra e
+// Venda ganham o campo "Conta" (de onde sai ou para onde vai o dinheiro), já com a conta do único dono da conta de investimento;
+// vai como p_conta_id da fn_rv_evento_registrar v2. Nos outros eventos e no lote, a função usa a mesma conta padrão.
 //
 // v1.2.0 (27/11/2026, sessão 20261127-1810-investimentos-i3a-2, demanda 885410f9; FICHA_I3A_COLAR_PRECOS v1.0.0, F30; Nicola
 // 27/11 18:09 "2 e 3 ok") — "Colar preços": uma linha por código (código; preço; data opcional) colada da planilha do cliente;
@@ -23,7 +27,7 @@
 //   · Compra, venda e amortização caem no Financeiro (lançamentos com o mesmo origem_id); tocar na linha abre o evento.
 // Chamado por js/investimentos.js (import dinâmico); não mexe no index.
 // ============================================================================
-export const VERSAO = '1.2.0';
+export const VERSAO = '1.3.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -78,7 +82,7 @@ export async function posicao(contratoId) {
 async function registrar(con, args) {
     const { data, error } = await db().rpc('fn_rv_evento_registrar', { p_contrato_id: con.id, p_tipo: args.tipo, p_data: args.data,
         p_quantidade: args.quantidade ?? null, p_preco: args.preco ?? null, p_taxas: args.taxas || 0, p_fator: args.fator ?? null, p_valor: args.valor ?? null,
-        p_situacao: args.situacao || 'realizado', p_data_limite: args.dataLimite || null, p_observacao: args.obs || null, p_anunciado_id: args.anunciadoId || null });
+        p_situacao: args.situacao || 'realizado', p_data_limite: args.dataLimite || null, p_observacao: args.obs || null, p_anunciado_id: args.anunciadoId || null, p_conta_id: args.conta || null });
     if (error) throw error;
     return data;
 }
@@ -242,15 +246,18 @@ function abrirPosicaoInicial(con) {
     }, 0);
 }
 
-function abrirCompraVenda(con, p, tipo, pre = null) {
+async function abrirCompraVenda(con, p, tipo, pre = null) {
     const venda = tipo === 'venda', tem = Number(p?.quantidade || 0), pm = Number(p?.pm || 0);
     if (venda && !(tem > 0) && !pre) { aviso('Sem posição', 'Não há quantidade para vender nesta aplicação.'); return; }
+    // v1.3.0 — P2: a conta do movimento (helpers do investimentos.js)
+    const inv = await import('./investimentos.js'), contasInfo = await inv.contasDoMovimento(con.clienteId, con.ativoId);
     const sub = `${codigo(con)}${tem > 0 ? ` · ${qtd(tem)} ${unidade(con, tem)} · PM ${moeda(pm)}` : ''}`;
     abrirSheetForm({ titulo: venda ? 'Venda' : 'Compra', sub, rotuloSalvar: pre?.eventoAntigo ? 'Excluir o antigo e registrar' : venda ? 'Registrar venda' : 'Registrar compra', empilhar: true,
         corpo: `<div class="rz-f2">${campo('rv-d', 'Data', `<input type="date" id="rv-d" max="${hoje()}" value="${esc(pre?.data || hoje())}">`)}${campo('rv-q', 'Quantidade', `<input type="number" id="rv-q" step="any" min="0" inputmode="decimal" value="${pre?.quantidade ?? ''}">`)}</div>
             ${venda && tem > 0 ? `<p class="rz-desc">de ${esc(qtd(tem))} · <a href="#" data-rv-tudo>vender tudo</a></p>` : ''}
             <div class="rz-f2">${campo('rv-p', `Preço por ${con.tipoContrato === 'inv_rv_fii' ? 'cota' : 'ação'} (R$)`, `<input type="number" id="rv-p" step="0.0001" min="0" inputmode="decimal" value="${pre?.preco ?? ''}">`)}${campo('rv-t', 'Taxas (R$)', `<input type="number" id="rv-t" step="0.01" min="0" inputmode="decimal" value="${Number(pre?.taxas) > 0 ? pre.taxas : ''}">`)}</div>
             <div class="rz-card" id="rv-conta"></div>
+            ${inv.campoContaHtml('rv-k', contasInfo, venda ? 'Cai na conta' : 'Sai da conta')}
             ${campo('rv-o', 'Observação (opcional)', `<input type="text" id="rv-o" maxlength="120" value="${esc(pre?.obs || '')}">`)}`,
         aoSalvar: async () => {
             const d = val('rv-d'), q = numero('rv-q'), pr = numero('rv-p'), tx = numero('rv-t');
@@ -259,7 +266,7 @@ function abrirCompraVenda(con, p, tipo, pre = null) {
                 try { await excluirEvento(pre.eventoAntigo); pre.feito = true; } catch (e) { toast(e?.message || 'Não consegui excluir o antigo.', 'erro'); return false; }
             }
             let r;
-            try { r = await registrar(con, { tipo, data: d, quantidade: q, preco: pr, taxas: tx, obs: val('rv-o').trim() || null }); }
+            try { r = await registrar(con, { tipo, data: d, quantidade: q, preco: pr, taxas: tx, obs: val('rv-o').trim() || null, conta: inv.contaLida('rv-k', contasInfo) }); }
             catch (e) { toast((pre?.feito ? 'O antigo já foi excluído: confira e salve de novo. ' : '') + (e?.message || 'Não consegui registrar.'), 'erro'); return false; }
             const msg = venda ? `Venda registrada · resultado ${sinal(r?.resultado)}` : 'Compra registrada';
             if (pre?.contaVolta && typeof window.abrirFichaAtivoNoChip === 'function') { toast(msg, 'sucesso'); window.abrirFichaAtivoNoChip(pre.contaVolta, 'movimento'); return true; }

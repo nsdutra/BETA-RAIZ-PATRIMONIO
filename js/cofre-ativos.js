@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.174.0 · 28/11/2026
+// Versão: 1.175.0 · 29/11/2026
+//
+// v1.175.0 (29/11/2026, sessão 20261129-1610-investimentos-p1-p5, demanda 885410f9; de acordo do Nicola 29/11 16:03, P4) — a conta de
+//   investimento deixa de mostrar o card "Indicadores do ano" (resultado, receita, tributos, manutenção…), feito para imóvel: ela já
+//   tem o card Indicadores próprio (rendimento, ganho, rentabilidade, comparação com CDI e IPCA). Versão anterior: 1.174.0
 //
 // v1.174.0 (28/11/2026, sessão 20261128-0050-lupa-global, demanda c0e5dcbc; FICHA_BUSCA_E_FILTRO_DAS_TELAS_RAIZ v1.3.0, Nicola 28/11
 //   00:47: a busca olha nome, locatário, partes, itens abertos, endereço…) — a lista de Ativos (e o grupo Ativos da busca geral)
@@ -42,20 +46,11 @@
 // v1.166.0 (16/11/2026, sessão 20261018-2336-usos-lotes, demanda df13dba3; FICHA_CONTAGEM_ATIVOS_E_VIDAS_RAIZ v1.1.0, de acordo do
 //   Nicola 16/11 23:41) — contagem única de ativos e vidas: contarItens() conta pais e filhos não arquivados; vida à parte e só
 //   pessoa. Usada na faixa do ramo (número e "N vidas"), no título do grupo, nos chips e no cabeçalho (window.rzContagemAtivosTexto).
-//   Versão anterior: 1.165.0
-// v1.165.0 (17/11/2026, sessão 20261117-0000-comercial-c2, demanda 285a0058; FICHA_RECEITA_UNIDADES_GERADORAS v1.12.0 §13.6 e §13.9) —
-//   tabelas de preço (js/comercial-tabelas.js): a lente Comercial ganha o chip "Tabelas" ao lado de Itens; a aba Usos e contratos
-//   do ativo ganha o card "Tabelas de venda" (só com tabela ativa no ativo); o ⋮ de Contratos ganha "Ativar tabela de venda"
-//   (código comercial.precos; sem o plano, cadeado e oferta). Versão anterior: 1.164.0
-// v1.164.0 (16/11/2026, sessão 20261116-2325-comercial-c1, demanda 285a0058; FICHA_RECEITA_UNIDADES_GERADORAS v1.12.0 §13.2 — de acordo
-//   do Nicola 16/11 21:31 e 23:19) — o chip "Itens" da lente Comercial aparece sempre; sem o comercial.itens no plano, vem com
-//   cadeado (rz-off) e o toque mostra o convite do Raiz Comercial e abre a oferta do ramo (abrirOfertaRamo), como os outros ramos.
-//   window.rzAbrirItensComercial(): Configurações › Comercial (conta.js 1.7.0) abre direto o chip Itens da lente Comercial.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.163.0 … v1.163.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.165.0 … v1.165.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.174.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.175.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -3071,7 +3066,7 @@ async function montarFinanceiroAtivo(a) {
 
     painelResumo.innerHTML = montarKpisPerformanceAtivo(perf);
     painelGrafico.innerHTML = montarGraficoRecebimentoAtivo(mensal);
-    painelGrid.innerHTML = montarGridPerformanceAtivo(perf);
+    painelGrid.innerHTML = ehContaInvestimento(a) ? '' : montarGridPerformanceAtivo(perf); // v1.175.0 — P4: conta de investimento tem o card Indicadores próprio
     if (painelRevisao) {
         revisaoValorAtual = revisao || null;
         painelRevisao.innerHTML = revisao ? montarCardRevisaoValor(revisao) : '';
