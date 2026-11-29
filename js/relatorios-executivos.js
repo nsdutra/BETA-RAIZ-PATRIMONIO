@@ -1,6 +1,9 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.26.0 · 28/11/2026
+// Versão: 1.27.0 · 28/11/2026
+//
+// v1.27.0 (28/11/2026, sessão 20261128-2220-ficha-meses; pedido do Nicola 28/11 22:16 "neste relatório peço colocar o mês nos
+//   quadradinhos") — Ficha do imóvel › Imóveis: o mês (jan…dez) escrito embaixo de cada quadradinho da linha do ano. Versão anterior: 1.26.0
 //
 // v1.26.0 (28/11/2026, sessão 20261128-0120-viagens-categorias, demanda d8061e47; pedido do Nicola 28/11 01:15) — relatório Viagens
 //   abre cada viagem nos custos por categoria (voos, hospedagem, carro, ingressos…): valor dos itens pagos, com a mesma regra do
@@ -17,21 +20,15 @@
 //   mais enxuto: resumo com período, duração e os totais da tela (sem "faltam N dias"); participantes com ✓ nos documentos que estão
 //   no Raiz; sai o resumo por tipo e a lista de documentos do fim; roteiro por trecho e dia, uma linha por entrada (hora · ícone ·
 //   nome · observação); custos por categoria e balanço por pessoa (quem pagou), sem forma de pagamento. Versão anterior: 1.22.0
-//
-// v1.22.0 (28/11/2026, sessão 20261128-0005-viagem-relatorio, demanda d8061e47; FICHA_RELATORIO_DE_VIAGEM v1.1.0, de acordo do Nicola
-//   28/11 00:00) — dois relatórios do programa Viagens no modelo executivo: "Relatório de viagem" (tipo viagem, fn_viagem_relatorio:
-//   situação, Cotado/Reservado/Pago, participantes com documentos de viagem e validade — nunca o número —, resumo de bolso por
-//   categoria, roteiro por dia, financeiro por etapa, quem pagou e documentos; chip Com/Sem valores) e "Viagens" (tipo viagens,
-//   fn_viagens_resumo: uma linha por viagem com datas, dias, tipo, quem vai e custos; chip do ano). Abrem por abrirRelatorioExecutivo.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.21.0 … v1.21.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.22.0 … v1.22.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.26.0';
+export const VERSAO = '1.27.0';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -3118,6 +3115,7 @@ const FICHA_CSS = `
  #rz-relexec .rf-sp{display:flex;align-items:flex-end;gap:2px;height:22px;margin-top:6px}
  #rz-relexec .rf-sp i{flex:1;background:var(--line,#e6e3da);border-radius:2px;position:relative;overflow:hidden}
  #rz-relexec .rf-sp i.at{background:#f0d0cb}
+ #rz-relexec .rf-sp-m{display:flex;gap:2px;margin-top:2px}#rz-relexec .rf-sp-m span{flex:1;text-align:center;font-size:10px;line-height:12px;color:var(--muted,#6f7a76)}
  #rz-relexec .rf-sp i u{position:absolute;left:0;right:0;bottom:0;background:var(--sprout,#2f6a51)}
  #rz-relexec .rf-c{background:var(--card,#fff);border:1px solid var(--line,#e6e3da);border-radius:12px;padding:12px}
  #rz-relexec .rf-c h4{margin:0 0 8px;font-size:var(--fs-sec);color:var(--pine,#1e3a32)}
@@ -3177,7 +3175,7 @@ function fichaListaHtml() {
             const ct = i.contrato;
             lista += `<button type="button" class="ra-l" data-rf-im="${esc(i.id)}"><div class="ra-l1"><b>${esc(i.nome)}</b><span>${ct && ct.valor ? brl(ct.valor) + '/mês' : ''}</span></div>
               <div class="ra-l2"><span>${ct ? esc(ct.locatario || '—') + (ct.adm ? ' · ' + esc(String(ct.adm).split(' ')[0]) : '') : 'Sem contrato'}</span><span>${esc((i.props || []).map(p => String(p.nome || '').split(' ')[0] + (num(p.pct) < 100 ? ' ' + num(p.pct) + '%' : '')).join(', '))}</span></div>
-              <div class="rf-sp">${sp}</div>
+              <div class="rf-sp">${sp}</div><div class="rf-sp-m">${(i.meses || []).map((m, k) => `<span>${MESES[k] || ''}</span>`).join('')}</div>
               <div class="ra-l2"><span>recebido ${kBrl(i.tot.recebido)}${i.tot.atraso > 0.99 ? ` · <span class="n">atraso ${kBrl(i.tot.atraso)}</span>` : ''}</span><span>resultado ${kBrl(i.tot.resultado)}</span></div></button>`;
         });
     } else if (ficha.aba === 'inad') {
