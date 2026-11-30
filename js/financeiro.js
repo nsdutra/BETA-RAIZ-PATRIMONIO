@@ -1,7 +1,12 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.113.0 · 29/11/2026
+// Versão: 1.114.0 · 29/11/2026
+//
+// v1.114.0 (29/11/2026, sessão 20261129-2250-investimentos-tir, demanda 885410f9) — Financeiro da conta de investimento: os chips de
+//   tipo de aplicação (investimentos.js 1.13.0) aparecem no card do gráfico e filtram os quadros e a lista; o lançamento passa a
+//   trazer o contrato. Versão anterior: 1.113.0
+//
 //
 // v1.113.0 (29/11/2026, sessão 20261129-2228-cobrar-app-meses, demanda a32cff71; Nicola 22:28 "App ok") — "Cobrar pelo WhatsApp" (⋮ do
 // recebimento em atraso, deslize "Cobrar" e ⋮ do grupo do locatário) abre a tela do Aviso de cobrança (cobranca-aviso.js 1.1.0): meses em
@@ -22,21 +27,11 @@
 //
 // v1.110.0 (27/11/2026, sessão 20261127-2235-busca-geral; FICHA_BUSCA_E_FILTRO_DAS_TELAS_RAIZ v1.1.0, D3 de acordo do Nicola 27/11 22:31)
 // — buscarLancamentosTexto e abrirLancamentoDaBusca: a busca geral acha lançamentos e recebimentos do mês e abre a aba já filtrada.
-// Versão anterior: 1.109.0
-//
-// v1.109.0 (27/11/2026, sessão 20261127-1840-duplicidade, demanda a7b62194; FICHA_DUPLICIDADE_RECEBIMENTO v1.0.0, de acordo do Nicola
-// 27/11 18:36 e 18:48) — PAGAMENTO DUPLICADO. (1) Conciliação ganha o bloco "Possíveis duplicidades" no topo
-// (fn_recebimento_duplicidades): cada grupo abre as ações Desfazer a baixa, É o mesmo pagamento (fn_extrato_ligar_baixa),
-// Pagamento a mais › usar no próximo mês (fn_extrato_vincular_recebimento) ou › vou devolver (fn_extrato_marcar_nao_controlado),
-// Dividir a linha e Manter (log 'duplicidade.manter'). (2) Importação de extrato: lançamentos iguais no mesmo arquivo (data,
-// valor e nome) entram como linhas distintas — a 2ª ganha "#2" na chave, a 3ª "#3" (achado Nefro 15/07). (3) Linha cujo
-// contrato já tem o pagamento baixado (motivo pagamento_ja_baixado) fica pendente com a nota "Pagamento já baixado em MM/AAAA"
-// e não aparece como "extrato provável" de outro mês. Versão anterior: 1.108.2.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.108.2 … v1.108.2): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.109.0 … v1.109.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.113.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.114.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -7687,7 +7682,7 @@ async function fcCarregar(e, ano) {
     const ok = (r, nome) => { if (r?.error) throw new Error(`${nome}: ${r.error.message || r.error}`); return r?.data || []; };
     let contas = [];
     if (e.pessoaId) contas = ok(await dbAuth.from('conta_controle').select('id, nome, final_identificador').eq('cliente_id', cli).eq('titular_tipo', 'pessoa').eq('pessoa_id', e.pessoaId), 'contas');
-    let qL = dbAuth.from('lancamentos').select('id, descricao, categoria, valor, direcao, status, vencimento, data_pagamento, competencia, conta_id, fatura_id, conciliado_em, origem_id') // v1.105.0 + origem_id
+    let qL = dbAuth.from('lancamentos').select('id, descricao, categoria, valor, direcao, status, vencimento, data_pagamento, competencia, conta_id, fatura_id, conciliado_em, origem_id, contrato_id') // v1.105.0 + origem_id · v1.114.0 + contrato_id
         .eq('cliente_id', cli).gte('competencia', de).lte('competencia', ate);
     if (e.contratoId) qL = qL.eq('contrato_id', e.contratoId);
     else if (contas.length) qL = qL.or(`ativo_id.eq.${e.ativoId},conta_id.in.(${contas.map(c => c.id).join(',')})`);
@@ -7716,7 +7711,7 @@ async function fcCarregar(e, ano) {
             semConciliar: l.status === 'realizado' && !!l.conta_id && !l.conciliado_em && !l.fatura_id,
             titulo: l.descricao || cat[l.categoria] || 'Lançamento', data: l.data_pagamento || l.vencimento || l.competencia,
             sub: contaPor[l.conta_id] || '', valor: (entrada ? 1 : -1) * Number(l.valor || 0), status: l.status === 'realizado' ? (entrada ? 'Recebido' : 'Pago') : 'Previsto',
-            codCat: l.categoria, origemId: l.origem_id }); // v1.105.0 — olhar do investimento
+            codCat: l.categoria, origemId: l.origem_id, contratoId: l.contrato_id }); // v1.105.0 — olhar do investimento · v1.114.0 contrato
     });
     ok(rM, 'recebimentos').forEach(m => {
         const pago = m.status === 'pago';
@@ -7813,7 +7808,8 @@ function fcDesenharAtivo(el) {
     const hojeIso = `${anoAtual}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
     const mesHoje = anoN === anoAtual ? agora.getMonth() : (anoN < anoAtual ? 11 : -1); // último mês já vivido do ano
     if (st.sel === undefined) st.sel = anoN === anoAtual ? agora.getMonth() : null;
-    const it = st.itens;
+    const invF = st.escopo.investimento ? (window.__rzFinInvest?.[el.id]?.filtrar || null) : null; // v1.114.0 — tipos escolhidos
+    const it = invF ? st.itens.filter(invF) : st.itens;
     const mi = (i) => Number(String(i.comp).slice(5, 7)) - 1;
     const conta = (i) => i.grupo !== 'quitacao' && !i.isento; // quitação entre pessoas não é receita nem despesa do ativo
     const aberto = (i) => (i.k === 'lanc' && i.status === 'Previsto') || (i.k === 'mens' && !i.pago && !i.isento);
@@ -7837,7 +7833,7 @@ function fcDesenharAtivo(el) {
         <span class="v">${Math.abs(v) > 0.004 ? kmil(v) : ''}</span><i style="height:${Math.max(Math.abs(v) / max * 58, Math.abs(v) > 0.004 ? 2 : 0).toFixed(1)}px"></i></button>`).join('');
     const rotMes = FC_MESES.map((s, m) => `<span class="${st.sel === m ? 'on' : ''}">${s.charAt(0).toUpperCase() + s.slice(1)}</span>`).join('');
     const cardGraf = `<div class="rz-card"><div class="rz-card-h"><h3>Financeiro</h3><span class="rz-sub">${fcChipsAno(st)}</span></div>
-        <p class="rz-fc-tit">${fcEsc(titulo)}</p><span class="rz-fc-sub">${st.escopo.investimento ? 'Ganho' : temEntrada ? 'Resultado' : 'Saídas'} por mês · R$ mil · ${anoN}</span>
+        ${st.escopo.investimento && inv?.chipTipos ? inv.chipTipos() : ''}<p class="rz-fc-tit">${fcEsc(titulo)}</p><span class="rz-fc-sub">${st.escopo.investimento ? 'Ganho' : temEntrada ? 'Resultado' : 'Saídas'} por mês · R$ mil · ${anoN}</span>
         <div class="rz-fc-chart" role="group" aria-label="Meses de ${anoN}; toque para filtrar">${barras}</div><div class="rz-fc-mes">${rotMes}</div>
         <div class="rz-fc-pe"><span>Toque num mês para filtrar</span>${st.sel === null ? '' : '<button type="button" data-fc-anotodo>Ano todo</button>'}</div></div>`;
     const lista = st.sel === null ? it : it.filter(i => mi(i) === st.sel);
@@ -7908,6 +7904,7 @@ function fcDesenharInvestimento(el, st, { cardGraf, lista, rot, anoN, inv }) {
     fcLigar(el);
     // v1.106.0 (I1.3) — o movimento da aplicação (categoria inv_*) abre a ficha do movimento (investimentos.js), não a despesa/receita avulsa
     el.querySelectorAll('[data-fc-inv-lanc]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); import('./investimentos.js').then(m => m.abrirMovimento(b.dataset.fcInvLanc, { origem: el.id })); }));
+    el.querySelectorAll('[data-fc-inv-tipo]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); inv?.aoTipo?.(b.dataset.fcInvTipo); })); // v1.114.0
     if (typeof lucide !== 'undefined') lucide.createIcons();
     try { inv?.aoFiltrar?.(anoN, st.sel); } catch (e) { console.warn('[financeiro] indicadores:', e?.message || e); }
 }

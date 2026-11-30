@@ -1,6 +1,12 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.12.0 · 29/11/2026
+// Versão: 1.13.0 · 29/11/2026
+//
+// v1.13.0 (29/11/2026, sessão 20261129-2250-investimentos-tir, demanda 885410f9; Nicola 29/11 22:45 "1 ok … incluir a TIR no card
+//   indicadores … escolher 1 ou mais tipos … nos cards da visão financeira") — (1) card Indicadores ganha a TIR do período (ao ano e
+//   ao mês) e a TIR desde o início: dinheiro que saiu e entrou (aplicações, posição inicial, resgates, proventos, impostos e taxas)
+//   pela data, com o valor do início como saída e o valor do fim como entrada; (2) na conta, chips de tipo de aplicação (CDB, LCI/LCA,
+//   Tesouro, FII…) no Financeiro: um ou mais tipos recalculam o gráfico, os quadros e a lista; "Todos" volta ao total.
 //
 // v1.12.0 (29/11/2026, sessão 20261129-2215-investimentos-print, demanda 885410f9; passo I, F44 e F45) — card Aplicações da conta:
 //   botão "Ler print ou extrato" (investimentos-print.js). A Nova aplicação aceita os campos já preenchidos pela leitura (abre por
@@ -18,18 +24,11 @@
 // v1.9.0 (29/11/2026, sessão 20261129-1645-investimentos-estimativa-log, demanda 885410f9; Nicola 29/11 16:41 "dá pra ver no card do
 //   bem o dia da última atualização?") — card Aplicações da conta: "atualizado dd/mm" ao lado do total (cofre_ativos.valor_referencia_em,
 //   gravado pela F3 a cada valor novo, inclusive a estimativa diária).
-//
-// v1.8.0 (29/11/2026, sessão 20261129-1610-investimentos-p1-p5, demanda 885410f9; de acordo do Nicola 29/11 16:03 "Todas ok") —
-//   P1 · indexador "CDI +" (cdi_mais): "CDI + 2,55%" no texto da aplicação (a opção vem do catálogo do campo).
-//   P2 · conta do movimento: Nova aplicação, Aplicação, Resgate, Rendimento, Amortização e Taxa ganham o campo "Conta", já com a
-//        conta do único dono da conta de investimento (Propriedade); sem dono único com conta, a conta da empresa. Só aparece com
-//        mais de uma conta. Vai como p_conta_id (fn_aplicacao_movimento_registrar v4) ou conta_id do lançamento.
-//   P3 · card Indicadores da conta sem a lista "Por aplicação": o retorno de cada aplicação fica no chip Financeiro dela.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.7.0 … v1.7.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.8.0 … v1.8.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.12.0';
+export const VERSAO = '1.13.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -83,6 +82,7 @@ async function aplicacoesDaConta(ativoId) {
     return (data || []).map(c => ({ ...c, st: String(c.status || '').toLowerCase() }));
 }
 const encerrada = (c) => c.st === 'encerrado' || c.st === 'finalizado';
+const tiposConta = new Map(); // v1.13.0 — ativo → Set de tipos escolhidos no Financeiro (null = todos)
 let subAtualizarId = null;
 async function historicoValores(contratoIds) {
     if (!contratoIds.length) return [];
@@ -841,6 +841,7 @@ const INFO_IND = {
     rent_liq: ['Rentabilidade líquida', 'O mesmo cálculo com o ganho líquido (depois de IR, IOF e taxas).'],
     cdi: ['CDI no período', 'O CDI acumulado nos mesmos meses (Banco Central, série 4391). O mês corrente entra até o último dia divulgado.'],
     pct_cdi: ['% do CDI', 'Rentabilidade ÷ CDI do período. 100% é render igual ao CDI; um CDB de 110% do CDI tende a ficar perto de 110%.'],
+    tir: ['TIR', 'Taxa interna de retorno: a taxa que iguala o dinheiro que saiu (aplicações, impostos e taxas) ao que entrou (resgates, proventos) e ao valor de hoje, cada um na sua data. No período, o valor do início conta como aplicado no primeiro dia. Ao ano; ao mês é a mesma taxa em meses. Diferente da rentabilidade, pesa quanto tempo cada real ficou aplicado.'],
     real: ['Acima do IPCA', 'Ganho real: (1 + rentabilidade) ÷ (1 + IPCA do período) − 1. IPCA do Banco Central (série 433); mês ainda sem IPCA divulgado fica de fora.'],
 };
 async function dadosIndicadores(ids) {
@@ -897,7 +898,37 @@ async function dadosIndicadores(ids) {
         const ganho = V1 - V0 - A + R + P, liq = ganho - T;
         return { k, V0, V1, A, R, P, T, ganho, liq, cap, r: cap > 0 ? ganho / cap : 0, rl: cap > 0 ? liq / cap : 0 };
     });
-    return { meses: mm, idx };
+    return { meses: mm, idx, fluxos, apl, valorEm }; // v1.13.0 — fluxos e valorEm para a TIR
+}
+// v1.13.0 — TIR (taxa interna de retorno) ao ano, pelos dias corridos; null quando não há saída e entrada
+function tirAnual(fl) {
+    const f = fl.filter(x => Math.abs(x.v) > 0.004).sort((a, b) => a.d.localeCompare(b.d));
+    if (f.length < 2 || !f.some(x => x.v < 0) || !f.some(x => x.v > 0)) return null;
+    const t0 = Date.parse(f[0].d);
+    const vpl = (r) => f.reduce((s, x) => s + x.v / Math.pow(1 + r, (Date.parse(x.d) - t0) / 864e5 / 365), 0);
+    let lo = -0.9999, hi = 10, flo = vpl(lo), fhi = vpl(hi);
+    if (!isFinite(flo) || !isFinite(fhi) || flo * fhi > 0) return null;
+    for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2, fm = vpl(m); if (Math.abs(fm) < 1e-6) return m; if (flo * fm < 0) { hi = m; fhi = fm; } else { lo = m; flo = fm; } }
+    return (lo + hi) / 2;
+}
+function tirPeriodo(d, de, ate) {
+    if (!d.fluxos || !d.apl) return null;
+    const desdeInicio = de <= '0000-99';
+    const ini = desdeInicio ? '0000-01-01' : `${de}-01`, fim = fimDoMes(ate);
+    const fl = [];
+    if (!desdeInicio) {
+        const [y, m] = de.split('-').map(Number), ant = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+        const v0 = d.apl.reduce((t, c) => t + d.valorEm(c, ant), 0);
+        if (v0 > 0) fl.push({ d: ini, v: -v0 });
+    }
+    d.fluxos.filter(f => f.d >= ini && f.d <= fim).forEach(f => {
+        if (CAT_A.includes(f.cat) || CAT_T.includes(f.cat)) fl.push({ d: f.d, v: -f.v });
+        else if (CAT_R.includes(f.cat) || CAT_P.includes(f.cat)) fl.push({ d: f.d, v: f.v });
+    });
+    const v1 = d.apl.reduce((t, c) => t + d.valorEm(c, ate), 0);
+    if (v1 > 0) fl.push({ d: fim, v: v1 });
+    const a = tirAnual(fl);
+    return a == null ? null : { a, m: Math.pow(1 + a, 1 / 12) - 1 };
 }
 function periodo(d, de, ate) {
     const mm = d.meses.filter(x => x.k >= de && x.k <= ate);
@@ -909,7 +940,7 @@ function periodo(d, de, ate) {
     const ipcaMeses = mm.filter(x => d.idx?.ipca?.[x.k] != null);
     const ipca = ipcaMeses.length ? ipcaMeses.reduce((f, x) => f * (1 + d.idx.ipca[x.k]), 1) - 1 : null;
     return { V0: mm[0].V0, V1: mm[mm.length - 1].V1, A: soma('A'), R: soma('R'), P: soma('P'), T: soma('T'), ganho: soma('ganho'), liq: soma('liq'), r: enc('r'), rl: enc('rl'), meses: mm.length,
-        cdi: acum('cdi'), ipca };
+        cdi: acum('cdi'), ipca, tir: tirPeriodo(d, de, ate) };
 }
 const pctS = (v) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 const kmil = (v) => { const a = Math.abs(v) / 1000; return (v < -0.004 ? '−' : '') + (a >= 10 ? Math.round(a).toLocaleString('pt-BR') : a.toLocaleString('pt-BR', { maximumFractionDigits: 1 })); };
@@ -927,10 +958,12 @@ function desenharIndicadores(card, d, ano, sel, porAplicacao) {
     const valoriz = r ? r.ganho - r.P : 0;
     card.innerHTML = `<div class="rz-card-h"><h3>Indicadores</h3>${infoInd('sempre')}</div>
         <div class="rz-ind-fixos">${fixo('No ano', periodo(d, `${anoAtual}-01`, agora))}${fixo('12 meses', periodo(d, a12 > agora ? agora : a12, agora))}${fixo('Desde o início', periodo(d, '0000-00', agora))}</div>
+        ${(() => { const t = periodo(d, '0000-00', agora)?.tir; return t ? `<p class="rz-desc">TIR desde o início: <b>${esc(pctS(t.a))} ao ano</b> (${esc(pctS(t.m))} ao mês) ${infoInd('tir')}</p>` : ''; })()}
         <div class="rz-card-h"><h3>${esc(rotP)}</h3><span class="rz-sub">filtro do Financeiro</span></div>
         ${r ? [linha('saldo_ini', moeda(r.V0)), linha('aplic', '+' + moeda(r.A)), linha('resg', '−' + moeda(r.R)), linha('valoriz', (valoriz >= 0 ? '+' : '') + moedaS(valoriz)),
             linha('rend', '+' + moeda(r.P)), linha('saldo_fim', moeda(r.V1)), linha('ganho', moedaS(r.ganho), true, r.ganho >= 0 ? 'rz-in' : ''), linha('imp', '−' + moeda(r.T)),
-            linha('liq', moedaS(r.liq), true, r.liq >= 0 ? 'rz-in' : ''), linha('rent', pctS(r.r), true, r.r >= 0 ? 'rz-in' : ''), linha('rent_liq', pctS(r.rl), false, r.rl >= 0 ? 'rz-in' : '')].join('')
+            linha('liq', moedaS(r.liq), true, r.liq >= 0 ? 'rz-in' : ''), linha('rent', pctS(r.r), true, r.r >= 0 ? 'rz-in' : ''), linha('rent_liq', pctS(r.rl), false, r.rl >= 0 ? 'rz-in' : ''),
+            linha('tir', r.tir ? `${pctS(r.tir.a)} a.a. · ${pctS(r.tir.m)} a.m.` : '—', true, r.tir && r.tir.a >= 0 ? 'rz-in' : '')].join('')
             + comparar(r) : '<p class="rz-desc">Sem valores no período.</p>'}
         ${porAplicacao ? porAplicacao(de, ate, rotP) : ''}`;
     card.querySelectorAll('[data-ind-info]').forEach(b => b.addEventListener('click', (ev) => {
@@ -952,9 +985,14 @@ function comparar(r) {
     return out.length ? `<div class="rz-group">Comparação</div>${out.join('')}` : '';
 }
 const infoInd = (k) => `<button type="button" class="rz-i" data-ind-info="${k}" aria-label="O que é ${esc(INFO_IND[k][0])}?"><svg data-lucide="info"></svg></button>`;
-function registrarFinanceiro(finId, d, card, porAplicacao) {
+function registrarFinanceiro(finId, d, card, porAplicacao, tipos = null) {
     window.__rzFinInvest = window.__rzFinInvest || {};
     window.__rzFinInvest[finId] = {
+        // v1.13.0 — filtro por tipo de aplicação (só na conta, com mais de um tipo): chips e o filtro da lista do Financeiro
+        chipTipos: tipos && tipos.lista.length > 1 ? () => `<div class="rz-chips" style="margin:2px 0 10px">${[['', 'Todos']].concat(tipos.lista.map(t => [t, nomeTipo(t)])).map(([k, n]) =>
+            `<button type="button" class="rz-chip${(k ? tipos.sel?.has(k) : !tipos.sel) ? ' rz-on' : ''}" data-fc-inv-tipo="${esc(k)}">${esc(n)}</button>`).join('')}</div>` : null,
+        aoTipo: tipos ? (k) => tipos.alternar(k) : null,
+        filtrar: tipos?.sel ? (i) => !!i.contratoId && tipos.ids.has(i.contratoId) : null,
         serie: (ano) => MES_CURTO.map((_, m) => d.meses.find(x => x.k === `${ano}-${String(m + 1).padStart(2, '0')}`)?.ganho || 0),
         titulo: (ano, serie, mesHoje) => {
             const viv = serie.slice(0, mesHoje + 1); if (!viv.length || viv.every(v => Math.abs(v) < 0.5)) return `Nenhum ganho registrado em ${ano}`;
@@ -964,9 +1002,9 @@ function registrarFinanceiro(finId, d, card, porAplicacao) {
         aoFiltrar: (ano, sel) => desenharIndicadores(card(), d, ano, sel, porAplicacao),
     };
 }
-async function prepararIndicadores(ids, finId, cardId) {
+async function prepararIndicadores(ids, finId, cardId, tipos = null) {
     const d = await dadosIndicadores(ids);
-    registrarFinanceiro(finId, d, () => document.getElementById(cardId));
+    registrarFinanceiro(finId, d, () => document.getElementById(cardId), undefined, tipos);
     desenharIndicadores(document.getElementById(cardId), d, new Date().getFullYear(), new Date().getMonth());
     try { (await import('./financeiro.js')).rzFinRedesenhar(finId); } catch (e) { console.warn('[investimentos] financeiro:', e?.message || e); }
 }
@@ -977,7 +1015,17 @@ export async function montarIndicadoresConta(a, finId, cardId) {
     const apl = await aplicacoesDaConta(a.id);
     if (!apl.length) { if (card) card.innerHTML = '<div class="rz-card-h"><h3>Indicadores</h3></div><p class="rz-desc">Nenhuma aplicação nesta conta ainda.</p>'; return; }
     // v1.8.0 — P3 (Nicola 29/11 15:44): sem a lista "Por aplicação"; o retorno de cada aplicação fica no chip Financeiro dela
-    await prepararIndicadores(apl.map(c => c.id), finId, cardId);
+    // v1.13.0 — tipos escolhidos nos chips do Financeiro (vale enquanto a tela está aberta)
+    const lista = [...new Set(apl.map(c => c.tipo_contrato))].sort((x, y) => nomeTipo(x).localeCompare(nomeTipo(y), 'pt-BR'));
+    let sel = tiposConta.get(a.id) || null;
+    if (sel) { sel = new Set([...sel].filter(t => lista.includes(t))); if (!sel.size) sel = null; }
+    const escolhidas = apl.filter(c => !sel || sel.has(c.tipo_contrato));
+    const tipos = { lista, sel, ids: new Set(escolhidas.map(c => c.id)), alternar: (k) => {
+        let n = k ? new Set(sel || []) : null;
+        if (n) { n.has(k) ? n.delete(k) : n.add(k); if (!n.size || n.size === lista.length) n = null; }
+        tiposConta.set(a.id, n); montarIndicadoresConta(a, finId, cardId);
+    } };
+    await prepararIndicadores(escolhidas.map(c => c.id), finId, cardId, tipos);
 }
 
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
