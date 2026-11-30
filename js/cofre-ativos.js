@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.175.0 · 29/11/2026
+// Versão: 1.176.0 · 29/11/2026
+//
+// v1.176.0 (29/11/2026, sessão 20261129-2310-investimentos-print-menu, demanda 885410f9; Nicola 29/11 23:06) — ⋮ da conta de
+//   investimento ganha "Ler print ou extrato" (investimentos.js abrirLerPrintDaConta), que saiu do card Aplicações. Versão anterior: 1.175.0
+//
 //
 // v1.175.0 (29/11/2026, sessão 20261129-1610-investimentos-p1-p5, demanda 885410f9; de acordo do Nicola 29/11 16:03, P4) — a conta de
 //   investimento deixa de mostrar o card "Indicadores do ano" (resultado, receita, tributos, manutenção…), feito para imóvel: ela já
@@ -24,33 +28,11 @@
 //   imóvel mantém a frase (D-b). (D) o Financeiro da conta usa o olhar do investimento (escopo.investimento) e ganha, abaixo,
 //   o card Indicadores (js/investimentos.js), que segue o filtro do card Financeiro. (E) o card Financeiro de todo ativo ganha
 //   o botão "Registrar movimento" (recebimento e despesa, rzRegistrarMovimento do financeiro.js).
-//
-// v1.171.0 (25/11/2026, sessão 20261125-0029-investimentos-i1, demanda e5d269c2; PLANO_EXECUCAO_I1_CONTA_E_APLICACOES_RAIZ v1.2.0, de
-//   acordo do Nicola 25/11 00:29) — conta de investimento (tipo conta_investimento): a aba Usos e contratos mostra o card
-//   "Aplicações" (js/investimentos.js) no lugar da lista de contratos, e o card Valor do bem soma as aplicações mês a mês
-//   (linhasValorConta). vbSerie, vbModoInicial e vbGraficoHtml passam a ser exportadas (a ficha da aplicação usa as mesmas
-//   colunas). Versão anterior: 1.170.0
-// v1.170.0 (25/11/2026, sessão 20261125-0000-investimentos-i0, demandas e5d269c2 e fd3898f7; PLANO_EXECUCAO_I0_CARD_VALOR_DO_BEM_RAIZ
-//   v1.0.0, de acordo do Nicola 24/11 23:59) — card "Valor do bem" padrão para todo bem: colunas por Mês | Ano no padrão
-//   executivo (js/nucleo/colunas.js, REGRAS §18.1), frase-conclusão, valor atual em destaque, período sem valor novo como
-//   "estimado", toque na coluna mostra valor, data e fonte. Menos de 2 valores no período: sem gráfico, como antes. A lista
-//   dos 6 últimos valores sai do card e vira o ⋮ "Ver todos os valores". Versão anterior: 1.169.0
-// v1.169.0 (18/11/2026, sessão 20261118-1440-financeiro-lente, demanda 679b2700; FICHA_REVISAO_FINANCEIRO_RAIZ v1.0.0 Onda 5 · fatia 5a, LEVANTAMENTO_LENTE_MULTI_RAMO_RAIZ v1.0.0, de acordo do Nicola 18/11 14:36) — lente com 2+ ramos (window.RZ_RAMOS_LENTE): em "Todo" a lista, os chips e os contadores mostram só os
-//   ativos dos ramos marcados (naLente). Versão anterior: 1.168.0
-// v1.168.0 (17/11/2026, sessão 20261117-2010-crm-3b; FICHA_TIPO_EM_MAIS_DE_UM_RAMO_RAIZ v1.4.0, de acordo do Nicola 17/11 20:09/20:27/22:24) —
-//   subativo pelos ramos dos tipos (principal e extras: Talhão e Casa dentro de Sítio); na lente, o bem aparece pelo ramo
-//   prioritário ou pelo ramo vigente (uso/contrato de hoje, fn_entidade_status.ramo_vigente), com o selo "hoje em <ramo>" quando o
-//   vigente é outro. Versão anterior: 1.167.0
-// v1.167.0 (17/11/2026, sessão 20261117-1700-comercial-r5, demanda 285a0058; FICHA_RECEITA_UNIDADES_GERADORAS v1.12.0 §13.8) — a aba Usos e
-//   contratos ganha o card "Pedidos" do Raiz Comercial (js/comercial-pedidos.js), ao lado dos contratos. Versão anterior: 1.166.0
-// v1.166.0 (16/11/2026, sessão 20261018-2336-usos-lotes, demanda df13dba3; FICHA_CONTAGEM_ATIVOS_E_VIDAS_RAIZ v1.1.0, de acordo do
-//   Nicola 16/11 23:41) — contagem única de ativos e vidas: contarItens() conta pais e filhos não arquivados; vida à parte e só
-//   pessoa. Usada na faixa do ramo (número e "N vidas"), no título do grupo, nos chips e no cabeçalho (window.rzContagemAtivosTexto).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.165.0 … v1.165.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.171.0 … v1.171.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.175.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.176.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -2336,6 +2318,8 @@ export async function abrirAcoesAtivo() {
     const grupos = [
         { titulo: 'Ativo', acoes: [
             { icone: 'sparkles', tipo: 'ia', titulo: 'Raiz IA', sub: 'Pergunte ou registre', aoTocar: () => abrirRaizIaDoAtivo(a) },
+            ...(ehContaInvestimento(a) ? [{ icone: 'file-up', tipo: 'ia', titulo: 'Ler print ou extrato', codigo: 'cofre.editar', sub: 'Saldos pela tela do banco',
+                aoTocar: () => import('./investimentos.js').then(m => m.abrirLerPrintDaConta(a)) }] : []), // v1.176.0
             ...acoes.filter(x => !situacaoAntiga.includes(x)),
             { icone: 'calendar-days', titulo: calendarioLigado(a) ? 'Ocultar calendário' : 'Exibir calendário', codigo: 'cofre.editar', sub: 'Card no chip Usos e contratos', aoTocar: () => alternarCalendarioAtivo(a) }, // v1.154.0
         ] },

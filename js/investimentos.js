@@ -1,6 +1,10 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.13.0 · 29/11/2026
+// Versão: 1.14.0 · 29/11/2026
+//
+// v1.14.0 (29/11/2026, sessão 20261129-2310-investimentos-print-menu, demanda 885410f9; Nicola 29/11 23:06 "Ler print ou extrato deve
+//   ficar apenas dentro do Raiz IA ou no menu 3 pontos") — sai o botão do card Aplicações; entram abrirLerPrintDaConta (⋮ da conta,
+//   cofre-ativos.js) e abrirLerPrintEscolherConta (Raiz IA › Importar com IA, escolhe a conta quando há mais de uma).
 //
 // v1.13.0 (29/11/2026, sessão 20261129-2250-investimentos-tir, demanda 885410f9; Nicola 29/11 22:45 "1 ok … incluir a TIR no card
 //   indicadores … escolher 1 ou mais tipos … nos cards da visão financeira") — (1) card Indicadores ganha a TIR do período (ao ano e
@@ -20,15 +24,11 @@
 //   passo T, fichas F40 e F41; de acordo do Nicola 29/11 19:12) — Tesouro pelo título: na Nova aplicação (e no Editar, pela
 //   contrato-catalogo.js) o campo "Título" lista os títulos do Tesouro (tesouro_titulos); ao escolher, Vencimento e Indexador são
 //   preenchidos e ficam travados, e o nome vem sugerido. prepararTitulo e ligarTitulo são exportados.
-//
-// v1.9.0 (29/11/2026, sessão 20261129-1645-investimentos-estimativa-log, demanda 885410f9; Nicola 29/11 16:41 "dá pra ver no card do
-//   bem o dia da última atualização?") — card Aplicações da conta: "atualizado dd/mm" ao lado do total (cofre_ativos.valor_referencia_em,
-//   gravado pela F3 a cada valor novo, inclusive a estimativa diária).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.8.0 … v1.8.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.9.0 … v1.9.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.13.0';
+export const VERSAO = '1.14.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -170,20 +170,39 @@ export async function montarCardAplicacoes(a, { abrirContrato, aoContar } = {}) 
     card.innerHTML = `<div class="rz-card-h"><h3>Aplicações</h3><span class="rz-sub">${ativas.length} · ${esc(moeda(total))}${atualizadoEm && ativas.length ? ` · atualizado ${esc(dataBR(atualizadoEm).slice(0, 5))}` : ''}</span></div>
         ${apl.length ? `<div class="rz-seg rz-apl-seg" role="group" aria-label="Organizar aplicações"><button type="button" data-apl-modo="tipo" class="${modo === 'tipo' ? 'rz-on' : ''}">Por tipo</button><button type="button" data-apl-modo="venc" class="${modo === 'venc' ? 'rz-on' : ''}">Por vencimento</button></div>` : ''}
         ${corpo}
-        <button type="button" class="rz-add" data-rz-codigo="contratos.criar" data-apl-nova><i data-lucide="plus"></i> Nova aplicação</button>
-        <button type="button" class="rz-add" data-rz-codigo="cofre.editar" data-apl-print><i data-lucide="file-up"></i> Ler print ou extrato</button>`;
+        <button type="button" class="rz-add" data-rz-codigo="contratos.criar" data-apl-nova><i data-lucide="plus"></i> Nova aplicação</button>`;
+    ultimoCard = { a, opcoes: { abrirContrato, aoContar } }; // v1.14.0 — para recarregar depois do Ler print
     card.querySelectorAll('[data-apl-modo]').forEach(b => b.addEventListener('click', () => { modoLista.set(a.id, b.dataset.aplModo); montarCardAplicacoes(a, { abrirContrato, aoContar }); }));
     card.querySelectorAll('[data-apl]').forEach(r => r.addEventListener('click', () => abrirContrato?.(r.dataset.apl)));
     card.querySelector('[data-apl-nova]')?.addEventListener('click', () => abrirNovaAplicacao(a, () => montarCardAplicacoes(a, { abrirContrato, aoContar })));
-    // v1.12.0 — I (F44/F45): ler os prints ou o extrato do banco e conferir antes de gravar
-    card.querySelector('[data-apl-print]')?.addEventListener('click', async () => {
-        const recarregar = () => montarCardAplicacoes(a, { abrirContrato, aoContar });
-        (await import('./investimentos-print.js')).abrirLerPrint(a, { aoConcluir: recarregar, abrirNova: async (codigo, row) => {
-            const t = (await tiposAplicacao().catch(() => [])).find(x => x.codigo === codigo);
-            if (t && !EH_RV(t.codigo)) abrirFormAplicacao(a, t, recarregar, row); else abrirNovaAplicacao(a, recarregar);
-        } });
-    });
     icones();
+}
+
+// v1.14.0 — Ler print ou extrato (F44/F45), aberto pelo ⋮ da conta ou pela Raiz IA
+let ultimoCard = null;
+export async function abrirLerPrintDaConta(a) {
+    const recarregar = () => {
+        if (ultimoCard?.a?.id === a.id && document.getElementById('fa-card-aplicacoes')) montarCardAplicacoes(a, ultimoCard.opcoes);
+        window.dispatchEvent(new CustomEvent('cofre:recarregar-eventos'));
+    };
+    (await import('./investimentos-print.js')).abrirLerPrint(a, { aoConcluir: recarregar, abrirNova: async (codigo, row) => {
+        const t = (await tiposAplicacao().catch(() => [])).find(x => x.codigo === codigo);
+        if (t && !EH_RV(t.codigo)) abrirFormAplicacao(a, t, recarregar, row); else abrirNovaAplicacao(a, recarregar);
+    } });
+}
+export async function abrirLerPrintEscolherConta() {
+    const cli = typeof CLIENTE_ID_SUPABASE !== 'undefined' ? CLIENTE_ID_SUPABASE : window.CLIENTE_ID_SUPABASE;
+    const { data: cs, error } = await db().from('contratos').select('ativo_id').eq('cliente_id', cli).eq('modelo', 'investimento');
+    if (error) { toast(error.message || 'Não consegui ler as contas.', 'erro'); return; }
+    const ids = [...new Set((cs || []).map(c => c.ativo_id).filter(Boolean))];
+    if (!ids.length) { toast('Nenhuma conta de investimento com aplicações ainda.', 'erro'); return; }
+    const { data: contas } = await db().from('cofre_ativos').select('id, cliente_id, nome_exibicao').in('id', ids).eq('status', 'ativo');
+    const l = (contas || []).sort((x, y) => String(x.nome_exibicao).localeCompare(String(y.nome_exibicao), 'pt-BR'));
+    if (!l.length) { toast('Nenhuma conta de investimento ativa.', 'erro'); return; }
+    if (l.length === 1) return abrirLerPrintDaConta(l[0]);
+    const escolher = window.rzEscolher || (await import('./raiz-ui.js')).rzEscolher;
+    const a = await escolher({ titulo: 'Ler print ou extrato', sub: 'De qual conta?', opcoes: l.map(c => ({ icone: 'landmark', titulo: c.nome_exibicao, valor: c })) });
+    if (a) abrirLerPrintDaConta(a);
 }
 
 // ---------------------------------------------------------------------------------------------------- nova aplicação
