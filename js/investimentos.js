@@ -1,6 +1,11 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.15.0 · 29/11/2026
+// Versão: 1.16.0 · 29/11/2026
+//
+// v1.16.0 (29/11/2026, sessão 20261129-2340-investimentos-lote-abrir, demanda 885410f9; achado do Nicola 29/11 23:33) — CORRIGIDO:
+//   aplicação criada pelas "Várias compras e vendas" (FIIB11) dava "Contrato não encontrado." ao tocar: a lista de contratos da tela
+//   não era recarregada depois do lote. Agora o lote recarrega, e o toque numa aplicação que ainda não está na lista recarrega antes
+//   de abrir (vale também para o que entrou por outro aparelho ou pelo robô).
 //
 // v1.15.0 (29/11/2026, sessão 20261129-2330-investimentos-print-galeria, demanda 885410f9; Nicola 29/11 23:27 "A parte de ler prints e
 //   pdf pode tb estar como raiz ia ao clicar em nova aplicação") — a Nova aplicação abre com "Ler print ou extrato" (Raiz IA) no topo.
@@ -18,15 +23,11 @@
 // v1.12.0 (29/11/2026, sessão 20261129-2215-investimentos-print, demanda 885410f9; passo I, F44 e F45) — card Aplicações da conta:
 //   botão "Ler print ou extrato" (investimentos-print.js). A Nova aplicação aceita os campos já preenchidos pela leitura (abre por
 //   cima da conferência, sem perdê-la).
-//
-// v1.11.0 (29/11/2026, sessão 20261129-2040-investimentos-relatorios, demanda 885410f9) — card Indicadores: a posição inicial de renda
-//   variável (investimento_eventos 'posicao_inicial', sem lançamento no caixa) entra como aplicação pelo custo, como na F31 dos relatórios;
-//   antes o valor da posição virava ganho no mês do cadastro.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.10.0 … v1.10.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.11.0 … v1.11.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.15.0';
+export const VERSAO = '1.16.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -171,7 +172,10 @@ export async function montarCardAplicacoes(a, { abrirContrato, aoContar } = {}) 
         <button type="button" class="rz-add" data-rz-codigo="contratos.criar" data-apl-nova><i data-lucide="plus"></i> Nova aplicação</button>`;
     ultimoCard = { a, opcoes: { abrirContrato, aoContar } }; // v1.14.0 — para recarregar depois do Ler print
     card.querySelectorAll('[data-apl-modo]').forEach(b => b.addEventListener('click', () => { modoLista.set(a.id, b.dataset.aplModo); montarCardAplicacoes(a, { abrirContrato, aoContar }); }));
-    card.querySelectorAll('[data-apl]').forEach(r => r.addEventListener('click', () => abrirContrato?.(r.dataset.apl)));
+    card.querySelectorAll('[data-apl]').forEach(r => r.addEventListener('click', async () => {
+        if (typeof contratos !== 'undefined' && Array.isArray(contratos) && !contratos.some(c => c.id === r.dataset.apl)) await recarregarContratosApp(); // v1.16.0
+        abrirContrato?.(r.dataset.apl);
+    }));
     card.querySelector('[data-apl-nova]')?.addEventListener('click', () => abrirNovaAplicacao(a, () => montarCardAplicacoes(a, { abrirContrato, aoContar })));
     icones();
 }
@@ -216,7 +220,7 @@ async function abrirNovaAplicacao(a, aoConcluir) {
     })));
     // v1.4.0 — I2a: várias compras e vendas de ações e FII de uma vez (cria as aplicações dos códigos novos)
     if (tipos.some(t => EH_RV(t.codigo))) acoes.push({ icone: 'list-checks', titulo: 'Várias compras e vendas', sub: 'Ações e FII, em lote', codigo: 'contratos.criar',
-        aoTocar: async () => (await moduloRV()).abrirLote(a, aoConcluir) });
+        aoTocar: async () => (await moduloRV()).abrirLote(a, async () => { await recarregarContratosApp(); aoConcluir?.(); }) }); // v1.16.0
     if (tipos.some(t => EH_RV(t.codigo))) acoes.push({ icone: 'clipboard', titulo: 'Colar preços', sub: 'Ações e FII, da planilha', codigo: 'cofre.editar', // v1.6.0 — F30
         aoTocar: async () => (await moduloRV()).abrirColarPrecos(a.cliente_id, aoConcluir) });
     abrirSheetAcoes({ titulo: 'Nova aplicação', sub: a.nome_exibicao, acoes });
