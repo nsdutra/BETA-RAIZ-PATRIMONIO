@@ -1,0 +1,132 @@
+// ============================================================================
+// investimentos-print.js — Raiz Patrimônio · Ramo Investimentos · Ler print ou extrato
+// Versão: 1.0.0 · 29/11/2026
+//
+// v1.0.0 (29/11/2026, sessão 20261129-2215-investimentos-print, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.3.0, passo I,
+//   fichas F44 e F45; de acordo do Nicola 29/11 19:03 e 22:15 "Pode fazer as 2") — NOVO. Na conta de investimento, "Ler print ou
+//   extrato": a pessoa escolhe os prints da tela do banco (ou o PDF do extrato), a Raiz IA lê (edge investimentos-ler-print) e a
+//   conferência mostra, antes de gravar: o que atualiza (valor de hoje → saldo do print), o que ficou em dúvida (a pessoa escolhe a
+//   aplicação), o que é novo (abre a Nova aplicação já preenchida) e o que não veio no print. Gravar registra o saldo de cada
+//   aplicação marcada pela F3 (origem Print), via fn_investimentos_print_conferir. O arquivo não fica guardado.
+// ============================================================================
+export const VERSAO = '1.0.0';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
+const icones = () => { if (typeof refrescarIcones === 'function') refrescarIcones(); else if (window.lucide) window.lucide.createIcons(); };
+const moeda = (v) => (typeof formatarMoedaBR === 'function' ? formatarMoedaBR(Number(v || 0)) : 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const dataBR = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—');
+const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const db = () => (typeof dbAuth !== 'undefined' ? dbAuth : window.dbAuth);
+const TIPO_CONTRATO = { cdb: 'inv_rf_cdb', lc: 'inv_rf_cdb', lf: 'inv_rf_cdb', lci: 'inv_rf_lci', lca: 'inv_rf_lci', tesouro: 'inv_rf_tesouro',
+    debenture: 'inv_rf_credito', cri: 'inv_rf_credito', cra: 'inv_rf_credito', fundo: 'inv_fundo', acao: 'inv_rv_acao', fii: 'inv_rv_fii', poupanca: 'inv_poup', previdencia: 'inv_prev' };
+
+// imagem grande (print de celular) vira JPEG de até 1800 px: menos bytes, mesma leitura
+async function lerArquivo(f) {
+    const base64De = (blob) => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => erro(r.error); r.readAsDataURL(blob); });
+    if (f.type === 'application/pdf') return { mime: 'application/pdf', base64: await base64De(f) };
+    if (!/^image\//.test(f.type)) throw new Error(`${f.name}: use imagem ou PDF.`);
+    try {
+        const bmp = await createImageBitmap(f);
+        const k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+        const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+        cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+        const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.88));
+        if (blob) return { mime: 'image/jpeg', base64: await base64De(blob) };
+    } catch (e) { /* sem canvas: manda o original */ }
+    return { mime: f.type, base64: await base64De(f) };
+}
+
+function linhaLida(l) {
+    const x = l || {};
+    const idx = { cdi: '% do CDI', cdi_mais: 'CDI +', ipca: 'IPCA +', pre: 'pré', selic: 'Selic', igpm: 'IGP-M' }[x.indexador] || '';
+    const taxa = x.taxa != null ? (x.indexador === 'cdi' ? `${x.taxa}${idx}` : `${idx} ${x.taxa}%`.trim()) : idx;
+    return [x.nome || x.emissor || 'Aplicação', taxa, x.vencimento ? 'vence ' + dataBR(x.vencimento) : ''].filter(Boolean).join(' · ');
+}
+
+export function abrirLerPrint(a, { aoConcluir, abrirNova } = {}) {
+    if (typeof abrirSheetForm !== 'function') { toast('Abra pelo app principal.', 'erro'); return; }
+    if (typeof rzMostrarBloqueio === 'function' && rzMostrarBloqueio('cofre.editar')) return;
+    let conf = null, arquivos = [];
+    const botao = (t) => { const b = document.getElementById('rz-sheet-salvar'); if (b) b.textContent = t; };
+    const marcados = () => {
+        if (!conf) return [];
+        const data = document.getElementById('ip-data')?.value || hoje();
+        const out = [];
+        (conf.itens || []).forEach(it => {
+            if (!(Number(it.saldo) >= 0) || it.saldo == null) return;
+            if (it.status === 'atualiza' && document.querySelector(`[data-ip-ok="${it.n}"]`)?.checked) out.push({ contrato_id: it.contrato_id, valor: Number(it.saldo), data });
+            if (it.status === 'duvida') { const v = document.querySelector(`[data-ip-esc="${it.n}"]`)?.value; if (v) out.push({ contrato_id: v, valor: Number(it.saldo), data }); }
+        });
+        // a mesma aplicação escolhida duas vezes fica com a última linha
+        return [...new Map(out.map(o => [o.contrato_id, o])).values()];
+    };
+    const atualizarBotao = () => { const n = marcados().length; botao(n ? `Gravar ${n} ${n === 1 ? 'saldo' : 'saldos'}` : 'Ler de novo'); };
+    const mostrar = () => {
+        const box = document.getElementById('ip-conf'); if (!box) return;
+        const it = conf.itens || [], grupo = (s) => it.filter(x => x.status === s);
+        const atu = grupo('atualiza'), duv = grupo('duvida'), nov = grupo('nova'), nv = conf.nao_vieram || [];
+        const dif = (x) => { const d = Number(x.saldo || 0) - Number(x.valor_atual || 0); return `${d >= 0 ? '+' : '−'}${moeda(Math.abs(d))}`; };
+        box.innerHTML = `
+            <div class="rz-f"><label for="ip-data">Data dos saldos</label><input type="date" id="ip-data" value="${esc(conf.data_posicao || hoje())}" max="${hoje()}"></div>
+            <p class="rz-desc">${conf.lidas} ${conf.lidas === 1 ? 'aplicação lida' : 'aplicações lidas'}: ${atu.length} para atualizar, ${duv.length} em dúvida, ${nov.length} ${nov.length === 1 ? 'nova' : 'novas'}. Confira e grave.</p>
+            ${atu.length ? `<div class="rz-group">Atualiza · ${atu.length}</div>` + atu.map(x => `<label class="rz-row"><input type="checkbox" data-ip-ok="${x.n}" ${x.saldo != null ? 'checked' : 'disabled'} style="margin-right:10px">
+                <div class="rz-tx"><b>${esc(x.descricao || 'Aplicação')}</b><span>${esc(linhaLida(x.lido))}</span></div>
+                <div class="rz-rt">${x.saldo != null ? `<b>${esc(moeda(x.saldo))}</b><span class="rz-sub">hoje ${esc(moeda(x.valor_atual))} · ${esc(dif(x))}</span>` : '<span class="rz-sub">sem saldo no print</span>'}</div></label>`).join('') : ''}
+            ${duv.length ? `<div class="rz-group">Em dúvida · escolha a aplicação</div>` + duv.map(x => `<div class="rz-row"><div class="rz-tx"><b>${esc(linhaLida(x.lido))}</b><span>${x.saldo != null ? 'saldo ' + esc(moeda(x.saldo)) : 'sem saldo no print'}</span>
+                <select data-ip-esc="${x.n}" style="margin-top:6px;width:100%"${x.saldo == null ? ' disabled' : ''}><option value="">Não gravar</option>${(x.candidatos || []).map(c => `<option value="${esc(c.contrato_id)}">${esc(c.descricao || 'Aplicação')} · hoje ${esc(moeda(c.valor))}</option>`).join('')}</select></div></div>`).join('') : ''}
+            ${nov.length ? `<div class="rz-group">Nova · não está no Raiz</div>` + nov.map(x => `<div class="rz-row"><div class="rz-tx"><b>${esc(linhaLida(x.lido))}</b><span>${x.saldo != null ? 'saldo ' + esc(moeda(x.saldo)) : ''}${x.lido?.valor_aplicado ? ' · aplicado ' + esc(moeda(x.lido.valor_aplicado)) : ''}</span></div>
+                <div class="rz-rt">${abrirNova ? `<button type="button" class="rz-btn-sec" data-ip-nova="${x.n}">Criar</button>` : ''}</div></div>`).join('') : ''}
+            ${nv.length ? `<div class="rz-group">Não veio no print · ${nv.length}</div><p class="rz-desc">Pode ter vencido, sido resgatada ou estar em outra tela. Nada muda nelas.</p>` + nv.map(c => `<div class="rz-row"><div class="rz-tx"><b>${esc(c.descricao || 'Aplicação')}</b><span>${c.fim ? 'vence ' + esc(dataBR(c.fim)) : 'sem vencimento'}</span></div><div class="rz-rt"><b>${esc(moeda(c.valor))}</b></div></div>`).join('') : ''}`;
+        box.querySelectorAll('[data-ip-ok],[data-ip-esc]').forEach(el => el.addEventListener('change', atualizarBotao));
+        box.querySelectorAll('[data-ip-nova]').forEach(b => b.addEventListener('click', () => {
+            const x = it.find(y => String(y.n) === b.dataset.ipNova); if (!x) return;
+            const l = x.lido || {};
+            abrirNova(TIPO_CONTRATO[l.tipo] || null, { descricao: l.nome || '', inicio: l.aplicado_em || null, fim: l.vencimento || null,
+                dados_modelo: { taxa: l.taxa ?? null, indexador: l.indexador || null, emissor_nome: l.emissor || null, aplicado_inicial: l.valor_aplicado ?? null } });
+        }));
+        atualizarBotao(); icones();
+    };
+    abrirSheetForm({ titulo: 'Ler print ou extrato', sub: a.nome_exibicao, rotuloSalvar: 'Ler com a Raiz IA', empilhar: true,
+        corpo: `<p class="rz-desc">Escolha os prints da tela de investimentos do banco (até 10) ou o PDF do extrato. A Raiz IA lê as aplicações e você confere antes de gravar. O arquivo não fica guardado.</p>
+            <input type="file" id="ip-arq" accept="image/*,application/pdf" multiple style="display:none">
+            <button type="button" class="rz-act" id="ip-escolher"><div class="rz-ic rz-ia"><svg data-lucide="file-up"></svg></div><div>Escolher prints ou PDF<small id="ip-qtd">Nenhum arquivo escolhido</small></div></button>
+            <div id="ip-prog"></div><div id="ip-conf"></div>`,
+        aoSalvar: async () => {
+            const gravar = marcados();
+            if (conf && gravar.length) {
+                const { data, error } = await db().rpc('fn_investimentos_print_conferir', { p_ativo_id: a.id, p_itens: gravar, p_simular: false });
+                if (error) { toast(error.message || 'Não consegui gravar.', 'erro'); return false; }
+                toast(`${data.ok} ${data.ok === 1 ? 'saldo gravado' : 'saldos gravados'}${data.erros ? ` · ${data.erros} com erro` : ''}`, data.erros ? 'aviso' : 'sucesso');
+                aoConcluir?.(); return true;
+            }
+            if (!arquivos.length) { toast('Escolha ao menos um print ou o PDF.', 'erro'); return false; }
+            const prog = window.rzProgressoLeitura ? window.rzProgressoLeitura({ alvo: document.getElementById('ip-prog'), passoIa: 1, tempoTipicoS: 30,
+                passos: ['Enviando as telas', 'Raiz IA lendo as aplicações', 'Conferindo com as aplicações da conta', 'Pronto'] }) : { passo() {}, fim() {} };
+            try {
+                prog.passo(0);
+                const lidos = await Promise.all(arquivos.map(lerArquivo));
+                prog.passo(1);
+                const { data, error } = await db().functions.invoke('investimentos-ler-print', { body: { cliente_id: a.cliente_id, ativo_id: a.id, arquivos: lidos } });
+                if (error || !data?.ok) {
+                    let msg = data?.erro || 'Não consegui ler essas telas.';
+                    try { const j = await error?.context?.json?.(); if (j?.erro) msg = j.erro; } catch (_) { /* mantém */ }
+                    throw new Error(msg);
+                }
+                prog.passo(3); prog.fim();
+                conf = data; mostrar();
+            } catch (e) { prog.fim(); toast(e?.message || 'Não consegui ler essas telas.', 'erro'); }
+            return false;
+        } });
+    setTimeout(() => {
+        const inp = document.getElementById('ip-arq');
+        document.getElementById('ip-escolher')?.addEventListener('click', () => inp?.click());
+        inp?.addEventListener('change', () => {
+            arquivos = [...(inp.files || [])].slice(0, 10); conf = null;
+            const q = document.getElementById('ip-qtd'); if (q) q.textContent = arquivos.length ? `${arquivos.length} ${arquivos.length === 1 ? 'arquivo' : 'arquivos'}: ${arquivos.map(f => f.name).join(', ')}` : 'Nenhum arquivo escolhido';
+            const box = document.getElementById('ip-conf'); if (box) box.innerHTML = '';
+            botao('Ler com a Raiz IA');
+        });
+        icones();
+    }, 0);
+}

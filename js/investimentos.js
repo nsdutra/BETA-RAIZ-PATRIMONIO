@@ -1,6 +1,10 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.11.0 · 29/11/2026
+// Versão: 1.12.0 · 29/11/2026
+//
+// v1.12.0 (29/11/2026, sessão 20261129-2215-investimentos-print, demanda 885410f9; passo I, F44 e F45) — card Aplicações da conta:
+//   botão "Ler print ou extrato" (investimentos-print.js). A Nova aplicação aceita os campos já preenchidos pela leitura (abre por
+//   cima da conferência, sem perdê-la).
 //
 // v1.11.0 (29/11/2026, sessão 20261129-2040-investimentos-relatorios, demanda 885410f9) — card Indicadores: a posição inicial de renda
 //   variável (investimento_eventos 'posicao_inicial', sem lançamento no caixa) entra como aplicação pelo custo, como na F31 dos relatórios;
@@ -21,15 +25,11 @@
 //        conta do único dono da conta de investimento (Propriedade); sem dono único com conta, a conta da empresa. Só aparece com
 //        mais de uma conta. Vai como p_conta_id (fn_aplicacao_movimento_registrar v4) ou conta_id do lançamento.
 //   P3 · card Indicadores da conta sem a lista "Por aplicação": o retorno de cada aplicação fica no chip Financeiro dela.
-//
-// v1.7.0 (29/11/2026, sessão 20261129-0030-investimentos-valor-inicial, demanda 885410f9; Nicola 28/11 23:07 e 29/11 00:17) — corrigir
-// valor: tocar num valor do card Valor (coluna) ou da lista de Ocorrências abre "Corrigir este valor" (Informar valor já com a data
-// e o valor); valor que veio de um movimento diz onde corrigir (Editar aplicação, para a aplicação inicial, ou o Financeiro).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.6.0 … v1.6.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.7.0 … v1.7.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.11.0';
+export const VERSAO = '1.12.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -170,10 +170,19 @@ export async function montarCardAplicacoes(a, { abrirContrato, aoContar } = {}) 
     card.innerHTML = `<div class="rz-card-h"><h3>Aplicações</h3><span class="rz-sub">${ativas.length} · ${esc(moeda(total))}${atualizadoEm && ativas.length ? ` · atualizado ${esc(dataBR(atualizadoEm).slice(0, 5))}` : ''}</span></div>
         ${apl.length ? `<div class="rz-seg rz-apl-seg" role="group" aria-label="Organizar aplicações"><button type="button" data-apl-modo="tipo" class="${modo === 'tipo' ? 'rz-on' : ''}">Por tipo</button><button type="button" data-apl-modo="venc" class="${modo === 'venc' ? 'rz-on' : ''}">Por vencimento</button></div>` : ''}
         ${corpo}
-        <button type="button" class="rz-add" data-rz-codigo="contratos.criar" data-apl-nova><i data-lucide="plus"></i> Nova aplicação</button>`;
+        <button type="button" class="rz-add" data-rz-codigo="contratos.criar" data-apl-nova><i data-lucide="plus"></i> Nova aplicação</button>
+        <button type="button" class="rz-add" data-rz-codigo="cofre.editar" data-apl-print><i data-lucide="file-up"></i> Ler print ou extrato</button>`;
     card.querySelectorAll('[data-apl-modo]').forEach(b => b.addEventListener('click', () => { modoLista.set(a.id, b.dataset.aplModo); montarCardAplicacoes(a, { abrirContrato, aoContar }); }));
     card.querySelectorAll('[data-apl]').forEach(r => r.addEventListener('click', () => abrirContrato?.(r.dataset.apl)));
     card.querySelector('[data-apl-nova]')?.addEventListener('click', () => abrirNovaAplicacao(a, () => montarCardAplicacoes(a, { abrirContrato, aoContar })));
+    // v1.12.0 — I (F44/F45): ler os prints ou o extrato do banco e conferir antes de gravar
+    card.querySelector('[data-apl-print]')?.addEventListener('click', async () => {
+        const recarregar = () => montarCardAplicacoes(a, { abrirContrato, aoContar });
+        (await import('./investimentos-print.js')).abrirLerPrint(a, { aoConcluir: recarregar, abrirNova: async (codigo, row) => {
+            const t = (await tiposAplicacao().catch(() => [])).find(x => x.codigo === codigo);
+            if (t && !EH_RV(t.codigo)) abrirFormAplicacao(a, t, recarregar, row); else abrirNovaAplicacao(a, recarregar);
+        } });
+    });
     icones();
 }
 
@@ -251,7 +260,7 @@ const catalogo = () => import('./contrato-catalogo.js');
 const nucleoCampos = () => import('./nucleo/campos.js');
 
 // A (F10) — formulário pelo catálogo do tipo
-async function abrirFormAplicacao(a, t, aoConcluir) {
+async function abrirFormAplicacao(a, t, aoConcluir, pre = null) { // v1.12.0 — pre: campos já preenchidos (aplicação nova lida do print)
     if (typeof abrirSheetForm !== 'function') { toast('Abra pelo app principal.', 'erro'); return; }
     let cat, nc, campos = [], partes = { usados: [], outras: [] };
     try {
@@ -260,7 +269,7 @@ async function abrirFormAplicacao(a, t, aoConcluir) {
         const cp = campos.find(c => c.tipo_dado === 'parte');
         if (cp) partes = await cat.partesParaCampo(a.cliente_id, cp.opcoes?.papeis_lista || []);
     } catch (e) { toast(e?.message || 'Não consegui ler os campos do tipo.', 'erro'); return; }
-    const ctx = { novo: true, prefixo: 'inv-', row: {}, partes, infoBtn: cat.infoBtn };
+    const ctx = { novo: true, prefixo: 'inv-', row: pre || {}, partes, infoBtn: cat.infoBtn };
     const titulos = await prepararTitulo(campos, ctx); // v1.10.0 — T
     if (EH_RV(t.codigo)) { // v1.4.0 — I2a: começa pela posição que já tem ou por uma compra
         const rv = await moduloRV();
@@ -268,7 +277,7 @@ async function abrirFormAplicacao(a, t, aoConcluir) {
     }
     const contasInfo = await contasDoMovimento(a.cliente_id, a.id); // v1.8.0 — P2
     abrirSheetForm({
-        titulo: t.nome, sub: a.nome_exibicao, rotuloSalvar: 'Salvar aplicação',
+        titulo: t.nome, sub: a.nome_exibicao, rotuloSalvar: 'Salvar aplicação', empilhar: !!pre,
         corpo: nc.camposHtml(campos, ctx) + campoContaHtml('inv-n-conta', contasInfo, 'Sai da conta') + '<p class="rz-desc">A aplicação conta no limite de contratos do plano. Novas aplicações no mesmo título e resgates entram depois, em "Registrar movimento".</p>',
         aoSalvar: async () => {
             const r = nc.lerCampos(document, campos, ctx);
