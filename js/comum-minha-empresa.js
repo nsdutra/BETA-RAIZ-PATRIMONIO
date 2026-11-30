@@ -1,6 +1,10 @@
 // ============================================================================
 // comum-minha-empresa.js — Raiz Patrimônio · Administração compartilhada
-// Versão: 1.23.0 · 29/11/2026
+// Versão: 1.24.0 · 29/11/2026
+//
+// v1.24.0 (29/11/2026, sessão 20261129-2204-cobrar-padrao-contas, demanda a32cff71; de acordo do Nicola 22:04) — Minha empresa › Contas
+// ganha "+ Nova conta" direto (titular empresa ou uma pessoa, com Chave Pix). O texto de ajuda deixa de mandar para o ativo da pessoa
+// › Controles, caminho que não existe em empresa sem o ramo Família. Versão anterior: 1.23.0.
 //
 // v1.23.0 (29/11/2026, sessão 20261129-1702-aviso-cobranca, demanda a32cff71; FICHA_AVISO_COBRANCA_PIX_RAIZ v1.1.0, de acordo do Nicola
 // 29/11 15:37 e 17:02) — a ficha da conta ganha "Chave Pix" (só no tipo Conta) e o favorecido; grava por fn_conta_pix_salvar, que
@@ -25,16 +29,11 @@
 // ativos que estão fora da contabilidade (lido do cadastro de cada um) com Todos · Escolher (marcar um a um) · Agora não;
 // grava por fn_ativos_contabilidade_definir (sub-ativo acompanha o principal; pessoa e pet nunca entram). Com a rotina
 // desligada, o banco já faz o ativo novo nascer fora (trigger trg_cofre_ativos_vida_fora_contabil v2).
-// Versão anterior: 1.19.0 · 14/10/2026
-//
-// v1.19.0 (14/10/2026, sessão 20261014-2215-ajustes-9d, demanda a05ad2ee; teste do Nicola 14/10 22:12 — "no menu ativos achei
-// uns itens ainda grandinhos") — textos dentro de condição (sub/titulo com ? :) e dicionários de descrição também no limite
-// da D6 (ação 24, descrição 28). Nada de comportamento mudou.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.18.0 … v1.18.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.19.0 … v1.19.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.23.0'; // v-check (20/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.24.0'; // v-check (20/09/2026): lido por Dev › Versões — manter igual ao header
 import { perguntar } from './cofre-ui.js'; // v1.9.0 (F0.2b) — sem diálogo nativo
 import { rzMostrarBloqueio as rzBloqueio, podeUsar as podeUsarMod } from './comum-licenca.js'; // v1.10.0 — porta de licença (contas)
 export const COMUM_MINHA_EMPRESA_VERSAO = '1.0.0';
@@ -924,12 +923,14 @@ async function renderContasCard(alvo, { dbAuth, clienteId, onToast }) {
     alvo.innerHTML = `
         <div class="rz-card" style="padding-bottom:6px"><div class="rz-card-h"><h3>Contas</h3>
             </div>
-            <span class="rz-hint" style="display:block;margin-bottom:8px">De onde sai e para onde entra cada valor. Sem escolher, tudo vai para a conta padrão. Conta ou cartão novo: no ativo da pessoa (ou em Controles da empresa) › Controles › + › "Conta ou cartão".</span>
+            <span class="rz-hint" style="display:block;margin-bottom:8px">De onde sai e para onde entra cada valor. Sem escolher, tudo vai para a conta padrão. A chave Pix da conta é a que vai no aviso de cobrança.</span>
         </div>
-        ${contasListaHtml(contas, { linhaBloqueio: !liberado })}`;
+        ${contasListaHtml(contas, { linhaBloqueio: !liberado })}
+        ${liberado ? '<button type="button" class="rz-add" data-conta-nova data-rz-codigo="financeiro.contas.editar"><svg data-lucide="plus"></svg> Nova conta</button>' : ''}`;
     if (window.lucide) window.lucide.createIcons();
     const recarregar = () => renderContasCard(alvo, { dbAuth, clienteId, onToast });
     alvo.querySelector('[data-conta-bloqueio]')?.addEventListener('click', () => rzBloqueio('financeiro.contas.ver'));
+    alvo.querySelector('[data-conta-nova]')?.addEventListener('click', () => abrirFichaConta({ dbAuth, clienteId, onToast, aoSalvar: recarregar })); // v1.24.0
     alvo.querySelectorAll('[data-conta-id]').forEach(row => row.addEventListener('click', () => {
         const c = contas.find(x => x.id === row.dataset.contaId);
         if (!c) return;

@@ -1,6 +1,10 @@
 // ============================================================================
 // comum-pessoas.js — Raiz Patrimônio · Administração compartilhada
-// Versão: 1.218.0 · 25/11/2026
+// Versão: 1.219.0 · 29/11/2026
+//
+// v1.219.0 (29/11/2026, sessão 20261129-2204-cobrar-padrao-contas, demanda a32cff71; de acordo do Nicola 22:04) — Pessoas › Contas da
+// pessoa ganha "+ Nova conta", já com ela como titular (com Chave Pix e Favorecido). Antes o caminho era o ativo da pessoa › Controles,
+// que não existe em empresa sem o ramo Família. O vazio deixa de mandar para o ativo. Versão anterior: 1.218.0.
 //
 // v1.218.0 (25/11/2026, sessão 20261125-2330-notificacoes-icones, demanda 4fa77b06; achado do Nicola 25/11 23:28: "na Maia Dutra
 // não consigo configurar a mim pra receber msg diariamente" e "os itens mudam") — Minhas notificações e Pessoas › avisos:
@@ -25,16 +29,11 @@
 // Criar acesso e Vincular login existente voltam a funcionar: a escolha do perfil pedia a coluna "nome", que a tabela perfis
 // não tem; o select falhava, a lista vinha vazia e aparecia o aviso enganoso "só dentro do app principal". Agora lê
 // codigo/descricao, mostra o nome do perfil pelo rótulo e, se falhar, diz que não carregou os perfis.
-// Versão anterior: 1.214.0 · 14/10/2026
-//
-// v1.214.0 (14/10/2026, sessão 20261014-2215-ajustes-9d, demanda a05ad2ee; teste do Nicola 14/10 22:12 — "no menu ativos achei
-// uns itens ainda grandinhos") — textos dentro de condição (sub/titulo com ? :) e dicionários de descrição também no limite
-// da D6 (ação 24, descrição 28). Nada de comportamento mudou.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.213.0 … v1.213.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.214.0 … v1.214.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.218.0'; // v-check (18/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.219.0'; // v-check (18/09/2026): lido por Dev › Versões — manter igual ao header
 import { perguntar, avisarComDesfazer } from './cofre-ui.js'; // v1.203.0 (F0.2b) — sem diálogo nativo
 import { buscarContas, contasListaHtml, abrirFichaConta, abrirAcoesConta } from './comum-minha-empresa.js'; // v1.204.0 — contas da pessoa (P4a)
 import { rzMostrarBloqueio as rzBloqueio } from './comum-licenca.js'; // v1.204.0
@@ -615,7 +614,7 @@ export async function montarAbaPessoas(mountEl, ctx) {
         const minhas = (res.dados || []).filter(c => c.titular_tipo === 'pessoa' && c.pessoa_id === p.id);
         const ehMaster = p.perfil === 'master';
         const cab = typeof window.rzSheetCabecalho === 'function' ? window.rzSheetCabecalho('Contas', p.nome || '') : `<div class="rz-sh-h"><h3>Contas</h3></div>`;
-        const vazio = `<div class="rz-card"><div class="rz-empty"><div class="rz-ic"><svg data-lucide="wallet"></svg></div><p>${esc(p.nome || 'Esta pessoa')} ainda não tem conta própria. Crie no ativo dela › Controles › + › "Conta ou cartão".</p></div></div>`;
+        const vazio = `<div class="rz-card"><div class="rz-empty"><div class="rz-ic"><svg data-lucide="wallet"></svg></div><p>${esc(p.nome || 'Esta pessoa')} ainda não tem conta própria.</p></div></div>`;
         const sheet = window.abrirSheet(cab + `
             <div class="rz-sh-b">
                 <div class="rz-card rz-list"><div class="rz-row rz-link" role="button" tabindex="0" data-acao="contas-escopo">
@@ -625,6 +624,7 @@ export async function montarAbaPessoas(mountEl, ctx) {
                 </div></div>
                 <div class="rz-card-h" style="margin-top:6px"><h3>Contas dela</h3></div>
                 ${minhas.length ? contasListaHtml(minhas) : vazio}
+                <button type="button" class="rz-add" data-acao="conta-nova" data-rz-codigo="financeiro.contas.editar"><svg data-lucide="plus"></svg> Nova conta</button>
             </div>`, { empilhar: true });
         icones();
         const recarregar = () => { window.fecharSheet?.(); abrirContasPessoaSheet(p.id); };
@@ -632,6 +632,8 @@ export async function montarAbaPessoas(mountEl, ctx) {
             const c = minhas.find(x => x.id === row.dataset.contaId);
             if (c) abrirAcoesConta({ dbAuth, clienteId, conta: c, fixarPessoaId: p.id, onToast, aoMudar: recarregar });
         }));
+        sheet.querySelector('[data-acao="conta-nova"]')?.addEventListener('click', () => // v1.219.0 — titular já é ela
+            abrirFichaConta({ dbAuth, clienteId, fixarPessoaId: p.id, onToast, aoSalvar: recarregar }));
         sheet.querySelector('[data-acao="contas-escopo"]')?.addEventListener('click', async () => {
             if (ehMaster) return;
             if (rzBloqueio('financeiro.contas.escopo')) return;
