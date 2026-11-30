@@ -1,7 +1,12 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.112.0 · 29/11/2026
+// Versão: 1.113.0 · 29/11/2026
+//
+// v1.113.0 (29/11/2026, sessão 20261129-2228-cobrar-app-meses, demanda a32cff71; Nicola 22:28 "App ok") — "Cobrar pelo WhatsApp" (⋮ do
+// recebimento em atraso, deslize "Cobrar" e ⋮ do grupo do locatário) abre a tela do Aviso de cobrança (cobranca-aviso.js 1.1.0): meses em
+// aberto para marcar, prévia no formato novo, Abrir no WhatsApp + Pix copia e cola, Pedir ao robô. O texto "Notificação de caixa" fica
+// só para chamada sem contrato. Versão anterior: 1.112.0.
 //
 // v1.112.0 (29/11/2026, sessão 20261129-1702-aviso-cobranca, demanda a32cff71; FICHA_AVISO_COBRANCA_PIX_RAIZ v1.1.0, de acordo do Nicola
 // 29/11 15:37 e 17:02) — o detalhe do recebimento ganha o bloco "Cobrança" (js/cobranca-aviso.js 1.0.0): avisos enviados (quando, a
@@ -27,16 +32,11 @@
 // valor e nome) entram como linhas distintas — a 2ª ganha "#2" na chave, a 3ª "#3" (achado Nefro 15/07). (3) Linha cujo
 // contrato já tem o pagamento baixado (motivo pagamento_ja_baixado) fica pendente com a nota "Pagamento já baixado em MM/AAAA"
 // e não aparece como "extrato provável" de outro mês. Versão anterior: 1.108.2.
-//
-// v1.108.2 (26/11/2026, sessão 20261126-0945-grants-estorno, demanda 08dd8ec3; achado no Glenio 03/2026, de acordo do Nicola 09:41)
-// — Estornar tira do recebimento as notas automáticas da conciliação ("Conciliado automaticamente…", "Ligado ao extrato…"); as
-// notas do usuário ficam. A data já voltava ao vencimento. O Desfazer da linha do extrato (banco, fn_extrato_estornar_vinculo)
-// passou a fazer o mesmo e a devolver o vencimento. Versão anterior: 1.108.1.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.108.1 … v1.108.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.108.2 … v1.108.2): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.112.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.113.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -50,7 +50,7 @@ import { pessoasRender } from './pessoas-extrato.js'; // v1.96.0 — aba Pessoas
 import { conciliacaoPilhasRender } from './conciliacao-pilhas.js'; // v1.97.0 — Conciliação em pilhas (dem 679b2700)
 import { resumoRender } from './financeiro-resumo.js'; // v1.99.0 — aba Resumo (dem 679b2700, Onda 3)
 import { cartaoDescobrir } from './cartao-descobrir.js'; // v1.103.0 — "Descobrir o que é" (dem 1e32c5a1)
-import { cobrancaBlocoRender } from './cobranca-aviso.js'; // v1.112.0 — bloco Cobrança do recebimento (dem a32cff71)
+import { cobrancaBlocoRender, abrirCobrarWhatsApp } from './cobranca-aviso.js'; // v1.112.0 — bloco Cobrança · v1.113.0 tela Cobrar (dem a32cff71)
 
 /** Ponto de entrada do switchTab (1 chamada por troca de aba; barato). */
 // v1.43.0 (etapa 6 · A) — barra digitável de cada aba: o termo mora no campo guardador de sempre.
@@ -5527,7 +5527,7 @@ function financeiroRenderCabecalho(aba) {
                     sub: `${formatarDataBR(provavel.f.data)} · R$ ${fmtBR(Math.abs(parseFloat(provavel.f.valor)) || 0)} · ${provavel.f.razao_social || ''}`, codigo: 'mensal.baixar',
                     aoTocar: () => rzAbrirBaixaMensalidade(men.id) }] : []),
                 { icone: 'check', titulo: 'Dar baixa', sub: 'Registrar o recebimento', codigo: 'mensal.baixar', aoTocar: () => rzAbrirBaixaMensalidade(men.id) },
-                ...(emAtraso ? [{ icone: 'message-circle', titulo: 'Cobrar pelo WhatsApp', sub: 'Com o Pix da empresa', codigo: 'cobrar.lembrete',
+                ...(emAtraso ? [{ icone: 'message-circle', titulo: 'Cobrar pelo WhatsApp', sub: 'Aviso com o Pix', codigo: 'cobrar.lembrete',
                     aoTocar: () => financeiroCobrarMensalidade(men.id) }] : []), // v1.44.0 — mesma função do deslize
                 ...financeiroAcaoConta('mensalidade', men.id, men.contaId, (v) => { men.contaId = v; renderMensalidades(); }), // v1.33.0
                 ...financeiroAcaoDivisao('mensalidade', men.id, valorMen, men.divisaoAjustada, (aj) => { men.divisaoAjustada = aj; renderMensalidades(); }), // v1.35.0
@@ -6243,6 +6243,7 @@ function financeiroRenderCabecalho(aba) {
         // Cobrança de 1 mensalidade — a mesma do ⋮ ("Cobrar pelo WhatsApp").
         function financeiroCobrarMensalidade(menId) {
             const men = mensalidades.find(m => m.id === menId); if (!men) return;
+            if (men.contratoId) { abrirCobrarWhatsApp({ dbAuth, contratoId: men.contratoId, marcadas: [men.id], rzToast }); return; } // v1.113.0
             const con = contratos.find(c => c.id === men.contratoId) || {};
             const valorMen = Number(men.valorConfirmado ?? men.valor ?? 0);
             dispararCobrancaWhatsAppDirect(con.whatsapp, `Locatário: ${con.locatario || ''}`, `- Competência ${men.referencia}: R$ ${valorMen.toLocaleString('pt-BR')}`, valorMen, con.id); // v1.46.0 — + contrato (celular em Partes)
@@ -6588,6 +6589,7 @@ function financeiroRenderCabecalho(aba) {
         }
 
         export async function dispararCobrancaWhatsAppDirect(celular, grupoTitle, itensText, valorTotal, contratoId = null) {
+            if (contratoId) { abrirCobrarWhatsApp({ dbAuth, contratoId, marcadas: null, rzToast }); return; } // v1.113.0 — Aviso de cobrança, meses para marcar
             // v1.46.0 — o sheet abre NA HORA; Pix e celular (Partes) chegam depois e redesenham. Sem celular, o WhatsApp
             // abre para escolher o contato (antes: só um aviso "celular não cadastrado").
             let fone = cobrancaNumero(celular), pix = null, carregandoPix = true;

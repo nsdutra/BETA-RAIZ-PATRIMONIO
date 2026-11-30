@@ -1,6 +1,13 @@
 // ============================================================================
 // cobranca-aviso.js — Raiz Patrimônio · Financeiro › detalhe do recebimento › bloco "Cobrança"
-// Versão: 1.0.0 · 29/11/2026
+// Versão: 1.1.0 · 29/11/2026
+//
+// v1.1.0 (29/11/2026, sessão 20261129-2228-cobrar-app-meses, demanda a32cff71; Nicola 22:28 "App ok") — abrirCobrarWhatsApp: a tela
+// "Cobrar pelo WhatsApp" do Financeiro passa a ser o Aviso de cobrança. Mostra os meses em aberto do contrato para marcar (o mês
+// tocado já vem marcado; pelo grupo do locatário, os vencidos), a prévia muda na hora (diario-eventos 1.44: um mês = o aviso; vários
+// = um aviso com a lista, o total e o Pix do total), "Abrir no WhatsApp" abre a conversa com o inquilino e depois oferece o Pix
+// copia e cola em mensagem separada; "Pedir ao robô para enviar" manda um aviso por mês marcado (modelo com os botões). Sai o texto
+// "Notificação de caixa" com o nome do locatário e o Pix do cadastro da empresa. Versão anterior: 1.0.0.
 //
 // v1.0.0 (29/11/2026, sessão 20261129-1702-aviso-cobranca, demanda a32cff71; FICHA_AVISO_COBRANCA_PIX_RAIZ v1.1.0, de acordo do Nicola
 // 29/11 15:37 e 17:02) — criação. No detalhe do recebimento (financeiro.js), o bloco mostra:
@@ -10,7 +17,7 @@
 //   · "Mensagem de cobrança": o texto como chega e o Pix (diario-eventos, modo cobranca_previa), com copiar e "Pedir ao robô para
 //     enviar" ao inquilino ou ao proprietário (modo cobranca_enviar, que confere o login e o perfil).
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const quando = (iso) => {
@@ -117,4 +124,87 @@ export async function cobrancaBlocoRender({ el, dbAuth, mensalidadeId, pago = fa
     el.querySelector('[data-cob-msg]')?.addEventListener('click', () => abrirMensagem({ dbAuth, mensalidadeId, rzToast,
         aoEnviar: () => cobrancaBlocoRender({ el, dbAuth, mensalidadeId, pago, rzToast, aoConfirmar }) }));
     if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+// ---------------------------------------------------------------------------------------------- v1.1.0 — Cobrar pelo WhatsApp
+async function foneDoInquilino(dbAuth, contratoId) {
+    const num = (v) => { const d = String(v || '').replace(/\D/g, ''); return d.length < 10 ? '' : (d.length <= 11 ? '55' + d : d); };
+    try {
+        const { data: c } = await dbAuth.from('contratos').select('whatsapp').eq('id', contratoId).maybeSingle();
+        if (num(c?.whatsapp)) return num(c.whatsapp);
+        const { data } = await dbAuth.from('partes_papeis').select('partes(whatsapp)')
+            .eq('entidade_tipo', 'contrato').eq('entidade_id', contratoId).eq('papel', 'locatario').eq('ativo', true).limit(1).maybeSingle();
+        return num(data?.partes?.whatsapp);
+    } catch (_e) { return ''; }
+}
+
+/** Tela "Cobrar pelo WhatsApp": marca os meses, vê o aviso, abre no WhatsApp ou pede ao robô. `marcadas` = ids já marcados (null = os vencidos). */
+export async function abrirCobrarWhatsApp({ dbAuth, contratoId, marcadas = null, rzToast }) {
+    if (!dbAuth || !contratoId || typeof window.abrirSheetForm !== 'function') return;
+    const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+    const { data: ms, error } = await dbAuth.from('mensalidades').select('id, competencia, valor_confirmado, data_pgto, status')
+        .eq('contrato_id', contratoId).in('status', ['pendente', 'atrasado']).order('competencia');
+    if (error || !(ms || []).length) { rzToast?.(error ? 'Não consegui ler os meses em aberto.' : 'Este contrato não tem mês em aberto.', { tipo: 'danger' }); return; }
+    const marc = new Set(marcadas && marcadas.length ? marcadas : ms.filter(m => (m.data_pgto || '') < hoje).map(m => m.id));
+    if (!marc.size) marc.add(ms[0].id);
+    const comp = (c) => `${String(c).slice(5, 7)}/${String(c).slice(0, 4)}`;
+    const moeda = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const dataBR = (d) => d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}/${String(d).slice(0, 4)}` : '';
+    let previa = null, fone = '', pedido = 0;
+    const linhas = ms.map(m => `<label class="rz-row" style="cursor:pointer"><input type="checkbox" data-cob-mes="${esc(m.id)}" ${marc.has(m.id) ? 'checked' : ''} style="margin-right:10px">
+        <div class="rz-tx"><b>${esc(comp(m.competencia))} · ${esc(moeda(m.valor_confirmado))}</b><span>${(m.data_pgto || '') < hoje ? 'venceu' : 'vence'} ${esc(dataBR(m.data_pgto))}</span></div></label>`).join('');
+    const sheet = window.abrirSheetForm({
+        titulo: 'Cobrar pelo WhatsApp', sub: 'Aviso de cobrança · marque os meses',
+        rotuloSalvar: 'Abrir no WhatsApp',
+        corpo: `<div class="rz-card rz-list" style="margin-bottom:10px">${linhas}</div>
+            <div class="rz-f"><label>Como vai</label><div id="cob-w-previa" style="white-space:pre-wrap;font-size:13px;line-height:1.45;background:var(--surface-2, #f4f6f5);border-radius:10px;padding:10px">Montando o aviso…</div></div>
+            <span class="rz-hint" id="cob-w-pix" style="display:block;margin-bottom:8px"></span>
+            <span class="rz-hint" id="cob-w-fone" style="display:block;margin-bottom:8px" hidden>Celular do inquilino não cadastrado: o WhatsApp abre para você escolher o contato.</span>
+            <button type="button" class="rz-btn rz-btn-2 rz-wide" id="cob-w-robo"><svg data-lucide="send"></svg> Pedir ao robô para enviar</button>
+            <span class="rz-hint" style="display:block;margin-top:6px">O robô manda um aviso por mês marcado, com os botões Já paguei, Enviar comprovante e Copiar Pix.</span>`,
+        aoSalvar: (el) => {
+            if (!previa?.ok) { rzToast?.('Espere o aviso ficar pronto.', { tipo: 'danger' }); return false; }
+            const dev = (n, t) => (typeof window.rzDev === 'function' ? window.rzDev('whatsapp', n, t) : window.open(`https://wa.me/${n}?text=${encodeURIComponent(t)}`, '_blank', 'noopener'));
+            dev(fone, previa.texto_encaminhar || previa.texto);
+            if (!previa.pix?.brcode) return true;
+            // 2º passo: o código sozinho, para o inquilino copiar com um toque longo
+            el.innerHTML = '<p class="text-sm" style="margin:0 0 8px"><b>1. Aviso aberto no WhatsApp.</b> Volte aqui e mande o Pix copia e cola em uma mensagem separada: assim o inquilino copia só o código.</p>' +
+                '<button type="button" class="rz-btn rz-btn-1 rz-wide" id="cob-w-code"><svg data-lucide="copy"></svg> 2. Enviar o Pix copia e cola</button>';
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+            el.closest('.rz-sheet')?.querySelector('.rz-sh-f')?.classList.add('hidden');
+            el.querySelector('#cob-w-code').addEventListener('click', () => { dev(fone, previa.pix.brcode); window.fecharSheet?.(); });
+            return false;
+        },
+    });
+    const corpo = sheet?.querySelector('#rz-sheet-corpo') || sheet;
+    if (!corpo) return;
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+    const ids = () => [...corpo.querySelectorAll('[data-cob-mes]')].filter(i => i.checked).map(i => i.dataset.cobMes);
+    const montar = async () => {
+        const meus = ids(), n = ++pedido;
+        const box = corpo.querySelector('#cob-w-previa');
+        if (!meus.length) { previa = null; if (box) box.textContent = 'Marque pelo menos um mês.'; return; }
+        if (box) box.textContent = 'Montando o aviso…';
+        const { data, error: e } = await dbAuth.functions.invoke('diario-eventos', { body: { modo: 'cobranca_previa', mensalidade_id: meus[0], mensalidade_ids: meus } });
+        if (n !== pedido || !corpo.isConnected) return;
+        previa = !e && data?.ok ? data : null;
+        if (box) box.textContent = previa ? (previa.texto_encaminhar || previa.texto) : (data?.motivo || 'Não consegui montar o aviso agora.');
+        const px = corpo.querySelector('#cob-w-pix');
+        if (px) px.textContent = previa && !previa.pix ? 'Sem chave Pix para este contrato: cadastre na conta que recebe (Minha empresa › Contas).' : '';
+    };
+    corpo.querySelectorAll('[data-cob-mes]').forEach(i => i.addEventListener('change', montar));
+    corpo.querySelector('#cob-w-robo')?.addEventListener('click', async (ev) => {
+        const meus = ids(); if (!meus.length) { rzToast?.('Marque pelo menos um mês.', { tipo: 'danger' }); return; }
+        const b = ev.currentTarget; b.disabled = true;
+        let ok = 0, motivo = '';
+        for (const id of meus) {
+            const { data: r, error: e } = await dbAuth.functions.invoke('diario-eventos', { body: { modo: 'cobranca_enviar', mensalidade_id: id, destino: 'inquilino' } });
+            if (!e && r?.ok) ok++; else motivo = r?.motivo || 'o envio não saiu';
+        }
+        b.disabled = false;
+        if (ok) { rzToast?.(`Aviso enviado ao inquilino (${ok} ${ok > 1 ? 'meses' : 'mês'}).` + (motivo ? ` Um não saiu: ${motivo}.` : ''), { tipo: 'success' }); window.fecharSheet?.(); }
+        else rzToast?.(`Não saiu: ${motivo}.`, { tipo: 'danger' });
+    });
+    [fone] = await Promise.all([foneDoInquilino(dbAuth, contratoId), montar()]);
+    const af = corpo.querySelector('#cob-w-fone'); if (af) af.hidden = !!fone;
 }
