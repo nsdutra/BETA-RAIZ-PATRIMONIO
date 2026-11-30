@@ -1,6 +1,9 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.14.0 · 29/11/2026
+// Versão: 1.15.0 · 29/11/2026
+//
+// v1.15.0 (29/11/2026, sessão 20261129-2330-investimentos-print-galeria, demanda 885410f9; Nicola 29/11 23:27 "A parte de ler prints e
+//   pdf pode tb estar como raiz ia ao clicar em nova aplicação") — a Nova aplicação abre com "Ler print ou extrato" (Raiz IA) no topo.
 //
 // v1.14.0 (29/11/2026, sessão 20261129-2310-investimentos-print-menu, demanda 885410f9; Nicola 29/11 23:06 "Ler print ou extrato deve
 //   ficar apenas dentro do Raiz IA ou no menu 3 pontos") — sai o botão do card Aplicações; entram abrirLerPrintDaConta (⋮ da conta,
@@ -19,16 +22,11 @@
 // v1.11.0 (29/11/2026, sessão 20261129-2040-investimentos-relatorios, demanda 885410f9) — card Indicadores: a posição inicial de renda
 //   variável (investimento_eventos 'posicao_inicial', sem lançamento no caixa) entra como aplicação pelo custo, como na F31 dos relatórios;
 //   antes o valor da posição virava ganho no mês do cadastro.
-//
-// v1.10.0 (29/11/2026, sessão 20261129-1920-investimentos-tesouro-titulo, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.1.0,
-//   passo T, fichas F40 e F41; de acordo do Nicola 29/11 19:12) — Tesouro pelo título: na Nova aplicação (e no Editar, pela
-//   contrato-catalogo.js) o campo "Título" lista os títulos do Tesouro (tesouro_titulos); ao escolher, Vencimento e Indexador são
-//   preenchidos e ficam travados, e o nome vem sugerido. prepararTitulo e ligarTitulo são exportados.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.9.0 … v1.9.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.10.0 … v1.10.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.14.0';
+export const VERSAO = '1.15.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -211,10 +209,11 @@ async function abrirNovaAplicacao(a, aoConcluir) {
     let tipos = [];
     try { tipos = await tiposAplicacao(); } catch (e) { toast(e?.message || 'Não consegui ler os tipos.', 'erro'); return; }
     if (typeof abrirSheetAcoes !== 'function') { toast('Abra pelo app principal.', 'erro'); return; }
-    const acoes = tipos.map(t => ({
+    const acoes = [{ icone: 'sparkles', tipo: 'ia', titulo: 'Ler print ou extrato', sub: 'Raiz IA · print do banco', codigo: 'cofre.editar',
+        aoTocar: () => abrirLerPrintDaConta(a) }].concat(tipos.map(t => ({ // v1.15.0
         icone: ICONE_TIPO[t.codigo] || 'coins', titulo: t.nome, sub: t.descricao || '', codigo: 'contratos.criar',
         aoTocar: () => abrirFormAplicacao(a, t, aoConcluir),
-    }));
+    })));
     // v1.4.0 — I2a: várias compras e vendas de ações e FII de uma vez (cria as aplicações dos códigos novos)
     if (tipos.some(t => EH_RV(t.codigo))) acoes.push({ icone: 'list-checks', titulo: 'Várias compras e vendas', sub: 'Ações e FII, em lote', codigo: 'contratos.criar',
         aoTocar: async () => (await moduloRV()).abrirLote(a, aoConcluir) });

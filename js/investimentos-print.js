@@ -1,6 +1,10 @@
 // ============================================================================
 // investimentos-print.js — Raiz Patrimônio · Ramo Investimentos · Ler print ou extrato
-// Versão: 1.0.0 · 29/11/2026
+// Versão: 1.1.0 · 29/11/2026
+//
+// v1.1.0 (29/11/2026, sessão 20261129-2330-investimentos-print-galeria, demanda 885410f9; Nicola 29/11 23:27 "Tem como abrir galeria de
+//   fotos pra ver os prints?") — dois botões: "Prints da galeria" (só imagens, abre a galeria de fotos do celular, várias de uma vez)
+//   e "PDF do extrato" (só PDF, abre os arquivos). Antes um botão só, com imagem e PDF juntos, abria câmera e arquivos.
 //
 // v1.0.0 (29/11/2026, sessão 20261129-2215-investimentos-print, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.3.0, passo I,
 //   fichas F44 e F45; de acordo do Nicola 29/11 19:03 e 22:15 "Pode fazer as 2") — NOVO. Na conta de investimento, "Ler print ou
@@ -9,7 +13,7 @@
 //   aplicação), o que é novo (abre a Nova aplicação já preenchida) e o que não veio no print. Gravar registra o saldo de cada
 //   aplicação marcada pela F3 (origem Print), via fn_investimentos_print_conferir. O arquivo não fica guardado.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -89,8 +93,11 @@ export function abrirLerPrint(a, { aoConcluir, abrirNova } = {}) {
     };
     abrirSheetForm({ titulo: 'Ler print ou extrato', sub: a.nome_exibicao, rotuloSalvar: 'Ler com a Raiz IA', empilhar: true,
         corpo: `<p class="rz-desc">Escolha os prints da tela de investimentos do banco (até 10) ou o PDF do extrato. A Raiz IA lê as aplicações e você confere antes de gravar. O arquivo não fica guardado.</p>
-            <input type="file" id="ip-arq" accept="image/*,application/pdf" multiple style="display:none">
-            <button type="button" class="rz-act" id="ip-escolher"><div class="rz-ic rz-ia"><svg data-lucide="file-up"></svg></div><div>Escolher prints ou PDF<small id="ip-qtd">Nenhum arquivo escolhido</small></div></button>
+            <input type="file" id="ip-img" accept="image/*" multiple style="display:none">
+            <input type="file" id="ip-pdf" accept="application/pdf" style="display:none">
+            <button type="button" class="rz-act" id="ip-galeria"><div class="rz-ic rz-ia"><svg data-lucide="image"></svg></div><div>Prints da galeria<small>Escolha um ou mais prints da tela do banco</small></div></button>
+            <button type="button" class="rz-act" id="ip-extrato"><div class="rz-ic rz-ia"><svg data-lucide="file-text"></svg></div><div>PDF do extrato<small>O extrato de investimentos do banco</small></div></button>
+            <p class="rz-desc" id="ip-qtd">Nenhum arquivo escolhido</p>
             <div id="ip-prog"></div><div id="ip-conf"></div>`,
         aoSalvar: async () => {
             const gravar = marcados();
@@ -119,14 +126,17 @@ export function abrirLerPrint(a, { aoConcluir, abrirNova } = {}) {
             return false;
         } });
     setTimeout(() => {
-        const inp = document.getElementById('ip-arq');
-        document.getElementById('ip-escolher')?.addEventListener('click', () => inp?.click());
-        inp?.addEventListener('change', () => {
+        const img = document.getElementById('ip-img'), pdf = document.getElementById('ip-pdf');
+        document.getElementById('ip-galeria')?.addEventListener('click', () => img?.click());
+        document.getElementById('ip-extrato')?.addEventListener('click', () => pdf?.click());
+        const escolheu = (inp) => {
             arquivos = [...(inp.files || [])].slice(0, 10); conf = null;
             const q = document.getElementById('ip-qtd'); if (q) q.textContent = arquivos.length ? `${arquivos.length} ${arquivos.length === 1 ? 'arquivo' : 'arquivos'}: ${arquivos.map(f => f.name).join(', ')}` : 'Nenhum arquivo escolhido';
             const box = document.getElementById('ip-conf'); if (box) box.innerHTML = '';
             botao('Ler com a Raiz IA');
-        });
+        };
+        img?.addEventListener('change', () => escolheu(img));
+        pdf?.addEventListener('change', () => escolheu(pdf));
         icones();
     }, 0);
 }
