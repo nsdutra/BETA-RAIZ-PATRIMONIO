@@ -1,6 +1,11 @@
 // ============================================================================
 // cobranca-aviso.js — Raiz Patrimônio · Financeiro › detalhe do recebimento › bloco "Cobrança"
-// Versão: 1.1.0 · 29/11/2026
+// Versão: 1.2.0 · 01/12/2026
+//
+// v1.2.0 (01/12/2026, sessão 20261201-2201-boleto-email, demanda 0d60f59e; PROPOSTA_BOLETO_POR_EMAIL_COBRANCA_RAIZ v1.1.0, de acordo do
+// Nicola 01/12 22:01) — boleto por e-mail no bloco Cobrança (fn_cobranca_historico v2): "Boleto enviado por e-mail" (ou "Boleto
+// recebido", antes do envio) com Ver, cada e-mail com o destino, a hora e o selo de teste, e o pedido do boleto ao responsável
+// na lista dos avisos. O boleto não aparece mais como "Comprovante recebido". Versão anterior: 1.1.0.
 //
 // v1.1.0 (29/11/2026, sessão 20261129-2228-cobrar-app-meses, demanda a32cff71; Nicola 22:28 "App ok") — abrirCobrarWhatsApp: a tela
 // "Cobrar pelo WhatsApp" do Financeiro passa a ser o Aviso de cobrança. Mostra os meses em aberto do contrato para marcar (o mês
@@ -17,7 +22,7 @@
 //   · "Mensagem de cobrança": o texto como chega e o Pix (diario-eventos, modo cobranca_previa), com copiar e "Pedir ao robô para
 //     enviar" ao inquilino ou ao proprietário (modo cobranca_enviar, que confere o login e o perfil).
 // ============================================================================
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const quando = (iso) => {
@@ -98,8 +103,9 @@ export async function cobrancaBlocoRender({ el, dbAuth, mensalidadeId, pago = fa
     const envios = (h.envios || []).map(e => {
         const [cls, txt] = seloEntrega(e);
         const aQuem = e.destino === 'inquilino' ? 'Inquilino' : ('Proprietário' + (e.pessoa ? ' · ' + e.pessoa.split(' ')[0] : ''));
+        const oQue = e.contexto === 'cobranca_boleto_pedido' ? 'Pedido do boleto · ' : '';
         return `<div class="rz-row"><div class="rz-ic"><svg data-lucide="send"></svg></div>
-            <div class="rz-tx"><b>${esc(aQuem)}${e.teste ? ' (teste)' : ''}</b><span>${esc(quando(e.em))}${e.pedido_por ? ' · pedido no app' : ''}</span></div>
+            <div class="rz-tx"><b>${esc(oQue + aQuem)}${e.teste ? ' (teste)' : ''}</b><span>${esc(quando(e.em))}${e.pedido_por ? ' · pedido no app' : ''}</span></div>
             <div class="rz-rt">${st(cls, txt)}</div></div>`;
     }).join('');
     const respostas = (h.respostas || []).map(r => `<div class="rz-row"><div class="rz-ic"><svg data-lucide="message-circle"></svg></div>
@@ -110,10 +116,22 @@ export async function cobrancaBlocoRender({ el, dbAuth, mensalidadeId, pago = fa
                 <button type="button" class="rz-btn rz-btn-2 rz-sm" data-cob-ver="${esc(c.documento_id)}">Ver</button>
                 ${pago ? st('ok', 'Baixado') : '<button type="button" class="rz-btn rz-btn-1 rz-sm" data-cob-confirmar="1">Confirmar baixa</button>'}
             </div></div>`).join('');
-    const vazio = !envios && !respostas && !comps ? '<div class="rz-row"><div class="rz-tx"><span>Nenhuma cobrança enviada por WhatsApp.</span></div></div>' : '';
+    // boleto por e-mail: cada e-mail com o destino; o boleto com Ver (o mais recente primeiro)
+    const emails = (h.emails || []).map(m => {
+        const para = Array.isArray(m.para) ? m.para.join(', ') : '';
+        return `<div class="rz-row"><div class="rz-ic"><svg data-lucide="mail"></svg></div>
+            <div class="rz-tx"><b>Boleto enviado por e-mail${m.teste ? ' (teste)' : ''}</b><span>${esc(quando(m.em))}${para ? ' · para ' + esc(para) : ''}</span></div>
+            <div class="rz-rt" style="display:flex;gap:6px">${m.documento_id ? `<button type="button" class="rz-btn rz-btn-2 rz-sm" data-cob-ver="${esc(m.documento_id)}">Ver</button>` : ''}
+                ${m.status === 'enviado' ? '' : st('bad', 'Não saiu')}</div></div>`;
+    }).join('');
+    const comEmail = new Set((h.emails || []).filter(m => m.status === 'enviado').map(m => m.documento_id));
+    const boletos = (h.boletos || []).filter(b => !comEmail.has(b.documento_id)).map(b => `<div class="rz-row"><div class="rz-ic"><svg data-lucide="file-text"></svg></div>
+            <div class="rz-tx"><b>Boleto recebido</b><span>${esc(quando(b.em))} · ainda não enviado por e-mail</span></div>
+            <div class="rz-rt"><button type="button" class="rz-btn rz-btn-2 rz-sm" data-cob-ver="${esc(b.documento_id)}">Ver</button></div></div>`).join('');
+    const vazio = !envios && !respostas && !comps && !emails && !boletos ? '<div class="rz-row"><div class="rz-tx"><span>Nenhuma cobrança enviada por WhatsApp.</span></div></div>' : '';
     el.innerHTML = `
         <p class="text-[11px] font-bold text-gray-500" style="margin:4px 2px 6px">COBRANÇA</p>
-        <div class="rz-card rz-list">${comps}${respostas}${envios}${vazio}
+        <div class="rz-card rz-list">${comps}${emails}${boletos}${respostas}${envios}${vazio}
             <div class="rz-row rz-link" role="button" tabindex="0" data-cob-msg="1">
                 <div class="rz-ic"><svg data-lucide="message-square"></svg></div>
                 <div class="rz-tx"><b>Mensagem de cobrança</b><span>Ver o texto e o Pix · pedir ao robô para enviar</span></div>
