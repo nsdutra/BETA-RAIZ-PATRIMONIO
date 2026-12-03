@@ -1,7 +1,11 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.116.0 · 02/12/2026
+// Versão: 1.117.0 · 02/12/2026
+//
+// v1.117.0 (02/12/2026, sessão 20261202-2240-vincular-filtros, demanda c9fdf8e2; pedido do Nicola 22:34) — Conciliação › "Vincular a um
+//   recebimento": filtros de faixa de valores (de/até) e de competência, somados à busca por nome; os meses do mesmo locatário vêm em
+//   ordem de competência; grupo sem linha some e "Nenhum recebimento com esses filtros" quando nada sobra. Versão anterior: 1.116.0
 //
 // v1.116.0 (02/12/2026, sessão 20261202-2155-extrato-conferencia, demanda 6a3e6679; Nicola 21:53 "Pode fazer") — Importar extrato:
 //   (1) o .xlsx é conferido com o saldo do próprio extrato (saldo anterior + lançamentos = saldo final); se não fechar, pergunta antes
@@ -22,16 +26,11 @@
 // recebimento em atraso, deslize "Cobrar" e ⋮ do grupo do locatário) abre a tela do Aviso de cobrança (cobranca-aviso.js 1.1.0): meses em
 // aberto para marcar, prévia no formato novo, Abrir no WhatsApp + Pix copia e cola, Pedir ao robô. O texto "Notificação de caixa" fica
 // só para chamada sem contrato. Versão anterior: 1.112.0.
-//
-// v1.112.0 (29/11/2026, sessão 20261129-1702-aviso-cobranca, demanda a32cff71; FICHA_AVISO_COBRANCA_PIX_RAIZ v1.1.0, de acordo do Nicola
-// 29/11 15:37 e 17:02) — o detalhe do recebimento ganha o bloco "Cobrança" (js/cobranca-aviso.js 1.0.0): avisos enviados (quando, a
-// quem, entregue e lido), o que a pessoa tocou, o comprovante que chegou pelo robô (Ver e Confirmar baixa) e "Mensagem de cobrança"
-// (texto e Pix, copiar, pedir ao robô para enviar ao inquilino ou ao proprietário). Versão anterior: 1.111.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.111.0 … v1.111.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.112.0 … v1.112.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.116.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.117.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -5333,25 +5332,55 @@ function financeiroRenderCabecalho(aba) {
                 const imo = c ? imoveis.find(i => i.id === c.imovelId) : null;
                 const local = imo ? `${imo.empreendimento}${imo.enderecoRua ? ' - ' + imo.enderecoRua : ''}` : '';
                 const grupo = digExt && c && String(c.cpf || '').replace(/\D/g, '') === digExt ? 0 : (nomeExt && c && normNome(c.locatario) === nomeExt ? 1 : 2);
-                return { id: m.id, nome: c ? c.locatario : '(sem contrato)', ctx: `Ref ${m.referencia}${local ? ' · ' + local : ''}`, valor: m.valorConfirmado, grupo };
-            }).sort((a, b) => a.grupo - b.grupo || a.nome.localeCompare(b.nome));
+                return { id: m.id, nome: c ? c.locatario : '(sem contrato)', ctx: `Ref ${m.referencia}${local ? ' · ' + local : ''}`, valor: m.valorConfirmado, grupo,
+                    ref: m.referencia || '', refOrd: vmRefOrdem(m.referencia) };
+            }).sort((a, b) => a.grupo - b.grupo || a.nome.localeCompare(b.nome) || a.refOrd - b.refOrd); // v1.117.0 — mesmo locatário em ordem de competência
             const TIT_GRUPO = ['Mesmo CPF/CNPJ do extrato', 'Mesmo nome do extrato', 'Outros em aberto'];
 
             const valorAbs = Math.abs(parseFloat(f.valor)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             const corpoLista = abertas.length
-                ? abertas.map((l, i) => (i === 0 || abertas[i - 1].grupo !== l.grupo ? `<div class="rz-group" data-grupo>${TIT_GRUPO[l.grupo]}</div>` : '') + `<div class="rz-row rz-link" data-txt="${rzEsc(l.nome.toLowerCase())}" onclick="selecionarMensalidadeManual('${fingerprintId}','${l.id}')"><div class="rz-ic"><svg data-lucide="file-text"></svg></div><div class="rz-tx"><b>${rzEsc(l.nome)}</b><span>${rzEsc(l.ctx)}</span></div><div class="rz-rt"><b>R$ ${Number(l.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</b></div></div>`).join('')
+                ? abertas.map((l, i) => (i === 0 || abertas[i - 1].grupo !== l.grupo ? `<div class="rz-group" data-grupo="${l.grupo}">${TIT_GRUPO[l.grupo]}</div>` : '') + `<div class="rz-row rz-link" data-txt="${rzEsc(l.nome.toLowerCase())}" data-grupo-item="${l.grupo}" data-valor="${Number(l.valor) || 0}" data-ref="${rzEsc(l.ref)}" onclick="selecionarMensalidadeManual('${fingerprintId}','${l.id}')"><div class="rz-ic"><svg data-lucide="file-text"></svg></div><div class="rz-tx"><b>${rzEsc(l.nome)}</b><span>${rzEsc(l.ctx)}</span></div><div class="rz-rt"><b>R$ ${Number(l.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</b></div></div>`).join('')
                 : '<p style="font-size:var(--fs-sec,12.5px);color:var(--sage);padding:8px 0">Nenhum recebimento em aberto no momento.</p>';
 
+            // v1.117.0 — competências que existem na lista, em ordem de calendário
+            const comps = [...new Set(abertas.map(l => l.ref).filter(Boolean))].sort((a, b) => vmRefOrdem(a) - vmRefOrdem(b));
+            const optsComp = '<option value="">Todas</option>' + comps.map(r => `<option value="${rzEsc(r)}">${rzEsc(r)}</option>`).join('');
             abrirSheet(rzSheetCabecalho('Vincular a um recebimento', `${rotuloLinhaExtrato(f)} · R$ ${valorAbs} · ${formatarDataBR(f.data)}`) +
                 `<div class="rz-sh-b">
-                    <div class="rz-f"><label>Buscar locatário</label><input id="vm-busca" oninput="filtrarVincularManual(this.value)" placeholder="Nome do locatário"></div>
-                    <div class="rz-card rz-list"><div id="vm-lista">${corpoLista}</div></div>
+                    <div class="rz-f"><label>Buscar locatário</label><input id="vm-busca" oninput="filtrarVincularManual()" placeholder="Nome do locatário"></div>
+                    <div class="rz-f2 rz-f2-curto">
+                        <div class="rz-f"><label>Valor de (R$)</label><input id="vm-vmin" type="number" step="0.01" inputmode="decimal" oninput="filtrarVincularManual()" placeholder="0,00"></div>
+                        <div class="rz-f"><label>Até (R$)</label><input id="vm-vmax" type="number" step="0.01" inputmode="decimal" oninput="filtrarVincularManual()" placeholder="0,00"></div>
+                    </div>
+                    <div class="rz-f"><label>Competência</label><select id="vm-comp" onchange="filtrarVincularManual()">${optsComp}</select></div>
+                    <div class="rz-card rz-list"><div id="vm-lista">${corpoLista}</div>
+                        <p id="vm-vazio" class="hidden" style="font-size:var(--fs-sec,12.5px);color:var(--sage);padding:8px 0">Nenhum recebimento com esses filtros.</p></div>
                 </div>`);
         }
 
+        // v1.117.0 (02/12/2026, demanda c9fdf8e2) — nome + faixa de valores (de/até, cada ponta opcional) + competência, juntos.
+        // O título do grupo some quando nenhuma linha dele sobra; sem resultado, mensagem. Sem filtro, a lista é a de antes.
+        function vmRefOrdem(ref) {
+            const m = String(ref || '').match(/^(\d{1,2})\/(\d{4})$/);
+            return m ? Number(m[2]) * 12 + Number(m[1]) : 0;
+        }
         export function filtrarVincularManual(termo) {
-            const t = (termo || '').toLowerCase();
-            document.querySelectorAll('#vm-lista .rz-row').forEach(r => r.classList.toggle('hidden', !r.dataset.txt.includes(t)));
+            const busca = document.getElementById('vm-busca');
+            const t = String(termo ?? busca?.value ?? '').toLowerCase();
+            const num = (id) => { const v = document.getElementById(id)?.value; return v === '' || v == null ? null : Number(v); };
+            const vmin = num('vm-vmin'), vmax = num('vm-vmax');
+            const comp = document.getElementById('vm-comp')?.value || '';
+            const visiveis = new Set();
+            let n = 0;
+            document.querySelectorAll('#vm-lista .rz-row').forEach(r => {
+                const v = Number(r.dataset.valor) || 0;
+                const ok = r.dataset.txt.includes(t) && (vmin === null || isNaN(vmin) || v >= vmin - 0.005)
+                    && (vmax === null || isNaN(vmax) || v <= vmax + 0.005) && (!comp || r.dataset.ref === comp);
+                r.classList.toggle('hidden', !ok);
+                if (ok) { n++; visiveis.add(r.dataset.grupoItem); }
+            });
+            document.querySelectorAll('#vm-lista .rz-group[data-grupo]').forEach(g => g.classList.toggle('hidden', !visiveis.has(g.dataset.grupo)));
+            document.getElementById('vm-vazio')?.classList.toggle('hidden', n > 0 || !document.querySelector('#vm-lista .rz-row'));
         }
 
         export function selecionarMensalidadeManual(fingerprintId, mensalidadeId) {
