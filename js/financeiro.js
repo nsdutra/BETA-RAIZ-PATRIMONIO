@@ -1,7 +1,12 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.117.0 · 02/12/2026
+// Versão: 1.118.0 · 02/12/2026
+//
+// v1.118.0 (02/12/2026, sessão 20261202-2300-conciliacao-sem-pagador, demanda 37294770; FICHA_CONCILIACAO_SEM_PAGADOR_RAIZ v1.0.0, de
+//   acordo do Nicola 22:45: D1, D2, D3 = sim) — Extrato sem pagador: (1) a sugestão R17 do motor (valor + histórico) com 85% entra no
+//   "Aceitar todas"; a de 60% só um a um. (2) Reimportar o mesmo período com nome e CPF/CNPJ completa as linhas antigas (banco) e o
+//   resumo diz quantas. Versão anterior: 1.117.0
 //
 // v1.117.0 (02/12/2026, sessão 20261202-2240-vincular-filtros, demanda c9fdf8e2; pedido do Nicola 22:34) — Conciliação › "Vincular a um
 //   recebimento": filtros de faixa de valores (de/até) e de competência, somados à busca por nome; os meses do mesmo locatário vêm em
@@ -20,17 +25,11 @@
 // v1.114.0 (29/11/2026, sessão 20261129-2250-investimentos-tir, demanda 885410f9) — Financeiro da conta de investimento: os chips de
 //   tipo de aplicação (investimentos.js 1.13.0) aparecem no card do gráfico e filtram os quadros e a lista; o lançamento passa a
 //   trazer o contrato. Versão anterior: 1.113.0
-//
-//
-// v1.113.0 (29/11/2026, sessão 20261129-2228-cobrar-app-meses, demanda a32cff71; Nicola 22:28 "App ok") — "Cobrar pelo WhatsApp" (⋮ do
-// recebimento em atraso, deslize "Cobrar" e ⋮ do grupo do locatário) abre a tela do Aviso de cobrança (cobranca-aviso.js 1.1.0): meses em
-// aberto para marcar, prévia no formato novo, Abrir no WhatsApp + Pix copia e cola, Pedir ao robô. O texto "Notificação de caixa" fica
-// só para chamada sem contrato. Versão anterior: 1.112.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.112.0 … v1.112.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.113.0 … v1.113.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.117.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.118.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -3545,6 +3544,29 @@ function financeiroRenderCabecalho(aba) {
         // lote preenche com null a coluna que falta em alguma linha, e status nulo derrubava o lote inteiro). Se o lote falhar,
         // tenta uma a uma. Devolve as linhas que NÃO entraram (recusadas, ou ignoradas pelo banco por já existirem — mesma
         // data e valor), para a importação desfazer a baixa que dependia delas.
+        // v1.118.0 (02/12/2026, demanda 37294770) — o banco (fn_extrato_fingerprint_ignorar_repetido v4) não grava a linha nova quando
+        // existe UMA linha igual (data, valor, conta) sem nome e sem CPF/CNPJ: completa a antiga. Conta quantas das "não gravadas"
+        // foram isso — a linha do banco com a mesma data e valor agora tem o mesmo pagador, outra chave (a do arquivo antigo) e a nota
+        // de hoje ("Nome e CPF/CNPJ completados por outra importação em DD/MM/AAAA"); a repetida comum não tem essa nota.
+        // Falha na consulta não atrapalha a importação: devolve 0.
+        async function financeiroContarEnriquecidas(naoGravadas) {
+            const comPagador = (naoGravadas || []).filter(f => String(f.razaoSocial || '').trim() || String(f.documento || '').trim());
+            if (!comPagador.length) return 0;
+            try {
+                const datas = [...new Set(comPagador.map(f => f.data))];
+                const { data, error } = await dbAuth.from('extrato_fingerprints').select('data, valor, razao_social, documento_original, chave, observacao_usuario')
+                    .eq('cliente_id', CLIENTE_ID_SUPABASE).in('data', datas);
+                if (error) throw error;
+                const dig = (t) => String(t || '').replace(/\D/g, '');
+                const hoje = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }); // a nota do banco leva a data de hoje
+                const marca = 'completados por outra importação em ' + hoje;
+                return comPagador.filter(f => (data || []).some(r => r.data === f.data && Math.abs(Number(r.valor) - Number(f.valor)) < 0.005
+                    && r.chave !== f.chave && String(r.observacao_usuario || '').includes(marca)
+                    && ((dig(f.documento) && dig(r.documento_original) === dig(f.documento))
+                        || (!dig(f.documento) && String(r.razao_social || '').trim().toUpperCase() === String(f.razaoSocial || '').trim().toUpperCase())))).length;
+            } catch (e) { devLog('ERRO_CONCILIACAO', 'Contagem de linhas completadas falhou (não crítico): ' + (e.message || e)); return 0; }
+        }
+
         async function financeiroGravarFingerprints(novos) {
             if (!novos || !novos.length) return [];
             const agora = new Date().toISOString();
@@ -3926,6 +3948,7 @@ function financeiroRenderCabecalho(aba) {
 
             // v1.85.0 — grava as linhas e desfaz a baixa das que não gravaram (recusadas ou já existentes no banco).
             const naoGravadas = await financeiroGravarFingerprints(novosFingerprints);
+            const qtdEnriquecidas = await financeiroContarEnriquecidas(naoGravadas); // v1.118.0 — linhas antigas que ganharam o pagador
             const chavesNaoGravadas = new Set(naoGravadas.map(f => f.chave));
             naoGravadas.forEach(f => {
                 if (f.destinoTipo !== 'mensalidade' || !f.destinoId || !baixasAntes[f.destinoId]) return;
@@ -4002,6 +4025,7 @@ function financeiroRenderCabecalho(aba) {
                     qtdConferir > 0 ? `${qtdConferir} deles caíram num mês que já está pago por outra baixa — confira qual mês cada um quita.` : '',
                     qtdIgnorados > 0 ? `${qtdIgnorados} lançamento(s) sem ação automática — confira em Conciliação.` : '',
                     qtdJaProcessadas > 0 ? `${qtdJaProcessadas} transação(ões) já estava(m) conciliada(s) antes — nada novo feito.` : '',
+                    qtdEnriquecidas > 0 ? `${qtdEnriquecidas} linha(s) que já estavam no Raiz sem pagador ganharam o nome e o CPF/CNPJ deste extrato.` : '',
                 ],
             });
 
@@ -4769,6 +4793,7 @@ function financeiroRenderCabecalho(aba) {
         function conciliacaoLoteElegivel(f, sug) {
             if (!f || f.status_conciliacao !== 'pendente' || !sug || !conciliacaoSugestaoDireta(sug)) return false;
             if (sug.acao === 'sugerir_categoria' && f.direcao === 'entrada') return false;
+            if (sug.regra_codigo === 'R17' && Number(sug.confianca) < 85) return false; // v1.118.0 (D1): extrato sem pagador, só a de 85%
             return true;
         }
 
