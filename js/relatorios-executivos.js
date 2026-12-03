@@ -1,6 +1,11 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.31.0 · 03/12/2026
+// Versão: 1.32.0 · 03/12/2026
+//
+// v1.32.0 (03/12/2026, sessão 20261203-1840-filtro-pessoa, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.6.0, F52–F55, de acordo
+//   do Nicola 03/12 18:39 "Pode sim fazer. Os filtros podem ser por pessoa") — filtro "Pessoa" nos relatórios de investimentos
+//   (Evolução, Proventos, Custos, Índices e liquidez) e no Patrimônio do mês: as pessoas vêm da Propriedade dos bens (da empresa e
+//   externas); bem com mais de um dono entra pela parte da pessoa. Versão anterior: 1.31.0
 //
 // v1.31.0 (03/12/2026, sessão 20261203-0850-investimentos-h-p, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.5.0, F43,
 //   PROTOTIPO_INVESTIMENTOS_I5_H_P v1.1.0, de acordo do Nicola 03/12 09:28 "a partir do 1º plano Essencial" e 13:54 "Pode montar") —
@@ -22,18 +27,15 @@
 //
 // v1.28.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; FICHA_ITENS_NO_PROGRAMA_E_CPF v1.1.0) — Relatório de
 // viagem: o CPF entra na lista de documentos dos viajantes (fn_viagem_relatorio passou a trazê-lo). Versão anterior: 1.27.0
-//
-// v1.27.0 (28/11/2026, sessão 20261128-2220-ficha-meses; pedido do Nicola 28/11 22:16 "neste relatório peço colocar o mês nos
-//   quadradinhos") — Ficha do imóvel › Imóveis: o mês (jan…dez) escrito embaixo de cada quadradinho da linha do ano. Versão anterior: 1.26.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.26.0 … v1.26.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.27.0 … v1.27.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.31.0';
+export const VERSAO = '1.32.0';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -1351,7 +1353,7 @@ const invPct = v => (v == null ? '—' : pct(num(v) * 100, true));
 function invCfg(d, nome, medida) {
     const ate = num(d.mes_ate) || 12;
     return { nome, medida, previa: false,
-        subtitulo: [`${MESES[0]} a ${MESES[ate - 1]} de ${d.ano}`, d.conta_nome || 'todas as contas', d.ano === new Date().getFullYear() ? `até ${dma(d.ate)}` : 'ano inteiro'].join(' · ') };
+        subtitulo: [`${MESES[0]} a ${MESES[ate - 1]} de ${d.ano}`, d.conta_nome || 'todas as contas', d.titular_nome, d.ano === new Date().getFullYear() ? `até ${dma(d.ate)}` : 'ano inteiro'].filter(Boolean).join(' · ') };
 }
 const invRecorte = d => `${d.ano} · ${d.conta_nome || 'todas as contas'}`;
 const invFonte = d => `Raiz · fn_relatorio_investimentos · ${d.ano}`;
@@ -1493,6 +1495,24 @@ function montarInvCustos(d) {
             sobre: [['Linha', 'Um lançamento de IR, IOF ou taxa de uma aplicação.']] } };
 }
 // contas de investimento da empresa (bens com aplicações)
+// v1.32.0 — pessoas donas dos bens (Propriedade do ativo): da empresa pelo id, externas por 'ext:<nome>' (a mesma chave do FGC).
+async function escolherTitular() {
+    let q = dbAuth.from('cofre_ativos').select('id').eq('cliente_id', CLIENTE_ID_SUPABASE).eq('status', 'ativo');
+    if (estado.tipo !== 'patrimonio') q = q.eq('ramo', 'investimentos');
+    const { data: ats, error } = await q;
+    if (error) { rzToast('Não foi possível listar as pessoas: ' + error.message, 'danger'); return; }
+    const ids = (ats || []).map(a => a.id);
+    const { data: props } = ids.length ? await dbAuth.from('propriedade_ativo').select('pessoa_id, nome_externo').in('ativo_id', ids) : { data: [] };
+    const pids = [...new Set((props || []).map(x => x.pessoa_id).filter(Boolean))];
+    const { data: pes } = pids.length ? await dbAuth.from('pessoas').select('id, nome').in('id', pids) : { data: [] };
+    const lista = [...(pes || []).map(p => ({ k: p.id, nome: p.nome, ic: 'user' })),
+        ...[...new Set((props || []).filter(x => !x.pessoa_id && x.nome_externo).map(x => x.nome_externo.trim()))].map(n => ({ k: 'ext:' + n.toLowerCase(), nome: n, ic: 'user-round', sub: 'externa' }))]
+        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    abrirSheetAcoes({ titulo: 'Pessoa', sub: RELATORIOS[estado.tipo].nome, acoes: [
+        { icone: 'users', titulo: 'Todas as pessoas', aoTocar: () => { Object.assign(estado.filtro, { titular: null, titularNome: null }); carregar(); } },
+        ...lista.map(p => ({ icone: p.ic, titulo: p.nome, sub: p.sub, aoTocar: () => { Object.assign(estado.filtro, { titular: p.k, titularNome: p.nome }); carregar(); } }))] });
+}
+
 async function escolherContaInvestimento() {
     const { data, error } = await dbAuth.from('contratos').select('ativo_id').eq('cliente_id', CLIENTE_ID_SUPABASE).eq('modelo', 'investimento');
     if (error) { rzToast('Não foi possível listar as contas: ' + error.message, 'danger'); return; }
@@ -1527,7 +1547,7 @@ function montarInvIndices(d) {
     const pi = d.por_indice || [], lq = d.liquidez || [], ap = d.aplicacoes || [], pr = d.projecao || [], pm = d.premissas || {}, re = d.realizado || {};
     const total = num(d.total), rf = num(d.renda_fixa);
     const cfg = { nome: 'Índices, liquidez e projeção', medida: 'Carteira de investimentos em R$', previa: false,
-        subtitulo: [`situação em ${dma(d.situacao_em)}`, d.conta_nome || 'todas as contas', 'valor atual de cada aplicação'].join(' · ') };
+        subtitulo: [`situação em ${dma(d.situacao_em)}`, d.conta_nome || 'todas as contas', d.titular_nome, 'valor atual de cada aplicação'].filter(Boolean).join(' · ') };
     if (!total) return { cfg, linhas3: [cfg.nome, 'Nenhuma aplicação neste recorte.', d.conta_nome || 'Todas as contas'],
         paginas: [['<div class="acao-sub rx-resumo">Nenhuma aplicação ativa neste recorte.</div>', ['Resumo']]] };
     const rotLq = f => (f === 'diaria' ? 'Diária' : f === 'sem' ? 'Sem venc.' : f);
@@ -1610,7 +1630,7 @@ function montarPatrimonio(d) {
     const V0 = num(d.inicial), V1 = num(d.final), dv = V1 - V0, dvp = V0 ? dv / V0 * 100 : null;
     const periodo = `${comp(d.de)} a ${comp(d.ate)}`;
     const cfg = { nome: 'Patrimônio do mês', medida: 'Patrimônio em R$', previa: false,
-        subtitulo: [periodo, d.ramo_nome || 'todos os ramos', d.detalhado ? 'detalhado' : 'consolidado'].join(' · ') };
+        subtitulo: [periodo, d.ramo_nome || 'todos os ramos', d.titular_nome, d.detalhado ? 'detalhado' : 'consolidado'].filter(Boolean).join(' · ') };
     if (!ms.length || (!V0 && !V1)) return { cfg, linhas3: [cfg.nome, 'Nenhum bem com valor neste recorte.', periodo],
         paginas: [['<div class="acao-sub rx-resumo">Nenhum bem com valor neste recorte. Informe o valor dos bens (avaliação) para o relatório começar a contar.</div>', ['Resumo']]] };
     const fonte = `Raiz · fn_relatorio_patrimonio · ${periodo}`;
@@ -1837,8 +1857,8 @@ function filtroPadrao(tipo, opcoes = {}) {
     if (tipo === 'ativos_pessoa') return {}; // v1.16.0 — situação do dia
     if (tipo === 'fgc' || tipo === 'rv') return {}; // v1.19.0 · v1.20.0 — situação do dia
     if (tipo === 'patrimonio') return { de: `${hoje.getFullYear()}-01-01`, ate: iso(m0), ramo: opcoes.ramo || null, ramoNome: opcoes.ramoNome || null, detalhado: false }; // v1.31.0
-    if (tipo === 'inv_indices') return { conta: opcoes.contaId || null, contaNome: opcoes.contaNome || null }; // v1.30.0 — situação do dia
-    if (ehInv(tipo)) return { ano: opcoes.ano || hoje.getFullYear(), conta: opcoes.contaId || null, contaNome: opcoes.contaNome || null }; // v1.29.0 — I3a
+    if (tipo === 'inv_indices') return { conta: opcoes.contaId || null, contaNome: opcoes.contaNome || null, titular: opcoes.titular || null, titularNome: opcoes.titularNome || null }; // v1.30.0 — situação do dia
+    if (ehInv(tipo)) return { ano: opcoes.ano || hoje.getFullYear(), conta: opcoes.contaId || null, contaNome: opcoes.contaNome || null, titular: opcoes.titular || null, titularNome: opcoes.titularNome || null }; // v1.29.0 — I3a
     if (tipo === 'viagem') return { cicloId: opcoes.cicloId || null, semValores: !!opcoes.semValores }; // v1.22.0
     if (tipo === 'viagens') return { ano: opcoes.ano || null }; // v1.22.0 — todas as viagens
     if (tipo === 'executivo' || tipo === 'investimentos') return { ano: opcoes.ano || hoje.getFullYear(), ramo: opcoes.ramo || null, ramoNome: opcoes.ramoNome || null }; // v1.6.0 · v1.13.0
@@ -1894,22 +1914,22 @@ async function buscar() {
     if (estado.tipo === 'patrimonio') { // v1.31.0 — F43
         const fimMes = d => { const x = dataIso(d), u = new Date(x.getFullYear(), x.getMonth() + 1, 0); return `${u.getFullYear()}-${String(u.getMonth() + 1).padStart(2, '0')}-${String(u.getDate()).padStart(2, '0')}`; };
         const [{ data, error }, quem] = await Promise.all([dbAuth.rpc('fn_relatorio_patrimonio', { p_cliente_id: CLIENTE_ID_SUPABASE, p_de: f.de, p_ate: fimMes(f.ate),
-            p_ramos: f.ramo ? [f.ramo] : null, p_detalhado: !!f.detalhado }), quemGera()]);
+            p_ramos: f.ramo ? [f.ramo] : null, p_detalhado: !!f.detalhado, p_titular: f.titular || null }), quemGera()]);
         if (error) throw new Error(error.message);
         const empresa = (typeof CONFIG_CLIENTE === 'object' && CONFIG_CLIENTE?.nomeEmpresa) || 'Empresa';
-        return { ...data, ramo_nome: f.ramoNome || null, empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: 'relatorios.patrimonio', versao: data?.versao || 1, visao: 'situacao' };
+        return { ...data, ramo_nome: f.ramoNome || null, titular_nome: f.titularNome || null, empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: 'relatorios.patrimonio', versao: data?.versao || 1, visao: 'situacao' };
     }
     if (estado.tipo === 'inv_indices') { // v1.30.0 — R8 (F50), situação de hoje
-        const [{ data, error }, quem] = await Promise.all([dbAuth.rpc('fn_relatorio_investimentos_indices', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ativo_id: f.conta || null }), quemGera()]);
+        const [{ data, error }, quem] = await Promise.all([dbAuth.rpc('fn_relatorio_investimentos_indices', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ativo_id: f.conta || null, p_titular: f.titular || null }), quemGera()]);
         if (error) throw new Error(error.message);
         const empresa = (typeof CONFIG_CLIENTE === 'object' && CONFIG_CLIENTE?.nomeEmpresa) || 'Empresa';
-        return { ...data, empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: 'relatorios.investimentos', versao: data?.versao || 1, visao: 'situacao' };
+        return { ...data, titular_nome: f.titularNome || null, empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: 'relatorios.investimentos', versao: data?.versao || 1, visao: 'situacao' };
     }
     if (ehInv(estado.tipo)) { // v1.29.0 — I3a: R2, R5 e R7 do mesmo modelo de dados (F31)
-        const [{ data, error }, quem] = await Promise.all([dbAuth.rpc('fn_relatorio_investimentos', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ano: f.ano, p_ativo_id: f.conta || null }), quemGera()]);
+        const [{ data, error }, quem] = await Promise.all([dbAuth.rpc('fn_relatorio_investimentos', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ano: f.ano, p_ativo_id: f.conta || null, p_titular: f.titular || null }), quemGera()]);
         if (error) throw new Error(error.message);
         const empresa = (typeof CONFIG_CLIENTE === 'object' && CONFIG_CLIENTE?.nomeEmpresa) || 'Empresa';
-        return { ...data, empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: 'relatorios.investimentos', versao: data?.versao || 1, visao: 'caixa' };
+        return { ...data, titular_nome: f.titularNome || null, empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: 'relatorios.investimentos', versao: data?.versao || 1, visao: 'caixa' };
     }
     if (estado.tipo === 'fgc') { // v1.19.0 — I4: exposição ao FGC (fn_fgc_exposicao), situação de hoje
         const [{ data, error }, quem] = await Promise.all([dbAuth.rpc('fn_fgc_exposicao', { p_cliente_id: CLIENTE_ID_SUPABASE }), quemGera()]);
@@ -1986,7 +2006,7 @@ function telaHtml() {
         <span class="rx-sp"></span>
         ${estado.tipo === 'viagem' ? `<button type="button" data-rx="valores"><svg data-lucide="${estado.filtro.semValores ? 'eye-off' : 'eye'}"></svg>${estado.filtro.semValores ? 'Sem valores' : 'Com valores'}</button>` : ''}
         ${estado.tipo === 'ativos_pessoa' || estado.tipo === 'fgc' || estado.tipo === 'rv' || estado.tipo === 'viagem' || estado.tipo === 'inv_indices' ? '' : `<button type="button" data-rx="periodo"><svg data-lucide="calendar"></svg>${esc(rotuloFiltro())}<svg data-lucide="chevron-down"></svg></button>`}
-        ${contaChip}
+        ${contaChip}${(ehInv(estado.tipo) || estado.tipo === 'inv_indices' || estado.tipo === 'patrimonio') ? `<button type="button" data-rx="titular"><svg data-lucide="user"></svg>${esc(estado.filtro.titularNome || 'Todas as pessoas')}<svg data-lucide="chevron-down"></svg></button>` : ''}
       </div>
       <div class="rx-corpo" aria-live="polite"><div class="rx-msg">Montando ${esc(r.nome)}…</div></div>
       <div class="rx-pe"><button type="button" class="rx-sec" data-rx="pdf"><svg data-lucide="printer"></svg>PDF</button><button type="button" class="rx-pri" data-rx="compartilhar"><svg data-lucide="share-2"></svg>Compartilhar</button></div>`;
@@ -2026,6 +2046,7 @@ function ligar(el) {
         else if (acao === 'periodo') escolherPeriodo();
         else if (acao === 'conta') escolherConta();
         else if (acao === 'invconta') escolherContaInvestimento(); // v1.29.0
+        else if (acao === 'titular') escolherTitular(); // v1.32.0
         else if (acao === 'patvisao') abrirSheetAcoes({ titulo: 'Visão', sub: RELATORIOS[estado.tipo].nome, acoes: [ // v1.31.0
             { icone: 'layers', titulo: 'Consolidado', sub: 'por ramo', aoTocar: () => { estado.filtro.detalhado = false; carregar(); } },
             { icone: 'list', titulo: 'Detalhado', sub: 'bem a bem', aoTocar: () => { estado.filtro.detalhado = true; carregar(); } }] });

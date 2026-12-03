@@ -1,8 +1,11 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.28.0 (03/12/2026 — card Investimentos na lente Investimentos)
+// VERSÃO: Beta v2.29.0 (03/12/2026 — filtro Pessoa no card Investimentos)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.29.0) (03/12/2026, sessão 20261203-1840-filtro-pessoa, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.6.0,
+//   F53, de acordo do Nicola 03/12 18:39) — o card Investimentos ganha o botão "Pessoa": mostra a carteira de uma pessoa (dona da conta
+//   pela Propriedade do ativo, da empresa ou externa), pela parte dela quando a conta tem mais de um dono. Versão anterior: 2.28.0
 // NOVIDADES (Beta v2.28.0) (03/12/2026, sessão 20261203-0850-investimentos-h-p, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.5.0,
 //   F42, PROTOTIPO_INVESTIMENTOS_I5_H_P v1.1.0; de acordo do Nicola 03/12 09:28 e 09:34) — na lente Investimentos, o card
 //   "Investimentos" antes do Exposição ao FGC: manchete com o total e o último mês fechado, a barra de risco em três faixas
@@ -147,7 +150,7 @@
 // Versões anteriores (v2.4.0 … v2.4.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.28.0';
+export const VERSAO = '2.29.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 
 // ---------------------------------------------------------------------
@@ -740,7 +743,7 @@ async function renderizarConteudo() {
             pr && !p_ramo && !p_uso ? dbAuth.rpc('fn_hoje_por_ramo', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ano: filtro.ano }) : Promise.resolve({ data: null }),
             pr && p_ramo ? dbAuth.rpc('fn_hoje_ramo_indicadores', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ramo, p_ano: filtro.ano }) : Promise.resolve({ data: null }),
             pr && p_ramo === 'investimentos' ? dbAuth.rpc('fn_fgc_exposicao', { p_cliente_id: CLIENTE_ID_SUPABASE }) : Promise.resolve({ data: null }), // v2.26.0 — I4
-            pr && p_ramo === 'investimentos' ? dbAuth.rpc('fn_investimentos_hoje', { p_cliente_id: CLIENTE_ID_SUPABASE }) : Promise.resolve({ data: null }), // v2.28.0 — F42
+            pr && p_ramo === 'investimentos' ? dbAuth.rpc('fn_investimentos_hoje', { p_cliente_id: CLIENTE_ID_SUPABASE, p_titular: invTitular.k }) : Promise.resolve({ data: null }), // v2.28.0 — F42
         ]);
         if (minha !== geracao) return;
         [antR, porRamoR, indR, fgcR, invR].forEach(x => { if (x.error) console.warn('[resultados] fatia 8:', x.error.message); });
@@ -1111,7 +1114,7 @@ function montarCardsDoRamo(ramo, ind) {
     }
 
     // v2.28.0 (F42) — Investimentos: o card da carteira (risco e índice), antes do FGC.
-    if (ramo === 'investimentos' && ind.inv && Number(ind.inv.total) > 0) cards.push(montarCardInvestimentos(ind.inv));
+    if (ramo === 'investimentos' && ind.inv && (Number(ind.inv.total) > 0 || invTitular.k)) cards.push(montarCardInvestimentos(ind.inv));
 
     // v2.26.0 (I4) — Investimentos: exposição ao FGC por banco, em % do limite de R$ 250 mil (as 5 maiores). Traço = limite.
     if (ramo === 'investimentos' && Array.isArray(ind.fgc) && ind.fgc.length) {
@@ -1389,8 +1392,12 @@ function montarGraficoIndicador(series) {
 // As duas funções de toque são do próprio módulo (o card só existe depois que ele carregou), por isso vão direto em window.
 // ---------------------------------------------------------------------
 const INV_NOME_CURTO = { rv: 'RV e fundos', poupanca: 'Poupança', igpm: 'IGP-M +', outros: 'Outros' };
+const invTitular = { k: null, nome: null }; // pessoa escolhida no card (vale até recarregar o app)
+const botaoPessoaInv = () => `<button type="button" onclick="escolherPessoaInvestimentos()" style="display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink);font-size:var(--fs-sec,12.5px);min-height:32px"><svg data-lucide="user" style="width:14px;height:14px"></svg>${rzEsc(invTitular.nome || 'Todas as pessoas')}<svg data-lucide="chevron-down" style="width:14px;height:14px"></svg></button>`;
 function montarCardInvestimentos(h) {
     const total = Number(h.total) || 0, f = h.faixas || {}, ms = h.mes;
+    if (!total) return `<div class="rz-card" id="rz-card-inv"><div class="rz-card-h"><h3 class="rz-res-titulo">Nenhuma aplicação de ${rzEsc(invTitular.nome || 'ninguém')}</h3></div>
+        <p class="rz-res-sub">A pessoa entra pela Propriedade da conta de investimento.</p>${botaoPessoaInv()}</div>`;
     const pct = v => (total ? Math.round(Number(v || 0) / total * 100) : 0);
     const faixas = [['Garantido', f.garantido, 'var(--pine)'], ['Crédito sem garantia', f.credito, 'var(--brass, #b7791f)'], ['Renda variável e fundos', f.rv_fundos, 'var(--sage)']]
         .filter(x => Number(x[1]) > 0);
@@ -1407,8 +1414,9 @@ function montarCardInvestimentos(h) {
         <span class="rz-idx-v"><b>${fmtNum(g.pct, 1)}%</b> · ${Number(g.qtd)}</span></div>`).join('');
     const mesTxt = ms && ms.ganho != null ? ` · ${NOMES_MES_LONGO[(ms.m || 1) - 1]}: ${Number(ms.ganho) >= 0 ? '+' : ''}${moedaCurta(ms.ganho)}${ms.rent != null ? ` (${fmtNum(Number(ms.rent) * 100, 2)}%)` : ''}` : '';
     const titulo = maior ? `${INV_NOME_CURTO[maior.grupo] || maior.nome} é ${fmtNum(maior.pct, 0)}% da carteira de ${formatarPatrimonioCompacto(total)}` : `Carteira de ${formatarPatrimonioCompacto(total)}`;
-    return `<div class="rz-card">
+    return `<div class="rz-card" id="rz-card-inv">
         ${cabecalhoGrafico(titulo, `${Number(h.contas)} ${Number(h.contas) === 1 ? 'conta' : 'contas'} · ${Number(h.aplicacoes)} aplicações${mesTxt}`, 'abrirInfoInvestimentosHoje()')}
+        ${botaoPessoaInv()}
         ${barra}<div class="rz-idx" style="gap:6px;margin-top:8px">${leg}</div>
         <p class="rz-res-sub" style="margin-top:14px;font-weight:600;color:var(--ink)">Por índice</p>
         <div class="rz-idx" style="margin-top:8px">${linhas}</div>
@@ -1426,10 +1434,32 @@ window.abrirInfoInvestimentosHoje = () => {
     abrirSheet(rzSheetCabecalho('Sobre o card Investimentos') + `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
         itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')}</div></div></div>`);
 };
+// Pessoas donas das contas de investimento: da empresa pelo id, externas por 'ext:<nome>' (a mesma chave do FGC).
+window.escolherPessoaInvestimentos = async () => {
+    const { data: ats } = await dbAuth.from('cofre_ativos').select('id').eq('cliente_id', CLIENTE_ID_SUPABASE).eq('ramo', 'investimentos').eq('status', 'ativo');
+    const ids = (ats || []).map(a => a.id);
+    const { data: props } = ids.length ? await dbAuth.from('propriedade_ativo').select('pessoa_id, nome_externo').in('ativo_id', ids) : { data: [] };
+    const pids = [...new Set((props || []).map(x => x.pessoa_id).filter(Boolean))];
+    const { data: pes } = pids.length ? await dbAuth.from('pessoas').select('id, nome').in('id', pids) : { data: [] };
+    const lista = [...(pes || []).map(p => ({ k: p.id, nome: p.nome, ic: 'user' })),
+        ...[...new Set((props || []).filter(x => !x.pessoa_id && x.nome_externo).map(x => x.nome_externo.trim()))].map(n => ({ k: 'ext:' + n.toLowerCase(), nome: n, ic: 'user-round', sub: 'externa' }))]
+        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    const trocar = async (k, nome) => {
+        invTitular.k = k; invTitular.nome = nome;
+        const { data, error } = await dbAuth.rpc('fn_investimentos_hoje', { p_cliente_id: CLIENTE_ID_SUPABASE, p_titular: k });
+        const el = document.getElementById('rz-card-inv');
+        if (error || !el) { if (error) console.warn('[resultados] pessoa:', error.message); return; }
+        el.outerHTML = montarCardInvestimentos(data || {});
+        if (typeof rzIcones === 'function') rzIcones();
+    };
+    abrirSheetAcoes({ titulo: 'Pessoa', sub: 'Carteira de investimentos', acoes: [
+        { icone: 'users', titulo: 'Todas as pessoas', aoTocar: () => trocar(null, null) },
+        ...lista.map(p => ({ icone: p.ic, titulo: p.nome, sub: p.sub, aoTocar: () => trocar(p.k, p.nome) }))] });
+};
 window.abrirRelatoriosInvestimentos = () => {
     const abrir = (cod, tipo) => () => setTimeout(() => {
         if (typeof rzMostrarBloqueio === 'function' && rzMostrarBloqueio(cod)) return;
-        if (typeof window.abrirRelatorioExecutivo === 'function') window.abrirRelatorioExecutivo(tipo);
+        if (typeof window.abrirRelatorioExecutivo === 'function') window.abrirRelatorioExecutivo(tipo, invTitular.k ? { titular: invTitular.k, titularNome: invTitular.nome } : {});
     }, 60);
     abrirSheetAcoes({ titulo: 'Relatórios de investimentos', sub: 'Tela, PDF e planilha', acoes: [
         { icone: 'pie-chart', titulo: 'Índices e liquidez', sub: 'Índice, prazo e rendimento', aoTocar: abrir('relatorios.investimentos', 'inv_indices') },
