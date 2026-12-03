@@ -1,6 +1,11 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.16.0 · 29/11/2026
+// Versão: 1.17.0 · 03/12/2026
+//
+// v1.17.0 (03/12/2026, sessão 20261203-0840-investimentos-a1-a2, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.4.0, passo A2) —
+//   Cupom do Tesouro com juros semestrais: a aplicação nova desse título já nasce com o item "Cupom semestral" (a cada 6 meses, até o
+//   vencimento) e a ocorrência do próximo cupom; tocar no cupom em aberto abre o Rendimento (juros/cupom) com a data do cupom, e lançar
+//   conclui a ocorrência com o valor bruto e abre a do cupom seguinte.
 //
 // v1.16.0 (29/11/2026, sessão 20261129-2340-investimentos-lote-abrir, demanda 885410f9; achado do Nicola 29/11 23:33) — CORRIGIDO:
 //   aplicação criada pelas "Várias compras e vendas" (FIIB11) dava "Contrato não encontrado." ao tocar: a lista de contratos da tela
@@ -19,15 +24,11 @@
 //   ao mês) e a TIR desde o início: dinheiro que saiu e entrou (aplicações, posição inicial, resgates, proventos, impostos e taxas)
 //   pela data, com o valor do início como saída e o valor do fim como entrada; (2) na conta, chips de tipo de aplicação (CDB, LCI/LCA,
 //   Tesouro, FII…) no Financeiro: um ou mais tipos recalculam o gráfico, os quadros e a lista; "Todos" volta ao total.
-//
-// v1.12.0 (29/11/2026, sessão 20261129-2215-investimentos-print, demanda 885410f9; passo I, F44 e F45) — card Aplicações da conta:
-//   botão "Ler print ou extrato" (investimentos-print.js). A Nova aplicação aceita os campos já preenchidos pela leitura (abre por
-//   cima da conferência, sem perdê-la).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.11.0 … v1.11.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.12.0 … v1.12.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.16.0';
+export const VERSAO = '1.17.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -350,6 +351,12 @@ async function criarAplicacao(a, cod, r, contaId = null) {
         const ids = (mods || []).map(m => m.id);
         if (ids.length) await db().rpc('fn_contrato_itens_sugeridos_criar', { p_contrato_id: con.id, p_modelos: ids, p_canal: 'app' });
     } catch (e) { console.warn('[investimentos] itens:', e?.message || e); }
+    if (cod === 'inv_rf_tesouro' && dados.titulo) { // v1.17.0 — A2: Tesouro com juros semestrais ganha o item "Cupom semestral"
+        try {
+            const { data: tt } = await db().from('tesouro_titulos').select('juros_semestrais, vencimento').eq('codigo', dados.titulo).maybeSingle();
+            if (tt?.juros_semestrais && tt.vencimento) await criarItemCupom(clienteId, con.id, tt.vencimento);
+        } catch (e) { console.warn('[investimentos] cupom:', e?.message || e); }
+    }
     if (!EH_RV(cod)) { // v1.4.0 — na renda variável a primeira posição vem por fn_rv_evento_registrar (investimentos-rv.js)
         const { error: eMov } = await db().rpc('fn_aplicacao_movimento_registrar', { p_contrato_id: con.id, p_tipo: 'aplicacao', p_data: data, p_valor: valor, p_observacao: 'Aplicação inicial', p_conta_id: contaId || null });
         if (eMov) throw eMov;
@@ -357,6 +364,30 @@ async function criarAplicacao(a, cod, r, contaId = null) {
     await recarregarContratosApp();
     window.dispatchEvent(new CustomEvent('cofre:recarregar-eventos'));
     return con.id;
+}
+// v1.17.0 — A2: próximo cupom (no dia e mês do vencimento e 6 meses depois) a partir de uma data
+function proximoCupom(vencimento, aPartirDe) {
+    const [vy, vm, vd] = String(vencimento).slice(0, 10).split('-').map(Number);
+    for (let k = 0; k < 120; k++) {
+        const d = new Date(vy, vm - 1 - 6 * k, vd), iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const ant = new Date(vy, vm - 1 - 6 * (k + 1), vd), isoAnt = `${ant.getFullYear()}-${String(ant.getMonth() + 1).padStart(2, '0')}-${String(ant.getDate()).padStart(2, '0')}`;
+        if (isoAnt < aPartirDe) return iso >= aPartirDe ? iso : null;
+    }
+    return null;
+}
+async function criarItemCupom(clienteId, contratoId, vencimento) {
+    const prox = proximoCupom(vencimento, hoje()); if (!prox) return;
+    const { data: it, error } = await db().from('cofre_itens_controle').insert({ cliente_id: clienteId, contrato_id: contratoId, tipo: 'evento', titulo: 'Cupom semestral',
+        descricao: 'Juros pagos a cada 6 meses pelo Tesouro; registre como Rendimento (juros/cupom).', recorrente: true, frequencia_intervalo: 6, frequencia_unidade: 'mes',
+        data_base: prox, data_fim: String(vencimento).slice(0, 10), alerta_ativo: true, antecedencia_alerta_dias: 7, origem: 'manual', direcao_alerta: 'inicio',
+        gerar_desde_inicio: false, origem_chave: 'cupom:' + contratoId }).select('id').single();
+    if (error) throw error;
+    await criarOcorrenciaCupom(clienteId, it.id, prox);
+}
+async function criarOcorrenciaCupom(clienteId, itemId, data) {
+    const { error } = await db().from('cofre_ocorrencias_controle').insert({ cliente_id: clienteId, item_controle_id: itemId, competencia: data.slice(0, 7) + '-01',
+        data_prevista_original: data, data_prevista_atual: data, tipo: 'prevista', origem: 'regra' });
+    if (error) throw error;
 }
 async function recarregarContratosApp() {
     try {
@@ -513,6 +544,7 @@ const TIPOS_REND = {
     jcp: { nome: 'JCP', cat: 'inv_jcp', info: 'Juros sobre capital próprio: outra forma de a empresa distribuir lucro. Tem 15% de IR retido na fonte — o que cai no caixa já é o líquido.' },
     rendimento: { nome: 'Rendimento de fundo ou poupança', cat: 'inv_rendimento', info: 'Rendimento distribuído por fundo (ex.: FII todo mês) ou juros da poupança no aniversário. Em geral isento para pessoa física (poupança; FII que cumpre as regras).' },
 };
+const somaDiasIso = (iso, n) => { const d = new Date(String(iso).slice(0, 10) + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }; // v1.17.0
 const aliqTabela = (dias) => (dias <= 180 ? 0.225 : dias <= 360 ? 0.20 : dias <= 720 ? 0.175 : 0.15);
 const diasDesde = (iso) => Math.max(0, Math.round((new Date(hoje() + 'T12:00:00') - new Date(String(iso || hoje()).slice(0, 10) + 'T12:00:00')) / 86400000));
 const pctTxt = (v) => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
@@ -644,7 +676,7 @@ async function abrirFormResgate(con, tipo, pre = null) {
 }
 
 // G — um link só "Rendimento": o tipo é o primeiro campo e a tela se ajusta
-async function abrirFormRendimento(con, tipo, pre = null) {
+async function abrirFormRendimento(con, tipo, pre = null, oc = null) { // v1.17.0 — oc: ocorrência do cupom que este lançamento conclui
     const contasInfo = await contasDoMovimento(con.clienteId, con.ativoId); // v1.8.0 — P2
     const T = TIPOS_REND[tipo] || TIPOS_REND.jcp;
     const dias = diasDesde(con.inicio), isento = !!con.dadosModelo?.isento_ir;
@@ -655,7 +687,8 @@ async function abrirFormRendimento(con, tipo, pre = null) {
     const vl = (id, rot) => campo(id, rot, `<input type="number" id="${id}" step="0.01" min="0" inputmode="decimal"><span class="rz-hint" id="${id}-pc"></span>`);
     abrirSheetForm({ titulo: 'Rendimento', sub: con.descricao || '', rotuloSalvar: pre ? 'Excluir o antigo e lançar' : 'Lançar', empilhar: true,
         corpo: `${campo('inv-p-tipo', `Tipo ${infoBtnHtml('tipo_' + tipo)}`, `<select id="inv-p-tipo">${opcoes}</select>`)}
-            ${campo('inv-p-data', 'Data do pagamento', `<input type="date" id="inv-p-data" max="${hoje()}" value="${esc(pre?.data || hoje())}">`)}
+            ${oc ? '<p class="rz-desc">Cupom semestral do Tesouro: lance o que caiu na conta. A ocorrência do cupom é concluída e a do próximo é criada.</p>' : ''}
+            ${campo('inv-p-data', 'Data do pagamento', `<input type="date" id="inv-p-data" max="${hoje()}" value="${esc(pre?.data || (oc && oc.data_prevista_atual <= hoje() ? oc.data_prevista_atual : hoje()))}">`)}
             ${vl('inv-p-bruto', 'Bruto')}
             ${vl('inv-p-ir', `IR <small>${esc(sugTxt)}</small>`)}
             ${vl('inv-p-liq', 'Líquido (cai no caixa)')}
@@ -670,19 +703,26 @@ async function abrirFormRendimento(con, tipo, pre = null) {
                 const { error } = await db().rpc('fn_aplicacao_movimento_registrar', { p_contrato_id: con.id, p_tipo: 'amortizacao', p_data: data, p_valor: bruto, p_observacao: pre?.obs || null, p_ir: ir, p_iof: 0, p_taxa: 0, p_conta_id: contaLida('inv-p-conta', contasInfo) });
                 if (error) { erroRelancar(pre, error); return false; }
             } else {
-                const origem = (crypto?.randomUUID ? crypto.randomUUID() : null);
+                const origem = oc?.id || (crypto?.randomUUID ? crypto.randomUUID() : null); // v1.17.0 — o cupom liga o lançamento à ocorrência
                 const base = { cliente_id: con.clienteId, ativo_id: con.ativoId || null, contrato_id: con.id, competencia: data.slice(0, 7) + '-01', status: 'realizado', reembolsavel: false,
-                    origem_tipo: 'manual', origem_id: origem, vencimento: data, data_pagamento: data, incluir_contabilidade: true, natureza_economica: 'operacao', observacao: pre?.obs || null };
+                    origem_tipo: oc ? 'ocorrencia_controle' : 'manual', origem_id: origem, vencimento: data, data_pagamento: data, incluir_contabilidade: true, natureza_economica: 'operacao', observacao: pre?.obs || null };
                 const contaP = contaLida('inv-p-conta', contasInfo); if (contaP) base.conta_id = contaP; // v1.8.0 — P2
                 const linhas = [{ ...base, direcao: 'entrada', categoria: T.cat, valor: bruto, descricao: `${T.nome} · ${con.descricao || ''}` }];
                 if (ir > 0) linhas.push({ ...base, direcao: 'saida', categoria: 'inv_ir', valor: ir, descricao: `IR retido · ${T.nome} · ${con.descricao || ''}` });
                 const { error } = await db().from('lancamentos').insert(linhas);
                 if (error) { erroRelancar(pre, error); return false; }
             }
+            if (oc) { // v1.17.0 — A2: conclui o cupom e abre o seguinte
+                try {
+                    await db().from('cofre_ocorrencias_controle').update({ status_execucao: 'concluido', tratado_em: new Date().toISOString(), valor_real: bruto,
+                        tratamento_descricao: `Cupom recebido em ${dataBR(data)}` }).eq('id', oc.id);
+                    if (oc.item?.data_fim) { const seg = proximoCupom(oc.item.data_fim, somaDiasIso(oc.data_prevista_atual, 1)); if (seg) await criarOcorrenciaCupom(con.clienteId, oc.item_controle_id, seg); }
+                } catch (e) { console.warn('[investimentos] cupom:', e?.message || e); }
+            }
             toast('Rendimento registrado', 'sucesso'); await depoisDoMovimento(con); return true;
         } });
     setTimeout(() => {
-        document.getElementById('inv-p-tipo')?.addEventListener('change', (e) => { if (typeof fecharSheet === 'function') fecharSheet(); setTimeout(() => abrirFormRendimento(con, e.target.value, pre), 60); });
+        document.getElementById('inv-p-tipo')?.addEventListener('change', (e) => { if (typeof fecharSheet === 'function') fecharSheet(); setTimeout(() => abrirFormRendimento(con, e.target.value, pre, oc), 60); });
         let ultimo = 'inv-p-bruto';
         const set = (id, x) => { const el = document.getElementById(id); if (el) el.value = x > 0 ? String(Math.round(x * 100) / 100) : ''; };
         const recalc = (o) => {
@@ -1054,7 +1094,7 @@ const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set'
 const mesAno = (iso) => { const [y, m] = String(iso || '').slice(0, 7).split('-'); return y && m ? `${MES_CURTO[Number(m) - 1]}/${y}` : '—'; };
 async function montarOcorrenciasAplicacao(con) {
     const card = document.getElementById('fc-card-apl-oc'); if (!card) return;
-    const { data: itens, error: e1 } = await db().from('cofre_itens_controle').select('id, titulo, frequencia_intervalo, frequencia_unidade, ativo, subtipo_id').eq('contrato_id', con.id);
+    const { data: itens, error: e1 } = await db().from('cofre_itens_controle').select('id, titulo, frequencia_intervalo, frequencia_unidade, ativo, subtipo_id, data_fim').eq('contrato_id', con.id);
     if (e1) throw e1;
     const porItem = Object.fromEntries((itens || []).map(i => [i.id, i]));
     let oc = [];
@@ -1072,11 +1112,12 @@ async function montarOcorrenciasAplicacao(con) {
     const feitas = oc.filter(o => o.status_execucao !== 'aberto').sort((a, b) => String(b.data_prevista_atual).localeCompare(String(a.data_prevista_atual)));
     const lista = [...abertas, ...feitas].slice(0, 12);
     const ehAporte = (o) => /aporte/i.test(porItem[o.item_controle_id]?.titulo || '');
+    const ehCupom = (o) => /cupom/i.test(porItem[o.item_controle_id]?.titulo || ''); // v1.17.0 — A2
     const linha = (o) => {
         const it = porItem[o.item_controle_id] || {}, aberta = o.status_execucao === 'aberto';
         const sub = aberta ? `${mesAno(o.data_prevista_atual)} · a fazer até ${dataBR(o.data_prevista_atual)}`
             : `${mesAno(o.data_prevista_atual)} · ${dataBR(o.data_prevista_atual)} · ${ORIGEM_ROT[o.origem] || 'Informado'}`;
-        return `<div class="rz-row rz-link" data-apl-oc="${o.id}"><div class="rz-ic"><i data-lucide="${ehAporte(o) ? 'coins' : 'refresh-cw'}"></i></div>
+        return `<div class="rz-row rz-link" data-apl-oc="${o.id}"><div class="rz-ic"><i data-lucide="${ehAporte(o) || ehCupom(o) ? 'coins' : 'refresh-cw'}"></i></div>
             <div class="rz-tx"><b>${esc(it.titulo || 'Ocorrência')}</b><span>${esc(sub)}</span></div>
             <div class="rz-rt">${o.valor_real != null ? `<b>${esc(moeda(o.valor_real))}</b>` : ''}${aberta ? '<span class="rz-st rz-warn">Em aberto</span>' : ''}</div><i data-lucide="chevron-right" class="rz-chev"></i></div>`;
     };
@@ -1084,9 +1125,9 @@ async function montarOcorrenciasAplicacao(con) {
         ${lista.length ? lista.map(linha).join('') : '<div class="rz-empty"><div class="rz-ic"><i data-lucide="calendar-check"></i></div><p>Nada registrado ainda.</p></div>'}`;
     card.querySelectorAll('[data-apl-oc]').forEach(r => r.addEventListener('click', () => {
         const o = oc.find(x => x.id === r.dataset.aplOc); if (!o) return;
-        if (o.status_execucao === 'aberto') { if (ehAporte(o)) abrirFormAporte(con); else abrirInformarValor(con, o.data_prevista_atual); return; }
+        if (o.status_execucao === 'aberto') { if (ehCupom(o)) abrirFormRendimento(con, 'juros', null, { ...o, item: porItem[o.item_controle_id] }); else if (ehAporte(o)) abrirFormAporte(con); else abrirInformarValor(con, o.data_prevista_atual); return; }
         const it = porItem[o.item_controle_id] || {};
-        if (o.valor_real != null && !ehAporte(o)) { tocarValor(con, { data: o.data_prevista_atual, valor: o.valor_real, origem: o.origem, obs: o.tratamento_descricao }); return; }
+        if (o.valor_real != null && !ehAporte(o) && !ehCupom(o)) { tocarValor(con, { data: o.data_prevista_atual, valor: o.valor_real, origem: o.origem, obs: o.tratamento_descricao }); return; }
         const linhas = [`${mesAno(o.data_prevista_atual)} · ${dataBR(o.data_prevista_atual)}`, o.valor_real != null ? `Valor: ${moeda(o.valor_real)}` : '', `Origem: ${ORIGEM_ROT[o.origem] || 'Informado'}`, o.tratamento_descricao || ''].filter(Boolean);
         if (typeof rzAviso === 'function') rzAviso({ titulo: it.titulo || 'Ocorrência', linhas }); else toast(linhas.join(' · '));
     }));
