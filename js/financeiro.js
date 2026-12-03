@@ -1,7 +1,11 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.114.0 · 29/11/2026
+// Versão: 1.115.0 · 02/12/2026
+//
+// v1.115.0 (02/12/2026, sessão 20261202-2150-extrato-xlsx, demanda 6a3e6679) — Importar extrato .xlsx: a aba passa a ser lida até a
+//   última célula que existe, e não até o tamanho que o arquivo declara. O extrato do Itaú da Rumo (nov/2026) dizia ter 13 linhas
+//   e tinha 61 — só 2 dos 34 lançamentos entravam. Versão anterior: 1.114.0
 //
 // v1.114.0 (29/11/2026, sessão 20261129-2250-investimentos-tir, demanda 885410f9) — Financeiro da conta de investimento: os chips de
 //   tipo de aplicação (investimentos.js 1.13.0) aparecem no card do gráfico e filtram os quadros e a lista; o lançamento passa a
@@ -24,14 +28,11 @@
 // divisão ou fica em "Para você decidir". processarExtratoViaIA(file, input, { tipo: 'comprovante' }) também é usada pelo Cofre
 // ("Lançar como recebimento"). (2) DIVIDIR EM N MESES: a carta da Conciliação chama ctx.dividir e abrirDividirRecebimento aceita
 // { mensalidades } para abrir já preenchida com os meses sugeridos pelo motor (dar_baixa_multipla). Versão anterior: 1.110.0.
-//
-// v1.110.0 (27/11/2026, sessão 20261127-2235-busca-geral; FICHA_BUSCA_E_FILTRO_DAS_TELAS_RAIZ v1.1.0, D3 de acordo do Nicola 27/11 22:31)
-// — buscarLancamentosTexto e abrirLancamentoDaBusca: a busca geral acha lançamentos e recebimentos do mês e abre a aba já filtrada.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.109.0 … v1.109.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.110.0 … v1.110.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.114.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.115.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -3344,6 +3345,29 @@ function financeiroRenderCabecalho(aba) {
             inp.click();
         }
 
+        // v1.115.0 (02/12/2026, demanda 6a3e6679) — o .xlsx guarda o "tamanho" da aba (<dimension ref>) e o SheetJS lê só até
+        // ele. Extrato do Itaú da Rumo (nov/2026) declarava A1:F13 com dados até a linha 61: a importação pegou 2 de 34
+        // lançamentos, sem erro. Aqui o intervalo é refeito pelas células que existem de fato. Custo: uma volta nas chaves
+        // já carregadas na memória (frações de milissegundo).
+        function financeiroRecalcularIntervaloAba(aba) {
+            if (!aba) return;
+            // parte do que foi declarado e só AMPLIA: um arquivo certo continua lido exatamente como antes
+            const decl = aba['!ref'] ? XLSX.utils.decode_range(aba['!ref']) : null;
+            let rMin = decl ? decl.s.r : Infinity, cMin = decl ? decl.s.c : Infinity, rMax = decl ? decl.e.r : -1, cMax = decl ? decl.e.c : -1;
+            for (const chave of Object.keys(aba)) {
+                if (chave.charAt(0) === '!') continue;
+                const c = XLSX.utils.decode_cell(chave);
+                if (c.r < rMin) rMin = c.r; if (c.c < cMin) cMin = c.c;
+                if (c.r > rMax) rMax = c.r; if (c.c > cMax) cMax = c.c;
+            }
+            if (rMax < 0) return;
+            const real = XLSX.utils.encode_range({ s: { r: rMin, c: cMin }, e: { r: rMax, c: cMax } });
+            if (aba['!ref'] !== real) {
+                devLog('EXTRATO_INTERVALO', `Aba declarava ${aba['!ref'] || '(nada)'}; lido ${real}`);
+                aba['!ref'] = real;
+            }
+        }
+
         export async function processarExtratoImportado(inputElement) {
 
             const file = inputElement.files[0];
@@ -3368,7 +3392,10 @@ function financeiroRenderCabecalho(aba) {
 
                 const nomeAba = workbook.SheetNames.includes('Lançamentos') ? 'Lançamentos' : workbook.SheetNames[0];
 
-                const linhas = XLSX.utils.sheet_to_json(workbook.Sheets[nomeAba], { header: 1, raw: true });
+                const aba = workbook.Sheets[nomeAba];
+                financeiroRecalcularIntervaloAba(aba); // v1.115.0 — não confiar no tamanho que o arquivo declara
+
+                const linhas = XLSX.utils.sheet_to_json(aba, { header: 1, raw: true });
 
                 // Localiza a linha de cabeçalho de verdade (a que contém "Data" e "Lançamento"),
 
