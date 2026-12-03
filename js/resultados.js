@@ -1,8 +1,14 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.27.0 (27/11/2026 — card Por grupo em ordem decrescente)
+// VERSÃO: Beta v2.28.0 (03/12/2026 — card Investimentos na lente Investimentos)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.28.0) (03/12/2026, sessão 20261203-0850-investimentos-h-p, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.5.0,
+//   F42, PROTOTIPO_INVESTIMENTOS_I5_H_P v1.1.0; de acordo do Nicola 03/12 09:28 e 09:34) — na lente Investimentos, o card
+//   "Investimentos" antes do Exposição ao FGC: manchete com o total e o último mês fechado, a barra de risco em três faixas
+//   (garantido, crédito sem garantia, renda variável e fundos), o gráfico "Por índice" no padrão do Contratos por índice e o
+//   atalho "Relatórios de investimentos ›" (sheet com os relatórios do ramo). Sem linhas de alerta: FGC acima, vencimentos e
+//   cupons ficam na Minha gestão. Dados de fn_investimentos_hoje. Versão anterior: 2.27.0
 // NOVIDADES (Beta v2.27.0) (27/11/2026, sessão 20261127-2210-busca-filtro, pedido do Nicola 27/11 22:05) — card "Por grupo" do Hoje:
 //   receitas, despesas e fora do resultado em ordem decrescente de valor. Versão anterior: 2.26.0
 // NOVIDADES (Beta v2.26.0) (26/11/2026, sessão 20261126-1215-investimentos-i4, demanda 885410f9; PLANO_EXECUCAO_I2_I3_I4_INVESTIMENTOS_RAIZ
@@ -141,7 +147,7 @@
 // Versões anteriores (v2.4.0 … v2.4.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.27.0';
+export const VERSAO = '2.28.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 
 // ---------------------------------------------------------------------
@@ -727,21 +733,23 @@ async function renderizarConteudo() {
         // v2.11.0 (fatia 8) — o ano anterior (todo número compara), o resultado por ramo (Todo o patrimônio) e os indicadores
         // do ramo (lente). Erro aqui só tira a comparação ou o card; o resto do Hoje segue.
         const pr = podeVerPorRamo() && filtro.abrangencia === 'carteira';
-        const [antR, porRamoR, indR, fgcR] = await Promise.all([
+        const [antR, porRamoR, indR, fgcR, invR] = await Promise.all([
             filtro.abrangencia === 'carteira'
                 ? dbAuth.rpc('fn_resumo_resultados', { p_cliente_id: CLIENTE_ID_SUPABASE, p_uso, p_ano: filtro.ano - 1, p_ramo })
                 : Promise.resolve({ data: null }),
             pr && !p_ramo && !p_uso ? dbAuth.rpc('fn_hoje_por_ramo', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ano: filtro.ano }) : Promise.resolve({ data: null }),
             pr && p_ramo ? dbAuth.rpc('fn_hoje_ramo_indicadores', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ramo, p_ano: filtro.ano }) : Promise.resolve({ data: null }),
             pr && p_ramo === 'investimentos' ? dbAuth.rpc('fn_fgc_exposicao', { p_cliente_id: CLIENTE_ID_SUPABASE }) : Promise.resolve({ data: null }), // v2.26.0 — I4
+            pr && p_ramo === 'investimentos' ? dbAuth.rpc('fn_investimentos_hoje', { p_cliente_id: CLIENTE_ID_SUPABASE }) : Promise.resolve({ data: null }), // v2.28.0 — F42
         ]);
         if (minha !== geracao) return;
-        [antR, porRamoR, indR, fgcR].forEach(x => { if (x.error) console.warn('[resultados] fatia 8:', x.error.message); });
+        [antR, porRamoR, indR, fgcR, invR].forEach(x => { if (x.error) console.warn('[resultados] fatia 8:', x.error.message); });
         const resumoAnt = antR.error ? null : (Array.isArray(antR.data) ? antR.data[0] : antR.data);
         const porRamo = porRamoR.error ? null : porRamoR.data;
         if (porRamo) ultimoPorRamo = porRamo; // v2.12.0
         const indRamo = indR.error ? null : indR.data;
         if (indRamo && fgcR && !fgcR.error && Array.isArray(fgcR.data)) indRamo.fgc = fgcR.data; // v2.26.0 — card Exposição ao FGC
+        if (indRamo && invR && !invR.error && invR.data) indRamo.inv = invR.data; // v2.28.0 — card Investimentos (F42)
         if (resumoR.error) throw resumoR.error;
         if (perfR.error) throw perfR.error;
         if (mensalR.error) throw mensalR.error;
@@ -1102,6 +1110,9 @@ function montarCardsDoRamo(ramo, ind) {
             obras.length ? 'Barra escura = pago; traço = avanço físico. Gasto passando do físico pede atenção.' : (planos.length ? 'Barra escura = pago do plano de pagamento.' : '')));
     }
 
+    // v2.28.0 (F42) — Investimentos: o card da carteira (risco e índice), antes do FGC.
+    if (ramo === 'investimentos' && ind.inv && Number(ind.inv.total) > 0) cards.push(montarCardInvestimentos(ind.inv));
+
     // v2.26.0 (I4) — Investimentos: exposição ao FGC por banco, em % do limite de R$ 250 mil (as 5 maiores). Traço = limite.
     if (ramo === 'investimentos' && Array.isArray(ind.fgc) && ind.fgc.length) {
         const LIM = 250000, fgc = ind.fgc.slice(0, 5), varios = new Set(ind.fgc.map(x => x.titular_chave)).size > 1;
@@ -1371,6 +1382,64 @@ function montarGraficoIndicador(series) {
         <p class="rz-res-fonte">Fonte: Raiz · resultado da carteira; índices do Banco Central · escolha até 2 para comparar</p>
     </div>`;
 }
+
+// ---------------------------------------------------------------------
+// v2.28.0 (F42, protótipo I5 H v1.1.0) — card Investimentos: manchete, barra de risco em três faixas, por índice (mesmo desenho do
+// Contratos por índice) e o atalho dos relatórios do ramo. Sem alerta (fica na Minha gestão). Dados de fn_investimentos_hoje.
+// As duas funções de toque são do próprio módulo (o card só existe depois que ele carregou), por isso vão direto em window.
+// ---------------------------------------------------------------------
+const INV_NOME_CURTO = { rv: 'RV e fundos', poupanca: 'Poupança', igpm: 'IGP-M +', outros: 'Outros' };
+function montarCardInvestimentos(h) {
+    const total = Number(h.total) || 0, f = h.faixas || {}, ms = h.mes;
+    const pct = v => (total ? Math.round(Number(v || 0) / total * 100) : 0);
+    const faixas = [['Garantido', f.garantido, 'var(--pine)'], ['Crédito sem garantia', f.credito, 'var(--brass, #b7791f)'], ['Renda variável e fundos', f.rv_fundos, 'var(--sage)']]
+        .filter(x => Number(x[1]) > 0);
+    let x0 = 0;
+    const barra = `<svg class="rz-idx-t" style="height:14px;margin-top:12px" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" aria-label="Carteira por risco">${
+        faixas.map(([, v, c]) => { const w = total ? Number(v) / total * 100 : 0; const r = `<rect x="${Math.round(x0 * 100) / 100}" width="${Math.round(w * 100) / 100}" height="14" style="fill:${c}"/>`; x0 += w; return r; }).join('')}</svg>`;
+    const leg = faixas.map(([n, v, c]) => `<div class="rz-idx-l" style="grid-template-columns:14px 1fr auto;gap:8px"><svg viewBox="0 0 10 10" style="width:10px;height:10px"><rect width="10" height="10" rx="2" style="fill:${c}"/></svg>
+        <span class="rz-idx-n" style="font-weight:500">${rzEsc(n)}</span><span class="rz-idx-v"><b>${moedaCurta(v)}</b> · ${pct(v)}%</span></div>`).join('');
+    const idx = (h.por_indice || []).filter(g => Number(g.valor) > 0);
+    const maior = idx.reduce((m, g) => (g.grupo !== 'rv' && (!m || Number(g.valor) > Number(m.valor)) ? g : m), null);
+    const linhas = idx.map(g => `<div class="rz-idx-l" style="grid-template-columns:92px 1fr auto">
+        <span class="rz-idx-n">${rzEsc(INV_NOME_CURTO[g.grupo] || g.nome)}</span>
+        <svg class="rz-idx-t" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><rect class="rz-idx-fundo" width="100" height="12" rx="2"/><rect class="${g === maior ? 'rz-idx-hl' : 'rz-idx-b'}" width="${Math.max(1, Math.min(100, Number(g.pct) || 0)).toFixed(1)}" height="12" rx="2"/></svg>
+        <span class="rz-idx-v"><b>${fmtNum(g.pct, 1)}%</b> · ${Number(g.qtd)}</span></div>`).join('');
+    const mesTxt = ms && ms.ganho != null ? ` · ${NOMES_MES_LONGO[(ms.m || 1) - 1]}: ${Number(ms.ganho) >= 0 ? '+' : ''}${moedaCurta(ms.ganho)}${ms.rent != null ? ` (${fmtNum(Number(ms.rent) * 100, 2)}%)` : ''}` : '';
+    const titulo = maior ? `${INV_NOME_CURTO[maior.grupo] || maior.nome} é ${fmtNum(maior.pct, 0)}% da carteira de ${formatarPatrimonioCompacto(total)}` : `Carteira de ${formatarPatrimonioCompacto(total)}`;
+    return `<div class="rz-card">
+        ${cabecalhoGrafico(titulo, `${Number(h.contas)} ${Number(h.contas) === 1 ? 'conta' : 'contas'} · ${Number(h.aplicacoes)} aplicações${mesTxt}`, 'abrirInfoInvestimentosHoje()')}
+        ${barra}<div class="rz-idx" style="gap:6px;margin-top:8px">${leg}</div>
+        <p class="rz-res-sub" style="margin-top:14px;font-weight:600;color:var(--ink)">Por índice</p>
+        <div class="rz-idx" style="margin-top:8px">${linhas}</div>
+        <p class="rz-res-fonte">Fonte: Raiz · valor de cada aplicação · FGC por banco e titular</p>
+        <button type="button" onclick="abrirRelatoriosInvestimentos()" style="display:flex;align-items:center;justify-content:center;gap:4px;width:100%;margin-top:12px;padding-top:12px;border:0;border-top:1px solid var(--line);background:none;color:var(--sprout);font-weight:600;font-size:var(--fs-corpo,14px);min-height:44px">Relatórios de investimentos<svg data-lucide="chevron-right" style="width:16px;height:16px"></svg></button>
+    </div>`;
+}
+window.abrirInfoInvestimentosHoje = () => {
+    const itens = [
+        ['Barra de risco', 'Garantido: Tesouro Direto e o que cabe no FGC (CDB, LCI, LCA e poupança até R$ 250 mil por banco e titular). Crédito sem garantia: debênture, CRI, CRA, LF e o que passa do FGC. Renda variável e fundos: ações, FII, fundos e previdência.'],
+        ['Por índice', 'Quanto da carteira está presa a cada índice: IPCA +, pré, % do CDI, CDI +. O número depois do % é a quantidade de aplicações.'],
+        ['Mês', 'O ganho do último mês fechado, como no relatório Evolução da carteira.'],
+        ['Alertas', 'FGC acima do limite, vencimentos e cupons aparecem na Minha gestão.'],
+    ];
+    abrirSheet(rzSheetCabecalho('Sobre o card Investimentos') + `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
+        itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')}</div></div></div>`);
+};
+window.abrirRelatoriosInvestimentos = () => {
+    const abrir = (cod, tipo) => () => setTimeout(() => {
+        if (typeof rzMostrarBloqueio === 'function' && rzMostrarBloqueio(cod)) return;
+        if (typeof window.abrirRelatorioExecutivo === 'function') window.abrirRelatorioExecutivo(tipo);
+    }, 60);
+    abrirSheetAcoes({ titulo: 'Relatórios de investimentos', sub: 'Tela, PDF e planilha', acoes: [
+        { icone: 'pie-chart', titulo: 'Índices e liquidez', sub: 'Índice, prazo e rendimento', aoTocar: abrir('relatorios.investimentos', 'inv_indices') },
+        { icone: 'trending-up', titulo: 'Evolução da carteira', sub: 'Valor e ganho mês a mês', aoTocar: abrir('relatorios.investimentos', 'inv_evolucao') },
+        { icone: 'coins', titulo: 'Proventos e rendimentos', sub: 'Quanto a carteira paga', aoTocar: abrir('relatorios.investimentos', 'inv_proventos') },
+        { icone: 'receipt', titulo: 'Custos dos investimentos', sub: 'IR, IOF e taxas', aoTocar: abrir('relatorios.investimentos', 'inv_custos') },
+        { icone: 'landmark', titulo: 'Exposição ao FGC', sub: 'Quanto passa da garantia', aoTocar: abrir('relatorios.investimentos_fgc', 'fgc') },
+        { icone: 'line-chart', titulo: 'Renda variável', sub: 'Posição e resultado', aoTocar: abrir('relatorios.investimentos', 'rv') },
+    ] });
+};
 
 // v2.5.0 (dem 4de70503) — Contratos por índice: barras deitadas (ranking, REL-25), a maior fatia em destaque.
 function montarContratosPorIndice(r) {

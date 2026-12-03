@@ -1,6 +1,13 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.29.0 · 29/11/2026
+// Versão: 1.30.0 · 03/12/2026
+//
+// v1.30.0 (03/12/2026, sessão 20261203-0850-investimentos-h-p, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.5.0, F50,
+//   PROTOTIPO_INVESTIMENTOS_I5_H_P v1.1.0, de acordo do Nicola 03/12 09:28 e 09:34) — relatório novo "Índices, liquidez e projeção"
+//   (tipo inv_indices, relatorios.investimentos): distribuição da carteira por índice com taxa média e equivalente ao ano, liquidez
+//   por ano de vencimento com o acumulado, o realizado de 12 meses e a projeção de 12 meses e 5 anos contra CDI e IPCA (premissas do
+//   Focus, do Banco Central). Situação de hoje, filtro de conta; tela, PDF e planilha. Dados de fn_relatorio_investimentos_indices.
+//   Versão anterior: 1.29.0
 //
 // v1.29.0 (29/11/2026, sessão 20261129-2040-investimentos-relatorios, demanda 885410f9; FICHA_I3A_RELATORIOS_R2_R5_R7 v1.0.0, F31) —
 //   Investimentos: Evolução da carteira (R2), Proventos e rendimentos (R5) e Custos dos investimentos (R7), de fn_relatorio_investimentos,
@@ -15,18 +22,15 @@
 // v1.26.0 (28/11/2026, sessão 20261128-0120-viagens-categorias, demanda d8061e47; pedido do Nicola 28/11 01:15) — relatório Viagens
 //   abre cada viagem nos custos por categoria (voos, hospedagem, carro, ingressos…): valor dos itens pagos, com a mesma regra do
 //   Relatório de viagem (lido de fn_ciclo_roteiro de cada viagem, sem mudança no banco). Versão anterior: 1.25.0
-//
-// v1.25.0 (28/11/2026, sessão 20261128-0055-viagens-resumo-2, demanda d8061e47; revisão do Nicola 28/11 00:50) — relatório Viagens
-//   sem tabela: cada viagem em 2 linhas (nome e pago; período, dias, tipo e pessoas embaixo) e o total; sai Cotado. Versão anterior: 1.24.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.24.0 … v1.24.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.25.0 … v1.25.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.29.0';
+export const VERSAO = '1.30.0';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -1497,6 +1501,87 @@ async function escolherContaInvestimento() {
         ...contas.map(c => ({ icone: 'landmark', titulo: c.nome_exibicao, aoTocar: () => { Object.assign(estado.filtro, { conta: c.id, contaNome: c.nome_exibicao }); carregar(); } }))] });
 }
 
+// ---------------------------------------------------------------------------
+// v1.30.0 (R8, F50) — Índices, liquidez e projeção. Tudo vem pronto de fn_relatorio_investimentos_indices; aqui só a casca.
+// ---------------------------------------------------------------------------
+const IDX_COR = { ipca: '#1e3a32', pre: '#3f8163', cdi: '#c9a24a', cdi_mais: '#b7791f', selic: '#5b8fa8', poupanca: '#8aa39b', igpm: '#a35d4a', rv: '#7e6596', outros: '#c9d0ca' };
+const pctA = v => (v == null ? '—' : nf(v, 1) + '%');
+const OURO = '#9a7a2a';
+function svgProjecao(pr, o = {}) {
+    if (!pr || pr.length < 2) return '';
+    const W = o.w || 320, H = o.h || 170, top = 14, bot = 20, esq = 6, dir = 52;
+    const todos = pr.flatMap(p => [num(p.carteira), num(p.cdi), num(p.ipca)]), mx = Math.max(...todos), mn = Math.min(...todos);
+    const sc = (H - top - bot) / ((mx - mn) || 1), X = i => esq + i * (W - esq - dir) / (pr.length - 1), Y = v => top + (mx - v) * sc;
+    const linha = (k, cor, extra = '') => `<polyline points="${pr.map((p, i) => `${X(i).toFixed(1)},${Y(num(p[k])).toFixed(1)}`).join(' ')}" fill="none" stroke="${cor}" stroke-width="2" ${extra}/>`;
+    const fim = (k, cor, dy = 0) => txt(X(pr.length - 1) + 4, Y(num(pr[pr.length - 1][k])) + 3 + dy, compacto(pr[pr.length - 1][k]), { a: 'start', fs: 8, f: cor, fw: 600 });
+    let s = linha('ipca', '#c9a24a', 'stroke-dasharray="4 3"') + linha('cdi', C.mut, 'stroke-dasharray="4 3"') + linha('carteira', C.pine, 'stroke-width="2.6"');
+    const yc = Y(num(pr[pr.length - 1].carteira)), yd = Y(num(pr[pr.length - 1].cdi));
+    s += fim('carteira', C.pine, yc > yd - 9 && yc < yd ? -5 : 0) + fim('cdi', C.mut, Math.abs(yc - yd) < 9 ? 5 : 0) + fim('ipca', OURO);
+    pr.forEach((p, i) => { s += txt(X(i), H - 6, String(p.ano), { f: C.mut, c: 'mu', fs: 8 }); });
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || '')}">${s}</svg>`;
+}
+function montarInvIndices(d) {
+    const pi = d.por_indice || [], lq = d.liquidez || [], ap = d.aplicacoes || [], pr = d.projecao || [], pm = d.premissas || {}, re = d.realizado || {};
+    const total = num(d.total), rf = num(d.renda_fixa);
+    const cfg = { nome: 'Índices, liquidez e projeção', medida: 'Carteira de investimentos em R$', previa: false,
+        subtitulo: [`situação em ${dma(d.situacao_em)}`, d.conta_nome || 'todas as contas', 'valor atual de cada aplicação'].join(' · ') };
+    if (!total) return { cfg, linhas3: [cfg.nome, 'Nenhuma aplicação neste recorte.', d.conta_nome || 'Todas as contas'],
+        paginas: [['<div class="acao-sub rx-resumo">Nenhuma aplicação ativa neste recorte.</div>', ['Resumo']]] };
+    const rotLq = f => (f === 'diaria' ? 'Diária' : f === 'sem' ? 'Sem venc.' : f);
+    const ano0 = new Date().getFullYear();
+    const ate = (n) => lq.filter(x => x.faixa === 'diaria' || (x.faixa !== 'sem' && num(x.faixa) <= ano0 + n)).reduce((t, x) => t + num(x.valor), 0);
+    const p1 = total ? ate(1) / total * 100 : 0, p3 = total ? ate(3) / total * 100 : 0;
+    const maior = pi.filter(g => g.grupo !== 'rv')[0];
+    const focus = pm.fonte === 'focus';
+    const linha = d.equivalente != null
+        ? `A renda fixa rende hoje, em média ponderada, o equivalente a ${pctA(d.equivalente)} ao ano (${nf(d.pct_cdi, 0)}% do CDI projetado, IPCA + ${pctA(d.acima_ipca)}).${maior ? ` ${nf(maior.pct, 0)}% da carteira está em ${maior.nome};` : ''} ${nf(p1, 0)}% fica livre em até 1 ano e ${nf(p3, 0)}% em até 3 anos.`
+        : 'A carteira não tem renda fixa com taxa informada para projetar.';
+    const kpis = `<div class="kpis">${kpi('Taxa média ponderada', pctA(d.equivalente) + ' a.a.', 'equivalente ao ano')}${kpi('Contra o CDI', d.pct_cdi != null ? nf(d.pct_cdi, 0) + '%' : '—', `CDI projetado ${pctA(pm.cdi)}`, num(d.pct_cdi) >= 100 ? 'pos' : 'neg')}${kpi('Acima do IPCA', d.acima_ipca != null ? pct(d.acima_ipca, true) : '—', `IPCA projetado ${pctA(pm.ipca)}`, num(d.acima_ipca) >= 0 ? 'pos' : 'neg')}${kpi('Prazo médio', d.prazo_medio != null ? nf(d.prazo_medio, 1) + ' anos' : '—', 'ponderado pelo valor')}</div>`;
+    const fonte = 'Raiz · fn_relatorio_investimentos_indices · ' + dma(d.situacao_em);
+    const barraIdx = `<div style="display:flex;height:14px;border-radius:3px;overflow:hidden;margin:6px 0 10px">${pi.map(g => `<i style="width:${num(g.pct)}%;background:${IDX_COR[g.grupo] || C.cinza}"></i>`).join('')}</div>`;
+    const tabIdx = `<table><thead><tr><th>Índice</th><th class="n">Valor</th><th class="n">% da carteira</th><th class="n">Taxa média</th><th class="n">Equivalente ao ano</th><th class="n">Prazo médio</th></tr></thead><tbody>${
+        pi.map(g => `<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${IDX_COR[g.grupo] || C.cinza}"></i> ${esc(g.nome)} <span class="mut">· ${num(g.qtd)}</span></td><td class="n">${tab(g.valor)}</td><td class="n">${nf(g.pct, 1)}%</td><td class="n">${
+            g.taxa == null ? '—' : g.grupo === 'cdi' ? nf(g.taxa, 1) + '% do CDI' : g.grupo === 'pre' ? pctA(g.taxa) : `${g.grupo === 'cdi_mais' ? 'CDI' : g.grupo === 'selic' ? 'Selic' : 'IPCA'} + ${pctA(g.taxa)}`}</td><td class="n">${pctA(g.equivalente)}</td><td class="n">${g.prazo != null ? nf(g.prazo, 1) + ' anos' : '—'}</td></tr>`).join('')}
+        <tr><td><b>Total</b></td><td class="n"><b>${tab(total)}</b></td><td class="n"><b>100%</b></td><td></td><td class="n"><b>${pctA(d.equivalente)}</b></td><td class="n"><b>${d.prazo_medio != null ? nf(d.prazo_medio, 1) + ' anos' : '—'}</b></td></tr></tbody></table>`;
+    const svgLq = svgColunas(lq.map(x => ({ l: rotLq(x.faixa), v: num(x.valor) / 1000, titulo: `${rotLq(x.faixa)} · ${nf(x.acumulado_pct, 0)}% acumulado` })), { w: 360, aria: 'Valor que fica livre em cada ano' });
+    const acumLq = `<table><thead><tr><th>Livre em</th>${lq.map(x => `<th class="n">${esc(rotLq(x.faixa))}</th>`).join('')}</tr></thead><tbody>
+        <tr><td>R$ mil</td>${lq.map(x => `<td class="n">${mil(x.valor)}</td>`).join('')}</tr>
+        <tr><td>Acumulado</td>${lq.map(x => `<td class="n">${nf(x.acumulado_pct, 0)}%</td>`).join('')}</tr></tbody></table>`;
+    const capa = `
+      <div class="acao-sub rx-resumo">${esc(linha)}</div>${kpis}
+      ${secao('Distribuição por índice', 'R$ e % da carteira · taxa média e prazo médio ponderados pelo valor')}${barraIdx}${tabIdx}
+      ${figura('Liquidez ao longo dos anos', 'R$ mil que ficam livres em cada ano (vencimento) · na tabela, o % acumulado da carteira', svgLq, fonte)}${acumLq}
+      <div class="hu">Diária = resgate a qualquer momento (liquidez diária, poupança, Tesouro Selic). Renda variável e fundos ficam em "Sem venc.": vendem a qualquer hora, pelo preço do dia.</div>`;
+    const top = ap.filter(a => a.equivalente != null).slice(0, 8);
+    const nomeIdx = Object.fromEntries(pi.map(g => [g.grupo, g.nome]));
+    const pag2 = `
+      ${secao('Rendimento: o que já foi e o que tende a ser', 'Últimos 12 meses (realizado) e próximos 12 meses (projetado)')}
+      <table><thead><tr><th></th><th class="n">Carteira</th><th class="n">CDI</th><th class="n">IPCA</th><th class="n">% do CDI</th><th class="n">Acima do IPCA</th></tr></thead><tbody>
+        <tr><td>Últimos 12 meses · realizado${re.estimado ? ' <span class="mut">est.</span>' : ''}</td><td class="n">${pctA(re.carteira)}</td><td class="n">${pctA(re.cdi)}</td><td class="n">${pctA(re.ipca)}${re.ipca_ate ? ' <span class="mut">até ' + MESES[new Date(re.ipca_ate + 'T12:00').getMonth()] + '</span>' : ''}</td><td class="n">${re.carteira != null && num(re.cdi) > 0 ? nf(re.carteira / re.cdi * 100, 0) + '%' : '—'}</td><td class="n">${re.carteira != null && re.ipca != null ? pct(((1 + re.carteira / 100) / (1 + re.ipca / 100) - 1) * 100, true) : '—'}</td></tr>
+        <tr><td>Próximos 12 meses · projetado</td><td class="n">${pctA(d.equivalente)}</td><td class="n">${pctA(pm.cdi)}</td><td class="n">${pctA(pm.ipca)}</td><td class="n">${d.pct_cdi != null ? nf(d.pct_cdi, 0) + '%' : '—'}</td><td class="n">${d.acima_ipca != null ? pct(d.acima_ipca, true) : '—'}</td></tr></tbody></table>
+      ${pr.length ? figura('Projeção de 5 anos', 'R$ · renda fixa nas taxas contratadas, sem aportes nem resgates · tracejado: a mesma carteira a 100% do CDI e a IPCA', svgProjecao(pr, { w: 360, aria: 'Projeção da carteira contra CDI e IPCA' }), fonte,
+          `<div class="hu"><span style="color:${C.pine}">━ Carteira</span> · <span style="color:${C.mut}">┅ 100% do CDI</span> · <span style="color:${OURO}">┅ IPCA</span></div>`) : ''}
+      ${top.length ? secao('Maiores aplicações', 'R$ · equivalente ao ano com as mesmas projeções') + `<table><thead><tr><th>Aplicação</th><th>Índice</th><th class="n">Valor</th><th class="n">Taxa</th><th class="n">Equivalente</th><th>Vence</th></tr></thead><tbody>${
+          top.map(a => `<tr><td>${esc(a.nome)}${d.conta_nome ? '' : `<br><small class="mut">${esc(a.conta)}</small>`}</td><td>${esc(nomeIdx[a.grupo] || '')}</td><td class="n">${tab(a.valor)}</td><td class="n">${a.taxa != null ? nf(a.taxa, 2) + (a.grupo === 'cdi' ? '% CDI' : '%') : '—'}</td><td class="n">${pctA(a.equivalente)}</td><td>${a.liquidez === 'diaria' ? 'diária' : a.fim ? dma(a.fim) : '—'}</td></tr>`).join('')}</tbody></table>` : ''}
+      <div class="notes">
+        <p><b>Taxa média ponderada</b>: a taxa de cada aplicação pesada pelo valor de hoje. Para somar índices diferentes, cada taxa vira um equivalente ao ano: IPCA + taxa usa o IPCA projetado; % do CDI e CDI + usam o CDI projetado; pré fica como está; poupança, ${pctA(pm.poupanca)}.</p>
+        <p><b>Projeção</b>: ${focus ? `IPCA dos próximos 12 meses ${pctA(pm.ipca)} (Focus, Banco Central, mediana); CDI ${pctA(pm.cdi)}, a média entre o CDI de hoje (${pctA(pm.cdi_atual)} ao ano) e a Selic esperada para o fim de ${pm.selic_focus_ano} (${pctA(pm.selic_focus)}) menos 0,10.` : `sem a pesquisa Focus, usa o CDI de hoje (${pctA(pm.cdi)}) e o IPCA dos últimos 12 meses (${pctA(pm.ipca)}).`} É uma estimativa, não uma promessa: muda quando o mercado muda. Renda variável e fundos ficam fora da projeção.</p>
+        <p><b>Realizado</b>: a rentabilidade encadeada dos últimos 12 meses fechados (a mesma do relatório Evolução da carteira), contra o CDI e o IPCA dos mesmos meses.</p>
+        <p><b>Origem</b>: fn_relatorio_investimentos_indices v${d.versao || 1} · ${d.conta_nome || 'todas as contas'} · situação em ${dma(d.situacao_em)}.</p></div>`;
+    const plan = ap.map(a => ({ nome: a.nome, conta: a.conta, idx: nomeIdx[a.grupo] || '', v: num(a.valor), taxa: a.taxa != null ? num(a.taxa) : null, eq: a.equivalente != null ? num(a.equivalente) : null,
+        fim: a.fim, liq: rotLq(a.liquidez) }));
+    return { cfg, linhas3: [`${cfg.nome} · ${dma(d.situacao_em)}`, d.equivalente != null ? `${pctA(d.equivalente)} ao ano · ${nf(d.pct_cdi, 0)}% do CDI projetado` : 'Sem projeção', linha],
+        paginas: [[capa, ['Resumo', 'Índices', 'Liquidez']], [pag2, ['Rendimento', 'Projeção', 'Notas']]],
+        planilha: { aba: 'Índices e liquidez', recorte: `${d.conta_nome || 'todas as contas'} · situação em ${dma(d.situacao_em)}`, sufixo: String(d.situacao_em).slice(0, 10).replace(/-/g, '_'),
+            fonte: 'fn_relatorio_investimentos_indices', colunas: [
+                { cab: 'Aplicação', larg: 32, ler: r => r.nome }, { cab: 'Conta', larg: 22, ler: r => r.conta }, { cab: 'Índice', larg: 16, ler: r => r.idx },
+                { cab: 'Valor (R$)', larg: 14, fmt: 'moeda', ler: r => r.v, total: true }, { cab: 'Taxa', larg: 10, fmt: '0.00', ler: r => r.taxa },
+                { cab: 'Equivalente ao ano (%)', larg: 14, fmt: '0.00', ler: r => r.eq }, { cab: 'Vencimento', larg: 12, fmt: 'data', ler: r => r.fim }, { cab: 'Liquidez', larg: 12, ler: r => r.liq }],
+            linhas: plan, kpis: [{ rot: 'Aplicações', formula: f => `COUNTA(${f('Aplicação')})`, fmt: 'int' }, { rot: 'Valor (R$)', formula: f => `SUM(${f('Valor (R$)')})` }],
+            sobre: [['Linha', 'Uma aplicação ativa, com o valor de hoje.'], ['Taxa', '% do CDI para aplicações em % do CDI; a taxa ao ano somada ao índice nas demais (pré = a própria taxa).'],
+                ['Equivalente', `Taxa ao ano com as projeções do relatório: CDI ${pctA(pm.cdi)}, IPCA ${pctA(pm.ipca)}.`]] } };
+}
+
 const COMERCIAL = { com_pedidos: 'pedidos', com_itens: 'itens', com_clientes: 'clientes', com_ativos: 'ativos',
     com_margem: 'margem', com_funil: 'funil', com_recebiveis: 'recebiveis', com_entregas: 'entregas', com_precos: 'precos' }; // v1.15.0
 const ehComercial = t => !!COMERCIAL[t];
@@ -1651,7 +1736,8 @@ const RELATORIOS = {
     rv: { codigo: 'relatorios.investimentos', nome: 'Renda variável', arquivo: 'renda_variavel', montar: montarRv }, // v1.20.0 — I2a (R6)
     inv_evolucao: { codigo: 'relatorios.investimentos', nome: 'Evolução da carteira', arquivo: 'evolucao_carteira', montar: montarInvEvolucao }, // v1.29.0 — I3a (R2)
     inv_proventos: { codigo: 'relatorios.investimentos', nome: 'Proventos e rendimentos', arquivo: 'proventos_rendimentos', montar: montarInvProventos }, // v1.29.0 — I3a (R5)
-    inv_custos: { codigo: 'relatorios.investimentos', nome: 'Custos dos investimentos', arquivo: 'custos_investimentos', montar: montarInvCustos } // v1.29.0 — I3a (R7)
+    inv_custos: { codigo: 'relatorios.investimentos', nome: 'Custos dos investimentos', arquivo: 'custos_investimentos', montar: montarInvCustos }, // v1.29.0 — I3a (R7)
+    inv_indices: { codigo: 'relatorios.investimentos', nome: 'Índices, liquidez e projeção', arquivo: 'indices_liquidez_projecao', montar: montarInvIndices } // v1.30.0 — R8 (F50)
 };
 let estado = null; // { tipo, filtro, dados, montado }
 
@@ -1663,6 +1749,7 @@ function filtroPadrao(tipo, opcoes = {}) {
     if (tipo === 'balanco_analitico') return { competencia: opcoes.competencia || iso(m0), pessoaId: opcoes.pessoaId || null, pessoaNome: opcoes.pessoaNome || null }; // v1.16.0
     if (tipo === 'ativos_pessoa') return {}; // v1.16.0 — situação do dia
     if (tipo === 'fgc' || tipo === 'rv') return {}; // v1.19.0 · v1.20.0 — situação do dia
+    if (tipo === 'inv_indices') return { conta: opcoes.contaId || null, contaNome: opcoes.contaNome || null }; // v1.30.0 — situação do dia
     if (ehInv(tipo)) return { ano: opcoes.ano || hoje.getFullYear(), conta: opcoes.contaId || null, contaNome: opcoes.contaNome || null }; // v1.29.0 — I3a
     if (tipo === 'viagem') return { cicloId: opcoes.cicloId || null, semValores: !!opcoes.semValores }; // v1.22.0
     if (tipo === 'viagens') return { ano: opcoes.ano || null }; // v1.22.0 — todas as viagens
@@ -1676,7 +1763,7 @@ function rotuloFiltro() {
     if (estado.tipo === 'fluxo') return `${comp(estado.filtro.de)} a ${comp(estado.filtro.ate)}`;
     if (estado.tipo === 'retiradas') return estado.filtro.ano ? String(estado.filtro.ano) : 'Todos os anos';
     if (estado.tipo === 'balanco_analitico') return estado.filtro.competencia ? comp(estado.filtro.competencia) : 'Desde o início'; // v1.16.0
-    if (estado.tipo === 'ativos_pessoa' || estado.tipo === 'fgc' || estado.tipo === 'rv' || estado.tipo === 'viagem') return 'Hoje';
+    if (estado.tipo === 'ativos_pessoa' || estado.tipo === 'fgc' || estado.tipo === 'rv' || estado.tipo === 'viagem' || estado.tipo === 'inv_indices') return 'Hoje'; // v1.30.0
     if (estado.tipo === 'viagens') return estado.filtro.ano ? String(estado.filtro.ano) : 'Todas'; // v1.22.0
     if (estado.tipo === 'executivo' || estado.tipo === 'investimentos' || ehInv(estado.tipo)) return String(estado.filtro.ano); // v1.6.0 · v1.13.0 · v1.29.0
     return comp(estado.filtro.competencia);
@@ -1715,6 +1802,12 @@ async function buscar() {
         const empresa = (typeof CONFIG_CLIENTE === 'object' && CONFIG_CLIENTE?.nomeEmpresa) || 'Empresa';
         return { linhas: data || [], vendas, situacao_em: hoje, empresa, gerado_em: new Date().toISOString(), gerado_por: quem,
                  relatorio: 'relatorios.investimentos', versao: 1, visao: 'situacao' };
+    }
+    if (estado.tipo === 'inv_indices') { // v1.30.0 — R8 (F50), situação de hoje
+        const [{ data, error }, quem] = await Promise.all([dbAuth.rpc('fn_relatorio_investimentos_indices', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ativo_id: f.conta || null }), quemGera()]);
+        if (error) throw new Error(error.message);
+        const empresa = (typeof CONFIG_CLIENTE === 'object' && CONFIG_CLIENTE?.nomeEmpresa) || 'Empresa';
+        return { ...data, empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: 'relatorios.investimentos', versao: data?.versao || 1, visao: 'situacao' };
     }
     if (ehInv(estado.tipo)) { // v1.29.0 — I3a: R2, R5 e R7 do mesmo modelo de dados (F31)
         const [{ data, error }, quem] = await Promise.all([dbAuth.rpc('fn_relatorio_investimentos', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ano: f.ano, p_ativo_id: f.conta || null }), quemGera()]);
@@ -1789,13 +1882,13 @@ function telaHtml() {
     const contaChip = estado.tipo === 'fluxo' ? `<button type="button" data-rx="conta"><svg data-lucide="wallet"></svg>${esc(estado.filtro.contaNome || 'Todas as contas')}<svg data-lucide="chevron-down"></svg></button>`
         : (estado.tipo === 'retiradas' || estado.tipo === 'balanco_analitico') && estado.filtro.pessoaId ? `<button type="button" data-rx="pessoa" aria-label="Ver todas as pessoas"><svg data-lucide="user"></svg>${esc(estado.filtro.pessoaNome || 'Pessoa')}<svg data-lucide="x"></svg></button>` // v1.3.0: recorte por pessoa; tocar volta a todas
         : ehComercial(estado.tipo) ? `<button type="button" data-rx="ativo"><svg data-lucide="store"></svg>${esc(estado.filtro.ativoNome || 'Todos os pontos')}<svg data-lucide="chevron-down"></svg></button>` // v1.14.0
-        : ehInv(estado.tipo) ? `<button type="button" data-rx="invconta"><svg data-lucide="landmark"></svg>${esc(estado.filtro.contaNome || 'Todas as contas')}<svg data-lucide="chevron-down"></svg></button>` // v1.29.0
+        : (ehInv(estado.tipo) || estado.tipo === 'inv_indices') ? `<button type="button" data-rx="invconta"><svg data-lucide="landmark"></svg>${esc(estado.filtro.contaNome || 'Todas as contas')}<svg data-lucide="chevron-down"></svg></button>` // v1.29.0
         : (estado.tipo === 'executivo' || estado.tipo === 'investimentos') ? `<button type="button" data-rx="ramo"><svg data-lucide="layers"></svg>${esc(estado.filtro.ramoNome || (estado.tipo === 'investimentos' ? 'Todos os ramos' : 'Consolidado'))}<svg data-lucide="chevron-down"></svg></button>` : ''; // v1.6.0
     return `<div class="rx-top">
         <button type="button" class="rx-voltar" data-rx="fechar" aria-label="Voltar para Relatórios"><svg data-lucide="chevron-left"></svg>Relatórios</button>
         <span class="rx-sp"></span>
         ${estado.tipo === 'viagem' ? `<button type="button" data-rx="valores"><svg data-lucide="${estado.filtro.semValores ? 'eye-off' : 'eye'}"></svg>${estado.filtro.semValores ? 'Sem valores' : 'Com valores'}</button>` : ''}
-        ${estado.tipo === 'ativos_pessoa' || estado.tipo === 'fgc' || estado.tipo === 'rv' || estado.tipo === 'viagem' ? '' : `<button type="button" data-rx="periodo"><svg data-lucide="calendar"></svg>${esc(rotuloFiltro())}<svg data-lucide="chevron-down"></svg></button>`}
+        ${estado.tipo === 'ativos_pessoa' || estado.tipo === 'fgc' || estado.tipo === 'rv' || estado.tipo === 'viagem' || estado.tipo === 'inv_indices' ? '' : `<button type="button" data-rx="periodo"><svg data-lucide="calendar"></svg>${esc(rotuloFiltro())}<svg data-lucide="chevron-down"></svg></button>`}
         ${contaChip}
       </div>
       <div class="rx-corpo" aria-live="polite"><div class="rx-msg">Montando ${esc(r.nome)}…</div></div>
@@ -1918,6 +2011,7 @@ function imprimir() {
         : estado.tipo === 'ativos_pessoa' ? new Date().toISOString().slice(0, 10)
         : estado.tipo === 'viagem' ? String(estado.dados.ciclo?.nome || 'viagem').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') // v1.22.0
         : estado.tipo === 'viagens' ? (estado.filtro.ano ? String(estado.filtro.ano) : 'todas')
+        : estado.tipo === 'inv_indices' ? `${estado.filtro.conta ? String(estado.filtro.contaNome || 'conta').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') : 'todas'}_${new Date().toISOString().slice(0, 10)}` // v1.30.0
         : ehInv(estado.tipo) ? `${estado.filtro.conta ? String(estado.filtro.contaNome || 'conta').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') : 'todas'}_${estado.filtro.ano}` // v1.29.0
         : (estado.tipo === 'executivo' || estado.tipo === 'investimentos') ? `${estado.filtro.ramo || (estado.tipo === 'investimentos' ? 'todos' : 'consolidado')}_${estado.filtro.ano}` // v1.6.0 · v1.13.0
         : estado.filtro.competencia.slice(0, 7);
