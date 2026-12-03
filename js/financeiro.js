@@ -1,7 +1,13 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.115.0 · 02/12/2026
+// Versão: 1.116.0 · 02/12/2026
+//
+// v1.116.0 (02/12/2026, sessão 20261202-2155-extrato-conferencia, demanda 6a3e6679; Nicola 21:53 "Pode fazer") — Importar extrato:
+//   (1) o .xlsx é conferido com o saldo do próprio extrato (saldo anterior + lançamentos = saldo final); se não fechar, pergunta antes
+//   de importar e o resumo avisa; se fechar, o resumo diz "Conferido". (2) Extrato sem nome e sem CPF/CNPJ de quem pagou (.xlsx ou
+//   PDF/foto) ganha aviso no resumo. (3) Na Conciliação, linha sem nome mostra o histórico do banco em vez de "—"; a busca do mês
+//   também procura no histórico. Nada muda quando o extrato traz o nome. Versão anterior: 1.115.0
 //
 // v1.115.0 (02/12/2026, sessão 20261202-2150-extrato-xlsx, demanda 6a3e6679) — Importar extrato .xlsx: a aba passa a ser lida até a
 //   última célula que existe, e não até o tamanho que o arquivo declara. O extrato do Itaú da Rumo (nov/2026) dizia ter 13 linhas
@@ -21,18 +27,11 @@
 // 29/11 15:37 e 17:02) — o detalhe do recebimento ganha o bloco "Cobrança" (js/cobranca-aviso.js 1.0.0): avisos enviados (quando, a
 // quem, entregue e lido), o que a pessoa tocou, o comprovante que chegou pelo robô (Ver e Confirmar baixa) e "Mensagem de cobrança"
 // (texto e Pix, copiar, pedir ao robô para enviar ao inquilino ou ao proprietário). Versão anterior: 1.111.0.
-//
-// v1.111.0 (28/11/2026, sessão 20261128-2052-comprovante-divisao, demanda 955d2336; plano aprovado pelo Nicola 28/11 20:52) — (1) IMPORTAR
-// COMPROVANTE: o ⋮ do Financeiro ganha "Comprovante de recebimento (IA)" (PDF ou foto). A leitura é a mesma do robô
-// (extrato-extrair-transacoes tipo 'comprovante') e a linha segue o caminho da importação de extrato: concilia o esperado, sugere
-// divisão ou fica em "Para você decidir". processarExtratoViaIA(file, input, { tipo: 'comprovante' }) também é usada pelo Cofre
-// ("Lançar como recebimento"). (2) DIVIDIR EM N MESES: a carta da Conciliação chama ctx.dividir e abrirDividirRecebimento aceita
-// { mensalidades } para abrir já preenchida com os meses sugeridos pelo motor (dar_baixa_multipla). Versão anterior: 1.110.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.110.0 … v1.110.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.111.0 … v1.111.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.115.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.116.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -3314,7 +3313,8 @@ function financeiroRenderCabecalho(aba) {
 
                 // v1.87.0 (P3) — o progresso segue aberto na etapa "Conferindo" até a conciliação terminar
                 progEntregueIa = true;
-                await conciliarTransacoes(transacoes, tituloResumo, bancoDetectado, { prog, passoConferir: 2, passoRegras: 2 });
+                const avisoPagadorIa = ehComprovante ? '' : financeiroAvisoSemPagador(transacoes); // v1.116.0
+                await conciliarTransacoes(transacoes, tituloResumo, bancoDetectado, { prog, passoConferir: 2, passoRegras: 2, avisos: avisoPagadorIa ? [avisoPagadorIa] : [] });
                 return true; // v1.111.0 — quem chama (Cofre) sabe se lançou
 
             } catch (err) {
@@ -3366,6 +3366,49 @@ function financeiroRenderCabecalho(aba) {
                 devLog('EXTRATO_INTERVALO', `Aba declarava ${aba['!ref'] || '(nada)'}; lido ${real}`);
                 aba['!ref'] = real;
             }
+        }
+
+        // v1.116.0 (02/12/2026, demanda 6a3e6679) — conferência do extrato .xlsx pelo saldo que o próprio banco informa:
+        // saldo anterior + soma dos lançamentos lidos = último saldo do período. Só confere quando o arquivo traz as duas
+        // pontas (linha "SALDO ANTERIOR" e um saldo de fechamento); sem elas devolve null e nada muda. Aceita o extrato em
+        // ordem crescente ou decrescente de data.
+        function financeiroNumeroExtrato(v) {
+            if (typeof v === 'number') return isFinite(v) ? v : null;
+            const t = String(v ?? '').trim().replace(/[R$\s]/g, '');
+            if (!t) return null;
+            const n = Number(/,\d{1,2}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, ''));
+            return isFinite(n) ? n : null;
+        }
+        function financeiroConferirSaldoExtrato(linhas, idxCabecalho, transacoes) {
+            const cab = (linhas[idxCabecalho] || []).map(c => String(c || '').toLowerCase());
+            const colSaldo = cab.findIndex(c => c.includes('saldo'));
+            if (colSaldo < 0) return null;
+            let inicial = null; const fechamentos = [];
+            for (let i = idxCabecalho + 1; i < linhas.length; i++) {
+                const l = linhas[i] || [];
+                const desc = String(l[1] || '').toUpperCase();
+                if (!desc.includes('SALDO')) continue;
+                const v = financeiroNumeroExtrato(l[colSaldo]);
+                if (v === null) continue;
+                if (desc.includes('ANTERIOR')) { if (inicial === null) inicial = v; }
+                else if (/SALDO\s+(TOTAL|DO DIA|FINAL|DISPON)/.test(desc)) fechamentos.push(v);
+            }
+            if (inicial === null || !fechamentos.length) return null;
+            const soma = Math.round(transacoes.reduce((t, x) => t + (Number(x.valor) || 0), 0) * 100) / 100;
+            const fecha = (fim) => Math.abs(Math.round((inicial + soma - fim) * 100) / 100) < 0.01;
+            const ultimo = fechamentos[fechamentos.length - 1], primeiro = fechamentos[0];
+            const final = fecha(ultimo) ? ultimo : fecha(primeiro) ? primeiro : ultimo;
+            const diferenca = Math.round((inicial + soma - final) * 100) / 100;
+            return { ok: Math.abs(diferenca) < 0.01, inicial, final, soma, diferenca };
+        }
+        // v1.116.0 — o extrato sem nome e sem CPF/CNPJ de quem pagou não deixa a conciliação reconhecer o inquilino: avisa.
+        function financeiroAvisoSemPagador(transacoes) {
+            const ent = (transacoes || []).filter(t => Number(t.valor) > 0);
+            if (!ent.length) return '';
+            const sem = ent.filter(t => !String(t.razaoSocial || '').trim() && !String(t.documento || '').trim()).length;
+            if (sem === ent.length) return 'Este extrato não traz o nome nem o CPF/CNPJ de quem pagou. Por isso a conciliação automática não reconhece os inquilinos — um extrato do banco com esses dados concilia muito mais.';
+            if (sem * 2 >= ent.length) return `${sem} de ${ent.length} entrada(s) vieram sem o nome e sem o CPF/CNPJ de quem pagou — essas a conciliação automática não reconhece.`;
+            return '';
         }
 
         export async function processarExtratoImportado(inputElement) {
@@ -3456,9 +3499,30 @@ function financeiroRenderCabecalho(aba) {
                     rzToast('Nenhum lançamento no arquivo.', { tipo: 'danger' });
                     return;
                 }
-                prog.passo(1);
-                progEntregue = true; // daqui em diante a conciliação fecha o progresso
-                await conciliarTransacoes(transacoes, undefined, undefined, { prog, passoConferir: 2, passoRegras: 3 });
+                // v1.116.0 — confere o que foi lido com o saldo do próprio extrato e avisa se faltar o pagador
+                const avisos = [];
+                const conf = financeiroConferirSaldoExtrato(linhas, idxCabecalho, transacoes);
+                let progConc = prog;
+                if (conf && !conf.ok) {
+                    prog.fim(); progEntregue = true;
+                    const seguir = await rzConfirmar({ titulo: 'O extrato não fecha',
+                        impacto: `Li ${transacoes.length} lançamento(s). Saldo anterior R$ ${fmtBR(conf.inicial)} + lançamentos R$ ${fmtBR(conf.soma)} = R$ ${fmtBR(conf.inicial + conf.soma)}, mas o extrato termina em R$ ${fmtBR(conf.final)} (diferença de R$ ${fmtBR(Math.abs(conf.diferenca))}). Pode estar faltando linha no arquivo.`,
+                        rotuloConfirmar: 'Importar assim mesmo', rotuloCancelar: 'Cancelar' });
+                    if (!seguir) { inputElement.value = ''; return; }
+                    progConc = null;
+                    avisos.push(`Atenção: o saldo do extrato não fecha com o que foi lido (diferença de R$ ${fmtBR(Math.abs(conf.diferenca))}).`);
+                } else if (conf) {
+                    avisos.push(`Conferido com o saldo do extrato: ${transacoes.length} lançamento(s), de R$ ${fmtBR(conf.inicial)} a R$ ${fmtBR(conf.final)}.`);
+                }
+                const avisoPagador = financeiroAvisoSemPagador(transacoes);
+                if (avisoPagador) avisos.push(avisoPagador);
+                if (progConc) {
+                    prog.passo(1);
+                    progEntregue = true; // daqui em diante a conciliação fecha o progresso
+                    await conciliarTransacoes(transacoes, undefined, undefined, { prog, passoConferir: 2, passoRegras: 3, avisos });
+                } else {
+                    await conciliarTransacoes(transacoes, undefined, undefined, { titulo: 'Conciliando o extrato', avisos });
+                }
             } catch (err) {
                 if (!progEntregue) prog.fim();
 
@@ -3516,13 +3580,13 @@ function financeiroRenderCabecalho(aba) {
                 passos: ['Preparando os meses', `Conferindo ${(transacoes || []).length} linha(s) com o que já está no Raiz`, 'Aplicando as regras', 'Pronto'] });
             const etapa = { conferir: opcoes.passoConferir ?? 1, regras: opcoes.passoRegras ?? 2 };
             try {
-                return await conciliarTransacoesInterno(transacoes, tituloResumo, bancoOrigem, prog, etapa);
+                return await conciliarTransacoesInterno(transacoes, tituloResumo, bancoOrigem, prog, etapa, opcoes.avisos || []);
             } finally {
                 prog.fim();
             }
         }
 
-        async function conciliarTransacoesInterno(transacoes, tituloResumo, bancoOrigem, prog, etapa) {
+        async function conciliarTransacoesInterno(transacoes, tituloResumo, bancoOrigem, prog, etapa, avisos = []) {
 
             // IMPORTANTE: os "fingerprints" continuam sendo registrados para fins de
 
@@ -3931,6 +3995,7 @@ function financeiroRenderCabecalho(aba) {
             rzAviso({
                 titulo: String(tituloResumo || 'Importação concluída').replace(/^[^A-Za-zÀ-ú]+/, '').replace(/!$/, ''),
                 linhas: [
+                    ...avisos, // v1.116.0 — conferência do saldo e falta de pagador (só na importação)
                     `${qtdConciliados} recebimento(s) conciliado(s) automaticamente.`,
                     `${qtdRepasses} retirada(s) de sócio lançada(s).`,
                     tratadosMotor > 0 ? `${tratadosMotor} linha(s) tratada(s) sozinha(s) pelas regras (rendimento, tarifa, administradora…).` : '',
@@ -4221,6 +4286,14 @@ function financeiroRenderCabecalho(aba) {
         // aqui. Sem "- " (rendimento/tarifa, sem contraparte de verdade),
         // só tira o prefixo de direção. Tipo (boleto/PIX/TED) não é
         // mostrado à parte — decisão do Nicola, "ou não trazer".
+        // v1.116.0 (demanda 6a3e6679) — rótulo da linha do extrato: o nome de quem pagou; sem ele, o histórico do banco
+        // ("SISPAG CONSORCIO MIRANTE...", "PIX TRANSF MARIA T30/11") em vez de "—". Com nome, é exatamente o rótulo de antes.
+        function rotuloLinhaExtrato(f, padrao) {
+            if (f?.razao_social) return limparRotuloConciliacao(f.razao_social);
+            const h = String(f?.descricao_original || '').trim();
+            return h || padrao || '—'; // histórico como o banco escreveu, para bater com o extrato
+        }
+
         function limparRotuloConciliacao(razaoSocial) {
             if (!razaoSocial) return '—';
             const partes = razaoSocial.split(' - ');
@@ -4449,7 +4522,7 @@ function financeiroRenderCabecalho(aba) {
                 } catch (e) { parteId = null; }
             }
             return abrirReceitaAvulsa({ fingerprintId: f.id, parteId, valor: Math.abs(parseFloat(f.valor)), data: f.data,
-                descricao: limparRotuloConciliacao(f.razao_social) || 'Entrada do extrato', categoria: categoria || undefined });
+                descricao: rotuloLinhaExtrato(f, 'Entrada do extrato'), categoria: categoria || undefined });
         }
 
         // v1.88.0 (item C) — o que foi lido, em até 3 linhas: extrato (data · CPF/CNPJ · histórico), contrato (locatário · bem ·
@@ -4504,7 +4577,7 @@ function financeiroRenderCabecalho(aba) {
 
             const filtrados = conciliacaoUniCache.filter(f => {
                 if (conciliacaoUniSegmento !== 'tudo' && f.direcao !== conciliacaoUniSegmento) return false;
-                if (termoConc && !financeiroTextoBate(termoConc, [f.razao_social, f.descricao], f.valor)) return false; // v1.43.0 — + valor
+                if (termoConc && !financeiroTextoBate(termoConc, [f.razao_social, f.descricao, f.descricao_original], f.valor)) return false; // v1.43.0 — + valor
                 if ((fLocConc !== 'todos' || fEmpConc !== 'todos') && f.direcao === 'entrada') {
                     const men = f.destino_tipo === 'mensalidade' ? mensalidades.find(m => m.id === f.destino_id) : null;
                     const con = men ? contratos.find(c => c.id === men.contratoId) : null;
@@ -4533,7 +4606,7 @@ function financeiroRenderCabecalho(aba) {
                 itens: filtrados,
                 sugestoes: conciliacaoUniSugestoes,
                 rotuloMes: new Date(String(compConc).slice(0, 7) + '-01T12:00:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }),
-                nome: (f) => limparRotuloConciliacao(f.razao_social) || (f.direcao === 'entrada' ? 'Entrada' : 'Saída'),
+                nome: (f) => rotuloLinhaExtrato(f, f.direcao === 'entrada' ? 'Entrada' : 'Saída'),
                 nomeRegra: nomeRegraConc,
                 elegivel: conciliacaoLoteElegivel,
                 efeito: (f, sug) => conciliacaoAcaoAceitar(f, sug)?.sub || '',
@@ -4682,7 +4755,7 @@ function financeiroRenderCabecalho(aba) {
             if (!f || !r) return abrirAcoesConciliacaoLinha(f?.id);
             const e = escapeHtmlSaidas, dataExtrato = formatarDataBR(f.data);
             abrirSheetForm({
-                titulo: `Ligar à baixa de ${r.referencia}`, sub: `${limparRotuloConciliacao(f.razao_social)} · + R$ ${fmtBR(Math.abs(parseFloat(f.valor)) || 0)} · ${dataExtrato}`,
+                titulo: `Ligar à baixa de ${r.referencia}`, sub: `${rotuloLinhaExtrato(f)} · + R$ ${fmtBR(Math.abs(parseFloat(f.valor)) || 0)} · ${dataExtrato}`,
                 corpo: `<p class="rz-desc" style="margin:0 0 10px">O recebimento de <b>${e(r.locatario)} · ${e(r.referencia)}</b> já foi baixado à mão. Esta linha do extrato passa a ser o pagamento dele.</p>
                     <div class="rz-cp-antes"><div><span>Data do pagamento</span><em>${e(r.data || '—')} → <b>${e(dataExtrato)}</b></em></div>
                     <div><span>Valor</span><em>R$ ${fmtBR(r.valor)} → <b>R$ ${fmtBR(Math.abs(parseFloat(f.valor)) || 0)}</b></em></div></div>
@@ -4903,7 +4976,7 @@ function financeiroRenderCabecalho(aba) {
 
             const corpo = `<div id="div-corpo"></div>`;
             const sheet = abrirSheetForm({
-                titulo: 'Dividir recebimento', sub: `${limparRotuloConciliacao(f.razao_social) || 'Entrada'} · R$ ${divFmt(deposito)} · ${formatarDataBR(f.data)}`,
+                titulo: 'Dividir recebimento', sub: `${rotuloLinhaExtrato(f, 'Entrada')} · R$ ${divFmt(deposito)} · ${formatarDataBR(f.data)}`,
                 corpo, rotuloSalvar: 'Confirmar divisão',
                 aoSalvar: async () => {
                     const { falta } = somar();
@@ -5013,7 +5086,7 @@ function financeiroRenderCabecalho(aba) {
                 { icone: 'undo-2', titulo: 'Desfazer divisão', sub: 'Recebimentos voltam como estavam', tipo: 'bad', aoTocar: () => confirmarEstornarConciliacaoSaida(f.id) },
                 { icone: 'info', titulo: 'Resumo da conciliação', sub: 'Data, origem, modo e canal', aoTocar: () => abrirResumoConciliacao(f.id) },
             ];
-            abrirSheetAcoes({ titulo: limparRotuloConciliacao(f.razao_social), sub, acoes });
+            abrirSheetAcoes({ titulo: rotuloLinhaExtrato(f), sub, acoes });
         }
 
         export async function abrirAcoesConciliacaoLinha(fingerprintId) {
@@ -5051,11 +5124,11 @@ function financeiroRenderCabecalho(aba) {
                 }
                 acoesConciliado.push({ icone: 'undo-2', titulo: 'Estornar', sub: 'Desvincular · não apaga', tipo: 'bad', aoTocar: () => confirmarEstornarConciliacaoSaida(fingerprintId) });
                 acoesConciliado.push({ icone: 'info', titulo: 'Resumo da conciliação', sub: 'Data, origem, modo e canal', aoTocar: () => abrirResumoConciliacao(fingerprintId) });
-                abrirSheetAcoes({ titulo: limparRotuloConciliacao(f.razao_social), sub: sub + (nomeRegra ? ' · Automático (regra) · ' + nomeRegra : f.canal === 'bot' ? ' · Automático (IA/WhatsApp)' : ' · Manual'), acoes: acoesConciliado });
+                abrirSheetAcoes({ titulo: rotuloLinhaExtrato(f), sub: sub + (nomeRegra ? ' · Automático (regra) · ' + nomeRegra : f.canal === 'bot' ? ' · Automático (IA/WhatsApp)' : ' · Manual'), acoes: acoesConciliado });
                 return;
             }
             if (f.status_conciliacao === 'nao_controlado') {
-                abrirSheetAcoes({ titulo: limparRotuloConciliacao(f.razao_social), sub: sub + (f.observacao_usuario ? ' · ' + f.observacao_usuario : ''), acoes: [
+                abrirSheetAcoes({ titulo: rotuloLinhaExtrato(f), sub: sub + (f.observacao_usuario ? ' · ' + f.observacao_usuario : ''), acoes: [
                     { icone: 'rotate-ccw', titulo: 'Reabrir', sub: 'Volta pra pendente', aoTocar: () => confirmarEstornarConciliacaoSaida(fingerprintId) },
                     { icone: 'info', titulo: 'Resumo da conciliação', sub: 'Data, origem, modo e canal', aoTocar: () => abrirResumoConciliacao(fingerprintId) },
                 ] });
@@ -5095,7 +5168,7 @@ function financeiroRenderCabecalho(aba) {
             }
             acoes.push({ icone: 'eye-off', titulo: 'Não controlar', sub: 'A linha do banco fica', aoTocar: () => abrirFormNaoControlarConciliacao(fingerprintId) });
 
-            const sheetLinha = abrirSheetAcoes({ titulo: limparRotuloConciliacao(f.razao_social) || (entrada ? 'Entrada' : 'Saída'), sub, acoes });
+            const sheetLinha = abrirSheetAcoes({ titulo: rotuloLinhaExtrato(f, entrada ? 'Entrada' : 'Saída'), sub, acoes });
             // v1.89.0 (D) — "O que o Raiz leu", no topo do menu
             const corpoSheet = sheetLinha?.querySelector('.rz-sh-b');
             if (corpoSheet) { corpoSheet.insertAdjacentHTML('afterbegin', conciliacaoCartaoLido(f, sugCache)); conciliacaoPreencherQuemBaixou(corpoSheet); conciliacaoSugerirDocumento(corpoSheet, f, sugCache); conciliacaoPreencherRegraCliente(corpoSheet, f, sugCache); } // v1.92.0 · v1.94.0
@@ -5157,7 +5230,7 @@ function financeiroRenderCabecalho(aba) {
                 <span class="text-sm text-right" style="color:var(--pine)">${rzEsc(valor)}</span>
             </div>`;
 
-            abrirSheet(rzSheetCabecalho('Resumo da conciliação', `${limparRotuloConciliacao(f.razao_social)} · ${entrada ? '+' : '−'} R$ ${valorAbs}`) +
+            abrirSheet(rzSheetCabecalho('Resumo da conciliação', `${rotuloLinhaExtrato(f)} · ${entrada ? '+' : '−'} R$ ${valorAbs}`) +
                 `<div class="rz-sh-b">
                     ${linha('Data e hora', dataHora)}
                     ${linha('Origem', origem)}
@@ -5269,7 +5342,7 @@ function financeiroRenderCabecalho(aba) {
                 ? abertas.map((l, i) => (i === 0 || abertas[i - 1].grupo !== l.grupo ? `<div class="rz-group" data-grupo>${TIT_GRUPO[l.grupo]}</div>` : '') + `<div class="rz-row rz-link" data-txt="${rzEsc(l.nome.toLowerCase())}" onclick="selecionarMensalidadeManual('${fingerprintId}','${l.id}')"><div class="rz-ic"><svg data-lucide="file-text"></svg></div><div class="rz-tx"><b>${rzEsc(l.nome)}</b><span>${rzEsc(l.ctx)}</span></div><div class="rz-rt"><b>R$ ${Number(l.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</b></div></div>`).join('')
                 : '<p style="font-size:var(--fs-sec,12.5px);color:var(--sage);padding:8px 0">Nenhum recebimento em aberto no momento.</p>';
 
-            abrirSheet(rzSheetCabecalho('Vincular a um recebimento', `${limparRotuloConciliacao(f.razao_social)} · R$ ${valorAbs} · ${formatarDataBR(f.data)}`) +
+            abrirSheet(rzSheetCabecalho('Vincular a um recebimento', `${rotuloLinhaExtrato(f)} · R$ ${valorAbs} · ${formatarDataBR(f.data)}`) +
                 `<div class="rz-sh-b">
                     <div class="rz-f"><label>Buscar locatário</label><input id="vm-busca" oninput="filtrarVincularManual(this.value)" placeholder="Nome do locatário"></div>
                     <div class="rz-card rz-list"><div id="vm-lista">${corpoLista}</div></div>
