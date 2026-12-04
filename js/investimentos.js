@@ -1,6 +1,10 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.17.0 · 03/12/2026
+// Versão: 1.18.0 · 03/12/2026
+//
+// v1.18.0 (03/12/2026, sessão 20261203-2210-rv-brapi, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.7.0, F56; de acordo do Nicola
+//   03/12 22:06) — proventos anunciados (item "Proventos" que a rotina cria pela brapi): tocar no provento em aberto abre o Rendimento
+//   (dividendo ou rendimento de FII) com a data e o valor previsto; lançar conclui a ocorrência. Versão anterior: 1.17.0
 //
 // v1.17.0 (03/12/2026, sessão 20261203-0840-investimentos-a1-a2, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.4.0, passo A2) —
 //   Cupom do Tesouro com juros semestrais: a aplicação nova desse título já nasce com o item "Cupom semestral" (a cada 6 meses, até o
@@ -18,17 +22,11 @@
 // v1.14.0 (29/11/2026, sessão 20261129-2310-investimentos-print-menu, demanda 885410f9; Nicola 29/11 23:06 "Ler print ou extrato deve
 //   ficar apenas dentro do Raiz IA ou no menu 3 pontos") — sai o botão do card Aplicações; entram abrirLerPrintDaConta (⋮ da conta,
 //   cofre-ativos.js) e abrirLerPrintEscolherConta (Raiz IA › Importar com IA, escolhe a conta quando há mais de uma).
-//
-// v1.13.0 (29/11/2026, sessão 20261129-2250-investimentos-tir, demanda 885410f9; Nicola 29/11 22:45 "1 ok … incluir a TIR no card
-//   indicadores … escolher 1 ou mais tipos … nos cards da visão financeira") — (1) card Indicadores ganha a TIR do período (ao ano e
-//   ao mês) e a TIR desde o início: dinheiro que saiu e entrou (aplicações, posição inicial, resgates, proventos, impostos e taxas)
-//   pela data, com o valor do início como saída e o valor do fim como entrada; (2) na conta, chips de tipo de aplicação (CDB, LCI/LCA,
-//   Tesouro, FII…) no Financeiro: um ou mais tipos recalculam o gráfico, os quadros e a lista; "Todos" volta ao total.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.12.0 … v1.12.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.13.0 … v1.13.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.17.0';
+export const VERSAO = '1.18.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -687,7 +685,7 @@ async function abrirFormRendimento(con, tipo, pre = null, oc = null) { // v1.17.
     const vl = (id, rot) => campo(id, rot, `<input type="number" id="${id}" step="0.01" min="0" inputmode="decimal"><span class="rz-hint" id="${id}-pc"></span>`);
     abrirSheetForm({ titulo: 'Rendimento', sub: con.descricao || '', rotuloSalvar: pre ? 'Excluir o antigo e lançar' : 'Lançar', empilhar: true,
         corpo: `${campo('inv-p-tipo', `Tipo ${infoBtnHtml('tipo_' + tipo)}`, `<select id="inv-p-tipo">${opcoes}</select>`)}
-            ${oc ? '<p class="rz-desc">Cupom semestral do Tesouro: lance o que caiu na conta. A ocorrência do cupom é concluída e a do próximo é criada.</p>' : ''}
+            ${oc ? `<p class="rz-desc">${oc.provento ? `Provento anunciado${oc.descricao ? ': ' + esc(oc.descricao) : ''}. Lance o que caiu na conta; a ocorrência é concluída.` : 'Cupom semestral do Tesouro: lance o que caiu na conta. A ocorrência do cupom é concluída e a do próximo é criada.'}</p>` : ''}
             ${campo('inv-p-data', 'Data do pagamento', `<input type="date" id="inv-p-data" max="${hoje()}" value="${esc(pre?.data || (oc && oc.data_prevista_atual <= hoje() ? oc.data_prevista_atual : hoje()))}">`)}
             ${vl('inv-p-bruto', 'Bruto')}
             ${vl('inv-p-ir', `IR <small>${esc(sugTxt)}</small>`)}
@@ -715,12 +713,15 @@ async function abrirFormRendimento(con, tipo, pre = null, oc = null) { // v1.17.
             if (oc) { // v1.17.0 — A2: conclui o cupom e abre o seguinte
                 try {
                     await db().from('cofre_ocorrencias_controle').update({ status_execucao: 'concluido', tratado_em: new Date().toISOString(), valor_real: bruto,
-                        tratamento_descricao: `Cupom recebido em ${dataBR(data)}` }).eq('id', oc.id);
+                        tratamento_descricao: `${oc.provento ? 'Provento' : 'Cupom'} recebido em ${dataBR(data)}` }).eq('id', oc.id);
                     if (oc.item?.data_fim) { const seg = proximoCupom(oc.item.data_fim, somaDiasIso(oc.data_prevista_atual, 1)); if (seg) await criarOcorrenciaCupom(con.clienteId, oc.item_controle_id, seg); }
                 } catch (e) { console.warn('[investimentos] cupom:', e?.message || e); }
             }
             toast('Rendimento registrado', 'sucesso'); await depoisDoMovimento(con); return true;
         } });
+    if (oc?.valor_previsto && !pre) setTimeout(() => { // v1.18.0 — provento: já vem com o valor previsto (cotas × valor por cota)
+        const el = document.getElementById('inv-p-bruto'); if (el && !el.value) { el.value = String(Number(oc.valor_previsto)); el.dispatchEvent(new Event('input', { bubbles: true })); }
+    }, 160);
     setTimeout(() => {
         document.getElementById('inv-p-tipo')?.addEventListener('change', (e) => { if (typeof fecharSheet === 'function') fecharSheet(); setTimeout(() => abrirFormRendimento(con, e.target.value, pre, oc), 60); });
         let ultimo = 'inv-p-bruto';
@@ -1099,7 +1100,7 @@ async function montarOcorrenciasAplicacao(con) {
     const porItem = Object.fromEntries((itens || []).map(i => [i.id, i]));
     let oc = [];
     if ((itens || []).length) {
-        const { data, error } = await db().from('cofre_ocorrencias_controle').select('id, item_controle_id, status_execucao, data_prevista_atual, valor_real, origem, tratado_em, tratamento_descricao')
+        const { data, error } = await db().from('cofre_ocorrencias_controle').select('id, item_controle_id, status_execucao, data_prevista_atual, valor_real, valor_previsto, descricao, origem, tratado_em, tratamento_descricao')
             .in('item_controle_id', Object.keys(porItem)).neq('status_execucao', 'cancelado');
         if (error) throw error;
         oc = data || [];
@@ -1113,11 +1114,12 @@ async function montarOcorrenciasAplicacao(con) {
     const lista = [...abertas, ...feitas].slice(0, 12);
     const ehAporte = (o) => /aporte/i.test(porItem[o.item_controle_id]?.titulo || '');
     const ehCupom = (o) => /cupom/i.test(porItem[o.item_controle_id]?.titulo || ''); // v1.17.0 — A2
+    const ehProvento = (o) => /provento/i.test(porItem[o.item_controle_id]?.titulo || ''); // v1.18.0 — F56
     const linha = (o) => {
         const it = porItem[o.item_controle_id] || {}, aberta = o.status_execucao === 'aberto';
         const sub = aberta ? `${mesAno(o.data_prevista_atual)} · a fazer até ${dataBR(o.data_prevista_atual)}`
             : `${mesAno(o.data_prevista_atual)} · ${dataBR(o.data_prevista_atual)} · ${ORIGEM_ROT[o.origem] || 'Informado'}`;
-        return `<div class="rz-row rz-link" data-apl-oc="${o.id}"><div class="rz-ic"><i data-lucide="${ehAporte(o) || ehCupom(o) ? 'coins' : 'refresh-cw'}"></i></div>
+        return `<div class="rz-row rz-link" data-apl-oc="${o.id}"><div class="rz-ic"><i data-lucide="${ehAporte(o) || ehCupom(o) || ehProvento(o) ? 'coins' : 'refresh-cw'}"></i></div>
             <div class="rz-tx"><b>${esc(it.titulo || 'Ocorrência')}</b><span>${esc(sub)}</span></div>
             <div class="rz-rt">${o.valor_real != null ? `<b>${esc(moeda(o.valor_real))}</b>` : ''}${aberta ? '<span class="rz-st rz-warn">Em aberto</span>' : ''}</div><i data-lucide="chevron-right" class="rz-chev"></i></div>`;
     };
@@ -1125,9 +1127,10 @@ async function montarOcorrenciasAplicacao(con) {
         ${lista.length ? lista.map(linha).join('') : '<div class="rz-empty"><div class="rz-ic"><i data-lucide="calendar-check"></i></div><p>Nada registrado ainda.</p></div>'}`;
     card.querySelectorAll('[data-apl-oc]').forEach(r => r.addEventListener('click', () => {
         const o = oc.find(x => x.id === r.dataset.aplOc); if (!o) return;
+        if (o.status_execucao === 'aberto' && ehProvento(o)) { abrirFormRendimento(con, con.tipoContrato === 'inv_rv_fii' ? 'rendimento' : 'dividendo', null, { ...o, item: porItem[o.item_controle_id], provento: true }); return; }
         if (o.status_execucao === 'aberto') { if (ehCupom(o)) abrirFormRendimento(con, 'juros', null, { ...o, item: porItem[o.item_controle_id] }); else if (ehAporte(o)) abrirFormAporte(con); else abrirInformarValor(con, o.data_prevista_atual); return; }
         const it = porItem[o.item_controle_id] || {};
-        if (o.valor_real != null && !ehAporte(o) && !ehCupom(o)) { tocarValor(con, { data: o.data_prevista_atual, valor: o.valor_real, origem: o.origem, obs: o.tratamento_descricao }); return; }
+        if (o.valor_real != null && !ehAporte(o) && !ehCupom(o) && !ehProvento(o)) { tocarValor(con, { data: o.data_prevista_atual, valor: o.valor_real, origem: o.origem, obs: o.tratamento_descricao }); return; }
         const linhas = [`${mesAno(o.data_prevista_atual)} · ${dataBR(o.data_prevista_atual)}`, o.valor_real != null ? `Valor: ${moeda(o.valor_real)}` : '', `Origem: ${ORIGEM_ROT[o.origem] || 'Informado'}`, o.tratamento_descricao || ''].filter(Boolean);
         if (typeof rzAviso === 'function') rzAviso({ titulo: it.titulo || 'Ocorrência', linhas }); else toast(linhas.join(' · '));
     }));

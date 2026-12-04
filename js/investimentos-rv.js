@@ -1,6 +1,11 @@
 // ============================================================================
 // investimentos-rv.js — Raiz Patrimônio · Ramo Investimentos · renda variável (ações, BDR, ETF e fundos imobiliários)
-// Versão: 1.3.0 · 29/11/2026
+// Versão: 1.4.0 · 03/12/2026
+//
+// v1.4.0 (03/12/2026, sessão 20261203-2210-rv-brapi, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.7.0, F56, PROTOTIPO_
+// INVESTIMENTOS_RV_BRAPI v1.0.0; de acordo do Nicola 03/12 22:06 "gostei tb do botão atualizar") — "Atualizar cotação" no card da posição
+// e em Registrar movimento: busca na hora o preço da bolsa (brapi, pela rotina cotacoes-captura) de todos os códigos da empresa, grava o
+// valor de cada posição e os proventos anunciados. A rotina também roda todo dia útil às 18h30. Versão anterior: 1.3.0
 //
 // v1.3.0 (29/11/2026, sessão 20261129-1610-investimentos-p1-p5, demanda 885410f9; de acordo do Nicola 29/11 16:03, P2) — Compra e
 // Venda ganham o campo "Conta" (de onde sai ou para onde vai o dinheiro), já com a conta do único dono da conta de investimento;
@@ -27,7 +32,7 @@
 //   · Compra, venda e amortização caem no Financeiro (lançamentos com o mesmo origem_id); tocar na linha abre o evento.
 // Chamado por js/investimentos.js (import dinâmico); não mexe no index.
 // ============================================================================
-export const VERSAO = '1.3.0';
+export const VERSAO = '1.4.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -130,16 +135,26 @@ function desenharPosicao(con, p) {
             <div><small>Proventos em ${ANO}</small><b>${esc(moeda(p.proventos_ano))}</b></div></div>`
         : `<div class="rz-empty"><div class="rz-ic"><i data-lucide="${ICONE_RV[con.tipoContrato] || 'line-chart'}"></i></div><p>Sem posição ainda. Informe a posição que você já tem ou lance a primeira compra.</p></div>`}
         ${anunciados.length ? `<div class="rz-group">Anunciado</div>${anunciados.map(linhaAnuncio).join('')}` : ''}
+        ${temEventos ? `<button type="button" class="rz-act" data-rv-atualizar><div class="rz-ic"><svg data-lucide="refresh-cw"></svg></div><div>Atualizar cotação<small>Preço da bolsa agora</small></div></button>` : ''}
         ${temEventos ? `<button type="button" class="rz-act" data-rv-calc><div class="rz-ic"><svg data-lucide="calculator"></svg></div><div>Conferir o cálculo<small>Como chegamos ao preço médio</small></div></button>`
         : `<button type="button" class="rz-act" data-rv-ini><div class="rz-ic"><svg data-lucide="flag"></svg></div><div>Posição que já tenho<small>Quantidade e preço médio de hoje</small></div></button>
            <button type="button" class="rz-act" data-rv-compra><div class="rz-ic"><svg data-lucide="arrow-down-left"></svg></div><div>Primeira compra<small>Quantidade, preço e taxas</small></div></button>`}`;
     card.querySelector('[data-rv-calc]')?.addEventListener('click', () => abrirMemoria(con, p));
+    card.querySelector('[data-rv-atualizar]')?.addEventListener('click', () => bloqueado() || atualizarCotacoes(con));
     card.querySelector('[data-rv-ini]')?.addEventListener('click', () => bloqueado() || abrirPosicaoInicial(con));
     card.querySelector('[data-rv-compra]')?.addEventListener('click', () => bloqueado() || abrirCompraVenda(con, p, 'compra'));
     card.querySelectorAll('[data-rv-anuncio]').forEach(r => r.addEventListener('click', () => tratarAnuncio(con, p, anunciados[Number(r.dataset.rvAnuncio)])));
     ligarInfos(card);
 }
 const bloqueado = () => typeof rzMostrarBloqueio === 'function' && rzMostrarBloqueio('cofre.editar');
+// Preço da bolsa na hora para todos os códigos da empresa (cotacoes-captura, fonte brapi): grava cotação, valor e proventos anunciados.
+async function atualizarCotacoes(con) {
+    toast('Buscando os preços da bolsa…');
+    const { data, error } = await db().functions.invoke('cotacoes-captura', { body: { fonte: 'brapi', cliente_id: con.clienteId } });
+    const r = data?.brapi;
+    if (error || !r?.ok) { toast(r?.erro || data?.erro || 'Não consegui atualizar agora.', 'erro'); return; }
+    await depois(con, `${r.valores} ${r.valores === 1 ? 'posição atualizada' : 'posições atualizadas'}${r.proventos_previstos ? ` · ${r.proventos_previstos} proventos` : ''}`);
+}
 async function depois(con, msg) {
     toast(msg, 'sucesso');
     if (typeof ctxFicha?.aoMudar === 'function' && ctxFicha.con?.id === con.id) { await ctxFicha.aoMudar(); return; }
@@ -387,6 +402,7 @@ export async function abrirRegistrarRV(con, { rendimento, taxa, despesa } = {}) 
         { icone: 'arrow-down-left', titulo: 'Compra', sub: 'Quantidade e preço', codigo: 'cofre.editar', aoTocar: () => abrirCompraVenda(con, p, 'compra') },
         ...(Number(p.quantidade) > 0 ? [{ icone: 'arrow-up-right', titulo: 'Venda', sub: 'Com o resultado', codigo: 'cofre.editar', aoTocar: () => abrirCompraVenda(con, p, 'venda') }] : []),
         ...(conta ? [{ icone: 'list-checks', titulo: 'Várias compras e vendas', sub: 'Em lote, de vários códigos', codigo: 'cofre.editar', aoTocar: () => abrirLote(conta, null) }] : []),
+        { icone: 'refresh-cw', titulo: 'Atualizar cotação', sub: 'Preço da bolsa agora', codigo: 'cofre.editar', aoTocar: () => atualizarCotacoes(con) },
         { icone: 'clipboard', titulo: 'Colar preços', sub: 'Da sua planilha', codigo: 'cofre.editar', aoTocar: () => abrirColarPrecos(con.clienteId, () => depois(con, 'Preços gravados')) },
         { icone: 'sprout', titulo: 'Rendimento', sub: 'Dividendos, JCP, FII', codigo: 'cofre.editar', aoTocar: () => rendimento?.() },
         { icone: 'git-branch', titulo: 'Evento da posição', sub: 'Emissão, bonificação…', codigo: 'cofre.editar', aoTocar: () => abrirEventoPosicao(con, p) },
