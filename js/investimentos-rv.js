@@ -1,6 +1,11 @@
 // ============================================================================
 // investimentos-rv.js — Raiz Patrimônio · Ramo Investimentos · renda variável (ações, BDR, ETF e fundos imobiliários)
-// Versão: 1.4.0 · 03/12/2026
+// Versão: 1.5.0 · 04/12/2026
+//
+// v1.5.0 (04/12/2026, sessão 20261204-1015-rv-financeiro, demanda 885410f9; pedido do Nicola 04/12 10:09 "Esta tela / card do btlg
+// deveria fazer parte do card financeiro. Assim como tem o da renda fixa e demais. No resumo é apenas resumo") — o card "Posição e
+// custo médio" (com Atualizar cotação e Conferir o cálculo) sai do Resumo e abre o chip Financeiro, acima do card padrão; o Resumo
+// fica como nas outras aplicações (faixa, Condições, Valor e Ocorrências). Versão anterior: 1.4.0
 //
 // v1.4.0 (03/12/2026, sessão 20261203-2210-rv-brapi, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.7.0, F56, PROTOTIPO_
 // INVESTIMENTOS_RV_BRAPI v1.0.0; de acordo do Nicola 03/12 22:06 "gostei tb do botão atualizar") — "Atualizar cotação" no card da posição
@@ -18,21 +23,11 @@
 // v1.1.0 (27/11/2026, sessão 20261127-1730-investimentos-i3a, demanda 885410f9; PLANO_EXECUCAO_I2_I3_I4_INVESTIMENTOS_RAIZ v1.2.0, I3a) —
 // o valor da posição usa a cotação do dia (brapi, pela rotina cotacoes-captura) quando ela existe; o card diz "cotação dd/mm" ou
 // "último preço".
-//
-// v1.0.0 (26/11/2026, sessão 20261126-1330-investimentos-i2a, demanda 885410f9; PLANO_EXECUCAO_I2_I3_I4_INVESTIMENTOS_RAIZ v1.2.0,
-// I2a, fichas F15–F19 e F27, e PROTOTIPO_INVESTIMENTOS_I2_I4_POSICAO_FGC v1.1.0, telas 4, 5, 7, 8, 9, 11 e 12; de acordo do Nicola
-// 26/11 12:12 "Ok com a ficha e protótipo" e 13:24 "Vamos em frente então") — criação.
-//   · Nova aplicação de ação ou FII pelo catálogo do tipo (código na bolsa), começando pela posição que já tem (quantidade e preço
-//     médio, sem saída de caixa) ou por uma compra.
-//   · Card "Posição e custo médio" na ficha: quantidade, preço médio, custo, valor pelo último preço, não realizado, realizado e
-//     proventos do ano, e os eventos anunciados com o que fazer.
-//   · "Conferir o cálculo": a memória do preço médio evento a evento (fn_rv_posicao), baixar em planilha e ajustar o preço médio.
-//   · Registrar movimento: compra, venda (com o resultado), várias compras e vendas de uma vez (fn_rv_eventos_lote, com conferência
-//     antes de gravar), evento da posição (emissão, bonificação, desdobramento, grupamento, amortização), anunciado ou feito.
-//   · Compra, venda e amortização caem no Financeiro (lançamentos com o mesmo origem_id); tocar na linha abre o evento.
-// Chamado por js/investimentos.js (import dinâmico); não mexe no index.
-// ============================================================================
-export const VERSAO = '1.4.0';
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
+export const VERSAO = '1.5.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -101,8 +96,13 @@ async function excluirEvento(eventoId) {
 let ctxFicha = null; // { con, aoMudar }
 export async function aplicarFichaRV(con, raiz, { aoMudar, abrirRegistrar } = {}) {
     ctxFicha = { con, aoMudar, abrirRegistrar };
+    // v1.5.0 — o card da posição fica no chip Financeiro (como o da renda fixa); o Resumo fica só com o resumo
+    const painelFin = raiz.querySelector('#fc-painel-cobrancas');
     const cond = raiz.querySelector('[data-fc-secao="resumo.condicoes"]');
-    if (cond && !raiz.querySelector('#fc-card-apl-pos')) cond.insertAdjacentHTML('beforebegin', `<div class="rz-card" id="fc-card-apl-pos">${sk(4)}</div>`);
+    if (!raiz.querySelector('#fc-card-apl-pos')) {
+        const html = `<div class="rz-card" id="fc-card-apl-pos">${sk(4)}</div>`;
+        if (painelFin) painelFin.insertAdjacentHTML('afterbegin', html); else if (cond) cond.insertAdjacentHTML('beforebegin', html);
+    }
     let p = null;
     try { p = await posicao(con.id); } catch (e) {
         const card = raiz.querySelector('#fc-card-apl-pos');
