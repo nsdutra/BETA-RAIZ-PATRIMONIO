@@ -1,6 +1,10 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.20.0 · 04/12/2026
+// Versão: 1.21.0 · 04/12/2026
+//
+// v1.21.0 (04/12/2026, sessão 20261204-2345-lista-agrupada-2, demanda 885410f9; Nicola 04/12 23:42 "Deixe apenas o agrupamento por
+//   tipo, ordenado do maior pro menor e o filtro") — card Aplicações com mais de 10: sempre agrupado por tipo, do maior para o menor
+//   valor, e só o botão Filtros; saem Agrupar, Ordenar, a busca e a soma e o peso de cada grupo. Versão anterior: 1.20.0
 //
 // v1.20.0 (04/12/2026, sessão 20261204-2330-lista-agrupada, demanda 885410f9; PROTOTIPO_LISTA_CONTRATOS_AGRUPAR v1.0.0, de acordo do
 //   Nicola 04/12 23:13) — card Aplicações da conta com mais de 10 ativas: busca e barra Agrupar (tipo, classe, banco ou emissor,
@@ -21,16 +25,11 @@
 //   Cupom do Tesouro com juros semestrais: a aplicação nova desse título já nasce com o item "Cupom semestral" (a cada 6 meses, até o
 //   vencimento) e a ocorrência do próximo cupom; tocar no cupom em aberto abre o Rendimento (juros/cupom) com a data do cupom, e lançar
 //   conclui a ocorrência com o valor bruto e abre a do cupom seguinte.
-//
-// v1.16.0 (29/11/2026, sessão 20261129-2340-investimentos-lote-abrir, demanda 885410f9; achado do Nicola 29/11 23:33) — CORRIGIDO:
-//   aplicação criada pelas "Várias compras e vendas" (FIIB11) dava "Contrato não encontrado." ao tocar: a lista de contratos da tela
-//   não era recarregada depois do lote. Agora o lote recarrega, e o toque numa aplicação que ainda não está na lista recarrega antes
-//   de abrir (vale também para o que entrou por outro aparelho ou pelo robô).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.15.0 … v1.15.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.16.0 … v1.16.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.20.0';
+export const VERSAO = '1.21.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -177,21 +176,18 @@ export async function montarCardAplicacoes(a, { abrirContrato, aoContar } = {}) 
             venc: { rotulo: 'Vencimento mais próximo', cmp: ordVenc },
             nome: { rotulo: 'Nome (A–Z)', cmp: (x, y) => String(x.descricao || '').localeCompare(String(y.descricao || ''), 'pt-BR') },
         };
-        const est = la.lerEscolha(chaveLa, { g: 'tipo', o: 'valor' });
+        const est = la.lerEscolha(chaveLa, { g: 'tipo', o: 'valor' }); est.g = 'tipo'; est.o = 'valor'; est.q = ''; // v1.21.0 — sempre por tipo e pelo maior valor
         const texto = (c) => [c.descricao, c.dados_modelo?.emissor_nome, c.dados_modelo?.ticker, nomeTipo(c.tipo_contrato)].filter(Boolean).join(' ');
         const somaL = (l) => l.reduce((t, c) => t + Number(c.valor || 0), 0);
         const desenharGrupos = () => {
             const r = la.aplicar(ativas, est, { dims, ordens, texto });
             const grupos = est.g === 'nenhum' ? r.grupos : la.ordenarGrupos(r.grupos, dims[est.g], somaL);
-            const tot = somaL(r.itens);
             if (!r.itens.length) return '<p class="rz-desc">Nada com esses filtros.</p>';
             if (est.g === 'nenhum') return grupos[0].itens.map(linha).join('');
-            return grupos.map((g, i) => {
-                const sm = somaL(g.itens), gh = la.grupoHtml(chaveLa, g, { soma: sm, total: tot, somaTxt: moeda(sm), aberto: grupos.length <= 3 || i === 0 });
-                return gh.html + (gh.aberto ? g.itens.map(linha).join('') : '');
-            }).join('');
+            // v1.21.0 — grupo por tipo, só com o nome e quantos (sem soma, sem peso, sem recolher)
+            return grupos.map(g => `<div class="rz-group">${esc(g.chave)} · ${g.itens.length}</div>` + g.itens.map(linha).join('')).join('');
         };
-        corpo = la.barraHtml(chaveLa, est, { dims, ordens, busca: 'Buscar por nome, banco ou código' }) + `<div data-la-lista>${desenharGrupos()}</div>`;
+        corpo = la.barraHtml(chaveLa, est, { dims, ordens, comBusca: false, comAgrupar: false, comOrdenar: false }) + `<div data-la-lista>${desenharGrupos()}</div>`;
         cardLa = { la, chaveLa, est, dims, ordens, desenharGrupos };
     } else if (!apl.length) {
         corpo = `<div class="rz-empty"><div class="rz-ic"><i data-lucide="coins"></i></div><p>Nenhuma aplicação nesta conta ainda. Comece por "Nova aplicação".</p></div>`;
@@ -217,10 +213,9 @@ export async function montarCardAplicacoes(a, { abrirContrato, aoContar } = {}) 
             if (typeof contratos !== 'undefined' && Array.isArray(contratos) && !contratos.some(c => c.id === r.dataset.apl)) await recarregarContratosApp();
             abrirContrato?.(r.dataset.apl);
         }));
-        const redesenharLista = () => { const box = card.querySelector('[data-la-lista]'); if (!box) return; box.innerHTML = cardLa.desenharGrupos(); la.ligarGrupos(box, redesenharLista); ligarLinhas(); icones(); };
+        const redesenharLista = () => { const box = card.querySelector('[data-la-lista]'); if (!box) return; box.innerHTML = cardLa.desenharGrupos(); ligarLinhas(); icones(); };
         la.ligarBarra(card, chaveLa, cardLa.est, { dims: cardLa.dims, ordens: cardLa.ordens, itens: ativas,
             aoMudar: (_e, { soBusca } = {}) => (soBusca ? redesenharLista() : montarCardAplicacoes(a, { abrirContrato, aoContar })) });
-        la.ligarGrupos(card.querySelector('[data-la-lista]'), redesenharLista);
         ligarLinhas();
     }
     card.querySelectorAll('[data-apl-modo]').forEach(b => b.addEventListener('click', () => { modoLista.set(a.id, b.dataset.aplModo); montarCardAplicacoes(a, { abrirContrato, aoContar }); }));

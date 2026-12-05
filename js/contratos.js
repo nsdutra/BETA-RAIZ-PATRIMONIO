@@ -1,7 +1,10 @@
 // ============================================================================
 // contratos.js — Raiz Patrimônio · Contratos (lista · ficha · formulário ·
 //                 status/reajuste/detalhes · fiadores · documentos · histórico)
-// Versão: 1.85.0 · 04/12/2026
+// Versão: 1.86.0 · 04/12/2026
+//
+// v1.86.0 (04/12/2026, sessão 20261204-2345-lista-agrupada-2, demanda 885410f9; Nicola 04/12 23:42 "Não gostei. Pode retirar") — a lista
+// de contratos volta a ser como na 1.84.0 (agrupada por empreendimento, sem a barra Agrupar · Ordenar). Versão anterior: 1.85.0
 //
 // v1.85.0 (04/12/2026, sessão 20261204-2330-lista-agrupada, demanda 885410f9; PROTOTIPO_LISTA_CONTRATOS_AGRUPAR v1.0.0, de acordo do
 // Nicola 04/12 23:13) — lista de contratos com mais de 10: barra Agrupar (empreendimento, imóvel, inquilino, status, vencimento em
@@ -24,14 +27,8 @@
 // já como Ativo (novo, ou que passa a Ativo na edição) gera os recebimentos na hora: mesma pergunta de retroativos e mesma
 // fn_gerar_mensalidades_horizonte (90 dias) da troca de status, agora numa função só (gerarRecebimentosAoAtivar). Antes
 // esperava a rotina diária do dia seguinte (caso Apto 702, Dutra, 26/11). Versão anterior: 1.81.0
-//
-// v1.81.0 (25/11/2026, sessão 20261125-2315-cobranca-lembrete, demanda db5c60c8; de acordo do Nicola 22:46) — Cobrança do mês:
-// no modo "Mensagem pronta", o Envio diz para quem vai o lembrete ("Mensagem pronta para Claudia · 5 dias antes"), lido da
-// fn_contrato_cobranca_regras v2 (proprietário com acesso e WhatsApp; senão o admin; com administradora, "Cobrança com a
-// administradora"). A opção do seletor passa a se chamar "Mensagem pronta (aviso ao dono)". O lembrete em si sai pela rotina
-// diária (diario-eventos 1.37). Versão anterior: 1.80.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.80.0 … v1.80.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.81.0 … v1.81.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { avaliarProntidaoContratoParaMinuta } from './minutas.js'; // v1.0.1
@@ -43,9 +40,8 @@ import { emitirEscrita, aoEscrever } from './raiz-eventos.js'; // v1.18.0 — Fa
 import { renderizarBlocoEndereco, lerBlocoEndereco } from './comum-endereco.js';
 import { formatarEnderecoParte } from './comum-partes.js';
 import { sincronizarAdministradoraContrato } from './nucleo/porta.js'; // v1.72.0 — M3 prestadores→partes
-import * as laLista from './nucleo/lista-agrupada.js'; // v1.85.0 — agrupar e ordenar a lista de contratos
 
-export const VERSAO = '1.85.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.86.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // Faixa do cabeçalho da ficha do contrato: o resumo que se procura primeiro (valor, o que está em aberto e até quando vai).
 // Fim em mês/ano curto ("fev/28"); a data inteira fica no card Condições.
@@ -5385,10 +5381,19 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                 return;
             }
             const empDe = (c) => { const im = imoveis.find(i => i.id === c.imovelId); return im ? (im.empreendimento || 'Sem empreendimento') : 'Sem imóvel'; };
-            // v1.85.0 — linha do contrato (igual à de antes) e grupos pelo componente único de listas (js/nucleo/lista-agrupada.js):
-            //   mais de 10 contratos ganham a barra Agrupar (empreendimento, imóvel, inquilino, status, vencimento, reajuste) · Ordenar.
-            const linhaCon = (con) => {
+            let html = '', grupoAtual = null;
+            ordenados.forEach(con => {
                 const imo = imoveis.find(i => i.id === con.imovelId);
+                const emp = empDe(con);
+                if (emp !== grupoAtual) {
+                    if (grupoAtual !== null) html += '</div>';
+                    const doGrupo = ordenados.filter(c => empDe(c) === emp), qtd = doGrupo.length;
+                    // v1.54.0 (UX onda 4, D9) — agrupador com total: aluguel/mês dos contratos ativos do grupo, à direita
+                    const somaAtivos = doGrupo.filter(c => c.status === 'Ativo').reduce((t, c) => t + (Number(c.valor) || 0), 0);
+                    const totalTxt = somaAtivos > 0 ? `<b>${(typeof window.formatarValorCompacto === 'function' ? window.formatarValorCompacto(somaAtivos) : formatarMoedaBR(somaAtivos))}/mês</b>` : '';
+                    html += `<div class="rz-group rz-group-t"><span>${escapeHtmlSaidas(emp)} · ${qtd}</span>${totalTxt}</div><div class="rz-card rz-list">`;
+                    grupoAtual = emp;
+                }
                 const vencido = contratoVencido(con);
                 const revisar = contratoPrecisaRevisao(con);
                 const assinando = con.status === 'Assinando' || contratoAguardandoAssinatura(con);
@@ -5401,55 +5406,16 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                 if (con.anexos && con.anexos.length > 0) extras.push(`${con.anexos.length} anexo${con.anexos.length > 1 ? 's' : ''}`);
                 // v1.66.0 — a linha de baixo em partes: no celular lê igual (imóvel · extras · até …), no computador vira colunas
                 const subT = `<span class="rz-c-sub"><i class="rz-c-imo">${escapeHtmlSaidas(endereco)}</i>${extras.length ? `<i class="rz-c-x">${escapeHtmlSaidas(extras.join(' · '))}</i>` : ''}${con.fim ? `<i class="rz-c-fim">até ${formatarDataBR(con.fim)}</i>` : '<i class="rz-c-fim rz-c-vazio">—</i>'}</span>`;
-                return `
+                html += `
                     <div class="rz-row rz-link" data-grade-con="1" role="button" tabindex="0" onclick="window.fichaContratoOrigem={tipo:'lista'};abrirFichaContrato('${con.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); window.fichaContratoOrigem={tipo:'lista'}; abrirFichaContrato('${con.id}');}">
                         <div class="rz-ic${classeIc}"><svg data-lucide="${icone}"></svg></div>
                         <div class="rz-tx"><b>${escapeHtmlSaidas(con.locatario || 'Locatário não informado')}</b>${subT}</div>
                         <div class="rz-rt"><b>${formatarMoedaBR(con.valor)}</b>${statusContratoHtml(con)}</div>
                         <svg data-lucide="chevron-right" class="rz-chev"></svg>
                     </div>`;
-            };
-            const usarLa = contratos.length > laLista.LIMITE;
-            const somaAtivosCon = (l) => l.filter(c => c.status === 'Ativo').reduce((t, c) => t + (Number(c.valor) || 0), 0);
-            const statusTxtCon = (c) => contratoVencido(c) ? 'Vencido' : (contratoAguardandoAssinatura(c) || c.status === 'Assinando') ? 'Assinando'
-                : contratoPrecisaRevisao(c) ? 'Reajustar' : c.status === 'Ativo' ? 'Vigente' : c.status === 'Suspenso' ? 'Suspenso' : 'Encerrado';
-            const dimsCon = {
-                emp: { rotulo: 'Empreendimento', sub: 'Onde fica', valor: empDe },
-                imovel: { rotulo: 'Imóvel', sub: 'Endereço', valor: (c) => { const im = imoveis.find(i => i.id === c.imovelId); return im ? `${im.enderecoRua || ''}, ${im.enderecoNum || ''}${im.enderecoComp ? ' · ' + im.enderecoComp : ''}` : 'Sem imóvel'; } },
-                inquilino: { rotulo: 'Inquilino', sub: 'Quem paga', valor: (c) => c.locatario || 'Sem inquilino' },
-                status: { rotulo: 'Status', sub: 'Vencido, reajustar…', valor: statusTxtCon, ordem: ['Vencido', 'Reajustar', 'Assinando', 'Suspenso', 'Vigente', 'Encerrado'] },
-                venc: { rotulo: 'Vencimento', sub: 'Faixas de prazo', valor: (c) => laLista.faixaVencimento(c.fim), ordem: laLista.FAIXAS_VENC },
-                indice: { rotulo: 'Reajuste', sub: 'IGP-M, IPCA…', valor: (c) => c.reajuste || 'Sem índice' },
-            };
-            const ordensCon = {
-                inquilino: { rotulo: 'Inquilino (A–Z)', cmp: (x, y) => (x.locatario || '').localeCompare(y.locatario || '', 'pt-BR') },
-                valor: { rotulo: 'Maior valor', cmp: (x, y) => Number(y.valor || 0) - Number(x.valor || 0) },
-                venc: { rotulo: 'Vencimento mais próximo', cmp: (x, y) => String(x.fim || '9999').localeCompare(String(y.fim || '9999')) },
-            };
-            const estCon = usarLa ? laLista.lerEscolha('contratos', { g: 'emp', o: 'inquilino' }) : { g: 'emp', o: 'inquilino', f: {}, q: '' };
-            const rCon = laLista.aplicar(ordenados, estCon, { dims: dimsCon, ordens: ordensCon, texto: () => '' });
-            const gruposCon = estCon.g === 'nenhum' ? rCon.grupos : estCon.g === 'emp' ? rCon.grupos.sort((x, y) => x.chave.localeCompare(y.chave, 'pt-BR'))
-                : laLista.ordenarGrupos(rCon.grupos, dimsCon[estCon.g], somaAtivosCon);
-            const totAtivosCon = somaAtivosCon(ordenados);
-            const compactoCon = (v) => (typeof window.formatarValorCompacto === 'function' ? window.formatarValorCompacto(v) : formatarMoedaBR(v));
-            let html = usarLa ? laLista.barraHtml('contratos', estCon, { dims: dimsCon, ordens: ordensCon, comBusca: false, comFiltros: false }) : '';
-            gruposCon.forEach(g => {
-                const somaG = somaAtivosCon(g.itens);
-                if (estCon.g === 'nenhum') { html += `<div class="rz-card rz-list">${g.itens.map(linhaCon).join('')}</div>`; return; }
-                if (usarLa) {
-                    const gh = laLista.grupoHtml('contratos', g, { soma: somaG, total: totAtivosCon, somaTxt: somaG > 0 ? compactoCon(somaG) + '/mês' : '', aberto: true });
-                    html += gh.html + (gh.aberto ? `<div class="rz-card rz-list">${g.itens.map(linhaCon).join('')}</div>` : '');
-                    return;
-                }
-                // v1.54.0 (UX onda 4, D9) — agrupador com total: aluguel/mês dos contratos ativos do grupo, à direita
-                const totalTxt = somaG > 0 ? `<b>${compactoCon(somaG)}/mês</b>` : '';
-                html += `<div class="rz-group rz-group-t"><span>${escapeHtmlSaidas(g.chave)} · ${g.itens.length}</span>${totalTxt}</div><div class="rz-card rz-list">${g.itens.map(linhaCon).join('')}</div>`;
             });
+            if (grupoAtual !== null) html += '</div>';
             container.innerHTML = html;
-            if (usarLa) { // v1.85.0
-                laLista.ligarBarra(container, 'contratos', estCon, { dims: dimsCon, ordens: ordensCon, itens: ordenados, aoMudar: () => renderContratos() });
-                laLista.ligarGrupos(container, () => renderContratos());
-            }
             if (typeof lucide !== 'undefined') lucide.createIcons();
 
         }

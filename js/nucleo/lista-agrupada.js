@@ -1,6 +1,9 @@
 // ============================================================================
 // nucleo/lista-agrupada.js — Raiz Patrimônio · Núcleo de plataforma · agrupar, ordenar e filtrar listas longas
-// Versão: 1.0.0 · 04/12/2026
+// Versão: 1.1.0 · 04/12/2026
+//
+// v1.1.0 (04/12/2026, sessão 20261204-2345-lista-agrupada-2, demanda 885410f9; Nicola 04/12 23:42) — a barra aceita esconder
+// "Agrupar" e "Ordenar" (comAgrupar, comOrdenar), para a tela usar só os Filtros. Versão anterior: 1.0.0
 //
 // v1.0.0 (04/12/2026, sessão 20261204-2330-lista-agrupada, demanda 885410f9; PROTOTIPO_LISTA_CONTRATOS_AGRUPAR v1.0.0, de acordo do
 // Nicola 04/12 23:13 "De acordo") — criação. Barra única para listas de contratos e aplicações de qualquer ramo, a partir de 11 itens:
@@ -10,7 +13,7 @@
 // Cada grupo mostra quantos são, a soma e o peso no total; grupo recolhe e abre no toque. A escolha fica lembrada por lista
 // neste aparelho (localStorage), sem nada novo no banco. Usado por js/investimentos.js e js/contratos.js.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const LIMITE = 10; // a barra aparece a partir de 11 itens
@@ -59,14 +62,14 @@ export function ordenarGrupos(grupos, dim, soma) {
 }
 
 // ---------------------------------------------------------------------------------------------------- barra
-export function barraHtml(chave, est, { dims, ordens, busca = 'Buscar…', comFiltros = true, comBusca = true }) {
+export function barraHtml(chave, est, { dims, ordens, busca = 'Buscar…', comFiltros = true, comBusca = true, comAgrupar = true, comOrdenar = true }) {
     const nf = Object.values(est.f || {}).reduce((t, v) => t + (v?.length || 0), 0);
     const etiquetas = Object.entries(est.f || {}).flatMap(([k, vs]) => (vs || []).map(v => `<button type="button" class="rz-la-fx" data-la-tira="${esc(k)}" data-la-v="${esc(v)}">${esc(v)} ✕</button>`)).join('');
     return `<div class="rz-la" data-la="${esc(chave)}">
         ${comBusca ? `<div class="rz-la-busca rz-busca-campo"><svg data-lucide="search"></svg><input type="search" data-la-q placeholder="${esc(busca)}" value="${esc(est.q || '')}" aria-label="Buscar na lista"></div>` : ''}
         <div class="rz-la-bar">
-            <button type="button" class="rz-chip rz-la-chip rz-on" data-la-agrupar>Agrupar: <b>${esc(est.g === 'nenhum' ? 'nenhum' : dims[est.g]?.rotulo || '')}</b> ▾</button>
-            <button type="button" class="rz-chip rz-la-chip" data-la-ordenar>Ordenar: <b>${esc(ordens[est.o]?.rotulo || '')}</b> ▾</button>
+            ${comAgrupar ? `<button type="button" class="rz-chip rz-la-chip rz-on" data-la-agrupar>Agrupar: <b>${esc(est.g === 'nenhum' ? 'nenhum' : dims[est.g]?.rotulo || '')}</b> ▾</button>` : ''}
+            ${comOrdenar ? `<button type="button" class="rz-chip rz-la-chip" data-la-ordenar>Ordenar: <b>${esc(ordens[est.o]?.rotulo || '')}</b> ▾</button>` : ''}
             ${comFiltros ? `<button type="button" class="rz-chip rz-la-chip${nf ? ' rz-on' : ''}" data-la-filtrar>Filtros${nf ? ` (${nf})` : ''} ▾</button>` : ''}
         </div>
         ${etiquetas ? `<div class="rz-la-fxs">${etiquetas}</div>` : ''}</div>`;
