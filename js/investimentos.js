@@ -1,6 +1,12 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.19.0 · 04/12/2026
+// Versão: 1.20.0 · 04/12/2026
+//
+// v1.20.0 (04/12/2026, sessão 20261204-2330-lista-agrupada, demanda 885410f9; PROTOTIPO_LISTA_CONTRATOS_AGRUPAR v1.0.0, de acordo do
+//   Nicola 04/12 23:13) — card Aplicações da conta com mais de 10 ativas: busca e barra Agrupar (tipo, classe, banco ou emissor,
+//   status, vencimento em faixas, indexador) · Ordenar (valor, vencimento, nome) · Filtros, com soma e peso de cada grupo, grupos que
+//   recolhem e a escolha lembrada por conta (js/nucleo/lista-agrupada.js). Até 10, fica como antes (Por tipo · Por vencimento).
+//   Versão anterior: 1.19.0
 //
 // v1.19.0 (04/12/2026, sessão 20261204-2300-rv-ficha, demanda 885410f9; PROTOTIPO_INVESTIMENTOS_RV_FICHA v1.0.0, de acordo do Nicola
 //   04/12 22:54) — ação e FII no padrão do Tesouro: o card Indicadores do Financeiro é o da renda variável (investimentos-rv.js 1.6.0;
@@ -20,14 +26,11 @@
 //   aplicação criada pelas "Várias compras e vendas" (FIIB11) dava "Contrato não encontrado." ao tocar: a lista de contratos da tela
 //   não era recarregada depois do lote. Agora o lote recarrega, e o toque numa aplicação que ainda não está na lista recarrega antes
 //   de abrir (vale também para o que entrou por outro aparelho ou pelo robô).
-//
-// v1.15.0 (29/11/2026, sessão 20261129-2330-investimentos-print-galeria, demanda 885410f9; Nicola 29/11 23:27 "A parte de ler prints e
-//   pdf pode tb estar como raiz ia ao clicar em nova aplicação") — a Nova aplicação abre com "Ler print ou extrato" (Raiz IA) no topo.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.14.0 … v1.14.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.15.0 … v1.15.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.19.0';
+export const VERSAO = '1.20.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -126,6 +129,7 @@ export async function linhasValorConta(ativoId) {
 
 // ---------------------------------------------------------------------------------------------------- card Aplicações (conta)
 const modoLista = new Map();
+let cardLa = null; // v1.20.0 — estado da barra de agrupar do card Aplicações
 export async function montarCardAplicacoes(a, { abrirContrato, aoContar } = {}) {
     const base = document.getElementById('fa-card-contratos');
     if (!base) return;
@@ -152,7 +156,44 @@ export async function montarCardAplicacoes(a, { abrirContrato, aoContar } = {}) 
             <div class="rz-rt"><b>${esc(moeda(c.valor))}</b>${st}</div><i data-lucide="chevron-right" class="rz-chev"></i></div>`;
     };
     let corpo = '';
-    if (!apl.length) {
+    // v1.20.0 — mais de 10 aplicações ativas: barra única de agrupar, ordenar e filtrar (js/nucleo/lista-agrupada.js)
+    const la = ativas.length > 10 ? await import('./nucleo/lista-agrupada.js') : null;
+    const chaveLa = 'aplicacoes:' + a.id;
+    if (la) {
+        const IDX_CURTO = { cdi: 'CDI', cdi_mais: 'CDI +', ipca: 'IPCA +', pre: 'Prefixado', selic: 'Selic +', poupanca: 'Poupança' };
+        const diasAte = (f) => Math.round((new Date(String(f).slice(0, 10) + 'T00:00:00') - new Date(hoje() + 'T00:00:00')) / 864e5);
+        const temV = (c) => TEM_VENC(c.tipo_contrato) && c.fim;
+        const dims = {
+            tipo: { rotulo: 'Tipo', sub: 'CDB, Tesouro, FII…', valor: c => nomeTipo(c.tipo_contrato) },
+            classe: { rotulo: 'Classe', sub: 'Renda fixa, variável…', valor: c => grupoDoTipo(c.tipo_contrato), ordem: GRUPOS.map(x => x.g).concat('Outras') },
+            parte: { rotulo: 'Banco ou emissor', sub: 'Quem emitiu', valor: c => c.dados_modelo?.emissor_nome || (EH_RV(c.tipo_contrato) ? 'Bolsa (ações e FIIs)' : 'Sem emissor') },
+            status: { rotulo: 'Status', sub: 'Vence em breve, vencida…', valor: c => !temV(c) ? 'Sem vencimento' : diasAte(c.fim) < 0 ? 'Vencida' : diasAte(c.fim) <= 90 ? 'Vence em até 90 dias' : 'Ativa',
+                ordem: ['Vencida', 'Vence em até 90 dias', 'Ativa', 'Sem vencimento'] },
+            venc: { rotulo: 'Vencimento', sub: 'Faixas de prazo', valor: c => la.faixaVencimento(temV(c) ? c.fim : null), ordem: la.FAIXAS_VENC },
+            indexador: { rotulo: 'Indexador', sub: 'CDI, IPCA, prefixado…', valor: c => EH_RV(c.tipo_contrato) ? 'Renda variável' : (IDX_CURTO[c.dados_modelo?.indexador] || 'Outro') },
+        };
+        const ordens = {
+            valor: { rotulo: 'Maior valor', cmp: (x, y) => Number(y.valor || 0) - Number(x.valor || 0) },
+            venc: { rotulo: 'Vencimento mais próximo', cmp: ordVenc },
+            nome: { rotulo: 'Nome (A–Z)', cmp: (x, y) => String(x.descricao || '').localeCompare(String(y.descricao || ''), 'pt-BR') },
+        };
+        const est = la.lerEscolha(chaveLa, { g: 'tipo', o: 'valor' });
+        const texto = (c) => [c.descricao, c.dados_modelo?.emissor_nome, c.dados_modelo?.ticker, nomeTipo(c.tipo_contrato)].filter(Boolean).join(' ');
+        const somaL = (l) => l.reduce((t, c) => t + Number(c.valor || 0), 0);
+        const desenharGrupos = () => {
+            const r = la.aplicar(ativas, est, { dims, ordens, texto });
+            const grupos = est.g === 'nenhum' ? r.grupos : la.ordenarGrupos(r.grupos, dims[est.g], somaL);
+            const tot = somaL(r.itens);
+            if (!r.itens.length) return '<p class="rz-desc">Nada com esses filtros.</p>';
+            if (est.g === 'nenhum') return grupos[0].itens.map(linha).join('');
+            return grupos.map((g, i) => {
+                const sm = somaL(g.itens), gh = la.grupoHtml(chaveLa, g, { soma: sm, total: tot, somaTxt: moeda(sm), aberto: grupos.length <= 3 || i === 0 });
+                return gh.html + (gh.aberto ? g.itens.map(linha).join('') : '');
+            }).join('');
+        };
+        corpo = la.barraHtml(chaveLa, est, { dims, ordens, busca: 'Buscar por nome, banco ou código' }) + `<div data-la-lista>${desenharGrupos()}</div>`;
+        cardLa = { la, chaveLa, est, dims, ordens, desenharGrupos };
+    } else if (!apl.length) {
         corpo = `<div class="rz-empty"><div class="rz-ic"><i data-lucide="coins"></i></div><p>Nenhuma aplicação nesta conta ainda. Comece por "Nova aplicação".</p></div>`;
     } else if (modo === 'tipo') {
         GRUPOS.concat([{ g: 'Outras' }]).forEach(({ g }) => {
@@ -167,12 +208,23 @@ export async function montarCardAplicacoes(a, { abrirContrato, aoContar } = {}) 
     }
     if (fechadas.length) corpo += `<div class="rz-group">Encerradas · ${fechadas.length}</div>` + fechadas.sort((x, y) => String(y.fim || '').localeCompare(String(x.fim || ''))).map(linha).join('');
     card.innerHTML = `<div class="rz-card-h"><h3>Aplicações</h3><span class="rz-sub">${ativas.length} · ${esc(moeda(total))}${atualizadoEm && ativas.length ? ` · atualizado ${esc(dataBR(atualizadoEm).slice(0, 5))}` : ''}</span></div>
-        ${apl.length ? `<div class="rz-seg rz-apl-seg" role="group" aria-label="Organizar aplicações"><button type="button" data-apl-modo="tipo" class="${modo === 'tipo' ? 'rz-on' : ''}">Por tipo</button><button type="button" data-apl-modo="venc" class="${modo === 'venc' ? 'rz-on' : ''}">Por vencimento</button></div>` : ''}
+        ${apl.length && !la ? `<div class="rz-seg rz-apl-seg" role="group" aria-label="Organizar aplicações"><button type="button" data-apl-modo="tipo" class="${modo === 'tipo' ? 'rz-on' : ''}">Por tipo</button><button type="button" data-apl-modo="venc" class="${modo === 'venc' ? 'rz-on' : ''}">Por vencimento</button></div>` : ''}
         ${corpo}
         <button type="button" class="rz-add" data-rz-codigo="contratos.criar" data-apl-nova><i data-lucide="plus"></i> Nova aplicação</button>`;
     ultimoCard = { a, opcoes: { abrirContrato, aoContar } }; // v1.14.0 — para recarregar depois do Ler print
+    if (la && cardLa) { // v1.20.0 — barra de agrupar, ordenar e filtrar
+        const ligarLinhas = () => card.querySelectorAll('[data-la-lista] [data-apl]').forEach(r => r.addEventListener('click', async () => {
+            if (typeof contratos !== 'undefined' && Array.isArray(contratos) && !contratos.some(c => c.id === r.dataset.apl)) await recarregarContratosApp();
+            abrirContrato?.(r.dataset.apl);
+        }));
+        const redesenharLista = () => { const box = card.querySelector('[data-la-lista]'); if (!box) return; box.innerHTML = cardLa.desenharGrupos(); la.ligarGrupos(box, redesenharLista); ligarLinhas(); icones(); };
+        la.ligarBarra(card, chaveLa, cardLa.est, { dims: cardLa.dims, ordens: cardLa.ordens, itens: ativas,
+            aoMudar: (_e, { soBusca } = {}) => (soBusca ? redesenharLista() : montarCardAplicacoes(a, { abrirContrato, aoContar })) });
+        la.ligarGrupos(card.querySelector('[data-la-lista]'), redesenharLista);
+        ligarLinhas();
+    }
     card.querySelectorAll('[data-apl-modo]').forEach(b => b.addEventListener('click', () => { modoLista.set(a.id, b.dataset.aplModo); montarCardAplicacoes(a, { abrirContrato, aoContar }); }));
-    card.querySelectorAll('[data-apl]').forEach(r => r.addEventListener('click', async () => {
+    card.querySelectorAll('[data-apl]').forEach(r => !r.closest('[data-la-lista]') && r.addEventListener('click', async () => {
         if (typeof contratos !== 'undefined' && Array.isArray(contratos) && !contratos.some(c => c.id === r.dataset.apl)) await recarregarContratosApp(); // v1.16.0
         abrirContrato?.(r.dataset.apl);
     }));

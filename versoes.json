@@ -1,13 +1,13 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-05T01:57:28",
+  "gerado_em": "2026-12-05T02:18:13",
   "arquivos": {
-    "index.html": "1.490.155",
+    "index.html": "1.490.156",
     "sw.js": "3.4",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.118.0",
     "js/fechamento.js": "1.16.0",
-    "js/contratos.js": "1.84.0",
+    "js/contratos.js": "1.85.0",
     "js/minutas.js": "1.9.0",
     "js/vitrine.js": "1.8.0",
     "js/imoveis.js": "1.11.0",
@@ -46,7 +46,7 @@
     "js/agenda.js": "1.25.1",
     "js/cofre-membros.js": "1.0.0",
     "js/cockpit-metas.js": "1.0.0",
-    "raiz.css": "1.35.0",
+    "raiz.css": "1.36.0",
     "js/nucleo/bibliotecas.js": "1.0.0",
     "icones-raiz.js": "1.2.0",
     "js/nucleo/calendario.js": "1.1.0",
@@ -68,13 +68,14 @@
     "js/nucleo/colunas.js": "1.0.0",
     "js/viagem-roteiro.js": "1.12.0",
     "js/viagem-compartilhar.js": "1.2.0",
-    "js/investimentos.js": "1.19.0",
+    "js/investimentos.js": "1.20.0",
     "js/contrato-catalogo.js": "1.2.0",
     "js/nucleo/campos.js": "1.0.0",
     "js/investimentos-rv.js": "1.6.0",
     "js/busca-filtro.js": "1.0.1",
     "js/cobranca-aviso.js": "1.2.0",
-    "js/investimentos-print.js": "1.1.0"
+    "js/investimentos-print.js": "1.1.0",
+    "js/nucleo/lista-agrupada.js": "1.0.0"
   },
   "detalhes": {
     "index.html": {
@@ -98,7 +99,7 @@
       "funcoes": 30
     },
     "js/contratos.js": {
-      "linhas": 5777,
+      "linhas": 5806,
       "funcoes": 171
     },
     "js/minutas.js": {
@@ -254,7 +255,7 @@
       "funcoes": 8
     },
     "raiz.css": {
-      "linhas": 2379,
+      "linhas": 2394,
       "funcoes": 0
     },
     "js/nucleo/bibliotecas.js": {
@@ -342,7 +343,7 @@
       "funcoes": 8
     },
     "js/investimentos.js": {
-      "linhas": 1159,
+      "linhas": 1211,
       "funcoes": 52
     },
     "js/contrato-catalogo.js": {
@@ -368,6 +369,10 @@
     "js/investimentos-print.js": {
       "linhas": 142,
       "funcoes": 3
+    },
+    "js/nucleo/lista-agrupada.js": {
+      "linhas": 119,
+      "funcoes": 10
     }
   }
 }

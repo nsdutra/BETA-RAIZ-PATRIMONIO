@@ -1,6 +1,10 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.35.0 · 28/11/2026
+   Versão: 1.36.0 · 04/12/2026
+
+   v1.36.0 (04/12/2026, sessão 20261204-2330-lista-agrupada, demanda 885410f9; PROTOTIPO_LISTA_CONTRATOS_AGRUPAR v1.0.0, de acordo do
+   Nicola 04/12 23:13) — barra "Agrupar · Ordenar · Filtros" das listas longas (.rz-la*, js/nucleo/lista-agrupada.js) e o cabeçalho de
+   grupo que recolhe no toque (button.rz-la-g). Versão anterior: 1.35.0
 
    v1.35.0 (28/11/2026, sessão 20261128-0050-lupa-global, demanda c0e5dcbc; FICHA_BUSCA_E_FILTRO_DAS_TELAS_RAIZ v1.3.0) — painel da
    busca geral logo abaixo do topo (.rz-hdr-busca-res), aberto pela lupa nas telas sem lista (Hoje, Resumo…). Versão anterior: 1.34.0
@@ -2377,3 +2381,13 @@ button.rz-res-l{cursor:pointer}
 .rz-res-atr>span,.rz-res-atr>em,.rz-res-atr>b{color:var(--danger)}
 .rz-res-nota{margin:6px 4px 10px;font-size:12px;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.rz-res-l>svg{transition:none}}
+/* v1.36.0 — listas longas: agrupar, ordenar e filtrar (js/nucleo/lista-agrupada.js) */
+.rz-la{margin:0 0 10px}
+.rz-la-busca.rz-busca-campo{margin-bottom:0}
+.rz-la-busca svg{width:16px;height:16px;color:var(--muted);flex:none}
+.rz-la-bar,.rz-la-fxs{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.rz-la-bar .rz-chip b{font-weight:700;color:var(--ink)}
+.rz-la-opts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.rz-la-fx{flex:none;border:0;border-radius:var(--r-pill);background:var(--pine);color:var(--card);padding:5px 10px;font-size:var(--fs-sec);cursor:pointer}
+button.rz-la-g{width:100%;background:none;border:0;cursor:pointer;text-align:left;font:inherit}
+.rz-la-g i{font-style:normal;color:var(--muted);margin-left:4px}
