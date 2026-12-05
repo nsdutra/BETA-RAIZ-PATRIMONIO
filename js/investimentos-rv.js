@@ -1,6 +1,13 @@
 // ============================================================================
 // investimentos-rv.js — Raiz Patrimônio · Ramo Investimentos · renda variável (ações, BDR, ETF e fundos imobiliários)
-// Versão: 1.5.0 · 04/12/2026
+// Versão: 1.6.0 · 04/12/2026
+//
+// v1.6.0 (04/12/2026, sessão 20261204-2300-rv-ficha, demanda 885410f9; PROTOTIPO_INVESTIMENTOS_RV_FICHA v1.0.0, de acordo do Nicola
+// 04/12 22:54 "1 ok · 2 pode deixar como está") — ficha no padrão do Tesouro: o card "Posição e custo médio" sai; a aquisição vai para
+// Condições (primeira aplicação, última movimentação, quantidade, preço médio, custo, data-com e pagamento habituais) e a faixa; os
+// resultados e a projeção vão para o card Indicadores do Financeiro (ganho desde o início, TIR, proventos, não realizado, realizado,
+// rendimento sobre cotação e custo, próximo provento e 12 meses); eventos anunciados num card "Anunciado" no Resumo. Atualizar
+// cotação fica no ⋮ do Valor e do Indicadores. Versão anterior: 1.5.0
 //
 // v1.5.0 (04/12/2026, sessão 20261204-1015-rv-financeiro, demanda 885410f9; pedido do Nicola 04/12 10:09 "Esta tela / card do btlg
 // deveria fazer parte do card financeiro. Assim como tem o da renda fixa e demais. No resumo é apenas resumo") — o card "Posição e
@@ -19,15 +26,11 @@
 // v1.2.0 (27/11/2026, sessão 20261127-1810-investimentos-i3a-2, demanda 885410f9; FICHA_I3A_COLAR_PRECOS v1.0.0, F30; Nicola
 // 27/11 18:09 "2 e 3 ok") — "Colar preços": uma linha por código (código; preço; data opcional) colada da planilha do cliente;
 // conferência com o valor novo de cada posição antes de gravar (fn_cotacoes_colar). Sem API de cotação de ações.
-//
-// v1.1.0 (27/11/2026, sessão 20261127-1730-investimentos-i3a, demanda 885410f9; PLANO_EXECUCAO_I2_I3_I4_INVESTIMENTOS_RAIZ v1.2.0, I3a) —
-// o valor da posição usa a cotação do dia (brapi, pela rotina cotacoes-captura) quando ela existe; o card diz "cotação dd/mm" ou
-// "último preço".
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.1.0 … v1.1.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.5.0';
+export const VERSAO = '1.6.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -52,6 +55,7 @@ const unidade = (con, n) => (con?.tipoContrato === 'inv_rv_fii' ? (Number(n) ===
 const codigo = (con) => con?.dadosModelo?.ticker || con?.descricao || 'Ativo';
 
 const INFO = {
+    indicadores: ['Indicadores da ação ou FII', 'Ganho desde o início = valor de hoje + vendas + amortizações + proventos − tudo que foi aplicado (compras, subscrições, taxas e a migração de cotas como aporte). A TIR usa as mesmas datas e valores. Não realizado = valor − custo da posição. Rendimento (12m) = proventos dos últimos 12 meses sobre a cotação ou sobre o custo.'],
     posicao: ['Posição e custo médio', 'Preço médio = custo ÷ quantidade. A compra soma quantidade × preço + taxas; a venda tira a quantidade pelo preço médio (o preço médio não muda) e a diferença é o resultado. O valor usa a cotação do dia quando existe; sem ela, o último preço negociado.'],
     subscricao: ['Emissão (subscrição)', 'A empresa ou o fundo vende ações ou cotas novas. Quem já tem pode comprar primeiro (direito de preferência), na proporção do que tem e até a data-limite. O que você comprar entra pelo preço da emissão e o preço médio é recalculado.'],
     bonificacao: ['Bonificação', 'A empresa distribui ações novas aos acionistas, sem você pagar. A quantidade sobe e o preço médio cai. Se a empresa informar um custo atribuído por ação, ele soma ao custo (é o que vale para o IR).'],
@@ -92,60 +96,175 @@ async function excluirEvento(eventoId) {
     return data;
 }
 
-// ---------------------------------------------------------------------------------------------------- ficha (card Posição)
+// ---------------------------------------------------------------------------------------------------- ficha (v1.6.0)
+// v1.6.0 — no padrão do Tesouro: a aquisição fica no Resumo (faixa, Condições e Valor) e os resultados e a projeção no card
+// Indicadores do chip Financeiro. O card "Posição e custo médio" deixou de existir; os eventos anunciados ganham um card no Resumo.
 let ctxFicha = null; // { con, aoMudar }
 export async function aplicarFichaRV(con, raiz, { aoMudar, abrirRegistrar } = {}) {
     ctxFicha = { con, aoMudar, abrirRegistrar };
-    // v1.5.0 — o card da posição fica no chip Financeiro (como o da renda fixa); o Resumo fica só com o resumo
-    const painelFin = raiz.querySelector('#fc-painel-cobrancas');
-    const cond = raiz.querySelector('[data-fc-secao="resumo.condicoes"]');
-    if (!raiz.querySelector('#fc-card-apl-pos')) {
-        const html = `<div class="rz-card" id="fc-card-apl-pos">${sk(4)}</div>`;
-        if (painelFin) painelFin.insertAdjacentHTML('afterbegin', html); else if (cond) cond.insertAdjacentHTML('beforebegin', html);
-    }
-    let p = null;
-    try { p = await posicao(con.id); } catch (e) {
-        const card = raiz.querySelector('#fc-card-apl-pos');
-        if (card) card.innerHTML = `<div class="rz-card-h"><h3>Posição e custo médio</h3></div><p class="rz-desc">${esc(e?.message || 'Não consegui ler a posição.')}</p>`;
+    const ind = raiz.querySelector('#fc-card-apl-ind');
+    if (ind) ind.innerHTML = sk(4);
+    let p = null, lanc = [];
+    try {
+        [p, lanc] = await Promise.all([posicao(con.id), lancamentosRV(con.id)]);
+    } catch (e) {
+        if (ind) ind.innerHTML = `<div class="rz-card-h"><h3>Indicadores</h3></div><p class="rz-desc">${esc(e?.message || 'Não consegui ler a posição.')}</p>`;
         return;
     }
     const faixa = raiz.querySelector('.rz-fc-faixa');
-    if (faixa) faixa.innerHTML = `<div><small>Quantidade</small><b>${esc(qtd(p.quantidade))}</b></div>
+    if (faixa) faixa.innerHTML = `<div><small>${con.tipoContrato === 'inv_rv_fii' ? 'Cotas' : 'Ações'}</small><b>${esc(qtd(p.quantidade))}</b></div>
         <div><small>Preço médio</small><b>${esc(moeda(p.pm))}</b></div>
         <div><small>Valor</small><b>${esc(moeda(p.valor).replace(/,00$/, ''))}</b></div>`;
-    desenharPosicao(con, p);
+    const temEventos = (p.memoria || []).length > 0;
+    const prov = padraoProventos(lanc);
+    if (temEventos) condicoesRV(raiz, con, p, prov); else cardSemPosicao(raiz, con, p);
+    cardAnunciados(raiz, con, p);
+    if (ind) desenharIndicadoresRV(ind, con, p, lanc, prov);
 }
-function desenharPosicao(con, p) {
-    const card = document.getElementById('fc-card-apl-pos'); if (!card) return;
-    const temEventos = (p.memoria || []).length > 0, q = Number(p.quantidade || 0);
-    const aberto = Number(p.valor || 0) - Number(p.custo || 0);
-    const pctAberto = Number(p.custo) > 0 ? ` (${aberto >= 0 ? '+' : '−'}${n2(Math.abs(aberto / Number(p.custo) * 100), 2)}%)` : '';
-    const anunciados = p.anunciados || [];
-    const linhaAnuncio = (e, i) => `<div class="rz-row rz-link" data-rv-anuncio="${i}"><div class="rz-ic rz-warn"><i data-lucide="megaphone"></i></div>
-        <div class="rz-tx"><b>${esc(NOME_EV[e.tipo] || 'Evento')} anunciada</b><span>${esc(e.data_limite ? 'decidir até ' + dataBR(e.data_limite) : 'para ' + dataBR(e.data))}${e.preco ? ' · ' + esc(moeda(e.preco)) : ''}</span></div>
-        <i data-lucide="chevron-right" class="rz-chev"></i></div>`;
-    card.innerHTML = `<div class="rz-card-h"><h3>Posição e custo médio</h3>${infoBtn('posicao')}</div>
-        ${temEventos ? `<div class="rz-kv">
-            <div><small>Quantidade</small><b>${esc(qtd(q))}</b></div>
-            <div><small>Preço médio</small><b>${esc(moeda(p.pm))}</b></div>
-            <div><small>Custo</small><b>${esc(moeda(p.custo))}</b></div>
-            <div><small>Valor</small><b>${esc(moeda(p.valor))}</b>${p.preco_ref ? `<small>${esc(moeda(p.preco_ref))} · ${p.cotacao_data ? 'cotação ' + esc(dataBR(p.cotacao_data).slice(0, 5)) : 'último preço'}</small>` : ''}</div>
-            ${q > 0 ? `<div><small>Não realizado</small><b${aberto < 0 ? ' style="color:var(--danger)"' : ''}>${esc(sinal(aberto) + pctAberto)}</b></div>` : ''}
-            <div><small>Realizado em ${ANO}</small><b>${esc(sinal(p.realizado_ano))}</b></div>
-            <div><small>Proventos em ${ANO}</small><b>${esc(moeda(p.proventos_ano))}</b></div></div>`
-        : `<div class="rz-empty"><div class="rz-ic"><i data-lucide="${ICONE_RV[con.tipoContrato] || 'line-chart'}"></i></div><p>Sem posição ainda. Informe a posição que você já tem ou lance a primeira compra.</p></div>`}
-        ${anunciados.length ? `<div class="rz-group">Anunciado</div>${anunciados.map(linhaAnuncio).join('')}` : ''}
-        ${temEventos ? `<button type="button" class="rz-act" data-rv-atualizar><div class="rz-ic"><svg data-lucide="refresh-cw"></svg></div><div>Atualizar cotação<small>Preço da bolsa agora</small></div></button>` : ''}
-        ${temEventos ? `<button type="button" class="rz-act" data-rv-calc><div class="rz-ic"><svg data-lucide="calculator"></svg></div><div>Conferir o cálculo<small>Como chegamos ao preço médio</small></div></button>`
-        : `<button type="button" class="rz-act" data-rv-ini><div class="rz-ic"><svg data-lucide="flag"></svg></div><div>Posição que já tenho<small>Quantidade e preço médio de hoje</small></div></button>
-           <button type="button" class="rz-act" data-rv-compra><div class="rz-ic"><svg data-lucide="arrow-down-left"></svg></div><div>Primeira compra<small>Quantidade, preço e taxas</small></div></button>`}`;
-    card.querySelector('[data-rv-calc]')?.addEventListener('click', () => abrirMemoria(con, p));
-    card.querySelector('[data-rv-atualizar]')?.addEventListener('click', () => bloqueado() || atualizarCotacoes(con));
+// lançamentos do contrato (financeiro do ativo): operações, proventos recebidos e previstos
+async function lancamentosRV(contratoId) {
+    const { data, error } = await db().from('lancamentos').select('categoria, direcao, valor, status, vencimento, data_pagamento, descricao, observacao')
+        .eq('contrato_id', contratoId).like('categoria', 'inv_%');
+    if (error) throw error;
+    return data || [];
+}
+const CAT_PROV = ['inv_dividendo', 'inv_jcp', 'inv_rendimento'];
+const MES3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const isoMenos = (dias) => { const d = new Date(); d.setDate(d.getDate() - dias); return d.toISOString().slice(0, 10); };
+const moda = (arr) => { const c = {}; arr.forEach(x => { c[x] = (c[x] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null; };
+// padrão dos proventos nos últimos 12 meses: dia da data-com e do pagamento, frequência, meses e valor por cota
+function padraoProventos(lanc) {
+    const desde = isoMenos(365), hojeI = hoje();
+    const rec = lanc.filter(l => CAT_PROV.includes(l.categoria) && l.status === 'realizado');
+    const r12 = rec.filter(l => String(l.vencimento) > desde && String(l.vencimento) <= hojeI);
+    const taxa = (l) => { const m = String(l.descricao || '').match(/R\$ ([\d.]+,\d+)\/cota/); return m ? Number(m[1].replace(/\./g, '').replace(',', '.')) : null; };
+    const diasCom = r12.map(l => (String(l.observacao || '').match(/data-com (\d{2})\//) || [])[1]).filter(Boolean).map(Number);
+    const diasPg = r12.map(l => Number(String(l.vencimento).slice(8, 10)));
+    const meses = [...new Set(r12.map(l => Number(String(l.vencimento).slice(5, 7))))].sort((a, b) => a - b);
+    const ordenados = rec.slice().sort((a, b) => String(a.vencimento).localeCompare(String(b.vencimento)));
+    const previstos = lanc.filter(l => CAT_PROV.includes(l.categoria) && l.status === 'previsto' && String(l.vencimento) >= hojeI)
+        .sort((a, b) => String(a.vencimento).localeCompare(String(b.vencimento)));
+    return {
+        total: rec.reduce((t, l) => t + Number(l.valor || 0), 0), n: rec.length,
+        ano: rec.filter(l => String(l.vencimento).slice(0, 4) === String(ANO)).reduce((t, l) => t + Number(l.valor || 0), 0),
+        v12: r12.reduce((t, l) => t + Number(l.valor || 0), 0),
+        taxa12: r12.map(taxa).filter(v => v != null).reduce((t, v) => t + v, 0), taxasOk: r12.length > 0 && r12.every(l => taxa(l) != null),
+        diaCom: moda(diasCom), diaPg: moda(diasPg), meses, mensal: meses.length >= 10,
+        ultimo: ordenados[ordenados.length - 1] || null, ultimaTaxa: ordenados.length ? taxa(ordenados[ordenados.length - 1]) : null,
+        previsto: previstos[0] || null,
+    };
+}
+// Resumo › Condições: a aquisição (quantidade, preço médio, custo, datas) e o calendário dos proventos
+function condicoesRV(raiz, con, p, prov) {
+    const kv = raiz.querySelector('[data-fc-secao="resumo.condicoes"] .rz-kv'); if (!kv) return;
+    kv.querySelectorAll('[data-rv-cond]').forEach(x => x.remove());
+    const mem = (p.memoria || []).slice().sort((a, b) => String(a.data).localeCompare(String(b.data)));
+    const pri = mem[0], ult = mem[mem.length - 1], q = Number(p.quantidade || 0);
+    const it = (rot, val, sub = '') => `<div data-rv-cond><small>${esc(rot)}</small><b>${esc(val)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+    const freq = prov.mensal ? 'mensal, nos últimos 12 meses' : prov.meses.length ? 'em ' + prov.meses.map(m => MES3[m - 1]).join(', ') : '';
+    kv.insertAdjacentHTML('beforeend', [
+        pri ? it('Primeira aplicação', dataBR(pri.data)) : '',
+        ult ? it('Última movimentação', dataBR(ult.data), (NOME_EV[ult.tipo] || '').toLowerCase()) : '',
+        it('Quantidade', `${qtd(q)} ${unidade(con, q)}`),
+        it('Preço médio', moeda(p.pm)),
+        it('Custo da posição', moeda(p.custo), 'quantidade × preço médio'),
+        prov.diaCom ? it('Data-com dos proventos', `dia ${prov.diaCom}`, freq) : '',
+        prov.diaPg ? it('Pagamento', `dia ${String(prov.diaPg).padStart(2, '0')}`, prov.mensal ? 'mensal' : '') : '',
+    ].join(''));
+}
+function cardSemPosicao(raiz, con) {
+    const cond = raiz.querySelector('[data-fc-secao="resumo.condicoes"]'); if (!cond) return;
+    raiz.querySelector('#fc-card-rv-vazio')?.remove();
+    cond.insertAdjacentHTML('beforebegin', `<div class="rz-card" id="fc-card-rv-vazio"><div class="rz-card-h"><h3>Posição</h3>${infoBtn('posicao')}</div>
+        <div class="rz-empty"><div class="rz-ic"><i data-lucide="${ICONE_RV[con.tipoContrato] || 'line-chart'}"></i></div><p>Sem posição ainda. Informe a posição que você já tem ou lance a primeira compra.</p></div>
+        <button type="button" class="rz-act" data-rv-ini><div class="rz-ic"><svg data-lucide="flag"></svg></div><div>Posição que já tenho<small>Quantidade e preço médio de hoje</small></div></button>
+        <button type="button" class="rz-act" data-rv-compra><div class="rz-ic"><svg data-lucide="arrow-down-left"></svg></div><div>Primeira compra<small>Quantidade, preço e taxas</small></div></button></div>`);
+    const card = raiz.querySelector('#fc-card-rv-vazio');
     card.querySelector('[data-rv-ini]')?.addEventListener('click', () => bloqueado() || abrirPosicaoInicial(con));
-    card.querySelector('[data-rv-compra]')?.addEventListener('click', () => bloqueado() || abrirCompraVenda(con, p, 'compra'));
-    card.querySelectorAll('[data-rv-anuncio]').forEach(r => r.addEventListener('click', () => tratarAnuncio(con, p, anunciados[Number(r.dataset.rvAnuncio)])));
+    card.querySelector('[data-rv-compra]')?.addEventListener('click', () => bloqueado() || abrirCompraVenda(con, {}, 'compra'));
     ligarInfos(card);
 }
+// Resumo › Anunciado: emissão, bonificação, desdobramento, grupamento e amortização anunciados, com o que fazer
+function cardAnunciados(raiz, con, p) {
+    raiz.querySelector('#fc-card-rv-anuncio')?.remove();
+    const anunciados = p.anunciados || []; if (!anunciados.length) return;
+    const ref = raiz.querySelector('#fc-card-apl-oc') || raiz.querySelector('[data-fc-secao="resumo.condicoes"]'); if (!ref) return;
+    ref.insertAdjacentHTML('beforebegin', `<div class="rz-card rz-list" id="fc-card-rv-anuncio"><div class="rz-card-h"><h3>Anunciado</h3></div>
+        ${anunciados.map((e, i) => `<div class="rz-row rz-link" data-rv-anuncio="${i}"><div class="rz-ic rz-warn"><i data-lucide="megaphone"></i></div>
+        <div class="rz-tx"><b>${esc(NOME_EV[e.tipo] || 'Evento')} anunciada</b><span>${esc(e.data_limite ? 'decidir até ' + dataBR(e.data_limite) : 'para ' + dataBR(e.data))}${e.preco ? ' · ' + esc(moeda(e.preco)) : ''}</span></div>
+        <i data-lucide="chevron-right" class="rz-chev"></i></div>`).join('')}</div>`);
+    raiz.querySelectorAll('#fc-card-rv-anuncio [data-rv-anuncio]').forEach(r => r.addEventListener('click', () => tratarAnuncio(con, p, anunciados[Number(r.dataset.rvAnuncio)])));
+    icones();
+}
+// TIR anual dos fluxos [{d, v}] (aplicado negativo, recebido positivo), por bisseção
+function tirAnual(fluxos) {
+    if (fluxos.length < 2 || !fluxos.some(f => f.v < 0) || !fluxos.some(f => f.v > 0)) return null;
+    const t0 = Math.min(...fluxos.map(f => new Date(f.d + 'T00:00:00').getTime()));
+    const vpl = (r) => fluxos.reduce((t, f) => t + f.v / Math.pow(1 + r, (new Date(f.d + 'T00:00:00').getTime() - t0) / (365 * 86400000)), 0);
+    let lo = -0.99, hi = 5; if (vpl(lo) * vpl(hi) > 0) return null;
+    for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (vpl(m) > 0) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+}
+// Financeiro › Indicadores: resultados (ganho, proventos, TIR, não realizado, realizado, rendimentos) e projeção
+function desenharIndicadoresRV(card, con, p, lanc, prov) {
+    const q = Number(p.quantidade || 0), valor = Number(p.valor || 0), custo = Number(p.custo || 0), hojeI = hoje();
+    if (!(p.memoria || []).length) {
+        card.innerHTML = `<div class="rz-card-h"><h3>Indicadores</h3></div><p class="rz-desc">Os resultados aparecem depois da primeira compra ou da posição que você já tem.</p>`;
+        return;
+    }
+    const fluxos = [];
+    lanc.filter(l => l.status === 'realizado').forEach(l => {
+        const d = String(l.data_pagamento || l.vencimento).slice(0, 10), v = Number(l.valor || 0);
+        if (l.categoria === 'inv_aplicacao' || l.categoria === 'inv_taxa' || l.categoria === 'inv_ir' || l.categoria === 'inv_iof') fluxos.push({ d, v: -v });
+        else if (l.categoria === 'inv_resgate' || l.categoria === 'inv_amortizacao' || CAT_PROV.includes(l.categoria)) fluxos.push({ d, v });
+    });
+    // bonificação com custo (migração de cotas): entra como aporte, sem ter saído dinheiro do caixa
+    (p.memoria || []).filter(m => m.tipo === 'bonificacao' && Number(m.preco) > 0)
+        .forEach(m => fluxos.push({ d: String(m.data).slice(0, 10), v: -Number(m.preco) * (Number(m.qtd_depois) - Number(m.qtd_antes)) }));
+    if (q > 0) fluxos.push({ d: hojeI, v: valor });
+    const aplicado = -fluxos.filter(f => f.v < 0).reduce((t, f) => t + f.v, 0);
+    const ganho = fluxos.reduce((t, f) => t + f.v, 0);
+    const tir = tirAnual(fluxos);
+    const aberto = valor - custo;
+    const pct = (v, base) => (base > 0 ? `${v >= 0 ? '+' : '−'}${n2(Math.abs(v / base * 100), 1)}%` : '');
+    const cor = (v) => (v < 0 ? ' style="color:var(--danger)"' : '');
+    const pri = (p.memoria || []).map(m => String(m.data)).sort()[0];
+    // projeção: o anunciado (previsto no Financeiro) ou a média dos últimos 12 meses
+    let proximo = '';
+    if (prov.previsto) proximo = `${moeda(prov.previsto.valor)} · ${dataBR(prov.previsto.vencimento).slice(0, 5)} (anunciado)`;
+    else if (prov.ultimaTaxa && prov.mensal && q > 0) {
+        const u = new Date(String(prov.ultimo.vencimento) + 'T00:00:00'); u.setMonth(u.getMonth() + 1);
+        proximo = `≈ ${moeda(prov.ultimaTaxa * q)} · ${String(u.getDate()).padStart(2, '0')}/${String(u.getMonth() + 1).padStart(2, '0')} (estimado)`;
+    }
+    const proj12 = prov.taxasOk && q > 0 ? prov.taxa12 * q : (q > 0 ? prov.v12 : 0);
+    const linha = (rot, v, extra = '') => `<div class="rz-row"><div class="rz-tx"><span>${esc(rot)}</span></div><div class="rz-rt"><b${extra}>${v}</b></div></div>`;
+    card.innerHTML = `<div class="rz-card-h"><h3>Indicadores</h3>${infoBtn('indicadores')}<button type="button" class="rz-more" data-rv-ind-menu aria-label="Ações"><i data-lucide="ellipsis-vertical"></i></button></div>
+        <div class="rz-kv">
+            <div><small>Ganho desde o início</small><b${cor(ganho)}>${esc(sinal(ganho))}</b><small>${esc(pct(ganho, aplicado))} sobre o aplicado</small></div>
+            <div><small>TIR</small><b${cor(tir || 0)}>${tir == null ? '—' : esc((tir >= 0 ? '+' : '−') + n2(Math.abs(tir * 100), 1) + '% a.a.')}</b>${pri ? `<small>desde ${esc(dataBR(pri))}</small>` : ''}</div>
+            <div><small>Proventos recebidos</small><b>${esc(moeda(prov.total))}</b><small>${prov.n} ${prov.n === 1 ? 'pagamento' : 'pagamentos'}</small></div>
+            <div><small>Valor</small><b>${esc(moeda(valor))}</b>${p.preco_ref ? `<small>${esc(moeda(p.preco_ref))} · ${p.cotacao_data ? 'cotação ' + esc(dataBR(p.cotacao_data).slice(0, 5)) : 'último preço'}</small>` : ''}</div>
+        </div>
+        <div class="rz-list" style="margin-top:8px">
+            ${q > 0 ? linha('Não realizado', esc(sinal(aberto) + (custo > 0 ? ` (${pct(aberto, custo)})` : '')), cor(aberto)) : ''}
+            ${linha('Realizado', esc(sinal(p.realizado_total ?? p.realizado_ano)) + ` <small>· ${esc(sinal(p.realizado_ano))} em ${ANO}</small>`)}
+            ${linha(`Proventos em ${ANO}`, esc(moeda(prov.ano)))}
+            ${linha('Proventos em 12 meses', esc(moeda(prov.v12)))}
+            ${q > 0 && valor > 0 ? linha('Rendimento sobre a cotação (12m)', esc(n2(prov.v12 / valor * 100, 1) + '%')) : ''}
+            ${q > 0 && custo > 0 ? linha('Rendimento sobre o custo (12m)', esc(n2(prov.v12 / custo * 100, 1) + '%')) : ''}
+        </div>
+        ${q > 0 ? `<div class="rz-group">Projeção</div><div class="rz-list">
+            ${proximo ? linha('Próximo provento', esc(proximo)) : ''}
+            ${proj12 > 0 ? linha('Próximos 12 meses', '≈ ' + esc(moeda(proj12))) : ''}
+            ${custo > 0 && p.preco_ref ? linha('Cotação × preço médio', esc(`${pct(Number(p.preco_ref) - Number(p.pm), Number(p.pm))} ${Number(p.preco_ref) < Number(p.pm) ? 'abaixo' : 'acima'} do PM`), cor(Number(p.preco_ref) - Number(p.pm))) : ''}
+        </div><p class="rz-desc">Projeção pela média dos últimos 12 meses e a quantidade de hoje; o anunciado pela brapi entra como previsto no Financeiro.</p>` : ''}`;
+    card.querySelector('[data-rv-ind-menu]')?.addEventListener('click', () => abrirSheetAcoes({ titulo: 'Indicadores', sub: codigo(con), acoes: [
+        { icone: 'calculator', titulo: 'Conferir o cálculo', sub: 'Como chegamos ao preço médio', aoTocar: () => abrirMemoria(con, p) },
+        { icone: 'refresh-cw', titulo: 'Atualizar cotação', sub: 'Preço da bolsa agora', codigo: 'cofre.editar', aoTocar: () => atualizarCotacoes(con) },
+    ] }));
+    ligarInfos(card);
+}
+export const atualizarCotacoesRV = (con) => (bloqueado() || atualizarCotacoes(con));
 const bloqueado = () => typeof rzMostrarBloqueio === 'function' && rzMostrarBloqueio('cofre.editar');
 // Preço da bolsa na hora para todos os códigos da empresa (cotacoes-captura, fonte brapi): grava cotação, valor e proventos anunciados.
 async function atualizarCotacoes(con) {

@@ -1,6 +1,11 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.18.0 · 03/12/2026
+// Versão: 1.19.0 · 04/12/2026
+//
+// v1.19.0 (04/12/2026, sessão 20261204-2300-rv-ficha, demanda 885410f9; PROTOTIPO_INVESTIMENTOS_RV_FICHA v1.0.0, de acordo do Nicola
+//   04/12 22:54) — ação e FII no padrão do Tesouro: o card Indicadores do Financeiro é o da renda variável (investimentos-rv.js 1.6.0;
+//   o de sempre fica escondido só para registrar o Financeiro); no card Valor, "Custo da posição" no lugar do total de compras e
+//   "Atualizar cotação" no ⋮. Versão anterior: 1.18.0
 //
 // v1.18.0 (03/12/2026, sessão 20261203-2210-rv-brapi, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.7.0, F56; de acordo do Nicola
 //   03/12 22:06) — proventos anunciados (item "Proventos" que a rotina cria pela brapi): tocar no provento em aberto abre o Rendimento
@@ -18,15 +23,11 @@
 //
 // v1.15.0 (29/11/2026, sessão 20261129-2330-investimentos-print-galeria, demanda 885410f9; Nicola 29/11 23:27 "A parte de ler prints e
 //   pdf pode tb estar como raiz ia ao clicar em nova aplicação") — a Nova aplicação abre com "Ler print ou extrato" (Raiz IA) no topo.
-//
-// v1.14.0 (29/11/2026, sessão 20261129-2310-investimentos-print-menu, demanda 885410f9; Nicola 29/11 23:06 "Ler print ou extrato deve
-//   ficar apenas dentro do Raiz IA ou no menu 3 pontos") — sai o botão do card Aplicações; entram abrirLerPrintDaConta (⋮ da conta,
-//   cofre-ativos.js) e abrirLerPrintEscolherConta (Raiz IA › Importar com IA, escolhe a conta quando há mais de uma).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.13.0 … v1.13.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.14.0 … v1.14.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.18.0';
+export const VERSAO = '1.19.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -438,16 +439,18 @@ export async function aplicarFichaAplicacao(conApp, raiz) {
     // D/H — Financeiro: o card padrão (contratos.js, olhar do investimento) + o card Indicadores logo abaixo
     const painel = raiz.querySelector('#fc-painel-cobrancas');
     if (painel && !raiz.querySelector('#fc-card-apl-ind')) painel.insertAdjacentHTML('beforeend', `<div class="rz-card" id="fc-card-apl-ind">${sk(3)}</div>`);
+    // v1.19.0 — ação e FII: o card Indicadores é o da renda variável (investimentos-rv.js); o de sempre só registra o Financeiro, escondido
+    if (EH_RV(con.tipoContrato) && painel && !raiz.querySelector('#fc-card-apl-ind-base')) painel.insertAdjacentHTML('beforeend', '<div class="hidden" id="fc-card-apl-ind-base"></div>');
     const chipFin = raiz.querySelector('#fc-chips [data-fc-chip="cobrancas"] .rz-n'); if (chipFin) chipFin.textContent = '';
     const partes = raiz.querySelector('#fc-painel-partes');
     if (partes) partes.innerHTML = `<div class="rz-card rz-list" id="fc-card-apl-partes"><div class="rz-card-h"><h3>Partes</h3></div>${sk(2)}</div>`;
     const chipPartes = raiz.querySelector('#fc-chips [data-fc-chip="partes"] .rz-n'); if (chipPartes) chipPartes.textContent = '';
     icones();
     montarValorAplicacao(con).catch(e => console.warn('[investimentos] valor:', e?.message || e));
-    prepararIndicadores([con.id], 'fc-fin-comp', 'fc-card-apl-ind').catch(e => console.warn('[investimentos] indicadores:', e?.message || e));
+    prepararIndicadores([con.id], 'fc-fin-comp', EH_RV(con.tipoContrato) ? 'fc-card-apl-ind-base' : 'fc-card-apl-ind').catch(e => console.warn('[investimentos] indicadores:', e?.message || e));
     montarOcorrenciasAplicacao(con).catch(e => console.warn('[investimentos] ocorrências:', e?.message || e));
     montarPartesAplicacao(con).catch(e => console.warn('[investimentos] partes:', e?.message || e));
-    if (EH_RV(con.tipoContrato)) { // v1.4.0 — I2a: card Posição e custo médio e a faixa de quantidade e preço médio
+    if (EH_RV(con.tipoContrato)) { // v1.19.0 — faixa, Condições, Anunciado e Indicadores da renda variável (antes: card Posição e custo médio)
         moduloRV().then(rv => rv.aplicarFichaRV(con, raiz, { aoMudar: () => reabrirFicha(con.id) }))
             .catch(e => console.warn('[investimentos] posição:', e?.message || e));
     }
@@ -459,6 +462,9 @@ async function montarValorAplicacao(con) {
     const hist = (await historicoValores([con.id])).map(h => ({ tipo: 'mercado', data_base: h.data_base, valor: h.valor, fonte: h.origem, criado_em: h.criado_em, obs: h.obs }));
     const { data: lap } = await db().from('lancamentos').select('categoria, valor').eq('contrato_id', con.id).eq('categoria', 'inv_aplicacao');
     const aplicado = (lap || []).reduce((s, l) => s + Number(l.valor || 0), 0);
+    // v1.19.0 — ação e FII: o custo da posição (quantidade × preço médio) no lugar do total de compras
+    const rv = EH_RV(con.tipoContrato) ? await moduloRV() : null;
+    const rvPos = rv ? await rv.posicao(con.id).catch(() => null) : null;
     const ca = await import('./cofre-ativos.js');
     const rot = (x) => ORIGEM_ROT[x.fonte] || 'Informado';
     const modoIni = ca.vbModoInicial(hist);
@@ -467,7 +473,7 @@ async function montarValorAplicacao(con) {
     const menu = `<button type="button" class="rz-more" data-apl-valor-menu aria-label="Ações do valor"><i data-lucide="ellipsis-vertical"></i></button>`;
     card.innerHTML = `<div class="rz-card-h"><h3>Valor</h3>${menu}</div>
         <div class="rz-kv"><div><small>Valor atual</small><b>${esc(moeda(con.valor))}</b>${hist.length ? (() => { const u = hist.slice().sort((a, b) => a.data_base.localeCompare(b.data_base)).pop(); return `<small>${esc(dataBR(u.data_base))} · ${esc(rot(u))}</small>`; })() : ''}</div>
-        <div><small>Aplicado no total</small><b>${esc(moeda(aplicado))}</b></div></div>
+        ${rvPos ? `<div><small>Custo da posição</small><b>${esc(moeda(rvPos.custo))}</b><small>quantidade × preço médio</small></div>` : `<div><small>Aplicado no total</small><b>${esc(moeda(aplicado))}</b></div>`}</div>
         ${modo ? `<div class="rz-seg rz-vb-seg" role="group"><button type="button" data-vb-modo="mes" class="${modo === 'mes' ? 'rz-on' : ''}">Mês</button><button type="button" data-vb-modo="ano" class="${modo === 'ano' ? 'rz-on' : ''}">Ano</button></div>
         <div data-vb-grafico>${ca.vbGraficoHtml(hist, modo, rot, op)}</div>` : '<p class="rz-vb-sub">As colunas aparecem a partir do segundo valor informado.</p>'}`;
     const ligar = (m) => {
@@ -488,6 +494,7 @@ async function montarValorAplicacao(con) {
         }));
     }
     card.querySelector('[data-apl-valor-menu]')?.addEventListener('click', () => abrirSheetAcoes({ titulo: 'Valor', sub: con.descricao || '', acoes: [
+        ...(rv ? [{ icone: 'refresh-cw', titulo: 'Atualizar cotação', sub: 'Preço da bolsa agora', codigo: 'cofre.editar', aoTocar: () => rv.atualizarCotacoesRV(con) }] : []),
         { icone: 'pencil', titulo: 'Informar valor', codigo: 'cofre.editar', sub: 'Do extrato ou app do banco', aoTocar: () => abrirInformarValor(con) },
         { icone: 'history', titulo: 'Ver todos os valores', sub: `${hist.length} ${hist.length === 1 ? 'valor' : 'valores'}`, aoTocar: () => (typeof rzAviso === 'function'
             ? rzAviso({ titulo: 'Todos os valores', linhas: hist.length ? hist.slice().sort((a, b) => b.data_base.localeCompare(a.data_base)).map(h => `${dataBR(h.data_base)} · ${moeda(h.valor)} · ${rot(h)}`) : ['Nenhum valor ainda.'] })
