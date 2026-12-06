@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.95.0 · 05/12/2026
+// Versão: 1.96.0 · 06/12/2026
+//
+// v1.96.0 (06/12/2026, sessão 20261206-1455-selo-seguro, demanda e6e83aa1; oferecido 14:46, "Ótimo, vamos seguir implementando" 14:52)
+// — item cuja descrição diz o que o seguro residencial cobre ("Pelo seguro…", gravada pela fn_programa_aceitar no programa
+// Manutenção) ganha na linha da lista o selo "Pelo seguro", para lembrar de acionar a assistência. Versão anterior: 1.95.0
 //
 // v1.95.0 (05/12/2026, sessão 20261205-2340-grupo-novo-item, demanda e6e83aa1; plano aprovado pelo Nicola 23:38 "Pode fazer") — todo
 // grupo de categoria dos Itens de controle (Manutenção, Seguros, Tributos…) ganha ⋮ com "+ Novo item": abre o formulário de sempre já na
@@ -17,17 +21,11 @@
 // v1.93.1 (29/11/2026, sessão 20261129-2050-correcoes, demanda d8061e47; achado do Nicola 20:49, print com dois grupos "Viagens") — item
 // de outra pessoa ligado a uma viagem que já está no programa desta vida entra na linha dessa viagem (não abre um segundo grupo);
 // o grupo "Viagens" à parte fica só para viagem de outra vida; viagem sem programa conhecido não vira linha que falha ao tocar.
-// Versão anterior: 1.93.0
-//
-// v1.93.0 (29/11/2026, sessão 20261129-1215-programa-novo-item, demanda d8061e47; pedido do Nicola 12:05, de acordo 12:15 "Pode
-// generalizar pra novo item. Pode fazer") — o ⋮ do programa ganha "+ Novo item" (o formulário de sempre, só com os tipos que combinam
-// com o programa; ao salvar, o item já nasce vinculado pela fn_item_programa_definir) e, no programa com viagens ou safras,
-// "+ Nova viagem" / "+ Nova safra" (a mesma folha que ficava dentro da viagem, abrirFolhaAbrirCiclo). Versão anterior: 1.92.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.92.0 … v1.92.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.93.0 … v1.93.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.95.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.96.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -1473,7 +1471,7 @@ function itemResumoHtml(item) {
     const classeIc = { bad: ' rz-bad', warn: ' rz-warn', neu: ' rz-neu' }[sem] || '';
     return `<div class="rz-row rz-link" data-action="abrir-item-controle" data-id="${item.id}">
         <div class="rz-ic${classeIc}"><i data-lucide="${escapeHtml(icone)}"></i></div>
-        <div class="rz-tx"><b>${escapeHtml(tituloCurtoItem(item))}</b>${subtituloItem(item).trim().toLowerCase() === tituloCurtoItem(item).trim().toLowerCase() ? '' : `<span>${escapeHtml(subtituloItem(item))}</span>`}</div>
+        <div class="rz-tx"><b>${escapeHtml(tituloCurtoItem(item))}</b>${subtituloItem(item).trim().toLowerCase() === tituloCurtoItem(item).trim().toLowerCase() ? '' : `<span>${escapeHtml(subtituloItem(item))}</span>`}${/^Pelo seguro/.test(item.descricao || '') ? '<span class="rz-desc"><i data-lucide="shield-check"></i> Pelo seguro</span>' : ''}</div>
         <div class="rz-rt">${statusHtml(sem, rotulo)}</div>
         <i data-lucide="chevron-right" class="rz-chev"></i>
     </div>`;
