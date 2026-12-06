@@ -1,6 +1,15 @@
 // ============================================================================
 // investimentos-rv.js — Raiz Patrimônio · Ramo Investimentos · renda variável (ações, BDR, ETF e fundos imobiliários)
-// Versão: 1.8.0 · 06/12/2026
+// Versão: 1.9.0 · 06/12/2026
+//
+// v1.9.0 (06/12/2026, sessão 20261206-1540-leitura-auto-todos, demanda 885410f9; pedido do Nicola 06/12 15:37 "Ao clicar em ligar rotina de
+// leitura do relatório gerencial, perguntar se quer só pra este FII ou todos. Ao clicar todos, verifique se a qtde de FII é suportada pela
+// qtde de IA que o plano cobre. Informe que o limite é X e se quer ver opções para upgrade do plano, levando pra tela de ofertas. Vamos
+// seguir.") — Leitura automática pergunta "Só o XXXX11" ou "Todos os FIIs"; em todos, compara os FIIs em aberto (1 leitura por FII por
+// mês) com a Raiz IA do plano (limite e uso do mês da porta, podeUsar('ia.usar')): cabendo, confirma e liga um a um
+// (fn_ativo_leitura_auto_definir); não cabendo, mostra o limite e leva para "Ver opções de plano" (abrirRenovacao, a tela de planos
+// e ofertas). Na conferência do relatório: a caixa de guardar diz "Relatório gerencial" e, quando o relatório já está em Documentos,
+// mostra isso no lugar da caixa; o aviso final só diz "guardado" se guardou. Versão anterior: 1.8.0
 //
 // v1.8.0 (06/12/2026, sessão 20261206-1440-leitura-gerencial, demanda 885410f9; F70 v2 do PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.16.0, de acordo
 // do Nicola 06/12 14:36) — relatório do gestor a pedido, FII a FII: "Ler relatório do gestor" (Raiz IA, espera padrão das leituras,
@@ -24,16 +33,11 @@
 // deveria fazer parte do card financeiro. Assim como tem o da renda fixa e demais. No resumo é apenas resumo") — o card "Posição e
 // custo médio" (com Atualizar cotação e Conferir o cálculo) sai do Resumo e abre o chip Financeiro, acima do card padrão; o Resumo
 // fica como nas outras aplicações (faixa, Condições, Valor e Ocorrências). Versão anterior: 1.4.0
-//
-// v1.4.0 (03/12/2026, sessão 20261203-2210-rv-brapi, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.7.0, F56, PROTOTIPO_
-// INVESTIMENTOS_RV_BRAPI v1.0.0; de acordo do Nicola 03/12 22:06 "gostei tb do botão atualizar") — "Atualizar cotação" no card da posição
-// e em Registrar movimento: busca na hora o preço da bolsa (brapi, pela rotina cotacoes-captura) de todos os códigos da empresa, grava o
-// valor de cada posição e os proventos anunciados. A rotina também roda todo dia útil às 18h30. Versão anterior: 1.3.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.3.0 … v1.3.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.4.0 … v1.4.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.8.0';
+export const VERSAO = '1.9.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -302,8 +306,10 @@ export async function lerRelatorioGestor(con) {
         ${(comp.fiis || []).length ? linha('layers', `FIIs de dentro · ${comp.fiis.length}`, comp.fiis.slice(0, 8).map(f => `${f.codigo} ${n2(f.pct, 1)}%`).join(' · ') + (comp.fiis.length > 8 ? ' …' : '')) : ''}
       </div>
       ${d.documento_url ? `<p class="rz-desc" style="margin:8px 2px"><a href="${esc(d.documento_url)}" target="_blank" rel="noopener">Abrir o relatório na B3</a></p>` : ''}
-      ${r.tmp_path ? `<label class="rz-row" style="cursor:pointer;margin-top:6px"><input type="checkbox" data-rg-guardar ${r.guardar_padrao ? 'checked' : ''} style="width:20px;height:20px;flex:none;accent-color:var(--pine)">
-        <div class="rz-tx"><b>Guardar o relatório em Documentos</b><span>Extrato / relatório · ligado a ${esc(tk)}</span></div></label>` : ''}`;
+      ${r.ja_guardado ? `<div class="rz-row" style="margin-top:6px"><div class="rz-ic"><svg data-lucide="file-check-2"></svg></div>
+        <div class="rz-tx"><b>Já está em Documentos</b><span>Relatório gerencial · ${esc(tk)}</span></div></div>`
+      : r.tmp_path ? `<label class="rz-row" style="cursor:pointer;margin-top:6px"><input type="checkbox" data-rg-guardar ${r.guardar_padrao ? 'checked' : ''} style="width:20px;height:20px;flex:none;accent-color:var(--pine)">
+        <div class="rz-tx"><b>Guardar o relatório em Documentos</b><span>Relatório gerencial · ligado a ${esc(tk)}</span></div></label>` : ''}`;
     const b = sheet.querySelector('.rz-sh-b'); if (b) b.innerHTML = corpo;
     sheet.querySelector('.rz-sh-f')?.remove();
     sheet.insertAdjacentHTML('beforeend', `<div class="rz-sh-f"><button type="button" class="rz-btn rz-btn-2" data-rg="nao_confere">Não confere</button>
@@ -314,13 +320,14 @@ export async function lerRelatorioGestor(con) {
         btn.disabled = true;
         const { error } = await db().rpc('fn_ativo_dado_confirmar', { p_cliente_id: con.clienteId, p_dado: d.id, p_decisao: decisao, p_obs: null });
         if (error) { btn.disabled = false; toast(error.message || 'Não consegui gravar.', 'erro'); return; }
+        let guardou = false;
         if (r.tmp_path) {
             const { data: g2, error: e2 } = await db().functions.invoke('fundos-documentos', { body: { modo: 'guardar', cliente_id: con.clienteId, codigo: tk,
                 contrato_id: con.id, tmp_path: r.tmp_path, guardar: guardar && decisao === 'confirmado', data_referencia: r.data_referencia } });
-            if (e2 || !g2?.ok) toast(await erroDaFuncao(e2, g2), 'erro');
+            if (e2 || !g2?.ok) toast(await erroDaFuncao(e2, g2), 'erro'); else guardou = guardar && decisao === 'confirmado';
         }
         gW('fecharSheet')?.();
-        toast(decisao === 'confirmado' ? (guardar ? 'Confirmado e guardado' : 'Orientação confirmada') : 'Marcado como não confere');
+        toast(decisao === 'confirmado' ? (guardou ? 'Confirmado e guardado' : 'Orientação confirmada') : 'Marcado como não confere');
         if (ctxFicha?.raiz) cardGestor(ctxFicha.raiz, con).catch(() => {});
     }));
 }
@@ -341,11 +348,71 @@ export async function abrirProjecaoFII(con) {
 }
 export async function alternarLeituraAuto(con, ligar) {
     if (bloqueado()) return;
+    if (ligar) { escolherLeituraAuto(con); return; } // v1.9.0 — este FII ou todos
     const { error } = await db().rpc('fn_ativo_leitura_auto_definir', { p_cliente_id: con.clienteId, p_codigo: String(codigo(con)).toUpperCase(), p_ligar: ligar, p_guardar_pdf: null });
     if (error) { toast(error.message || 'Não consegui gravar.', 'erro'); return; }
     if (con.dadosModelo) con.dadosModelo.gestor_leitura_auto = ligar;
     toast(ligar ? 'Leitura automática ligada' : 'Leitura automática desligada');
     if (ligar) aviso('Leitura automática', 'Roda quando a rotina "Relatórios gerenciais dos FIIs" está ligada em Minha empresa › Rotinas e alertas › Investimentos. Cada relatório novo conta 1 na Raiz IA da empresa.');
+}
+// v1.9.0 — ligar a leitura automática: só este FII ou todos (conferindo a Raiz IA do plano)
+const AVISO_ROTINA = 'Roda quando a rotina "Relatórios gerenciais dos FIIs" está ligada em Minha empresa › Rotinas e alertas › Investimentos. Cada relatório novo conta 1 na Raiz IA da empresa.';
+async function ligarLeituraAuto(con, codigos) {
+    let ok = 0;
+    for (const cod of codigos) {
+        const { error } = await db().rpc('fn_ativo_leitura_auto_definir', { p_cliente_id: con.clienteId, p_codigo: cod, p_ligar: true, p_guardar_pdf: null });
+        if (error) { toast(error.message || 'Não consegui gravar.', 'erro'); break; }
+        ok++;
+    }
+    if (codigos.includes(String(codigo(con)).toUpperCase()) && con.dadosModelo) con.dadosModelo.gestor_leitura_auto = true;
+    return ok;
+}
+function escolherLeituraAuto(con) {
+    const abrirSheetAcoes = gW('abrirSheetAcoes');
+    const tk = String(codigo(con)).toUpperCase();
+    const soEste = async () => {
+        if (await ligarLeituraAuto(con, [tk])) { toast('Leitura automática ligada'); aviso('Leitura automática', AVISO_ROTINA); }
+    };
+    if (!abrirSheetAcoes) { soEste(); return; }
+    abrirSheetAcoes({ titulo: 'Leitura automática', sub: 'Relatório do gestor', acoes: [
+        { icone: 'building-2', titulo: `Só o ${tk}`, sub: '1 leitura por mês', aoTocar: soEste },
+        { icone: 'layers', titulo: 'Todos os FIIs', sub: 'Confere a Raiz IA do plano', aoTocar: () => conferirTodos(con) },
+    ] });
+}
+async function conferirTodos(con) {
+    const { data, error } = await db().rpc('fn_fii_leitura_lista', { p_cliente_id: con.clienteId });
+    if (error) { toast(error.message || 'Não consegui ler os FIIs.', 'erro'); return; }
+    const fiis = [...new Set((data || []).map(f => String(f.codigo || '').toUpperCase()).filter(Boolean))];
+    const faltam = fiis.filter(c => !(data || []).some(f => String(f.codigo).toUpperCase() === c && f.leitura_auto));
+    let ia = { limite: null, usado: 0 };
+    try { const lic = await import('./comum-licenca.js'); const p = lic.podeUsar('ia.usar'); ia = { limite: p.limite ?? null, usado: Number(p.usado || 0) }; } catch (_) { /* sem porta: segue sem limite */ }
+    const n = fiis.length, lim = ia.limite == null ? null : Number(ia.limite);
+    const cabe = lim == null || n <= lim - ia.usado;
+    const abrirSheet = gW('abrirSheet'), cab = gW('rzSheetCabecalho');
+    if (!abrirSheet || !cab) { if (cabe) { await ligarLeituraAuto(con, faltam); toast('Leitura automática ligada'); } return; }
+    const linhaIa = lim == null ? 'O plano da empresa não tem limite de Raiz IA.'
+        : `O limite do plano é de ${lim} leituras de Raiz IA por mês; neste mês já foram usadas ${ia.usado}.`;
+    const texto = cabe
+        ? `Os ${n} FIIs em aberto pedem até ${n} leituras por mês (1 por relatório novo de cada fundo). ${linhaIa} Cabe no plano.`
+        : `Os ${n} FIIs em aberto pedem até ${n} leituras por mês (1 por relatório novo de cada fundo). ${linhaIa} Não cabe: as leituras param quando a Raiz IA do mês acabar.`;
+    const sheet = abrirSheet(cab('Todos os FIIs', `${n} FIIs · Raiz IA`) + `<div class="rz-sh-b"><div class="rz-card rz-list">
+        <div class="rz-row"><div class="rz-ic rz-ia"><svg data-lucide="sparkles"></svg></div><div class="rz-tx"><b>${cabe ? 'Cabe no plano' : `Limite de ${lim} por mês`}</b><span>${esc(texto)}</span></div></div>
+      </div><p class="rz-desc" style="margin:8px 2px">${esc(AVISO_ROTINA)}</p></div>
+      <div class="rz-sh-f">${cabe
+        ? `<button type="button" class="rz-btn rz-btn-2" data-la="fechar">Agora não</button><button type="button" class="rz-btn rz-btn-1" data-la="ligar">Ligar os ${n} FIIs</button>`
+        : `<button type="button" class="rz-btn rz-btn-2" data-la="este">Só o ${esc(String(codigo(con)).toUpperCase())}</button><button type="button" class="rz-btn rz-btn-1" data-la="plano">Ver opções de plano</button>`}</div>`, { empilhar: true });
+    icones();
+    sheet.querySelectorAll('[data-la]').forEach(b => b.addEventListener('click', async () => {
+        const q = b.dataset.la; b.disabled = true;
+        if (q === 'fechar') { gW('fecharSheet')?.(); return; }
+        if (q === 'ligar') { const k = await ligarLeituraAuto(con, faltam); gW('fecharSheet')?.(); if (k === faltam.length) toast(`Leitura ligada em ${n} FIIs`); return; }
+        if (q === 'este') { const k = await ligarLeituraAuto(con, [String(codigo(con)).toUpperCase()]); gW('fecharSheet')?.(); if (k) toast('Leitura automática ligada'); return; }
+        if (q === 'plano') {
+            gW('fecharSheet')?.();
+            try { const { abrirRenovacao } = await import('./comum-renovacao.js'); await abrirRenovacao({ dbAuth: db(), clienteId: con.clienteId, toast }); }
+            catch (e) { toast('Não consegui abrir os planos.', 'erro'); console.warn('[investimentos-rv] planos:', e?.message || e); }
+        }
+    }));
 }
 // TIR anual dos fluxos [{d, v}] (aplicado negativo, recebido positivo), por bisseção
 function tirAnual(fluxos) {
