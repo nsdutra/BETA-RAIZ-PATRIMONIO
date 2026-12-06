@@ -1,6 +1,13 @@
 // ============================================================================
 // alimentacao-casa.js — Raiz Patrimônio · Programa Alimentação da casa (ramo Família)
-// Versão: 1.0.0 · 06/12/2026
+// Versão: 1.1.0 · 06/12/2026
+//
+// v1.1.0 (06/12/2026, mesma sessão; pedido do Nicola 16:39) — (1) duas bases: Rotina e Férias (cada uma com pessoas por refeição e
+// quem cozinha em que dias); a semana escolhe a base ao montar. (2) Visitas: pessoas a mais em dias escolhidos (pais, sogros,
+// amigos) somam em todas as refeições daquele dia. (3) Refeição suspensa: "Comer fora" ou "Sobras" (esquentar o que tem), ao
+// montar ou tocando na refeição. (4) Etapa nova "Prato completo ou pedido" (ex.: churrasco da Confraria da Carne): vale pela
+// refeição inteira, tem frequência como os outros e, quando marcado como pedido, a mensagem avisa que não precisa cozinhar.
+// A mensagem para quem cozinha continua opcional: o foco é garantir variedade. Versão anterior: 1.0.0.
 //
 // v1.0.0 (06/12/2026, sessão 20261206-1523-rotina-casa, demanda e6e83aa1; PROPOSTA_ROTINA_DA_CASA_RAIZ v1.2.0 seção 0.2 e protótipo
 // v1.1.0, de acordo do Nicola 06/12 15:23 "Ambos aprovados"; base do piloto 16:20) — criação. Aberto pelo programa "Alimentação"
@@ -15,7 +22,7 @@
 // Tudo em cofre_ativos.dados_especificos.alimentacao (sem tabela nem função nova; nada no catálogo comercial). Compras por
 // fornecedor e "Sugerir prato novo" (IA) ficam para a próxima versão.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 import * as api from './cofre-api.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -38,7 +45,10 @@ const ETAPAS = [
     { cod: 'proteina', nome: 'Proteína' }, { cod: 'carboidrato', nome: 'Carboidrato' }, { cod: 'leguminosa', nome: 'Leguminosa' },
     { cod: 'salada', nome: 'Salada' }, { cod: 'legume', nome: 'Legume' }, { cod: 'sobremesa', nome: 'Sobremesa' },
     { cod: 'fruta', nome: 'Fruta' }, { cod: 'lanche', nome: 'Lanche' },
+    { cod: 'completo', nome: 'Prato completo ou pedido' },
 ];
+const BASES = [{ cod: 'rotina', nome: 'Rotina' }, { cod: 'ferias', nome: 'Férias' }];
+const FORA = { fora: 'Comer fora', sobras: 'Sobras (esquentar)' };
 const PROTEINAS = [{ cod: 'frango', nome: 'Frango' }, { cod: 'carne', nome: 'Carne vermelha' }, { cod: 'peixe', nome: 'Peixe' }, { cod: 'ovo', nome: 'Ovo ou sem carne' }];
 const FREQS = [{ cod: 'sempre', nome: 'Sempre' }, { cod: 'semanal', nome: '1× por semana' }, { cod: 'quinzenal', nome: 'A cada 15 dias' }, { cod: 'mensal', nome: '1× por mês' }, { cod: 'livre', nome: 'Livre' }];
 const DIAS_FREQ = { semanal: 7, quinzenal: 14, mensal: 28 };
@@ -49,9 +59,9 @@ const novoId = () => 'p' + Date.now().toString(36) + (seq++).toString(36);
 const P = (nome, etapa, extra = {}) => ({ id: novoId(), nome, etapa, freq: 'livre', fav: false, ...extra });
 function padrao() {
     return {
-        versao: 1,
-        base: { cafe: {}, almoco: {}, lanche: {}, jantar: {} },
-        cozinha: { parte_id: null, nome: '', dias: [] },
+        versao: 2,
+        bases: { rotina: { cafe: {}, almoco: {}, lanche: {}, jantar: {} }, ferias: { cafe: {}, almoco: {}, lanche: {}, jantar: {} } },
+        cozinhas: { rotina: { parte_id: null, nome: '', dias: [] }, ferias: { parte_id: null, nome: '', dias: [] } },
         etapas: {
             cafe: {}, lanche: { fruta: 'obr', lanche: 'opc' },
             almoco: { proteina: 'obr', carboidrato: 'obr', leguminosa: 'obr', salada: 'obr', legume: 'opc' },
@@ -70,6 +80,7 @@ function padrao() {
             P('Alface e tomate', 'salada'), P('Salada verde', 'salada'), P('Rúcula', 'salada'), P('Salada de repolho', 'salada'),
             P('Abobrinha refogada', 'legume'), P('Cenoura e vagem', 'legume'), P('Brócolis', 'legume'),
             P('Fruta da época', 'fruta', { freq: 'sempre' }),
+            P('Churrasco pedido', 'completo', { freq: 'mensal', pedido: true }),
         ],
         semanas: {},
     };
@@ -81,7 +92,13 @@ async function ler() {
     const { data, error } = await db().from('cofre_ativos').select('dados_especificos').eq('id', ctx.ativoId).maybeSingle();
     if (error) { aviso('Não consegui ler a alimentação: ' + error.message, 'erro'); return false; }
     const al = data?.dados_especificos?.alimentacao;
-    ctx.al = al && al.versao ? { ...padrao(), ...al, pratos: (al.pratos && al.pratos.length) ? al.pratos : padrao().pratos } : padrao();
+    const pd = padrao();
+    ctx.al = al && al.versao ? { ...pd, ...al, pratos: (al.pratos && al.pratos.length) ? al.pratos : pd.pratos } : pd;
+    // v1.1.0 — versão 1 tinha uma base só: vira a base Rotina; Férias começa vazia
+    if (!ctx.al.bases) ctx.al.bases = { rotina: ctx.al.base || pd.bases.rotina, ferias: pd.bases.ferias };
+    if (!ctx.al.cozinhas) ctx.al.cozinhas = { rotina: ctx.al.cozinha || pd.cozinhas.rotina, ferias: { ...(ctx.al.cozinha || pd.cozinhas.ferias) } };
+    delete ctx.al.base; delete ctx.al.cozinha;
+    ctx.al.versao = 2;
     return true;
 }
 async function salvar() {
@@ -133,30 +150,47 @@ function escolher(etapa, dia, usados, prot, contagem) {
     return cands.map(p => [p, nota(p)]).sort((a, b) => b[1] - a[1])[0][0];
 }
 
-/** Monta a semana inteira por regra. */
-function montarSemana(seg) {
-    const al = ctx.al, refeicoes = [];
+/** Monta a semana inteira por regra. op = { base: 'rotina'|'ferias', visitas: { n, dias: [0..6], quem }, fora: { 'd|ref': 'fora'|'sobras' } } */
+function montarSemana(seg, op = {}) {
+    const al = ctx.al, refeicoes = [], baseCod = op.base || 'rotina', base = al.bases?.[baseCod] || {};
+    const vis = op.visitas || {}, fora = op.fora || {};
     for (const d of ORDEM_DIAS) for (const r of REFEICOES) {
-        const n = Number(al.base?.[r.cod]?.[d] || 0);
-        if (n > 0) refeicoes.push({ dia: somaDias(seg, (d + 6) % 7), ref: r.cod, pessoas: n, itens: {} });
+        let n = Number(base?.[r.cod]?.[d] || 0);
+        if (n > 0 && (vis.dias || []).includes(d)) n += Number(vis.n || 0);
+        if (n > 0) refeicoes.push({ dia: somaDias(seg, (d + 6) % 7), ref: r.cod, pessoas: n, itens: {}, ...(fora[`${d}|${r.cod}`] ? { fora: fora[`${d}|${r.cod}`] } : {}) });
     }
-    // cota de proteína nas refeições que pedem proteína
-    const comProt = refeicoes.filter(r => (al.etapas?.[r.ref] || {}).proteina === 'obr');
-    const cota = [];
-    for (const p of PROTEINAS) for (let k = 0; k < Number(al.proteinas?.[p.cod] || 0); k++) cota.push(p.cod);
-    const preferida = PROTEINAS.find(p => Number(al.proteinas?.[p.cod] || 0) > 0)?.cod || 'frango';
-    while (cota.length < comProt.length) cota.push(preferida);
+    const ativas = refeicoes.filter(r => !r.fora);
+    // prato completo/pedido vencido pela frequência: entra na refeição com mais gente (a mais tarde na semana, se empatar)
+    const usados = new Set(), contagem = new Map();
+    const completos = al.pratos.filter(p => p.etapa === 'completo' && !evitado(p) && DIAS_FREQ[p.freq]);
+    for (const p of completos) {
+        const ult = ultimoUso(p.id, seg);
+        if (ult && diasEntre(ult, seg) < DIAS_FREQ[p.freq]) continue;
+        const alvo = ativas.filter(r => !r.itens.completo && (al.etapas?.[r.ref] || {}).proteina === 'obr')
+            .sort((a, b) => (b.pessoas - a.pessoas) || b.dia.localeCompare(a.dia))[0];
+        if (alvo) { alvo.itens.completo = p.id; usados.add(p.id); }
+    }
+    // cota de proteína nas refeições que pedem proteína (as de prato completo já estão resolvidas)
+    const comProt = ativas.filter(r => !r.itens.completo && (al.etapas?.[r.ref] || {}).proteina === 'obr');
+    // a cota da tela vale para uma semana de rotina; com mais refeições (férias, visitas) ela cresce na mesma proporção
+    const pesos = PROTEINAS.map(p => [p.cod, Number(al.proteinas?.[p.cod] || 0)]).filter(([, w]) => w > 0);
+    if (!pesos.length) pesos.push(['frango', 1], ['carne', 1]);
+    const W = pesos.reduce((s, [, w]) => s + w, 0), N = comProt.length;
+    const partes = pesos.map(([c, w]) => ({ c, q: Math.floor(N * w / W), f: (N * w / W) % 1 }));
+    let falta = N - partes.reduce((s, p) => s + p.q, 0);
+    partes.sort((a, b) => b.f - a.f).forEach(p => { if (falta > 0) { p.q++; falta--; } });
+    const cota = partes.flatMap(p => Array(p.q).fill(p.c));
     let melhor = null;
-    for (let t = 0; t < 80 && !melhor; t++) {
-        const tent = embaralhar(cota).slice(0, comProt.length);
-        const ok = al.repeticao?.proteina_seguida || tent.every((p, i) => i === 0 || p !== tent[i - 1] || comProt[i].dia === comProt[i - 1].dia);
+    for (let t = 0; t < 300 && !melhor; t++) {
+        const tent = embaralhar(cota);
+        const ok = al.repeticao?.proteina_seguida || tent.every((p, i) => i === 0 || p !== tent[i - 1]);
         if (ok) melhor = tent;
     }
     melhor = melhor || cota.slice(0, comProt.length);
     comProt.forEach((r, i) => { r._prot = melhor[i]; });
-    const usados = new Set(), contagem = new Map();
-    for (const r of refeicoes) {
-        for (const e of ETAPAS) {
+    for (const r of ativas) {
+        if (r.itens.completo) continue;
+        for (const e of ETAPAS.filter(x => x.cod !== 'completo')) {
             const modo = (al.etapas?.[r.ref] || {})[e.cod];
             if (modo !== 'obr' && modo !== 'opc') continue;
             const p = escolher(e.cod, r.dia, usados, e.cod === 'proteina' ? r._prot : null, contagem);
@@ -166,7 +200,21 @@ function montarSemana(seg) {
         }
         delete r._prot;
     }
-    return { refeicoes, montada_em: new Date().toISOString(), aprovada_em: null };
+    return { refeicoes, base: baseCod, visitas: vis.n ? vis : null, montada_em: new Date().toISOString(), aprovada_em: null };
+}
+
+/** Remonta uma refeição só (depois de "Voltar ao normal"), sem mexer no resto da semana. */
+function montarRefeicao(s, r) {
+    const usados = new Set(s.refeicoes.filter(x => x !== r).flatMap(x => Object.values(x.itens || {})));
+    const contagem = new Map(); r.itens = {}; delete r.fora;
+    const tiposUsados = s.refeicoes.filter(x => x !== r && x.itens?.proteina).map(x => ctx.al.pratos.find(p => p.id === x.itens.proteina)?.proteina);
+    const prot = PROTEINAS.map(p => p.cod).filter(c => Number(ctx.al.proteinas?.[c] || 0) > tiposUsados.filter(t => t === c).length)[0] || null;
+    for (const e of ETAPAS.filter(x => x.cod !== 'completo')) {
+        const modo = (ctx.al.etapas?.[r.ref] || {})[e.cod];
+        if (modo !== 'obr' && modo !== 'opc') continue;
+        const p = escolher(e.cod, r.dia, usados, e.cod === 'proteina' ? prot : null, contagem);
+        if (p && !(modo === 'opc' && !p.fav && Math.random() < 0.5)) r.itens[e.cod] = p.id;
+    }
 }
 
 function conferencia(s) {
@@ -176,17 +224,21 @@ function conferencia(s) {
         const p = prato(r.itens.proteina);
         if (p) {
             cont[p.proteina || 'outra'] = (cont[p.proteina || 'outra'] || 0) + 1;
-            if (ultimaProt && ultimaProt.tipo === p.proteina && ultimaProt.dia !== r.dia) seguida = true;
+            if (ultimaProt && ultimaProt.tipo === p.proteina) seguida = true;
             ultimaProt = { tipo: p.proteina, dia: r.dia };
             if (vistos.has(p.id)) repetido = true; vistos.add(p.id);
         }
     }
     const evit = s.refeicoes.some(r => Object.values(r.itens).some(id => prato(id) && evitado(prato(id))));
     const favs = new Set(s.refeicoes.flatMap(r => Object.values(r.itens)).filter(id => prato(id)?.fav)).size;
+    const nFora = s.refeicoes.filter(r => r.fora === 'fora').length, nSobras = s.refeicoes.filter(r => r.fora === 'sobras').length;
+    const nComp = s.refeicoes.filter(r => r.itens?.completo).length;
     return [
+        `${BASES.find(b => b.cod === (s.base || 'rotina'))?.nome}${s.visitas?.n ? ` · +${s.visitas.n} de visita${s.visitas.quem ? ' (' + s.visitas.quem + ')' : ''}` : ''}`
+            + (nFora ? ` · ${nFora} fora` : '') + (nSobras ? ` · ${nSobras} sobras` : '') + (nComp ? ` · ${nComp} prato completo` : ''),
         'Proteínas: ' + (PROTEINAS.filter(p => cont[p.cod]).map(p => `${p.nome.toLowerCase()} ${cont[p.cod]}`).join(', ') || 'nenhuma'),
-        (seguida && !ctx.al.repeticao?.proteina_seguida ? '⚠ mesma proteína em dias seguidos' : '✓ sem proteína igual em dias seguidos'),
-        repetido ? '⚠ prato principal repetido' : '✓ sem repetir prato principal',
+        (seguida && !ctx.al.repeticao?.proteina_seguida ? '⚠ mesma proteína duas refeições seguidas' : '✓ proteína alternando'),
+        repetido ? '⚠ prato principal repetido: cadastre mais pratos para variar' : '✓ sem repetir prato principal',
         `✓ ${favs} ${favs === 1 ? 'preferido' : 'preferidos'}`,
         evit ? '⚠ tem item da lista "evitar"' : '✓ nada da lista "evitar"',
     ];
@@ -195,9 +247,12 @@ function conferencia(s) {
 const linhaRef = (r) => ETAPAS.filter(e => r.itens[e.cod]).map(e => ctx.al.pratos.find(p => p.id === r.itens[e.cod])?.nome).filter(Boolean);
 
 function mensagem(s) {
-    const cz = ctx.al.cozinha || {}, dias = cz.dias || [], nome = (cz.nome || '').split(' ')[0];
+    const cz = ctx.al.cozinhas?.[s.base || 'rotina'] || {}, dias = cz.dias || [], nome = (cz.nome || '').split(' ')[0];
     const porDia = new Map();
-    for (const r of s.refeicoes) { if (!porDia.has(r.dia)) porDia.set(r.dia, []); porDia.get(r.dia).push(r); }
+    const prato = (id) => ctx.al.pratos.find(p => p.id === id);
+    // fora, sobras e pedido não pedem cozinha: saem num rodapé
+    const semCozinha = s.refeicoes.filter(r => r.fora || prato(r.itens?.completo)?.pedido);
+    for (const r of s.refeicoes.filter(r => !semCozinha.includes(r))) { if (!porDia.has(r.dia)) porDia.set(r.dia, []); porDia.get(r.dia).push(r); }
     const txt = (r) => `${(REFEICOES.find(x => x.cod === r.ref)?.nome || '').toLowerCase()} para ${r.pessoas}: ${linhaRef(r).join(', ').toLowerCase()}`;
     // dias sem cozinha vão para o dia de cozinha anterior ("deixar pronto"); antes do primeiro, para o primeiro
     const grupos = new Map(); let ultimo = null, pendentes = [];
@@ -212,7 +267,10 @@ function mensagem(s) {
         linhas.push(`*${rotDia(gr.dia)}* – ` + gr.faz.map(txt).join('; '));
         for (const r of gr.deixa) linhas.push(`   e deixar pronto para *${rotDia(r._para).toLowerCase()}* – ${txt(r)}`);
     }
-    return `Oi${nome ? ', ' + nome : ''}! Cardápio da semana de ${rotDia(ctx.semana).slice(4)}:\n\n${linhas.join('\n')}\n\nQualquer dúvida, é só me falar. Obrigado!`;
+    const rodape = semCozinha.map(r => `*${rotDia(r.dia)}* – ${(REFEICOES.find(x => x.cod === r.ref)?.nome || '').toLowerCase()}: `
+        + (r.fora === 'fora' ? 'vamos comer fora' : r.fora === 'sobras' ? 'vamos esquentar o que tiver' : `vamos pedir (${prato(r.itens.completo)?.nome.toLowerCase()})`));
+    return `Oi${nome ? ', ' + nome : ''}! Cardápio da semana de ${rotDia(ctx.semana).slice(4)}:\n\n${linhas.join('\n')}`
+        + (rodape.length ? `\n\nNão precisa cozinhar:\n${rodape.join('\n')}` : '') + `\n\nQualquer dúvida, é só me falar. Obrigado!`;
 }
 
 /** Tela do programa. o = { d, apId, verLista } */
@@ -244,7 +302,7 @@ function desenhar() {
 // ---------------- Semana ----------------
 function htmlSemana() {
     const s = ctx.al.semanas?.[ctx.semana];
-    const temBase = REFEICOES.some(r => Object.values(ctx.al.base?.[r.cod] || {}).some(n => Number(n) > 0));
+    const temBase = BASES.some(b => REFEICOES.some(r => Object.values(ctx.al.bases?.[b.cod]?.[r.cod] || {}).some(n => Number(n) > 0)));
     if (!temBase) return { html: '<p class="rz-hint">Comece pela aba <b>Base</b>: em que dias, quais refeições e para quantas pessoas.</p>' };
     const navSem = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
         <button type="button" class="rz-btn rz-btn-3" data-al-sem="-7" aria-label="Semana anterior"><i data-lucide="chevron-left"></i></button>
@@ -255,8 +313,10 @@ function htmlSemana() {
     const porDia = new Map();
     s.refeicoes.forEach((r, k) => { if (!porDia.has(r.dia)) porDia.set(r.dia, []); porDia.get(r.dia).push([r, k]); });
     const dias = [...porDia.keys()].sort().map(d => `<div class="rz-group rz-group-t"><span>${esc(rotDia(d))}</span></div>` + porDia.get(d).map(([r, k]) =>
-        `<p class="rz-hint" style="margin:4px 0 2px"><b>${esc(REFEICOES.find(x => x.cod === r.ref)?.nome)}</b> · ${r.pessoas} ${r.pessoas > 1 ? 'pessoas' : 'pessoa'}</p>
-        <div class="rz-list" style="padding:0">${ETAPAS.filter(e => r.itens[e.cod]).map(e => {
+        `<button type="button" class="rz-row" data-al-ref="${k}" style="width:100%;text-align:left;padding-top:4px;padding-bottom:2px">
+            <div class="rz-tx"><b>${esc(REFEICOES.find(x => x.cod === r.ref)?.nome)}</b><span>${r.pessoas} ${r.pessoas > 1 ? 'pessoas' : 'pessoa'}</span></div>
+            ${r.fora ? `<span class="rz-st rz-neu">${esc(FORA[r.fora])}</span>` : ''}<i data-lucide="more-horizontal" class="rz-chev"></i></button>
+        <div class="rz-list" style="padding:0">${r.fora ? '' : ETAPAS.filter(e => r.itens[e.cod]).map(e => {
             const p = ctx.al.pratos.find(x => x.id === r.itens[e.cod]);
             return `<button type="button" class="rz-row" data-al-troca="${k}|${e.cod}" style="width:100%;text-align:left">
                 <div class="rz-tx"><b>${esc(p?.nome || '—')}${p?.fav ? ' ★' : ''}</b><span>${esc(e.nome)}</span></div><i data-lucide="repeat" class="rz-chev"></i></button>`;
@@ -270,11 +330,8 @@ function htmlSemana() {
 
 function ligarSemana(sheet) {
     sheet.querySelectorAll('[data-al-sem]').forEach(b => b.addEventListener('click', () => { ctx.semana = somaDias(ctx.semana, Number(b.dataset.alSem)); desenhar(); }));
-    sheet.querySelector('[data-al-montar]')?.addEventListener('click', async () => {
-        ctx.al.semanas = ctx.al.semanas || {};
-        ctx.al.semanas[ctx.semana] = montarSemana(ctx.semana);
-        if (await salvar()) desenhar();
-    });
+    sheet.querySelector('[data-al-montar]')?.addEventListener('click', () => folhaMontar());
+    sheet.querySelectorAll('[data-al-ref]').forEach(b => b.addEventListener('click', () => acoesRefeicao(Number(b.dataset.alRef))));
     sheet.querySelector('[data-al-aprovar]')?.addEventListener('click', async () => {
         ctx.al.semanas[ctx.semana].aprovada_em = new Date().toISOString();
         if (await salvar()) { desenhar(); folhaMensagem(); }
@@ -296,6 +353,55 @@ function ligarSemana(sheet) {
     }));
 }
 
+/** Antes de montar: base (Rotina/Férias), visitas e refeições suspensas. */
+function folhaMontar() {
+    if (!ctx.podeGerir) return;
+    const ant = ctx.al.semanas?.[ctx.semana];
+    const baseAtual = ant?.base || ctx.al.base_ultima || 'rotina';
+    const opBase = BASES.map(b => `<label class="rz-chip" style="cursor:pointer"><input type="radio" name="al-mb" value="${b.cod}" ${b.cod === baseAtual ? 'checked' : ''} style="margin-right:4px">${b.nome}</label>`).join('');
+    const chipsDias = (nome, marcados = []) => ORDEM_DIAS.map(d => `<label class="rz-chip" style="cursor:pointer"><input type="checkbox" data-${nome}="${d}" ${marcados.includes(d) ? 'checked' : ''} style="margin-right:4px">${SEM[d]}</label>`).join('');
+    g('abrirSheetForm')?.({ titulo: 'Montar semana', sub: 'Semana de ' + rotDia(ctx.semana).slice(4), empilhar: true, rotuloSalvar: 'Montar',
+        corpo: `<div class="rz-f"><label>Base</label><div class="rz-chips">${opBase}</div></div>
+            <div class="rz-group rz-group-t"><span>Visitas</span></div>
+            <div class="rz-f"><label for="al-mv-n">Pessoas a mais</label><input type="number" id="al-mv-n" min="0" max="20" value="${ant?.visitas?.n || ''}" placeholder="0"></div>
+            <div class="rz-f"><label for="al-mv-q">Quem (opcional)</label><input type="text" id="al-mv-q" maxlength="40" value="${esc(ant?.visitas?.quem || '')}" placeholder="ex.: meus pais"></div>
+            <div class="rz-f"><label>Em que dias</label><div class="rz-chips">${chipsDias('al-mv-d', ant?.visitas?.dias || [])}</div></div>
+            <div class="rz-group rz-group-t"><span>Comer fora (almoço e jantar do dia)</span></div>
+            <div class="rz-f"><div class="rz-chips">${chipsDias('al-mf-d')}</div>
+            <small class="rz-hint">Depois de montar, toque numa refeição para "Comer fora", "Sobras" ou "Prato completo ou pedido".</small></div>`,
+        aoSalvar: async (el) => {
+            const base = el.querySelector('input[name="al-mb"]:checked')?.value || 'rotina';
+            const n = Number(el.querySelector('#al-mv-n').value || 0);
+            const visitas = n > 0 ? { n, quem: el.querySelector('#al-mv-q').value.trim(), dias: [...el.querySelectorAll('[data-al-mv-d]:checked')].map(c => Number(c.dataset.alMvD)) } : null;
+            if (visitas && !visitas.dias.length) { aviso('Marque os dias das visitas.', 'erro'); return false; }
+            const fora = {};
+            el.querySelectorAll('[data-al-mf-d]:checked').forEach(c => { fora[`${c.dataset.alMfD}|almoco`] = 'fora'; fora[`${c.dataset.alMfD}|jantar`] = 'fora'; });
+            ctx.al.semanas = ctx.al.semanas || {};
+            ctx.al.semanas[ctx.semana] = montarSemana(ctx.semana, { base, visitas, fora });
+            ctx.al.base_ultima = base;
+            if (!(await salvar())) return false;
+            setTimeout(desenhar, 0);
+        } });
+}
+
+/** Toque na refeição: comer fora, sobras, prato completo/pedido, voltar ao normal. */
+function acoesRefeicao(k) {
+    if (!ctx.podeGerir) return;
+    const s = ctx.al.semanas[ctx.semana], r = s.refeicoes[k];
+    const grava = async (fn) => { fn(); if (s.aprovada_em) s.aprovada_em = null; if (await salvar()) setTimeout(desenhar, 0); };
+    const completos = ctx.al.pratos.filter(p => p.etapa === 'completo' && !evitado(p));
+    g('abrirSheetAcoes')?.({ titulo: (REFEICOES.find(x => x.cod === r.ref)?.nome || '') + ' · ' + rotDia(r.dia), sub: `${r.pessoas} pessoas`, empilhar: true, acoes: [
+        { icone: 'utensils-crossed', titulo: 'Comer fora', codigo: 'ciclos.ver', aoTocar: () => grava(() => { r.fora = 'fora'; r.itens = {}; }) },
+        { icone: 'microwave', titulo: 'Sobras (esquentar)', codigo: 'ciclos.ver', aoTocar: () => grava(() => { r.fora = 'sobras'; r.itens = {}; }) },
+        ...completos.slice(0, 8).map(p => ({ icone: p.pedido ? 'bike' : 'chef-hat', titulo: p.nome.slice(0, 24), codigo: 'ciclos.ver', sub: p.pedido ? 'Pedido' : 'Prato completo',
+            aoTocar: () => grava(() => { delete r.fora; r.itens = { completo: p.id }; }) })),
+        { icone: 'rotate-ccw', titulo: 'Voltar ao normal', codigo: 'ciclos.ver', sub: 'Monta de novo', aoTocar: () => grava(() => montarRefeicao(s, r)) },
+        { icone: 'users', titulo: 'Mudar pessoas', codigo: 'ciclos.ver', aoTocar: () => g('abrirSheetForm')?.({ titulo: 'Pessoas', sub: rotDia(r.dia), empilhar: true, rotuloSalvar: 'Salvar',
+            corpo: `<div class="rz-f"><input type="number" id="al-rp" min="1" max="40" value="${r.pessoas}"></div>`,
+            aoSalvar: async (el) => { const n = Number(el.querySelector('#al-rp').value || 0); if (!(n > 0)) return false; await grava(() => { r.pessoas = n; }); } }) },
+    ] });
+}
+
 function folhaMensagem() {
     const s = ctx.al.semanas?.[ctx.semana]; if (!s) return;
     const texto = mensagem(s);
@@ -313,14 +419,15 @@ function folhaMensagem() {
 
 // ---------------- Base ----------------
 function htmlBase() {
-    const al = ctx.al;
+    const al = ctx.al, bc = ctx.baseEd || 'rotina', base = al.bases?.[bc] || {};
+    const seletor = `<div class="rz-chips">${BASES.map(b => `<button type="button" class="rz-chip ${b.cod === bc ? 'rz-on' : ''}" data-al-bc="${b.cod}">${b.nome}</button>`).join('')}</div>`;
     const cab = '<tr><th></th>' + ORDEM_DIAS.map(d => `<th style="font-weight:600;padding:2px">${SEM[d]}</th>`).join('') + '</tr>';
     const linhas = REFEICOES.map(r => `<tr><td style="font-weight:600;padding:4px 4px 4px 0">${r.nome}</td>` + ORDEM_DIAS.map(d =>
-        `<td style="padding:2px"><input type="number" min="0" max="30" inputmode="numeric" data-al-base="${r.cod}|${d}" value="${Number(al.base?.[r.cod]?.[d] || 0) || ''}" placeholder="–" style="width:100%;min-width:30px;text-align:center;padding:6px 2px" ${ctx.podeGerir ? '' : 'disabled'}></td>`).join('') + '</tr>').join('');
-    const cz = al.cozinha || {};
+        `<td style="padding:2px"><input type="number" min="0" max="30" inputmode="numeric" data-al-base="${r.cod}|${d}" value="${Number(base?.[r.cod]?.[d] || 0) || ''}" placeholder="–" style="width:100%;min-width:30px;text-align:center;padding:6px 2px" ${ctx.podeGerir ? '' : 'disabled'}></td>`).join('') + '</tr>').join('');
+    const cz = al.cozinhas?.[bc] || {};
     const diasCz = ORDEM_DIAS.map(d => `<label class="rz-chip" style="cursor:pointer"><input type="checkbox" data-al-czdia="${d}" ${(cz.dias || []).includes(d) ? 'checked' : ''} style="margin-right:4px">${SEM[d]}</label>`).join('');
     return {
-        html: `<p class="rz-hint" style="margin-top:0">Pessoas em cada refeição. Vazio = não tem.</p>
+        html: `${seletor}<p class="rz-hint" style="margin-top:0">${bc === 'ferias' ? 'Base de <b>Férias</b>: usada nas semanas em que você escolher Férias ao montar.' : 'Base da <b>Rotina</b>.'} Pessoas em cada refeição; vazio = não tem.</p>
             <table style="width:100%;border-collapse:collapse">${cab}${linhas}</table>
             <div class="rz-group rz-group-t" style="margin-top:12px"><span>Quem cozinha</span></div>
             <div class="rz-f"><select id="al-cz"><option value="">—</option></select></div>
@@ -328,6 +435,7 @@ function htmlBase() {
             <small class="rz-hint">Nos outros dias, a mensagem pede para deixar pronto no dia anterior.</small></div>`,
         rodape: ctx.podeGerir ? '<button type="button" class="rz-btn rz-btn-1" data-al-salvar-base>Salvar</button>' : '',
         ligar: async (sheet) => {
+            sheet.querySelectorAll('[data-al-bc]').forEach(b => b.addEventListener('click', () => { ctx.baseEd = b.dataset.alBc; desenhar(); }));
             const sel = sheet.querySelector('#al-cz');
             const { data: aps } = await db().from('ativo_programas').select('id').eq('ativo_id', ctx.ativoId).eq('programa_codigo', 'funcionarios_casa');
             let partes = [];
@@ -341,8 +449,8 @@ function htmlBase() {
                 const base = { cafe: {}, almoco: {}, lanche: {}, jantar: {} };
                 sheet.querySelectorAll('[data-al-base]').forEach(i => { const [r, d] = i.dataset.alBase.split('|'); const n = Number(i.value || 0); if (n > 0) base[r][d] = n; });
                 const pid = sel.value || null;
-                ctx.al.base = base;
-                ctx.al.cozinha = { parte_id: pid, nome: partes.find(p => p.id === pid)?.nome || '', dias: [...sheet.querySelectorAll('[data-al-czdia]:checked')].map(c => Number(c.dataset.alCzdia)) };
+                ctx.al.bases = { ...(ctx.al.bases || {}), [bc]: base };
+                ctx.al.cozinhas = { ...(ctx.al.cozinhas || {}), [bc]: { parte_id: pid, nome: partes.find(p => p.id === pid)?.nome || '', dias: [...sheet.querySelectorAll('[data-al-czdia]:checked')].map(c => Number(c.dataset.alCzdia)) } };
                 if (await salvar()) { aviso('Base salva.', 'sucesso'); desenhar(); }
             });
         },
@@ -352,15 +460,15 @@ function htmlBase() {
 // ---------------- Etapas ----------------
 function htmlEtapas() {
     const al = ctx.al, MODOS = [['obr', 'Sempre'], ['opc', 'Às vezes'], ['', 'Não']];
-    const usadas = REFEICOES.filter(r => Object.values(al.base?.[r.cod] || {}).some(n => Number(n) > 0));
-    const blocos = (usadas.length ? usadas : REFEICOES).map(r => `<div class="rz-group rz-group-t"><span>${r.nome}</span></div>` + ETAPAS.map(e =>
+    const usadas = REFEICOES.filter(r => BASES.some(b => Object.values(al.bases?.[b.cod]?.[r.cod] || {}).some(n => Number(n) > 0)));
+    const blocos = (usadas.length ? usadas : REFEICOES).map(r => `<div class="rz-group rz-group-t"><span>${r.nome}</span></div>` + ETAPAS.filter(e => e.cod !== 'completo').map(e =>
         `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0"><span>${e.nome}</span>
         <select data-al-et="${r.cod}|${e.cod}" ${ctx.podeGerir ? '' : 'disabled'}>${MODOS.map(([v, n]) => `<option value="${v}" ${((al.etapas?.[r.cod] || {})[e.cod] || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`).join('')).join('');
     const prot = PROTEINAS.map(p => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0"><span>${p.nome}</span>
         <input type="number" min="0" max="14" data-al-prot="${p.cod}" value="${Number(al.proteinas?.[p.cod] || 0)}" style="width:70px;text-align:center" ${ctx.podeGerir ? '' : 'disabled'}></div>`).join('');
     return {
-        html: blocos + `<div class="rz-group rz-group-t" style="margin-top:12px"><span>Proteína na semana (vezes)</span></div>${prot}
-            <label class="rz-chip" style="cursor:pointer;margin-top:8px"><input type="checkbox" id="al-seguida" ${al.repeticao?.proteina_seguida ? 'checked' : ''} style="margin-right:4px">Pode repetir em dias seguidos</label>`,
+        html: blocos + `<div class="rz-group rz-group-t" style="margin-top:12px"><span>Proteína numa semana de rotina (vezes)</span></div>${prot}
+            <label class="rz-chip" style="cursor:pointer;margin-top:8px"><input type="checkbox" id="al-seguida" ${al.repeticao?.proteina_seguida ? 'checked' : ''} style="margin-right:4px">Pode repetir em refeições seguidas</label>`,
         rodape: ctx.podeGerir ? '<button type="button" class="rz-btn rz-btn-1" data-al-salvar-et>Salvar</button>' : '',
         ligar: (sheet) => sheet.querySelector('[data-al-salvar-et]')?.addEventListener('click', async () => {
             const et = { cafe: {}, almoco: {}, lanche: {}, jantar: {} };
@@ -382,7 +490,7 @@ function htmlPratos() {
         const ps = al.pratos.filter(p => p.etapa === e.cod).sort((a, b) => (b.fav - a.fav) || a.nome.localeCompare(b.nome));
         if (!ps.length) return '';
         return `<div class="rz-group rz-group-t"><span>${e.nome}</span></div><div class="rz-list" style="padding:0">` + ps.map(p => {
-            const sub = [p.proteina ? PROTEINAS.find(x => x.cod === p.proteina)?.nome : '', FREQS.find(f => f.cod === p.freq)?.nome || ''].filter(Boolean).join(' · ');
+            const sub = [p.proteina ? PROTEINAS.find(x => x.cod === p.proteina)?.nome : '', p.pedido ? 'Pedido' : '', FREQS.find(f => f.cod === p.freq)?.nome || ''].filter(Boolean).join(' · ');
             return `<button type="button" class="rz-row" data-al-prato="${p.id}" style="width:100%;text-align:left">
                 <div class="rz-tx"><b>${esc(p.nome)}${p.fav ? ' ★' : ''}</b><span>${esc(sub)}${evitado(p) ? ' · evitado' : ''}</span></div></button>`;
         }).join('') + '</div>';
@@ -415,8 +523,13 @@ function editarPrato(id) {
                 <div class="rz-f" id="al-p-prot-f"><label for="al-p-prot">Proteína</label><select id="al-p-prot">${opt(PROTEINAS, p.proteina || 'frango')}</select></div>
                 <div class="rz-f"><label for="al-p-freq">Frequência</label><select id="al-p-freq">${opt(FREQS, p.freq || 'livre')}</select></div>
                 <label class="rz-chip" style="cursor:pointer"><input type="checkbox" id="al-p-fav" ${p.fav ? 'checked' : ''} style="margin-right:4px">Preferido ★</label>
+                <label class="rz-chip" id="al-p-ped-f" style="cursor:pointer"><input type="checkbox" id="al-p-ped" ${p.pedido ? 'checked' : ''} style="margin-right:4px">É pedido (não precisa cozinhar)</label>
                 ${id ? '<div style="margin-top:12px"><button type="button" class="rz-btn rz-btn-3" data-al-p-tirar>Tirar da lista</button></div>' : ''}`;
-            const sync = () => { el.querySelector('#al-p-prot-f').style.display = el.querySelector('#al-p-etapa').value === 'proteina' ? '' : 'none'; };
+            const sync = () => {
+                const et = el.querySelector('#al-p-etapa').value;
+                el.querySelector('#al-p-prot-f').style.display = et === 'proteina' ? '' : 'none';
+                el.querySelector('#al-p-ped-f').style.display = et === 'completo' ? '' : 'none';
+            };
             el.querySelector('#al-p-etapa').addEventListener('change', sync); sync();
             el.querySelector('[data-al-p-tirar]')?.addEventListener('click', async () => {
                 ctx.al.pratos = ctx.al.pratos.filter(x => x.id !== id);
@@ -428,7 +541,8 @@ function editarPrato(id) {
             if (!nome) { aviso('Informe o nome.', 'erro'); return false; }
             const etapa = el.querySelector('#al-p-etapa').value;
             const novo = { ...p, id: p.id || novoId(), nome, etapa, proteina: etapa === 'proteina' ? el.querySelector('#al-p-prot').value : undefined,
-                freq: el.querySelector('#al-p-freq').value, fav: el.querySelector('#al-p-fav').checked };
+                freq: el.querySelector('#al-p-freq').value, fav: el.querySelector('#al-p-fav').checked,
+                pedido: etapa === 'completo' ? el.querySelector('#al-p-ped').checked : undefined };
             if (id) ctx.al.pratos = ctx.al.pratos.map(x => x.id === id ? novo : x); else ctx.al.pratos.push(novo);
             if (!(await salvar())) return false;
             setTimeout(desenhar, 0);

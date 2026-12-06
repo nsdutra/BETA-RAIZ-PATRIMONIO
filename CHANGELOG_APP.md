@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.490.169) — import map: investimentos-rv 1.9.0 (leitura automática: só este FII ou todos, com a Raiz IA do
+plano conferida e Ver opções de plano; dem 885410f9).
+------------------------------------------------------------------
+Versões anteriores (v1.490.168 … v1.490.168): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.490.168) — import map: contratos 1.87.0, cofre-documentos 2.47.0 e núcleo visualizador-documento 1.0.0 (anexo do
 contrato abre na tela e mostra a categoria; dem 885410f9).
 ------------------------------------------------------------------
