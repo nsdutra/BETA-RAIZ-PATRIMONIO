@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.93.1 · 29/11/2026
+// Versão: 1.94.0 · 05/12/2026
+//
+// v1.94.0 (05/12/2026, sessão 20261205-2310-rotina-casa, demanda e6e83aa1; PLANO_EXECUCAO_ROTINA_CASA_F1 v1.5.0, de acordo do Nicola
+// 05/12 22:54) — o programa Funcionários da casa (funcionarios_casa) abre a tela própria (funcionarios-casa.js): diaristas, semana,
+// veio/faltou, pagamento e mês. "Ver itens do programa" volta para a lista de sempre. Versão anterior: 1.93.1
 //
 // v1.93.1 (29/11/2026, sessão 20261129-2050-correcoes, demanda d8061e47; achado do Nicola 20:49, print com dois grupos "Viagens") — item
 // de outra pessoa ligado a uma viagem que já está no programa desta vida entra na linha dessa viagem (não abre um segundo grupo);
@@ -23,15 +27,11 @@
 // fn_item_programas_possiveis (programas que combinam com o item na mesma vida; viagens não fechadas, a que cobre a data primeiro) e
 // grava pela fn_item_programa_definir; sem falar em programa ativo/inativo. Export sugerirProgramaItem(itemId, titulo): a importação
 // (cofre-documentos.js) indica o programa depois de criar o item, com "Deixar fora de programa". Versão anterior: 1.90.0
-//
-// v1.90.0 (28/11/2026, sessão 20261128-1725-viagem-acerto, demanda d8061e47; FICHA_PROGRAMA_VIAGEM_ACERTO v1.1.0, de acordo do Nicola
-// 28/11 17:20) — acerto da viagem: abrirNovoRateio aceita opções (título, texto, quem vem marcado e quem confirma), para a viagem abrir
-// o acerto com a mesma tela de escolher pessoas; a viagem recebe abrirAcerto e vê o acerto na ficha do item (rateio de sempre).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.89.0 … v1.89.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.90.0 … v1.90.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.93.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.94.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -721,6 +721,11 @@ export async function abrirExecucao(apId, cicloId = null, opc = {}) {
     const d = await lerExecucao(apId, cicloId); if (!d) return;
     if (d.por_membro && !d.ciclo) { abrirListaPorMembro(d); return; } // v1.62.0 (fatia 7): programa por animal
     if (d.membro) { abrirExecucaoMembro(d); return; }
+    // v1.94.0 — Funcionários da casa abre a tela de diaristas (a lista fica no "Ver itens do programa")
+    if (!opc.lista && d.programa?.codigo === 'funcionarios_casa') {
+        import('./funcionarios-casa.js').then(m => m.abrirFuncionarios({ d, apId, verLista: () => abrirExecucao(apId, null, { lista: true }) }));
+        return;
+    }
     // v1.87.0 — viagem abre direto no roteiro (a tela de lista fica no "Ver como lista")
     if (!opc.lista && temVariantes(d) && d.ciclo) {
         const ci = d.ciclo.id;
