@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.94.0 · 05/12/2026
+// Versão: 1.94.1 · 05/12/2026
+//
+// v1.94.1 (05/12/2026, sessão 20261205-2310-rotina-casa, demanda e6e83aa1; achado no teste do Nicola 23:28) — o grupo do programa
+// Funcionários não tinha por onde abrir a tela das diaristas (programa sem ciclo não traz botão de execução): ganha "Abrir diaristas"
+// no grupo e no ⋮ do programa. Versão anterior: 1.94.0
 //
 // v1.94.0 (05/12/2026, sessão 20261205-2310-rotina-casa, demanda e6e83aa1; PLANO_EXECUCAO_ROTINA_CASA_F1 v1.5.0, de acordo do Nicola
 // 05/12 22:54) — o programa Funcionários da casa (funcionarios_casa) abre a tela própria (funcionarios-casa.js): diaristas, semana,
@@ -21,17 +25,11 @@
 // (fn_vida_cpf_garantir), sem pedir datas. (2) Item ligado a uma viagem de OUTRA vida (o programa Viagens está em outra pessoa) sai
 // de "Eventos e viagens" e vira a linha "Viagens › <viagem> · N itens", que abre a viagem. (3) O grupo do programa com viagens conta
 // os itens ("3 viagens · 25 itens"). Versão anterior: 1.91.0
-//
-// v1.91.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; FICHA_ITENS_NO_PROGRAMA_E_CPF v1.1.0, de acordo do Nicola
-// 29/11 09:44) — o ⋮ do item ganha "Vincular a um programa" (fora de programa) ou "Desvincular de <programa>" (dentro). A lista vem da
-// fn_item_programas_possiveis (programas que combinam com o item na mesma vida; viagens não fechadas, a que cobre a data primeiro) e
-// grava pela fn_item_programa_definir; sem falar em programa ativo/inativo. Export sugerirProgramaItem(itemId, titulo): a importação
-// (cofre-documentos.js) indica o programa depois de criar o item, com "Deixar fora de programa". Versão anterior: 1.90.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.90.0 … v1.90.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.91.0 … v1.91.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.94.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.94.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -454,7 +452,8 @@ function programasAgrupadosHtml(lista) {
                 sub: `${cics.length} ${cics.length === 1 ? 'viagem' : 'viagens'} · ${its.length} ${its.length === 1 ? 'item' : 'itens'}` }); // v1.92.0 — conta os itens
             return;
         }
-        grupos.push({ k: 'p:' + p.id, nome: p.nome, itens: its, icone: p.icone || 'package', prog: p, exBtn });
+        const exFunc = p.codigo === 'funcionarios_casa' ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="users"></i>Abrir diaristas</button>` : ''; // v1.94.1
+        grupos.push({ k: 'p:' + p.id, nome: p.nome, itens: its, icone: p.icone || (exFunc ? 'users' : 'package'), prog: p, exBtn: exBtn || exFunc });
     });
     // v1.92.0 — item ligado a uma viagem de outra vida: fica numa linha por viagem, em "Viagens", e não nos avulsos
     const emViagem = lista.filter(i => !usados.has(i.id) && i.ciclo_id);
@@ -585,6 +584,7 @@ function abrirAcoesPrograma(id) {
         sub: `${ex.em_ciclo} em ciclo`, aoTocar: () => abrirExecucao(p.id) }] : []) : ex ? [{ icone: ex.tem_etapas ? 'hard-hat' : 'sprout', codigo: 'ciclos.ver',
         titulo: `${ex.aberta ? 'Ver' : 'Abrir'} a ${ex.tem_etapas ? 'obra' : (ex.ciclo_rotulo || 'ciclo').toLowerCase()}`,
         sub: ex.aberta ? `${ex.fase_atual || ''} (${ex.posicao} de ${ex.total})` : (ex.tem_etapas ? 'Etapas e custo' : 'Fases e custo'), aoTocar: () => abrirExecucao(p.id) }] : [];
+    if (p.codigo === 'funcionarios_casa') exAcao.push({ icone: 'users', codigo: 'ciclos.ver', titulo: 'Abrir diaristas', sub: 'Semana, faltas e pagamentos', aoTocar: () => abrirExecucao(p.id) }); // v1.94.1
     // v1.93.0 — criar dentro do programa: novo item (todos) e nova viagem/safra (programa com ciclos)
     const rotCiclo = String(ex?.ciclo_rotulo || (ex?.tem_etapas ? '' : 'ciclo')).toLowerCase();
     const novoCiclo = ex && ex.tem_ciclo && !ex.por_membro && p.situacao === 'ativo' ? [{ icone: 'plus', codigo: 'ciclos.gerir',
