@@ -1,6 +1,12 @@
 // ============================================================================
 // alimentacao-casa.js — Raiz Patrimônio · Programa Alimentação da casa (ramo Família)
-// Versão: 1.1.0 · 06/12/2026
+// Versão: 1.2.0 · 06/12/2026
+//
+// v1.2.0 (06/12/2026, mesma sessão; "vamos evoluir mais" do Nicola 16:57 — compras da proposta aprovada) — aba Compras:
+// (1) Do cardápio: ingredientes dos pratos da semana, com quantas porções levam, e "já tenho"; (2) Lista padrão da casa
+// (mercearia, limpeza, higiene…) com "acabou"; (3) Pedidos por fornecedor: cada fornecedor atende seções (açougue, hortifrúti…)
+// e recebe a lista pelo WhatsApp dele; o que não tem fornecedor vira lista para copiar. Prato ganha o campo "ingredientes".
+// Versão anterior: 1.1.0.
 //
 // v1.1.0 (06/12/2026, mesma sessão; pedido do Nicola 16:39) — (1) duas bases: Rotina e Férias (cada uma com pessoas por refeição e
 // quem cozinha em que dias); a semana escolhe a base ao montar. (2) Visitas: pessoas a mais em dias escolhidos (pais, sogros,
@@ -22,7 +28,7 @@
 // Tudo em cofre_ativos.dados_especificos.alimentacao (sem tabela nem função nova; nada no catálogo comercial). Compras por
 // fornecedor e "Sugerir prato novo" (IA) ficam para a próxima versão.
 // ============================================================================
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 import * as api from './cofre-api.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -49,6 +55,20 @@ const ETAPAS = [
 ];
 const BASES = [{ cod: 'rotina', nome: 'Rotina' }, { cod: 'ferias', nome: 'Férias' }];
 const FORA = { fora: 'Comer fora', sobras: 'Sobras (esquentar)' };
+const SECOES = ['Hortifrúti', 'Açougue', 'Peixaria', 'Mercearia', 'Laticínios', 'Padaria', 'Limpeza', 'Higiene', 'Outros'];
+const PISTAS = [
+    ['Peixaria', /peixe|til[aá]pia|salm[aã]o|camar[aã]o|bacalhau|merluza/],
+    ['Açougue', /frango|coxa|sobrecoxa|carne|patinho|ac[eé]m|contrafil[eé]|alcatra|maminha|picanha|lingui[cç]a|bife|costela|porco|lombo/],
+    ['Laticínios', /leite|queijo|manteiga|iogurte|creme de leite|requeij[aã]o|ovos?\b/],
+    ['Padaria', /p[aã]o|bolo|torrada/],
+    ['Mercearia', /arroz|feij[aã]o|macarr[aã]o|lentilha|gr[aã]o|a[cç][uú]car|caf[eé]|[oó]leo|azeite|sal\b|farinha|molho|milho|aveia|champignon|conserva/],
+    ['Hortifrúti', /alface|r[uú]cula|tomate|cebola|alho|lim[aã]o|batata|cenoura|vagem|abobrinha|br[oó]colis|repolho|pepino|fruta|banana|ma[cç][aã]|mandioca|piment|couve|espinafre/],
+    ['Limpeza', /detergente|desinfetante|sab[aã]o|esponja|amaciante|[aá]gua sanit|multiuso|saco de lixo/],
+    ['Higiene', /papel higi|sabonete|pasta de dente|escova|shampoo|desodorante/],
+];
+const secaoDe = (nome) => (PISTAS.find(([, re]) => re.test(String(nome).toLowerCase())) || ['Outros'])[0];
+const LISTA_PADRAO = ['arroz', 'feijão', 'açúcar', 'café', 'óleo', 'azeite', 'sal', 'leite', 'manteiga', 'queijo', 'pão', 'ovos',
+    'detergente', 'desinfetante', 'sabão em pó', 'esponja', 'saco de lixo', 'papel higiênico', 'sabonete', 'pasta de dente'];
 const PROTEINAS = [{ cod: 'frango', nome: 'Frango' }, { cod: 'carne', nome: 'Carne vermelha' }, { cod: 'peixe', nome: 'Peixe' }, { cod: 'ovo', nome: 'Ovo ou sem carne' }];
 const FREQS = [{ cod: 'sempre', nome: 'Sempre' }, { cod: 'semanal', nome: '1× por semana' }, { cod: 'quinzenal', nome: 'A cada 15 dias' }, { cod: 'mensal', nome: '1× por mês' }, { cod: 'livre', nome: 'Livre' }];
 const DIAS_FREQ = { semanal: 7, quinzenal: 14, mensal: 28 };
@@ -71,18 +91,19 @@ function padrao() {
         repeticao: { proteina_seguida: false },
         evitar: [],
         pratos: [
-            P('Frango grelhado', 'proteina', { proteina: 'frango' }), P('Frango assado', 'proteina', { proteina: 'frango' }),
-            P('Strogonoff de frango', 'proteina', { proteina: 'frango' }), P('Carne moída', 'proteina', { proteina: 'carne' }),
-            P('Bife acebolado', 'proteina', { proteina: 'carne' }), P('Carne de panela', 'proteina', { proteina: 'carne' }),
-            P('Peixe assado', 'proteina', { proteina: 'peixe' }), P('Omelete de legumes', 'proteina', { proteina: 'ovo' }),
-            P('Arroz branco', 'carboidrato', { freq: 'sempre' }), P('Purê de batata', 'carboidrato'), P('Macarrão', 'carboidrato'),
-            P('Batata-doce assada', 'carboidrato'), P('Feijão', 'leguminosa', { freq: 'sempre' }), P('Lentilha', 'leguminosa'),
-            P('Alface e tomate', 'salada'), P('Salada verde', 'salada'), P('Rúcula', 'salada'), P('Salada de repolho', 'salada'),
-            P('Abobrinha refogada', 'legume'), P('Cenoura e vagem', 'legume'), P('Brócolis', 'legume'),
-            P('Fruta da época', 'fruta', { freq: 'sempre' }),
+            P('Frango grelhado', 'proteina', { proteina: 'frango', ingredientes: 'peito de frango, limão, alho' }), P('Frango assado', 'proteina', { proteina: 'frango', ingredientes: 'coxa e sobrecoxa, batata, alho' }),
+            P('Strogonoff de frango', 'proteina', { proteina: 'frango', ingredientes: 'peito de frango, creme de leite, molho de tomate, champignon' }), P('Carne moída', 'proteina', { proteina: 'carne', ingredientes: 'patinho moído, cebola, tomate' }),
+            P('Bife acebolado', 'proteina', { proteina: 'carne', ingredientes: 'contrafilé, cebola' }), P('Carne de panela', 'proteina', { proteina: 'carne', ingredientes: 'acém, batata, cenoura' }),
+            P('Peixe assado', 'proteina', { proteina: 'peixe', ingredientes: 'filé de tilápia, limão, tomate' }), P('Omelete de legumes', 'proteina', { proteina: 'ovo', ingredientes: 'ovos, tomate, cebola, queijo' }),
+            P('Arroz branco', 'carboidrato', { freq: 'sempre', ingredientes: 'arroz' }), P('Purê de batata', 'carboidrato', { ingredientes: 'batata, leite, manteiga' }), P('Macarrão', 'carboidrato', { ingredientes: 'macarrão, molho de tomate' }),
+            P('Batata-doce assada', 'carboidrato', { ingredientes: 'batata-doce' }), P('Feijão', 'leguminosa', { freq: 'sempre', ingredientes: 'feijão' }), P('Lentilha', 'leguminosa', { ingredientes: 'lentilha' }),
+            P('Alface e tomate', 'salada', { ingredientes: 'alface, tomate' }), P('Salada verde', 'salada', { ingredientes: 'alface, rúcula, pepino' }), P('Rúcula', 'salada', { ingredientes: 'rúcula, tomate-cereja' }), P('Salada de repolho', 'salada', { ingredientes: 'repolho, cenoura' }),
+            P('Abobrinha refogada', 'legume', { ingredientes: 'abobrinha' }), P('Cenoura e vagem', 'legume', { ingredientes: 'cenoura, vagem' }), P('Brócolis', 'legume', { ingredientes: 'brócolis' }),
+            P('Fruta da época', 'fruta', { freq: 'sempre', ingredientes: 'frutas da época' }),
             P('Churrasco pedido', 'completo', { freq: 'mensal', pedido: true }),
         ],
         semanas: {},
+        compras: { padrao: LISTA_PADRAO.map(n => ({ id: novoId(), nome: n, secao: secaoDe(n) })), faltando: [], fornecedores: [], tenho: {} },
     };
 }
 
@@ -99,6 +120,7 @@ async function ler() {
     if (!ctx.al.cozinhas) ctx.al.cozinhas = { rotina: ctx.al.cozinha || pd.cozinhas.rotina, ferias: { ...(ctx.al.cozinha || pd.cozinhas.ferias) } };
     delete ctx.al.base; delete ctx.al.cozinha;
     ctx.al.versao = 2;
+    if (!ctx.al.compras) ctx.al.compras = pd.compras; // v1.2.0
     return true;
 }
 async function salvar() {
@@ -289,9 +311,9 @@ export async function abrirAlimentacao(o) {
 
 function desenhar() {
     const abrirSheet = g('abrirSheet'), cab = g('rzSheetCabecalho'); if (!abrirSheet || !cab) return;
-    const abas = [['semana', 'Semana'], ['base', 'Base'], ['etapas', 'Etapas'], ['pratos', 'Pratos']]
+    const abas = [['semana', 'Semana'], ['compras', 'Compras'], ['base', 'Base'], ['etapas', 'Etapas'], ['pratos', 'Pratos']]
         .map(([c, n]) => `<button type="button" class="rz-chip ${ctx.aba === c ? 'rz-on' : ''}" data-al-aba="${c}">${n}</button>`).join('');
-    const corpo = { semana: htmlSemana, base: htmlBase, etapas: htmlEtapas, pratos: htmlPratos }[ctx.aba]();
+    const corpo = { semana: htmlSemana, compras: htmlCompras, base: htmlBase, etapas: htmlEtapas, pratos: htmlPratos }[ctx.aba]();
     const sheet = abrirSheet(cab('Alimentação', ctx.nomeCasa) + `<div class="rz-sh-b"><div class="rz-chips">${abas}</div>${corpo.html}</div>`
         + (corpo.rodape ? `<div class="rz-sh-f rz-exec-acoes">${corpo.rodape}</div>` : ''));
     icones();
@@ -417,6 +439,145 @@ function folhaMensagem() {
         } });
 }
 
+// ---------------- Compras ----------------
+const normaliza = (t) => String(t || '').trim().toLowerCase();
+
+/** Ingredientes da semana: [{ nome, secao, porcoes, pratos: Set }] (sem fora, sobras e pedidos). */
+function ingredientesDaSemana(s) {
+    const mapa = new Map();
+    for (const r of (s?.refeicoes || []).filter(r => !r.fora)) {
+        for (const id of Object.values(r.itens || {})) {
+            const p = ctx.al.pratos.find(x => x.id === id);
+            if (!p || p.pedido) continue;
+            for (const ing of String(p.ingredientes || '').split(',').map(normaliza).filter(Boolean)) {
+                if (!mapa.has(ing)) mapa.set(ing, { nome: ing, secao: secaoDe(ing), porcoes: 0, pratos: new Set() });
+                const m = mapa.get(ing); m.porcoes += Number(r.pessoas || 0); m.pratos.add(p.nome);
+            }
+        }
+    }
+    return [...mapa.values()].sort((a, b) => SECOES.indexOf(a.secao) - SECOES.indexOf(b.secao) || a.nome.localeCompare(b.nome));
+}
+
+/** O que comprar: do cardápio (menos "já tenho") + lista padrão marcada como "acabou". */
+function listaDeCompras() {
+    const c = ctx.al.compras, tenho = new Set(c.tenho?.[ctx.semana] || []);
+    const doCardapio = ingredientesDaSemana(ctx.al.semanas?.[ctx.semana]).filter(i => !tenho.has(i.nome))
+        .map(i => ({ nome: i.nome, secao: i.secao, det: `${i.porcoes} porções` }));
+    const nomes = new Set(doCardapio.map(i => i.nome));
+    const faltando = c.padrao.filter(i => (c.faltando || []).includes(i.id) && !nomes.has(normaliza(i.nome))).map(i => ({ nome: i.nome, secao: i.secao, det: '' }));
+    return [...doCardapio, ...faltando];
+}
+
+function textoPedido(itens, fornecedor) {
+    const end = ctx.nomeCasa ? ` (${ctx.nomeCasa})` : '';
+    return `Olá! Gostaria de fazer um pedido${end}:\n` + itens.map(i => `• ${i.nome}${i.det ? ' — para ' + i.det : ''}`).join('\n')
+        + '\n\nPode me confirmar o valor e quando consegue entregar? Obrigado!';
+}
+
+function htmlCompras() {
+    const c = ctx.al.compras, s = ctx.al.semanas?.[ctx.semana];
+    const ings = ingredientesDaSemana(s), tenho = new Set(c.tenho?.[ctx.semana] || []);
+    const blocoCardapio = !s ? '<p class="rz-hint">Monte a semana para ver os ingredientes do cardápio.</p>'
+        : !ings.length ? '<p class="rz-hint">Os pratos desta semana não têm ingredientes cadastrados. Preencha na aba Pratos.</p>'
+        : ings.map(i => `<label class="rz-row" style="width:100%;cursor:pointer"><div class="rz-tx"><b style="${tenho.has(i.nome) ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(i.nome)}</b>
+            <span>${esc(i.secao)} · ${i.porcoes} porções</span></div><input type="checkbox" data-al-tenho="${esc(i.nome)}" ${tenho.has(i.nome) ? 'checked' : ''} aria-label="Já tenho"></label>`).join('');
+    const falt = new Set(c.faltando || []);
+    const padrao = SECOES.map(sec => {
+        const its = c.padrao.filter(i => i.secao === sec); if (!its.length) return '';
+        return `<p class="rz-hint" style="margin:8px 0 4px"><b>${esc(sec)}</b></p><div class="rz-chips" style="flex-wrap:wrap">${its.map(i =>
+            `<button type="button" class="rz-chip ${falt.has(i.id) ? 'rz-on' : ''}" data-al-falta="${i.id}">${esc(i.nome)}</button>`).join('')}</div>`;
+    }).join('');
+    const lista = listaDeCompras();
+    const porForn = new Map(), semForn = [];
+    for (const i of lista) {
+        const f = (c.fornecedores || []).find(f => (f.secoes || []).includes(i.secao));
+        if (f) { if (!porForn.has(f.id)) porForn.set(f.id, { f, itens: [] }); porForn.get(f.id).itens.push(i); } else semForn.push(i);
+    }
+    const pedidos = !lista.length ? '<p class="rz-hint">Nada para comprar por enquanto.</p>'
+        : [...porForn.values()].map(({ f, itens }) => `<div class="rz-row" style="width:100%"><div class="rz-tx"><b>${esc(f.nome)}</b><span>${itens.length} ${itens.length > 1 ? 'itens' : 'item'} · ${esc(itens.map(i => i.nome).join(', ').slice(0, 60))}</span></div>
+            <button type="button" class="rz-btn rz-btn-2" data-al-pedir="${f.id}">WhatsApp</button></div>`).join('')
+          + (semForn.length ? `<div class="rz-row" style="width:100%"><div class="rz-tx"><b>Sem fornecedor</b><span>${esc(semForn.map(i => i.nome).join(', ').slice(0, 70))}</span></div>
+            <button type="button" class="rz-btn rz-btn-3" data-al-pedir="">Copiar</button></div>` : '');
+    const forn = (c.fornecedores || []).map(f => `<button type="button" class="rz-row" data-al-forn="${f.id}" style="width:100%;text-align:left">
+        <div class="rz-tx"><b>${esc(f.nome)}</b><span>${esc((f.secoes || []).join(', '))}</span></div><i data-lucide="pencil" class="rz-chev"></i></button>`).join('');
+    return {
+        html: `<p class="rz-hint" style="margin-top:0">Semana de ${esc(rotDia(ctx.semana).slice(4))}. Mercados não recebem pedido por sistema; a lista vai pelo WhatsApp de cada fornecedor.</p>
+            <div class="rz-group rz-group-t"><span>Do cardápio · marque o que já tem</span></div><div class="rz-list" style="padding:0">${blocoCardapio}</div>
+            <div class="rz-group rz-group-t"><span>Lista da casa · toque no que acabou</span></div>${padrao}
+            <div class="rz-group rz-group-t"><span>Pedidos</span></div><div class="rz-list" style="padding:0">${pedidos}</div>
+            <div class="rz-group rz-group-t"><span>Fornecedores</span></div><div class="rz-list" style="padding:0">${forn || '<p class="rz-hint">Nenhum fornecedor ainda.</p>'}</div>`,
+        rodape: ctx.podeGerir ? '<button type="button" class="rz-btn rz-btn-2" data-al-item>+ Item da lista</button><button type="button" class="rz-btn rz-btn-1" data-al-forn-novo>+ Fornecedor</button>' : '',
+        ligar: (sheet) => {
+            sheet.querySelectorAll('[data-al-tenho]').forEach(cb => cb.addEventListener('change', async () => {
+                const set = new Set(c.tenho?.[ctx.semana] || []);
+                cb.checked ? set.add(cb.dataset.alTenho) : set.delete(cb.dataset.alTenho);
+                // guarda só a semana atual e as 3 anteriores
+                c.tenho = Object.fromEntries(Object.entries({ ...(c.tenho || {}), [ctx.semana]: [...set] }).sort(([a], [b]) => a.localeCompare(b)).slice(-4));
+                if (await salvar()) desenhar();
+            }));
+            sheet.querySelectorAll('[data-al-falta]').forEach(b => b.addEventListener('click', async () => {
+                const set = new Set(c.faltando || []); set.has(b.dataset.alFalta) ? set.delete(b.dataset.alFalta) : set.add(b.dataset.alFalta);
+                c.faltando = [...set]; if (await salvar()) desenhar();
+            }));
+            sheet.querySelectorAll('[data-al-pedir]').forEach(b => b.addEventListener('click', () => {
+                const id = b.dataset.alPedir, f = (c.fornecedores || []).find(x => x.id === id);
+                const itens = listaDeCompras().filter(i => f ? (f.secoes || []).includes(i.secao) : !(c.fornecedores || []).some(x => (x.secoes || []).includes(i.secao)));
+                folhaPedido(f, itens);
+            }));
+            sheet.querySelectorAll('[data-al-forn]').forEach(b => b.addEventListener('click', () => editarFornecedor(b.dataset.alForn)));
+            sheet.querySelector('[data-al-forn-novo]')?.addEventListener('click', () => editarFornecedor(null));
+            sheet.querySelector('[data-al-item]')?.addEventListener('click', () => g('abrirSheetForm')?.({ titulo: 'Item da lista da casa', sub: ctx.nomeCasa, empilhar: true, rotuloSalvar: 'Salvar',
+                corpo: `<div class="rz-f"><label for="al-it-n">Item</label><input type="text" id="al-it-n" maxlength="40"></div>
+                    <div class="rz-f"><label for="al-it-s">Seção</label><select id="al-it-s"><option value="">Pelo nome</option>${SECOES.map(x => `<option>${x}</option>`).join('')}</select></div>`,
+                aoSalvar: async (el) => {
+                    const nome = el.querySelector('#al-it-n').value.trim(); if (!nome) { aviso('Informe o item.', 'erro'); return false; }
+                    c.padrao.push({ id: novoId(), nome, secao: el.querySelector('#al-it-s').value || secaoDe(nome) });
+                    if (!(await salvar())) return false; setTimeout(desenhar, 0);
+                } }));
+        },
+    };
+}
+
+function folhaPedido(f, itens) {
+    if (!itens.length) { aviso('Nada para este fornecedor.', 'info'); return; }
+    g('abrirSheetForm')?.({ titulo: f ? 'Pedido · ' + f.nome : 'Lista de compras', sub: ctx.nomeCasa, empilhar: true, rotuloSalvar: f?.whatsapp ? 'Abrir WhatsApp' : 'Copiar',
+        corpo: `<div class="rz-f"><textarea id="al-ped" rows="12">${esc(f ? textoPedido(itens, f.nome) : itens.map(i => `• ${i.nome}${i.det ? ' — para ' + i.det : ''}`).join('\n'))}</textarea>
+            <small class="rz-hint">Ajuste quantidades antes de enviar.</small></div>`,
+        aoSalvar: async (el) => {
+            const t = el.querySelector('#al-ped').value;
+            if (f?.whatsapp) { window.RaizDevice?.whatsapp?.(f.whatsapp, t); return; }
+            const r = await window.RaizDevice?.clipboard?.escrever(t);
+            aviso(r?.ok ? 'Lista copiada.' : 'Não consegui copiar.', r?.ok ? 'sucesso' : 'erro');
+        } });
+}
+
+function editarFornecedor(id) {
+    if (!ctx.podeGerir) return;
+    const c = ctx.al.compras, f = id ? c.fornecedores.find(x => x.id === id) : { id: null, nome: '', whatsapp: '', secoes: [] };
+    if (!f) return;
+    const chips = SECOES.filter(x => x !== 'Outros').map(x => `<label class="rz-chip" style="cursor:pointer"><input type="checkbox" data-al-fs="${x}" ${(f.secoes || []).includes(x) ? 'checked' : ''} style="margin-right:4px">${x}</label>`).join('');
+    g('abrirSheetForm')?.({ titulo: id ? f.nome : 'Novo fornecedor', sub: 'Recebe pedidos pelo WhatsApp', empilhar: true, rotuloSalvar: 'Salvar',
+        corpo: (el) => {
+            el.innerHTML = `<div class="rz-f"><label for="al-f-n">Nome</label><input type="text" id="al-f-n" maxlength="50" value="${esc(f.nome)}" placeholder="ex.: Açougue Boi Bom"></div>
+                <div class="rz-f"><label for="al-f-w">WhatsApp</label><input type="tel" id="al-f-w" maxlength="20" value="${esc(f.whatsapp)}" placeholder="(11) 90000-0000"></div>
+                <div class="rz-f"><label>Atende</label><div class="rz-chips" style="flex-wrap:wrap">${chips}</div></div>
+                ${id ? '<button type="button" class="rz-btn rz-btn-3" data-al-f-tirar>Tirar fornecedor</button>' : ''}`;
+            el.querySelector('[data-al-f-tirar]')?.addEventListener('click', async () => {
+                c.fornecedores = c.fornecedores.filter(x => x.id !== id); if (await salvar()) { g('fecharSheet')?.(); setTimeout(desenhar, 0); }
+            });
+        },
+        aoSalvar: async (el) => {
+            const nome = el.querySelector('#al-f-n').value.trim(), w = el.querySelector('#al-f-w').value.replace(/\D/g, '');
+            const secoes = [...el.querySelectorAll('[data-al-fs]:checked')].map(x => x.dataset.alFs);
+            if (!nome) { aviso('Informe o nome.', 'erro'); return false; }
+            if (w && w.length < 10) { aviso('WhatsApp incompleto.', 'erro'); return false; }
+            if (!secoes.length) { aviso('Marque o que ele atende.', 'erro'); return false; }
+            const novo = { ...f, id: f.id || novoId(), nome, whatsapp: w ? (w.length <= 11 ? '55' + w : w) : '', secoes };
+            c.fornecedores = id ? c.fornecedores.map(x => x.id === id ? novo : x) : [...(c.fornecedores || []), novo];
+            if (!(await salvar())) return false; setTimeout(desenhar, 0);
+        } });
+}
+
 // ---------------- Base ----------------
 function htmlBase() {
     const al = ctx.al, bc = ctx.baseEd || 'rotina', base = al.bases?.[bc] || {};
@@ -521,6 +682,7 @@ function editarPrato(id) {
             el.innerHTML = `<div class="rz-f"><label for="al-p-nome">Nome</label><input type="text" id="al-p-nome" maxlength="60" value="${esc(p.nome)}"></div>
                 <div class="rz-f"><label for="al-p-etapa">Etapa</label><select id="al-p-etapa">${opt(ETAPAS, p.etapa)}</select></div>
                 <div class="rz-f" id="al-p-prot-f"><label for="al-p-prot">Proteína</label><select id="al-p-prot">${opt(PROTEINAS, p.proteina || 'frango')}</select></div>
+                <div class="rz-f"><label for="al-p-ing">Ingredientes principais (separados por vírgula)</label><input type="text" id="al-p-ing" maxlength="200" value="${esc(p.ingredientes || '')}" placeholder="ex.: peito de frango, limão"></div>
                 <div class="rz-f"><label for="al-p-freq">Frequência</label><select id="al-p-freq">${opt(FREQS, p.freq || 'livre')}</select></div>
                 <label class="rz-chip" style="cursor:pointer"><input type="checkbox" id="al-p-fav" ${p.fav ? 'checked' : ''} style="margin-right:4px">Preferido ★</label>
                 <label class="rz-chip" id="al-p-ped-f" style="cursor:pointer"><input type="checkbox" id="al-p-ped" ${p.pedido ? 'checked' : ''} style="margin-right:4px">É pedido (não precisa cozinhar)</label>
@@ -542,7 +704,8 @@ function editarPrato(id) {
             const etapa = el.querySelector('#al-p-etapa').value;
             const novo = { ...p, id: p.id || novoId(), nome, etapa, proteina: etapa === 'proteina' ? el.querySelector('#al-p-prot').value : undefined,
                 freq: el.querySelector('#al-p-freq').value, fav: el.querySelector('#al-p-fav').checked,
-                pedido: etapa === 'completo' ? el.querySelector('#al-p-ped').checked : undefined };
+                pedido: etapa === 'completo' ? el.querySelector('#al-p-ped').checked : undefined,
+                ingredientes: el.querySelector('#al-p-ing').value.trim() };
             if (id) ctx.al.pratos = ctx.al.pratos.map(x => x.id === id ? novo : x); else ctx.al.pratos.push(novo);
             if (!(await salvar())) return false;
             setTimeout(desenhar, 0);
@@ -550,4 +713,4 @@ function editarPrato(id) {
 }
 
 // para teste fora do app
-export const _teste = { padrao, montarSemana, mensagem, conferencia, setCtx: (c) => { ctx = c; } };
+export const _teste = { padrao, montarSemana, mensagem, conferencia, listaDeCompras, ingredientesDaSemana, textoPedido, setCtx: (c) => { ctx = c; } };
