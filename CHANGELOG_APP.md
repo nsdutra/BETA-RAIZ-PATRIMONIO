@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.490.172) — import map: investimentos-rv 1.11.0 (marcar o FII já liga a rotina da empresa; sai o aviso de
+ligar em Minha empresa; dem 885410f9).
+------------------------------------------------------------------
+Versões anteriores (v1.490.171 … v1.490.171): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.490.171) — import map: funcionarios-casa 1.1.0 e guia-casa 1.0.0 (Guia da casa por destinatário; dem e6e83aa1).
 ------------------------------------------------------------------
 Versões anteriores (v1.490.170 … v1.490.170): CHANGELOG_APP.md, na raiz do
