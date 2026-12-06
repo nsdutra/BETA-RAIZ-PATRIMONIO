@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-documentos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 2.46.0 · 29/11/2026
+// Versão: 2.47.0 · 06/12/2026
+//
+// v2.47.0 (06/12/2026, sessão 20261206-1525-leitura-gerencial-ajustes, demanda 885410f9) — o visualizador de PDF e imagem da Ficha do
+// Documento (v2.40.0) passou para js/nucleo/visualizador-documento.js, para os anexos do contrato abrirem do mesmo jeito; aqui só
+// chama o núcleo com o link, o Baixar e o registro de acesso. Mesmo comportamento. Versão anterior: 2.46.0
 //
 // v2.46.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; FICHA_ITENS_NO_PROGRAMA_E_CPF v1.1.0, de acordo do Nicola
 // 29/11 09:44) — na confirmação do upload: (1) documento de uma vida que traz CPF (CNH, RG/CIN, passaporte, CPF) garante o CPF da
@@ -24,17 +28,11 @@
 // (primeiro os do ativo escolhido). Ao salvar, o documento vai para o Cofre como sempre e abre a comparação "No cadastro × No
 // documento" do contratos.js 1.79.0 (abrirNovoContratoDoDocumento com contratoId, a mesma ponte do index). Como em "Criar o
 // contrato", o documento não gera item de vencimento próprio. Versão anterior: 2.42.0.
-//
-// v2.42.0 (24/11/2026, sessão 20261124-0916-seguros, demanda 6fbdad60; teste do Nicola 23:15) — (a) abrirUploadCotacaoSeguro():
-// a cotação subida pelo comparativo é lida já como "Cotação de seguro" (classificação forçada), não como apólice; (b) campo LISTA
-// (coberturas, assistências, formas de pagamento) aparece como resumo ("8 itens: …") e é gravado como veio da leitura — antes
-// virava "[object Object]" no formulário e na gravação; (c) leitura: o aviso "Mantenha o app aberto" em vermelho, o tempo em
-// m:ss a partir de 1 minuto e, passados 2 minutos, "está demorando mais que o normal". Versão anterior: 2.41.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.41.0 … v2.41.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.42.0 … v2.42.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.46.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '2.47.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 // v2.3.1 — import TOLERANTE: na v2.2.0 isto era um import estático. Quando o
 // cofre-imagem.js não subiu no deploy (faltava a linha no manifesto), o import
@@ -54,6 +52,7 @@ const destravarPdf = async (f, senha) => (await imagemMod())?.destravarPdf(f, se
 const tratarImagem = async (f, o) => (await imagemMod())?.tratarImagem(f, o) ?? null;
 const resumoQualidade = (a, t) => _imagemMod ? _imagemMod.resumoQualidade(a, t) : null;
 import * as api from './cofre-api.js';
+import { abrirVisualizador, tipoVisualizavel } from './nucleo/visualizador-documento.js'; // v2.47.0
 import { mostrarToast, abrirModal, fecharModal, refrescarIcones, perguntar, avisarComDesfazer } from './cofre-ui.js';
 import {
     escapeHtml, formatarDataBR, formatarBytes, diasAte, chipVencimento,
@@ -2428,12 +2427,7 @@ async function abrirCriarItemAgenda(d, vincs) {
 }
 
 // v2.40.0 — VER O DOCUMENTO NO APP: imagem e PDF abrem na tela; o resto segue com Baixar.
-function tipoVisualizavel(d) {
-    const m = String(d?.mime_type || '').toLowerCase(), e = String(d?.extensao || '').toLowerCase();
-    if (m.startsWith('image/') || ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(e)) return 'imagem';
-    if (m === 'application/pdf' || e === 'pdf') return 'pdf';
-    return null;
-}
+// v2.47.0 — tipoVisualizavel e o visualizador moram em js/nucleo/visualizador-documento.js (também usado nos anexos do contrato).
 async function montarPreviewDocumento(d) {
     let box = document.getElementById('fd-preview');
     if (!box) {
@@ -2460,55 +2454,12 @@ async function montarPreviewDocumento(d) {
     box.querySelector('[data-fd-ver]')?.addEventListener('click', () => abrirVisualizadorDocumento(d));
 }
 export async function abrirVisualizadorDocumento(d) {
-    const tipo = tipoVisualizavel(d);
-    if (!tipo || d.arquivo_mantido === false) return baixarDocumentoAtual();
-    document.getElementById('rz-visualizador')?.remove();
-    const ov = document.createElement('div');
-    ov.id = 'rz-visualizador';
-    ov.setAttribute('role', 'dialog');
-    ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(14,20,17,.96);display:flex;flex-direction:column';
-    const bt = 'background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:10px;height:38px;font:inherit;cursor:pointer';
-    ov.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;color:#fff">
-            <b style="flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(d.nome_exibicao || 'Documento')}</b>
-            <button type="button" data-vz-baixar style="${bt};padding:0 14px">Baixar</button>
-            <button type="button" data-vz-fechar aria-label="Fechar" style="${bt};width:38px;font-size:18px">✕</button></div>
-        <div data-vz-corpo style="flex:1;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 8px 24px;color:#fff"><p style="margin-top:48px">Abrindo…</p></div>`;
-    document.body.appendChild(ov);
-    const esc = (e) => { if (e.key === 'Escape') fechar(); };
-    const fechar = () => { ov.remove(); document.removeEventListener('keydown', esc); };
-    document.addEventListener('keydown', esc);
-    ov.querySelector('[data-vz-fechar]').addEventListener('click', fechar);
-    ov.querySelector('[data-vz-baixar]').addEventListener('click', () => baixarDocumentoAtual());
-    const corpo = ov.querySelector('[data-vz-corpo]');
-    try {
-        const url = await api.gerarSignedUrl(d.bucket, d.storage_path, 600);
-        api.registrarLogAcessos(estado.clienteId, estado.pessoa?.id, 'cofre.download', { documento_id: d.id, visualizar: true });
-        if (tipo === 'imagem') {
-            corpo.innerHTML = `<img src="${url}" alt="" style="max-width:100%;height:auto;margin:auto 0;touch-action:pinch-zoom">`;
-            return;
-        }
-        const { carregarBiblioteca } = await import('./nucleo/bibliotecas.js');
-        const pdfjsLib = await carregarBiblioteca('pdfjs');
-        const pdf = await pdfjsLib.getDocument(url).promise;
-        corpo.innerHTML = '';
-        const largura = Math.min(window.innerWidth - 16, 900);
-        const limite = Math.min(pdf.numPages, 30);
-        for (let n = 1; n <= limite; n++) {
-            if (!ov.isConnected) return;
-            const pg = await pdf.getPage(n);
-            const base = pg.getViewport({ scale: 1 });
-            const vp = pg.getViewport({ scale: (largura / base.width) * Math.min(window.devicePixelRatio || 1, 2) });
-            const cv = document.createElement('canvas');
-            cv.width = vp.width; cv.height = vp.height;
-            cv.style.cssText = `width:${largura}px;height:auto;background:#fff;border-radius:4px`;
-            corpo.appendChild(cv);
-            await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
-        }
-        if (pdf.numPages > limite) corpo.insertAdjacentHTML('beforeend', `<p>Mostrando ${limite} de ${pdf.numPages} páginas. Baixe para ver tudo.</p>`);
-    } catch (e) {
-        console.warn('[cofre-documentos] visualizador:', e?.message || e);
-        corpo.innerHTML = '<p style="margin-top:48px;text-align:center">Não consegui abrir aqui.<br>Toque em Baixar.</p>';
-    }
+    if (!tipoVisualizavel(d) || d.arquivo_mantido === false) return baixarDocumentoAtual();
+    return abrirVisualizador(d, {
+        gerarUrl: () => api.gerarSignedUrl(d.bucket, d.storage_path, 600),
+        aoBaixar: () => baixarDocumentoAtual(),
+        aoAbrir: () => api.registrarLogAcessos(estado.clienteId, estado.pessoa?.id, 'cofre.download', { documento_id: d.id, visualizar: true }),
+    });
 }
 
 export async function irParaVinculo(tipo, id) {

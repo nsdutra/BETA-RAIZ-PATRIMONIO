@@ -1,13 +1,13 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-06T17:53:49",
+  "gerado_em": "2026-12-06T18:28:59",
   "arquivos": {
-    "index.html": "1.490.167",
+    "index.html": "1.490.168",
     "sw.js": "3.4",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.118.0",
     "js/fechamento.js": "1.16.0",
-    "js/contratos.js": "1.86.0",
+    "js/contratos.js": "1.87.0",
     "js/minutas.js": "1.9.0",
     "js/vitrine.js": "1.8.0",
     "js/imoveis.js": "1.11.0",
@@ -15,7 +15,7 @@
     "js/cofre-app.js": "1.53.0",
     "js/cofre-ativos.js": "1.177.0",
     "js/cofre-controles.js": "1.96.0",
-    "js/cofre-documentos.js": "2.46.0",
+    "js/cofre-documentos.js": "2.47.0",
     "js/cofre-imagem.js": "1.2.0",
     "js/cofre-estado.js": "1.5.2",
     "js/cofre-navegacao.js": "1.10.0",
@@ -78,11 +78,12 @@
     "js/investimentos-print.js": "1.1.0",
     "js/nucleo/lista-agrupada.js": "1.1.0",
     "js/funcionarios-casa.js": "1.0.0",
-    "js/investimentos-rv-relatorios.js": "1.0.0"
+    "js/investimentos-rv-relatorios.js": "1.0.0",
+    "js/nucleo/visualizador-documento.js": "1.0.0"
   },
   "detalhes": {
     "index.html": {
-      "linhas": 15489,
+      "linhas": 15491,
       "funcoes": 80
     },
     "sw.js": {
@@ -102,8 +103,8 @@
       "funcoes": 30
     },
     "js/contratos.js": {
-      "linhas": 5772,
-      "funcoes": 171
+      "linhas": 5790,
+      "funcoes": 172
     },
     "js/minutas.js": {
       "linhas": 1421,
@@ -134,8 +135,8 @@
       "funcoes": 203
     },
     "js/cofre-documentos.js": {
-      "linhas": 3003,
-      "funcoes": 179
+      "linhas": 2954,
+      "funcoes": 178
     },
     "js/cofre-imagem.js": {
       "linhas": 342,
@@ -388,6 +389,10 @@
     "js/investimentos-rv-relatorios.js": {
       "linhas": 347,
       "funcoes": 18
+    },
+    "js/nucleo/visualizador-documento.js": {
+      "linhas": 75,
+      "funcoes": 3
     }
   }
 }

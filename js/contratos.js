@@ -1,7 +1,13 @@
 // ============================================================================
 // contratos.js — Raiz Patrimônio · Contratos (lista · ficha · formulário ·
 //                 status/reajuste/detalhes · fiadores · documentos · histórico)
-// Versão: 1.86.0 · 04/12/2026
+// Versão: 1.87.0 · 06/12/2026
+//
+// v1.87.0 (06/12/2026, sessão 20261206-1525-leitura-gerencial-ajustes, demanda 885410f9; teste do Nicola 06/12 15:20) — anexos do
+// contrato: (1) o chip de categoria mostrava "Sem categoria" para todo anexo porque a consulta não trazia a categoria do documento;
+// agora traz categoria_id e o nome (cofre_categorias) e o chip usa esse nome. (2) Tocar no anexo abre o documento na tela (PDF e
+// imagem, visualizador do núcleo js/nucleo/visualizador-documento.js, o mesmo do Cofre), com Baixar dentro; Baixar e Excluir seguem
+// no ⋮ da linha. Arquivo que não abre na tela continua com as ações. Versão anterior: 1.86.0
 //
 // v1.86.0 (04/12/2026, sessão 20261204-2345-lista-agrupada-2, demanda 885410f9; Nicola 04/12 23:42 "Não gostei. Pode retirar") — a lista
 // de contratos volta a ser como na 1.84.0 (agrupada por empreendimento, sem a barra Agrupar · Ordenar). Versão anterior: 1.85.0
@@ -22,13 +28,8 @@
 // cobranca_envio no catálogo de campos (contrato_tipos_campos: aluguéis, licença de uso, locação de bem, cowork e fornecimento de
 // leite). Condomínio e IPTU só aparecem em aluguel. Tipo sem nenhum dos dois (temporada, investimento, obra, agro…) não mostra o
 // card. O padrão do contrato novo é "Desligado" (migration contratos_cobranca_envio_padrao_desligado). Versão anterior: 1.82.0.
-//
-// v1.82.0 (26/11/2026, sessão 20261126-1023-contrato-recebimentos; de acordo do Nicola 10:23) — contrato salvo no formulário
-// já como Ativo (novo, ou que passa a Ativo na edição) gera os recebimentos na hora: mesma pergunta de retroativos e mesma
-// fn_gerar_mensalidades_horizonte (90 dias) da troca de status, agora numa função só (gerarRecebimentosAoAtivar). Antes
-// esperava a rotina diária do dia seguinte (caso Apto 702, Dutra, 26/11). Versão anterior: 1.81.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.81.0 … v1.81.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.82.0 … v1.82.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { avaliarProntidaoContratoParaMinuta } from './minutas.js'; // v1.0.1
@@ -40,8 +41,9 @@ import { emitirEscrita, aoEscrever } from './raiz-eventos.js'; // v1.18.0 — Fa
 import { renderizarBlocoEndereco, lerBlocoEndereco } from './comum-endereco.js';
 import { formatarEnderecoParte } from './comum-partes.js';
 import { sincronizarAdministradoraContrato } from './nucleo/porta.js'; // v1.72.0 — M3 prestadores→partes
+import { abrirVisualizador, tipoVisualizavel } from './nucleo/visualizador-documento.js'; // v1.87.0
 
-export const VERSAO = '1.86.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.87.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // Faixa do cabeçalho da ficha do contrato: o resumo que se procura primeiro (valor, o que está em aberto e até quando vai).
 // Fim em mês/ano curto ("fev/28"); a data inteira fica no card Condições.
@@ -2897,7 +2899,9 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
             const wrap = document.getElementById('fc-anexos-chips'); if (!wrap) return;
             const cats = new Map();
             __docsContratoAtual.forEach(v => { const k = v.cofre_documentos?.categoria_id || 'sem'; cats.set(k, (cats.get(k) || 0) + 1); });
-            const nome = id => id === 'sem' ? 'Sem categoria' : ((window.__cofreCategorias || []).find(c => c.id === id)?.nome || 'Documento');
+            // v1.87.0 — nome da categoria vem junto do documento (cofre_categorias); __cofreCategorias fica como reserva
+            const nomes = new Map(__docsContratoAtual.map(v => [v.cofre_documentos?.categoria_id, v.cofre_documentos?.cofre_categorias?.nome]));
+            const nome = id => id === 'sem' ? 'Sem categoria' : (nomes.get(id) || (window.__cofreCategorias || []).find(c => c.id === id)?.nome || 'Documento');
             const chips = [{ chave: 'todos', rotulo: 'Todos', n: __docsContratoAtual.length }, ...[...cats.entries()].map(([id, n]) => ({ chave: id, rotulo: nome(id), n }))];
             if (!chips.some(c => c.chave === fcFiltroAnexo)) fcFiltroAnexo = 'todos';
             wrap.innerHTML = chips.map(c => `<button type="button" onclick="fcFiltrarAnexos('${c.chave}')" class="rz-chip ${fcFiltroAnexo === c.chave ? 'rz-on' : ''}">${escapeHtmlSaidas(c.rotulo)} <span class="rz-n">${c.n}</span></button>`).join('');
@@ -3135,7 +3139,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                     // CORRIGIDO v1.11.0 (18/09/2026) — bucket/storage_path
                     // entraram no select: abrirAcoesAnexoContrato() (abaixo)
                     // precisa deles pra Baixar/Excluir sem depender do Cofre.
-                    .select('id, criado_em, cofre_documentos!inner(id, nome_exibicao, mime_type, status, bucket, storage_path)')
+                    .select('id, criado_em, cofre_documentos!inner(id, nome_exibicao, mime_type, extensao, status, bucket, storage_path, categoria_id, cofre_categorias(nome))') // v1.87.0 — categoria
                     .eq('entidade_tipo', 'contrato').eq('entidade_id', contratoId)
                     .order('criado_em', { ascending: false });
                 if (error) throw error;
@@ -3145,10 +3149,10 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                 if (nArq) nArq.textContent = String(__docsContratoAtual.length);
                 fcMontarChipsAnexos();
                 el.innerHTML = __docsContratoAtual.length ? __docsContratoAtual.map((v) => `
-                    <div class="rz-row rz-link" onclick="abrirAcoesAnexoContrato('${v.id}')">
+                    <div class="rz-row rz-link" onclick="verAnexoContrato('${v.id}')">
                         <div class="rz-ic"><svg data-lucide="${(v.cofre_documentos.mime_type || '').startsWith('image/') ? 'image' : 'file-text'}"></svg></div>
                         <div class="rz-tx"><b>${escapeHtmlSaidas(v.cofre_documentos.nome_exibicao || 'Documento')}</b><span>${v.criado_em ? new Date(v.criado_em).toLocaleDateString('pt-BR') : ''}</span></div>
-                        <svg data-lucide="chevron-right" class="rz-chev"></svg>
+                        <button type="button" class="rz-more" aria-label="Ações do documento" onclick="event.stopPropagation(); abrirAcoesAnexoContrato('${v.id}')"><svg data-lucide="ellipsis-vertical"></svg></button>
                     </div>`).join('') : `<div class="rz-empty"><div class="rz-ic"><svg data-lucide="file-plus-2"></svg></div><p>Nenhum documento no contrato.</p></div>`;
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             } catch (err) {
@@ -3196,6 +3200,20 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                 { icone: 'trash-2', titulo: 'Excluir', tipo: 'bad', aoTocar: () => excluirAnexoContrato(vinculoId, doc) },
             ] });
         }
+
+        // v1.87.0 — tocar no anexo abre na tela (PDF e imagem); o que não abre na tela segue para as ações
+        export function verAnexoContrato(vinculoId) {
+            const v = __docsContratoAtual.find(x => x.id === vinculoId);
+            const doc = v?.cofre_documentos;
+            if (!doc) { mostrarToast('Documento não encontrado.', 'danger'); return; }
+            if (!tipoVisualizavel(doc)) { abrirAcoesAnexoContrato(vinculoId); return; }
+            abrirVisualizador(doc, {
+                gerarUrl: async () => { const { data, error } = await dbAuth.storage.from(doc.bucket || 'cofre-documentos').createSignedUrl(doc.storage_path, 600); if (error) throw error; return data.signedUrl; },
+                aoBaixar: () => baixarAnexoContrato(doc),
+            });
+        }
+
+        window.verAnexoContrato = verAnexoContrato; // v1.87.0 — chamado pelo onclick da linha (sem crescer a lista de exposição do index)
 
         async function baixarAnexoContrato(doc) {
             try {
