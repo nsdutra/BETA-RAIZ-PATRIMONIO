@@ -1,6 +1,12 @@
 // ============================================================================
 // investimentos-rv.js — Raiz Patrimônio · Ramo Investimentos · renda variável (ações, BDR, ETF e fundos imobiliários)
-// Versão: 1.9.0 · 06/12/2026
+// Versão: 1.10.0 · 06/12/2026
+//
+// v1.10.0 (06/12/2026, sessão 20261206-1610-leitura-auto-todos-2, demanda 885410f9; Nicola 06/12 16:07 "só comparar o total de FIIs em
+// aberto com o total de IA do plano, e aí o próprio cliente tomar a decisão se ele quer ampliar ou não ... mostra as quantidades e aí dá
+// a opção dele seguir ali para um upgrade de plano") — "Todos os FIIs" deixa de julgar se cabe e de usar o consumo do mês: mostra os
+// FIIs em aberto (1 leitura por mês cada) e a Raiz IA do plano por mês, com Ligar os N FIIs e Ver opções de plano lado a lado. Plano
+// sem limite: diz que não tem limite e não oferece plano. Versão anterior: 1.9.0
 //
 // v1.9.0 (06/12/2026, sessão 20261206-1540-leitura-auto-todos, demanda 885410f9; pedido do Nicola 06/12 15:37 "Ao clicar em ligar rotina de
 // leitura do relatório gerencial, perguntar se quer só pra este FII ou todos. Ao clicar todos, verifique se a qtde de FII é suportada pela
@@ -28,16 +34,11 @@
 // resultados e a projeção vão para o card Indicadores do Financeiro (ganho desde o início, TIR, proventos, não realizado, realizado,
 // rendimento sobre cotação e custo, próximo provento e 12 meses); eventos anunciados num card "Anunciado" no Resumo. Atualizar
 // cotação fica no ⋮ do Valor e do Indicadores. Versão anterior: 1.5.0
-//
-// v1.5.0 (04/12/2026, sessão 20261204-1015-rv-financeiro, demanda 885410f9; pedido do Nicola 04/12 10:09 "Esta tela / card do btlg
-// deveria fazer parte do card financeiro. Assim como tem o da renda fixa e demais. No resumo é apenas resumo") — o card "Posição e
-// custo médio" (com Atualizar cotação e Conferir o cálculo) sai do Resumo e abre o chip Financeiro, acima do card padrão; o Resumo
-// fica como nas outras aplicações (faixa, Condições, Valor e Ocorrências). Versão anterior: 1.4.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.4.0 … v1.4.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.5.0 … v1.5.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.9.0';
+export const VERSAO = '1.10.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -384,29 +385,23 @@ async function conferirTodos(con) {
     if (error) { toast(error.message || 'Não consegui ler os FIIs.', 'erro'); return; }
     const fiis = [...new Set((data || []).map(f => String(f.codigo || '').toUpperCase()).filter(Boolean))];
     const faltam = fiis.filter(c => !(data || []).some(f => String(f.codigo).toUpperCase() === c && f.leitura_auto));
-    let ia = { limite: null, usado: 0 };
-    try { const lic = await import('./comum-licenca.js'); const p = lic.podeUsar('ia.usar'); ia = { limite: p.limite ?? null, usado: Number(p.usado || 0) }; } catch (_) { /* sem porta: segue sem limite */ }
-    const n = fiis.length, lim = ia.limite == null ? null : Number(ia.limite);
-    const cabe = lim == null || n <= lim - ia.usado;
+    let lim = null;
+    try { const lic = await import('./comum-licenca.js'); const p = lic.podeUsar('ia.usar'); lim = p.limite == null ? null : Number(p.limite); } catch (_) { /* sem porta: segue sem limite */ }
+    const n = fiis.length;
     const abrirSheet = gW('abrirSheet'), cab = gW('rzSheetCabecalho');
-    if (!abrirSheet || !cab) { if (cabe) { await ligarLeituraAuto(con, faltam); toast('Leitura automática ligada'); } return; }
-    const linhaIa = lim == null ? 'O plano da empresa não tem limite de Raiz IA.'
-        : `O limite do plano é de ${lim} leituras de Raiz IA por mês; neste mês já foram usadas ${ia.usado}.`;
-    const texto = cabe
-        ? `Os ${n} FIIs em aberto pedem até ${n} leituras por mês (1 por relatório novo de cada fundo). ${linhaIa} Cabe no plano.`
-        : `Os ${n} FIIs em aberto pedem até ${n} leituras por mês (1 por relatório novo de cada fundo). ${linhaIa} Não cabe: as leituras param quando a Raiz IA do mês acabar.`;
-    const sheet = abrirSheet(cab('Todos os FIIs', `${n} FIIs · Raiz IA`) + `<div class="rz-sh-b"><div class="rz-card rz-list">
-        <div class="rz-row"><div class="rz-ic rz-ia"><svg data-lucide="sparkles"></svg></div><div class="rz-tx"><b>${cabe ? 'Cabe no plano' : `Limite de ${lim} por mês`}</b><span>${esc(texto)}</span></div></div>
+    if (!abrirSheet || !cab) { await ligarLeituraAuto(con, faltam); toast('Leitura automática ligada'); return; }
+    const linha = (ic, ti, tx, ia = false) => `<div class="rz-row"><div class="rz-ic${ia ? ' rz-ia' : ''}"><svg data-lucide="${ic}"></svg></div><div class="rz-tx"><b>${esc(ti)}</b><span>${esc(tx)}</span></div></div>`;
+    const sheet = abrirSheet(cab('Todos os FIIs', 'Leitura automática') + `<div class="rz-sh-b"><div class="rz-card rz-list">
+        ${linha('building-2', `${n} FIIs em aberto`, `até ${n} leituras por mês, 1 por relatório novo`)}
+        ${linha('sparkles', lim == null ? 'Raiz IA sem limite' : `Raiz IA do plano: ${lim} por mês`, lim == null ? 'o plano da empresa não tem limite' : 'para todas as leituras da empresa', true)}
       </div><p class="rz-desc" style="margin:8px 2px">${esc(AVISO_ROTINA)}</p></div>
-      <div class="rz-sh-f">${cabe
-        ? `<button type="button" class="rz-btn rz-btn-2" data-la="fechar">Agora não</button><button type="button" class="rz-btn rz-btn-1" data-la="ligar">Ligar os ${n} FIIs</button>`
-        : `<button type="button" class="rz-btn rz-btn-2" data-la="este">Só o ${esc(String(codigo(con)).toUpperCase())}</button><button type="button" class="rz-btn rz-btn-1" data-la="plano">Ver opções de plano</button>`}</div>`, { empilhar: true });
+      <div class="rz-sh-f">${lim == null ? `<button type="button" class="rz-btn rz-btn-2" data-la="fechar">Agora não</button>` : `<button type="button" class="rz-btn rz-btn-2" data-la="plano">Ver opções de plano</button>`}
+        <button type="button" class="rz-btn rz-btn-1" data-la="ligar">Ligar os ${n} FIIs</button></div>`, { empilhar: true });
     icones();
     sheet.querySelectorAll('[data-la]').forEach(b => b.addEventListener('click', async () => {
         const q = b.dataset.la; b.disabled = true;
         if (q === 'fechar') { gW('fecharSheet')?.(); return; }
         if (q === 'ligar') { const k = await ligarLeituraAuto(con, faltam); gW('fecharSheet')?.(); if (k === faltam.length) toast(`Leitura ligada em ${n} FIIs`); return; }
-        if (q === 'este') { const k = await ligarLeituraAuto(con, [String(codigo(con)).toUpperCase()]); gW('fecharSheet')?.(); if (k) toast('Leitura automática ligada'); return; }
         if (q === 'plano') {
             gW('fecharSheet')?.();
             try { const { abrirRenovacao } = await import('./comum-renovacao.js'); await abrirRenovacao({ dbAuth: db(), clienteId: con.clienteId, toast }); }
