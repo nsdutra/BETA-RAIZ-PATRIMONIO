@@ -1,6 +1,10 @@
 // ============================================================================
 // comum-minha-empresa.js — Raiz Patrimônio · Administração compartilhada
-// Versão: 1.24.0 · 29/11/2026
+// Versão: 1.25.0 · 06/12/2026
+//
+// v1.25.0 (06/12/2026, sessão 20261206-1440-leitura-gerencial, demanda 885410f9; F70 v2 do PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.16.0) — no tema
+//   Investimentos de Rotinas e alertas, "Relatório do gestor": a lista dos FIIs em aberto com a leitura automática (liga/desliga por FII) e a
+//   situação da última leitura (fn_fii_leitura_lista). A rotina "Relatórios gerenciais dos FIIs" aparece na mesma folha. Versão anterior: 1.24.0
 //
 // v1.24.0 (29/11/2026, sessão 20261129-2204-cobrar-padrao-contas, demanda a32cff71; de acordo do Nicola 22:04) — Minha empresa › Contas
 // ganha "+ Nova conta" direto (titular empresa ou uma pessoa, com Chave Pix). O texto de ajuda deixa de mandar para o ativo da pessoa
@@ -22,18 +26,11 @@
 // Ativos, Itens de controle, Programas, Mercado), só os que o plano libera, lidos de fn_empresa_temas_listar. Cada tema tem o
 // seletor de Alertas (liga/desliga os avisos do tema para a empresa inteira — app, robô e convite diário) e, quando tem,
 // o de Rotina (as mesmas de antes). Alertas só o administrador muda; rotinas, administrador e operador (o banco confere).
-// Versão anterior: 1.20.0 · 15/10/2026
-//
-// v1.20.0 (15/10/2026, sessão 20261014-2245-ia-integrada, demanda 4a28ad50; FICHA_CONTABILIDADE_ROTINA_CONTADOR_RAIZ v1.1.0, de
-// acordo do Nicola 14/10 22:43 e 23:00) — ao ligar a rotina "Envio ao contador", a folha "Quais ativos entram?" lista os
-// ativos que estão fora da contabilidade (lido do cadastro de cada um) com Todos · Escolher (marcar um a um) · Agora não;
-// grava por fn_ativos_contabilidade_definir (sub-ativo acompanha o principal; pessoa e pet nunca entram). Com a rotina
-// desligada, o banco já faz o ativo novo nascer fora (trigger trg_cofre_ativos_vida_fora_contabil v2).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.19.0 … v1.19.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.20.0 … v1.20.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.24.0'; // v-check (20/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.25.0'; // v-check (20/09/2026): lido por Dev › Versões — manter igual ao header
 import { perguntar } from './cofre-ui.js'; // v1.9.0 (F0.2b) — sem diálogo nativo
 import { rzMostrarBloqueio as rzBloqueio, podeUsar as podeUsarMod } from './comum-licenca.js'; // v1.10.0 — porta de licença (contas)
 export const COMUM_MINHA_EMPRESA_VERSAO = '1.0.0';
@@ -688,9 +685,35 @@ export async function montarAbaMinhaEmpresa(mountEl, ctx) {
                     } catch (err) { onToast?.('Falha ao ligar: ' + err.message, 'danger'); }
                 },
             }));
+            if (t.tema === 'investimentos') acoes.push({ titulo: 'Relatório do gestor', sub: 'Leitura automática por FII', icone: 'building-2', // v1.25.0
+                aoTocar: () => setTimeout(() => abrirFiisLeitura(dbAuth, clienteId, onToast), 60) });
             abrirSheet({ titulo: t.nome, sub: 'Rotinas e alertas da empresa', acoes });
         }));
     }
+}
+
+// v1.25.0 (F70 v2, demanda 885410f9) — tema Investimentos: FII a FII, a leitura automática do relatório do gestor (liga/desliga) e a situação
+// da última leitura. A rotina "Relatórios gerenciais dos FIIs" (acima, na mesma folha) liga a execução mensal na empresa.
+async function abrirFiisLeitura(dbAuth, clienteId, onToast) {
+    if (typeof window.abrirSheetAcoes !== 'function') return;
+    const { data, error } = await dbAuth.rpc('fn_fii_leitura_lista', { p_cliente_id: clienteId });
+    if (error) { onToast?.('Falha: ' + error.message, 'danger'); return; }
+    const lista = data || [];
+    if (!lista.length) { onToast?.('Nenhum FII em aberto.', 'danger'); return; }
+    const EST = { confirmar: 'leitura para conferir', mudou: 'mudou, conferir', confirmado: 'confirmada', igual: 'confirmada', nao_confere: 'não confere' };
+    const subDe = (f) => {
+        const g = f.gestor, lei = g ? `${String(g.competencia || '').slice(5, 7)}/${String(g.competencia || '').slice(0, 4)} ${EST[g.estado] || ''}` : 'sem leitura';
+        return `${f.leitura_auto ? 'Automática' : 'Manual'} · ${lei}`;
+    };
+    window.abrirSheetAcoes({ titulo: 'Relatório do gestor', sub: 'Leitura automática por FII', empilhar: true, acoes: lista.map(f => ({
+        icone: f.leitura_auto ? 'calendar-check' : 'calendar', titulo: f.codigo, sub: subDe(f),
+        aoTocar: async () => {
+            const { error: e } = await dbAuth.rpc('fn_ativo_leitura_auto_definir', { p_cliente_id: clienteId, p_codigo: f.codigo, p_ligar: !f.leitura_auto, p_guardar_pdf: null });
+            if (e) { onToast?.('Falha: ' + e.message, 'danger'); return; }
+            onToast?.(f.leitura_auto ? `${f.codigo}: automática desligada` : `${f.codigo}: automática ligada`, 'success');
+            setTimeout(() => abrirFiisLeitura(dbAuth, clienteId, onToast), 60);
+        },
+    })) });
 }
 
 // ----------------------------------------------------------------------------

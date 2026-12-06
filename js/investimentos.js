@@ -1,6 +1,10 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.21.1 · 06/12/2026
+// Versão: 1.22.0 · 06/12/2026
+//
+// v1.22.0 (06/12/2026, sessão 20261206-1440-leitura-gerencial, demanda 885410f9; F70 v2 do PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.16.0, de acordo
+//   do Nicola 06/12 14:36) — ⋮ do card Valor do FII: Ler relatório do gestor (Raiz IA), Projeção dos rendimentos e Leitura automática
+//   (liga/desliga do FII). Versão anterior: 1.21.1
 //
 // v1.21.1 (06/12/2026, sessão 20261205-2211-acerto-pessoas, demanda 284174a0) — a aplicação que herda a divisão da conta leva
 //   também a parte de quem é de fora (parte_id); sem ela, o banco recusa dono de fora sem parte. Versão anterior: 1.21.0
@@ -19,15 +23,11 @@
 //   04/12 22:54) — ação e FII no padrão do Tesouro: o card Indicadores do Financeiro é o da renda variável (investimentos-rv.js 1.6.0;
 //   o de sempre fica escondido só para registrar o Financeiro); no card Valor, "Custo da posição" no lugar do total de compras e
 //   "Atualizar cotação" no ⋮. Versão anterior: 1.18.0
-//
-// v1.18.0 (03/12/2026, sessão 20261203-2210-rv-brapi, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.7.0, F56; de acordo do Nicola
-//   03/12 22:06) — proventos anunciados (item "Proventos" que a rotina cria pela brapi): tocar no provento em aberto abre o Rendimento
-//   (dividendo ou rendimento de FII) com a data e o valor previsto; lançar conclui a ocorrência. Versão anterior: 1.17.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.17.0 … v1.17.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.18.0 … v1.18.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.21.1';
+export const VERSAO = '1.22.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -540,6 +540,13 @@ async function montarValorAplicacao(con) {
     }
     card.querySelector('[data-apl-valor-menu]')?.addEventListener('click', () => abrirSheetAcoes({ titulo: 'Valor', sub: con.descricao || '', acoes: [
         ...(rv ? [{ icone: 'refresh-cw', titulo: 'Atualizar cotação', sub: 'Preço da bolsa agora', codigo: 'cofre.editar', aoTocar: () => rv.atualizarCotacoesRV(con) }] : []),
+        ...(rv && con.tipoContrato === 'inv_rv_fii' ? [ // v1.22.0 (F70 v2) — relatório do gestor, FII a FII
+            { icone: 'sparkles', tipo: 'ia', titulo: 'Ler relatório do gestor', sub: 'Orientação e carteira', codigo: 'cofre.editar', aoTocar: () => rv.lerRelatorioGestor(con) },
+            { icone: 'trending-up', titulo: 'Projeção dos rendimentos', sub: 'Próximos 6 meses', aoTocar: () => rv.abrirProjecaoFII(con) },
+            con.dadosModelo?.gestor_leitura_auto
+                ? { icone: 'calendar-x', titulo: 'Parar leitura automática', sub: 'Ligada neste FII', codigo: 'cofre.editar', aoTocar: () => rv.alternarLeituraAuto(con, false) }
+                : { icone: 'calendar-check', titulo: 'Leitura automática', sub: 'Todo relatório novo', codigo: 'cofre.editar', aoTocar: () => rv.alternarLeituraAuto(con, true) },
+        ] : []),
         { icone: 'pencil', titulo: 'Informar valor', codigo: 'cofre.editar', sub: 'Do extrato ou app do banco', aoTocar: () => abrirInformarValor(con) },
         { icone: 'history', titulo: 'Ver todos os valores', sub: `${hist.length} ${hist.length === 1 ? 'valor' : 'valores'}`, aoTocar: () => (typeof rzAviso === 'function'
             ? rzAviso({ titulo: 'Todos os valores', linhas: hist.length ? hist.slice().sort((a, b) => b.data_base.localeCompare(a.data_base)).map(h => `${dataBR(h.data_base)} · ${moeda(h.valor)} · ${rot(h)}`) : ['Nenhum valor ainda.'] })
