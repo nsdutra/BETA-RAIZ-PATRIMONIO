@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.96.0 · 06/12/2026
+// Versão: 1.97.0 · 06/12/2026
+//
+// v1.97.0 (06/12/2026, sessão 20261206-1523-rotina-casa, demanda e6e83aa1; PROPOSTA_ROTINA_DA_CASA_RAIZ v1.2.0, de acordo do Nicola
+// 06/12 15:23) — o programa Alimentação da casa (alimentacao_casa) abre a tela própria (alimentacao-casa.js 1.0.0): semana montada
+// por regra, base, etapas e pratos. Botão "Abrir cardápio" no grupo e no ⋮, como "Abrir diaristas". Versão anterior: 1.96.0.
 //
 // v1.96.0 (06/12/2026, sessão 20261206-1455-selo-seguro, demanda e6e83aa1; oferecido 14:46, "Ótimo, vamos seguir implementando" 14:52)
 // — item cuja descrição diz o que o seguro residencial cobre ("Pelo seguro…", gravada pela fn_programa_aceitar no programa
@@ -17,15 +21,11 @@
 // v1.94.0 (05/12/2026, sessão 20261205-2310-rotina-casa, demanda e6e83aa1; PLANO_EXECUCAO_ROTINA_CASA_F1 v1.5.0, de acordo do Nicola
 // 05/12 22:54) — o programa Funcionários da casa (funcionarios_casa) abre a tela própria (funcionarios-casa.js): diaristas, semana,
 // veio/faltou, pagamento e mês. "Ver itens do programa" volta para a lista de sempre. Versão anterior: 1.93.1
-//
-// v1.93.1 (29/11/2026, sessão 20261129-2050-correcoes, demanda d8061e47; achado do Nicola 20:49, print com dois grupos "Viagens") — item
-// de outra pessoa ligado a uma viagem que já está no programa desta vida entra na linha dessa viagem (não abre um segundo grupo);
-// o grupo "Viagens" à parte fica só para viagem de outra vida; viagem sem programa conhecido não vira linha que falha ao tocar.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.93.0 … v1.93.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.93.1 … v1.93.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.96.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.97.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -450,8 +450,8 @@ function programasAgrupadosHtml(lista) {
                 sub: `${cics.length} ${cics.length === 1 ? 'viagem' : 'viagens'} · ${its.length} ${its.length === 1 ? 'item' : 'itens'}` }); // v1.92.0 — conta os itens
             return;
         }
-        const exFunc = p.codigo === 'funcionarios_casa' ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="users"></i>Abrir diaristas</button>` : ''; // v1.94.1
-        grupos.push({ k: 'p:' + p.id, nome: p.nome, itens: its, icone: p.icone || (exFunc ? 'users' : 'package'), prog: p, exBtn: exBtn || exFunc });
+        const exFunc = p.codigo === 'funcionarios_casa' ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="users"></i>Abrir diaristas</button>` : p.codigo === 'alimentacao_casa' ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="utensils"></i>Abrir cardápio</button>` : ''; // v1.94.1 · v1.97.0 cardápio
+        grupos.push({ k: 'p:' + p.id, nome: p.nome, itens: its, icone: p.icone || (p.codigo === 'alimentacao_casa' ? 'utensils' : exFunc ? 'users' : 'package'), prog: p, exBtn: exBtn || exFunc });
     });
     // v1.92.0 — item ligado a uma viagem de outra vida: fica numa linha por viagem, em "Viagens", e não nos avulsos
     const emViagem = lista.filter(i => !usados.has(i.id) && i.ciclo_id);
@@ -587,6 +587,7 @@ function abrirAcoesPrograma(id) {
         titulo: `${ex.aberta ? 'Ver' : 'Abrir'} a ${ex.tem_etapas ? 'obra' : (ex.ciclo_rotulo || 'ciclo').toLowerCase()}`,
         sub: ex.aberta ? `${ex.fase_atual || ''} (${ex.posicao} de ${ex.total})` : (ex.tem_etapas ? 'Etapas e custo' : 'Fases e custo'), aoTocar: () => abrirExecucao(p.id) }] : [];
     if (p.codigo === 'funcionarios_casa') exAcao.push({ icone: 'users', codigo: 'ciclos.ver', titulo: 'Abrir diaristas', sub: 'Semana, faltas e pagamentos', aoTocar: () => abrirExecucao(p.id) }); // v1.94.1
+    if (p.codigo === 'alimentacao_casa') exAcao.push({ icone: 'utensils', codigo: 'ciclos.ver', titulo: 'Abrir cardápio', sub: 'Semana, base e pratos', aoTocar: () => abrirExecucao(p.id) }); // v1.97.0
     // v1.93.0 — criar dentro do programa: novo item (todos) e nova viagem/safra (programa com ciclos)
     const rotCiclo = String(ex?.ciclo_rotulo || (ex?.tem_etapas ? '' : 'ciclo')).toLowerCase();
     const novoCiclo = ex && ex.tem_ciclo && !ex.por_membro && p.situacao === 'ativo' ? [{ icone: 'plus', codigo: 'ciclos.gerir',
@@ -724,6 +725,10 @@ export async function abrirExecucao(apId, cicloId = null, opc = {}) {
     if (d.por_membro && !d.ciclo) { abrirListaPorMembro(d); return; } // v1.62.0 (fatia 7): programa por animal
     if (d.membro) { abrirExecucaoMembro(d); return; }
     // v1.94.0 — Funcionários da casa abre a tela de diaristas (a lista fica no "Ver itens do programa")
+    if (!opc.lista && d.programa?.codigo === 'alimentacao_casa') { // v1.97.0
+        import('./alimentacao-casa.js').then(m => m.abrirAlimentacao({ d, apId, verLista: () => abrirExecucao(apId, null, { lista: true }) }));
+        return;
+    }
     if (!opc.lista && d.programa?.codigo === 'funcionarios_casa') {
         import('./funcionarios-casa.js').then(m => m.abrirFuncionarios({ d, apId, verLista: () => abrirExecucao(apId, null, { lista: true }) }));
         return;
