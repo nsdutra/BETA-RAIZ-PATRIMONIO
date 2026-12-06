@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-06T10:42:25",
+  "gerado_em": "2026-12-06T12:28:44",
   "arquivos": {
-    "index.html": "1.490.163",
+    "index.html": "1.490.164",
     "sw.js": "3.4",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.118.0",
@@ -56,7 +56,7 @@
     "js/contrato-licenca.js": "1.1.0",
     "js/comercial-itens.js": "1.3.0",
     "js/ativo-forma-pagamento.js": "1.0.0",
-    "js/pessoas-extrato.js": "1.3.0",
+    "js/pessoas-extrato.js": "1.4.0",
     "js/comercial-tabelas.js": "1.0.1",
     "js/comum-ramos-oferta.js": "1.3.0",
     "js/conciliacao-pilhas.js": "1.2.0",
@@ -297,8 +297,8 @@
       "funcoes": 8
     },
     "js/pessoas-extrato.js": {
-      "linhas": 366,
-      "funcoes": 20
+      "linhas": 431,
+      "funcoes": 23
     },
     "js/comercial-tabelas.js": {
       "linhas": 286,

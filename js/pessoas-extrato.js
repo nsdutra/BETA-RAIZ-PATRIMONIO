@@ -1,6 +1,15 @@
 // ============================================================================
 // pessoas-extrato.js — Raiz Patrimônio · Financeiro › Pessoas: saldo de cada pessoa e o extrato dela
-// Versão: 1.3.0 · 28/11/2026
+// Versão: 1.4.0 · 06/12/2026
+//
+// v1.4.0 (06/12/2026, sessão 20261205-2211-acerto-pessoas, demanda 284174a0; FICHA_ACERTO_PESSOAS_PARTES_RAIZ v1.2.0, onda 3a;
+// "Pode seguir a onda 3" do Nicola 06/12 10:48) — (1) PARTE (pessoa de fora da empresa, ex.: proprietário externo) tem chave
+// própria na lista ("parte:" + id) e o extrato vem do banco já filtrado (fn_balanco_extrato p_parte_id). (2) QUITAR com parte:
+// quando uma das pontas é parte, o registro sai daqui pela fn_acerto_registrar com p_de_parte_id/p_para_parte_id (o Quitar do
+// financeiro.js só conhece pessoa e empresa); pessoa com pessoa segue pelo de sempre. Lançar retirada continua só para pessoa.
+// (3) Extrato com o segmento "Só o mês | Acumulado": Só o mês mostra o saldo que veio de antes e os itens do mês escolhido;
+// Acumulado ganha o card "Mês a mês" (o que mexeu no mês e o saldo no fim de cada mês, últimos 6). Nenhuma regra de dinheiro
+// nova: as linhas são as mesmas do banco, só agrupadas. (4) Aviso de retirada de outro ano encurtado (gramática D6).
 //
 // v1.3.0 (28/11/2026, sessão 20261128-1800-acerto-pessoas, demanda d8061e47; pedido do Nicola 28/11 17:58, "ao clicar na pessoa,
 // entre pessoas, agrupe pra vermos os acertos") — os RATEIOS EM GRUPO voltam a aparecer no Financeiro (o chip Grupos do
@@ -28,23 +37,11 @@
 // dividir em partes, excluir); acerto entre pessoas ou com a empresa ganha "Desfazer este registro" (fn_acerto_desfazer).
 // (4) Chips "Retiradas" (regulares) e "Extraordinárias", cada um com a lista dele e os três totais do ano. (5) Sai o
 // "Demonstrativo do mês" do fim do extrato.
-//
-// v1.0.0 (16/11/2026, sessão 20261116-2345-financeiro-pessoas, demanda 679b2700; FICHA_REVISAO_FINANCEIRO_RAIZ v1.0.0, Onda 1;
-// de acordo do Nicola 16/11 23:44 "de acordo com toda proposta"; protótipo PROTOTIPO_FINANCEIRO_REVISAO_RAIZ v1.4.0) — criação.
-// A aba Balanço vira PESSOAS, sem chips:
-//   · lista de saldos (fn_balanco_pessoas), com três números que somam o saldo: Distribuição (natureza distribuição),
-//     Com a empresa (contraparte caixa, outras naturezas) e Entre pessoas (contraparte pessoa);
-//   · tocar abre o EXTRATO da pessoa (fn_balanco_extrato): item a item, com como foi calculado e o saldo corrido; filtros
-//     Tudo · Distribuição · Com a empresa · Entre pessoas · Retiradas;
-//   · RETIRADAS do ano (fn_pessoa_retiradas_ano, F2): regulares, extraordinárias e total vêm do banco, e a lista;
-//   · AJUSTE do item (lançamento ou recebimento): motivo obrigatório + a divisão do item (v1.0.1: na mesma tela), gravado
-//     pela fn_divisao_excecao_definir com p_motivo (F1). Permissão financeiro.divisao.editar (Q1). "Tirar do balanço" ficou
-//     fora (Q2);
-//   · rodapé: Lançar retirada e Quitar (N), e o "Demonstrativo do mês" (a ficha do sócio de antes, com o compartilhar).
-// O módulo não guarda regra de dinheiro: lê o banco e mostra. O saldo corrido é a soma das linhas na ordem da data, e a
-// última linha bate com o saldo do topo (teste T-FIN-02).
-// ============================================================================
-export const VERSAO = '1.3.0';
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
+export const VERSAO = '1.4.0';
 
 import { rzToast, rzConfirmar } from './raiz-ui.js';
 
@@ -64,8 +61,9 @@ const GRUPOS = [['dist', 'Distribuição'], ['emp', 'Com a empresa'], ['pes', 'E
 const grupoDe = (natureza, contraparteTipo) => natureza === 'extraordinaria' ? null : natureza === 'distribuicao' ? 'dist' : (contraparteTipo === 'caixa' ? 'emp' : 'pes');
 
 let CTX = null;        // { cliente, competencia, ate, rotuloMes, busca, quitar(p, l), lancarRetirada(pid), acoesRetirada(id) → Promise<boolean> }
-let DADOS = null;      // { pessoas: [{ chave, pessoaId, nome, total, dist, emp, pes, linhas: [...] }] }
+let DADOS = null;      // { pessoas: [{ chave, pessoaId, parteId, nome, total, dist, emp, pes, linhas: [...] }] }
 let FILTRO = 'tudo';
+let PERIODO = 'acum'; // v1.4.0 — 'mes' (só o mês escolhido) | 'acum' (até o fim do mês)
 
 const saldoPartido = (v) => v > 0.004 ? `<span class="rz-saldo rz-run"><small>a receber</small><b>${esc(moeda(v))}</b></span>`
     : v < -0.004 ? `<span class="rz-saldo rz-warn"><small>deve</small><b>${esc(moeda(-v))}</b></span>` : `<span class="rz-saldo rz-ok"><small>em dia</small></span>`;
@@ -112,8 +110,9 @@ async function carregar() {
     if (error) throw error;
     const mapa = new Map();
     (data || []).forEach(x => {
-        const chave = x.pessoa_id || ('ext:' + (x.nome_externo || x.nome));
-        const p = mapa.get(chave) || { chave, pessoaId: x.pessoa_id || null, nome: x.nome, total: 0, dist: 0, emp: 0, pes: 0, linhas: [] };
+        // v1.4.0 — pessoa pelo cadastro, parte pelo id da parte; nome solto só para o que ainda não virou parte
+        const chave = x.pessoa_id || (x.parte_id ? 'parte:' + x.parte_id : 'ext:' + (x.nome_externo || x.nome));
+        const p = mapa.get(chave) || { chave, pessoaId: x.pessoa_id || null, parteId: x.pessoa_id ? null : (x.parte_id || null), nome: x.nome, total: 0, dist: 0, emp: 0, pes: 0, linhas: [] };
         const v = num(x.valor), gr = grupoDe(x.natureza, x.contraparte_tipo);
         p.total += v; if (gr) p[gr] += v;
         p.linhas.push({ contraparteTipo: x.contraparte_tipo, contraparteId: x.contraparte_id || null, contraparteNome: x.contraparte_nome || 'Empresa', natureza: x.natureza, valor: v });
@@ -158,10 +157,12 @@ export async function pessoasRender(ctx) {
 
 // ---------------------------------------------------------------- extrato da pessoa
 async function lerExtrato(p) {
-    const { data, error } = await dbAuth.rpc('fn_balanco_extrato', { p_cliente_id: CTX.cliente, p_pessoa_id: p.pessoaId || null, p_limite: 5000, p_ate: CTX.ate });
+    const { data, error } = await dbAuth.rpc('fn_balanco_extrato', { p_cliente_id: CTX.cliente, p_pessoa_id: p.pessoaId || null, p_limite: 5000, p_ate: CTX.ate,
+        p_parte_id: p.parteId || null });
     if (error) throw error;
-    // sem cadastro: o banco não filtra por nome, então a lista da empresa é filtrada pela MESMA chave da lista de saldos
-    const linhas = p.pessoaId ? (data || []) : (data || []).filter(e => !e.pessoa_id && ('ext:' + (e.nome_externo || e.nome)) === p.chave);
+    // pessoa e parte: o banco já filtra. Nome solto: a lista da empresa é filtrada pela MESMA chave da lista de saldos
+    const linhas = p.pessoaId ? (data || []) : p.parteId ? (data || []).filter(e => !e.pessoa_id && e.parte_id === p.parteId)
+        : (data || []).filter(e => !e.pessoa_id && !e.parte_id && ('ext:' + (e.nome_externo || e.nome)) === p.chave);
     // ordem da data, passado em cima (REL-28); a mesma linha do banco, sem regra nova
     return linhas.slice().sort((a, b) => String(a.data).localeCompare(String(b.data)) || String(a.origem_id).localeCompare(String(b.origem_id)));
 }
@@ -188,9 +189,9 @@ async function abrirExtrato(chave) {
     let corpo = '';
     try {
         const semCadastro = `<p class="rz-desc" style="margin-top:8px">Pessoa sem cadastro: para quitar ou lançar retirada, cadastre em Pessoas (nome e WhatsApp bastam).</p>`;
-        if ((FILTRO === 'ret' || FILTRO === 'ext') && !p.pessoaId) corpo = `<p class="rz-desc">Retiradas aparecem para pessoa cadastrada.</p>` + semCadastro;
+        if ((FILTRO === 'ret' || FILTRO === 'ext') && !p.pessoaId) corpo = `<p class="rz-desc">Retiradas aparecem para pessoa cadastrada.</p>` + (p.parteId ? '' : semCadastro);
         else if (FILTRO === 'ret' || FILTRO === 'ext') corpo = retiradasHtml(await lerRetiradas(p), FILTRO === 'ext' ? 'extraordinaria' : 'regular');
-        else corpo = ((FILTRO === 'tudo' || FILTRO === 'pes') ? acertosDaPessoaHtml(p) : '') + extratoHtml(await lerExtrato(p)) + (p.pessoaId ? '' : semCadastro);
+        else corpo = ((FILTRO === 'tudo' || FILTRO === 'pes') ? acertosDaPessoaHtml(p) : '') + extratoHtml(await lerExtrato(p)) + (p.pessoaId || p.parteId ? '' : semCadastro);
     } catch (e) {
         console.error('[pessoas] extrato', e);
         corpo = `<p class="rz-desc" style="color:var(--danger)">Não consegui ler o extrato: ${esc(e?.message || e)}</p>`;
@@ -202,11 +203,13 @@ async function abrirExtrato(chave) {
         <div class="rz-pes-topo"><span>Saldo</span>${saldoPartido(p.total)}</div>
         <div class="rz-pes-tot">${GRUPOS.map(([k, n]) => `<button type="button" data-f="${k}" class="${FILTRO === k ? 'rz-on' : ''}"><small>${n}</small><b>${esc(sinal(p[k]))}</b></button>`).join('')}</div>
         <div class="rz-chips">${[['tudo', 'Tudo'], ...GRUPOS, ['ret', 'Retiradas'], ['ext', 'Extraordinárias']].map(([k, n]) => `<button type="button" class="rz-chip${FILTRO === k ? ' rz-on' : ''}" data-f="${k}">${n}</button>`).join('')}</div>
+        ${FILTRO === 'ret' || FILTRO === 'ext' ? '' : `<div class="rz-seg" role="group" aria-label="Período do extrato">${[['mes', 'Só o mês'], ['acum', 'Acumulado']].map(([k, n]) => `<button type="button" data-per="${k}" class="${PERIODO === k ? 'rz-on' : ''}">${n}</button>`).join('')}</div>`}
         ${corpo}`;
     sheet.insertAdjacentHTML('beforeend', `<div class="rz-sh-f">
         <button type="button" class="rz-btn rz-btn-2" data-ret ${p.pessoaId && podeRet ? '' : 'disabled'}>Lançar retirada</button>
-        <button type="button" class="rz-btn rz-btn-1" data-quitar ${p.pessoaId && podeRet && abertos.length ? '' : 'disabled'}>Quitar${abertos.length ? ` (${abertos.length})` : ''}</button></div>`);
+        <button type="button" class="rz-btn rz-btn-1" data-quitar ${(p.pessoaId || p.parteId) && podeRet && abertos.length ? '' : 'disabled'}>Quitar${abertos.length ? ` (${abertos.length})` : ''}</button></div>`);
     sheet.querySelectorAll('[data-f]').forEach(el => el.addEventListener('click', () => { FILTRO = el.dataset.f; abrirExtrato(chave); }));
+    sheet.querySelectorAll('[data-per]').forEach(el => el.addEventListener('click', () => { PERIODO = el.dataset.per; abrirExtrato(chave); }));
     sheet.querySelectorAll('[data-aj]').forEach(el => el.addEventListener('click', () => abrirAjuste(p, el.dataset.aj)));
     sheet.querySelector('[data-ret]')?.addEventListener('click', () => { g('fecharSheet')?.(); CTX.lancarRetirada?.(p.pessoaId); });
     sheet.querySelector('[data-quitar]')?.addEventListener('click', () => escolherQuitar(p, abertos));
@@ -220,16 +223,39 @@ let EXT_LINHAS = [];
 function extratoHtml(linhas) {
     EXT_LINHAS = linhas;
     const ok = (e) => FILTRO === 'tudo' || grupoDe(e.natureza, e.contraparte_tipo) === FILTRO;
-    let run = 0;
+    const mesIni = String(CTX.competencia || CTX.ate).slice(0, 7);
+    const doMes = (e) => String(e.data).slice(0, 7) === mesIni;
+    let run = 0, antes = null;
     const html = linhas.map((e, i) => {
         if (!ok(e)) return '';
+        // v1.4.0 — Só o mês: o que veio antes vira uma linha só (saldo anterior); o corrido continua dele
+        if (PERIODO === 'mes' && String(e.data).slice(0, 7) < mesIni) { if (grupoDe(e.natureza, e.contraparte_tipo)) run += num(e.valor); antes = run; return ''; }
         if (grupoDe(e.natureza, e.contraparte_tipo)) run += num(e.valor);
         const ajusta = e.origem_tipo === 'lancamento' || e.origem_tipo === 'mensalidade';
         return `<div class="rz-row rz-link" role="button" tabindex="0" data-aj="${i}"><span class="rz-pes-dt">${esc(dataCurta(e.data))}</span>
             <div class="rz-tx"><b>${esc(e.descricao || 'Movimento')}</b><span>${esc(comoFoi(e))}</span><em class="rz-pes-nat">${esc(NAT[e.natureza] || e.natureza)}</em></div>
             <div class="rz-rt">${e.natureza === 'extraordinaria' ? `<b>${esc(moeda(e.valor_movimento))}</b>` : `<b class="${num(e.valor) > 0 ? 'rz-in' : 'rz-out'}">${esc(sinal(e.valor))}</b>`}<small class="rz-pes-run">saldo ${esc(sinal(run))}</small></div></div>`;
     }).join('');
-    return html ? `<div class="rz-card rz-list rz-pes-ext">${html}</div>` : `<div class="rz-card"><div class="rz-empty"><p>Nada neste filtro até ${esc(dataBR(CTX.ate))}.</p></div></div>`;
+    if (PERIODO === 'mes') {
+        const ant = `<div class="rz-row"><span class="rz-pes-dt"></span><div class="rz-tx"><b>Saldo que veio de antes</b><span>até o fim do mês anterior</span></div>
+            <div class="rz-rt"><b>${esc(sinal(antes || 0))}</b></div></div>`;
+        return html ? `<div class="rz-card rz-list rz-pes-ext">${ant}${html}</div>`
+            : `<div class="rz-card rz-list rz-pes-ext">${ant}</div><div class="rz-card"><div class="rz-empty"><p>Nada neste filtro no mês.</p></div></div>`;
+    }
+    return html ? mesAMesHtml(linhas.filter(ok)) + `<div class="rz-card rz-list rz-pes-ext">${html}</div>` : `<div class="rz-card"><div class="rz-empty"><p>Nada neste filtro até ${esc(dataBR(CTX.ate))}.</p></div></div>`;
+}
+// v1.4.0 — Acumulado: o que mexeu em cada mês e o saldo no fim dele (últimos 6), das mesmas linhas do extrato
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+function mesAMesHtml(linhas) {
+    const meses = new Map(); let run = 0;
+    linhas.forEach(e => { if (!grupoDe(e.natureza, e.contraparte_tipo)) return; const m = String(e.data).slice(0, 7); run += num(e.valor);
+        const x = meses.get(m) || { mov: 0, fim: 0, n: 0 }; x.mov += num(e.valor); x.fim = run; x.n++; meses.set(m, x); });
+    const ult = [...meses.entries()].slice(-6).reverse();
+    if (ult.length < 2) return '';
+    return `<div class="rz-group">Mês a mês</div><div class="rz-card rz-list">` + ult.map(([m, x]) => {
+        const [a, mm] = m.split('-');
+        return `<div class="rz-row"><span class="rz-pes-dt">${esc(MESES[Number(mm) - 1] + '/' + a.slice(2))}</span><div class="rz-tx"><b>${esc(sinal(x.mov))} no mês</b><span>${x.n} ite${x.n === 1 ? 'm' : 'ns'}</span></div>
+            <div class="rz-rt">${saldoPartido(x.fim)}</div></div>`; }).join('') + '</div>';
 }
 
 function retiradasHtml(r, natureza) {
@@ -339,7 +365,7 @@ function abrirRegistro(p, e, titulo, infos) {
     if (!sheet) return;
     sheet.querySelector('[data-ret]')?.addEventListener('click', async () => {
         const achou = await CTX.acoesRetirada?.(e.origem_id);
-        if (!achou) rzToast('Não achei esta retirada no ano do mês escolhido. Troque o mês no topo para o ano dela.', { tipo: 'info' });
+        if (!achou) rzToast('Retirada de outro ano. Troque o mês.', { tipo: 'info' });
     });
     sheet.querySelector('[data-desf]')?.addEventListener('click', async () => {
         const sim = await rzConfirmar({ titulo: 'Desfazer este registro?', impacto: `${moeda(e.valor_movimento)} · ${dataBR(e.data)}. O valor volta a ficar pendente entre as duas pontas.`, rotuloConfirmar: 'Desfazer', destrutivo: true });
@@ -356,11 +382,50 @@ function abrirRegistro(p, e, titulo, infos) {
 function escolherQuitar(p, abertos) {
     const abrirSheet = g('abrirSheet'), cab = g('rzSheetCabecalho');
     if (!abrirSheet || !cab) return;
-    if (abertos.length === 1) { g('fecharSheet')?.(); CTX.quitar?.(p, abertos[0]); return; }
+    if (abertos.length === 1) { g('fecharSheet')?.(); quitarLinha(p, abertos[0]); return; }
     const sheet = abrirSheet(cab('Quitar', `${p.nome} · escolha o que foi pago`) + `<div class="rz-sh-b"><div class="rz-card rz-list">` +
         abertos.map((l, i) => `<div class="rz-row rz-link" role="button" tabindex="0" data-q="${i}"><div class="rz-ic${l.valor > 0 ? ' rz-ok' : ''}"><svg data-lucide="${l.valor > 0 ? 'arrow-down-left' : 'arrow-up-right'}"></svg></div>
             <div class="rz-tx"><b>${l.valor > 0 ? `${esc(l.contraparteNome)} deve a ${esc(p.nome)}` : `${esc(p.nome)} deve a ${esc(l.contraparteNome)}`}</b><span>${esc(NAT[l.natureza] || l.natureza)}</span></div>
             <div class="rz-rt"><b>${esc(moeda(Math.abs(l.valor)))}</b></div><svg data-lucide="chevron-right" class="rz-chev"></svg></div>`).join('') + '</div></div>');
-    sheet.querySelectorAll('[data-q]').forEach(el => el.addEventListener('click', () => { g('fecharSheet')?.(); CTX.quitar?.(p, abertos[Number(el.dataset.q)]); }));
+    sheet.querySelectorAll('[data-q]').forEach(el => el.addEventListener('click', () => { g('fecharSheet')?.(); quitarLinha(p, abertos[Number(el.dataset.q)]); }));
     icones();
+}
+// v1.4.0 — pessoa com pessoa (ou com a empresa) segue pelo Quitar do financeiro.js; se uma das pontas é parte, registra daqui
+function quitarLinha(p, l) {
+    if (p.parteId || l.contraparteTipo === 'parte') return quitarComParte(p, l);
+    CTX.quitar?.(p, l);
+}
+function quitarComParte(p, l) {
+    const abrirSheetForm = g('abrirSheetForm');
+    if (!abrirSheetForm) return;
+    const recebe = l.valor > 0;
+    const minha = { pessoa: p.pessoaId || null, parte: p.parteId || null };
+    const outra = l.contraparteTipo === 'caixa' ? { pessoa: null, parte: null }
+        : l.contraparteTipo === 'parte' ? { pessoa: null, parte: l.contraparteId } : { pessoa: l.contraparteId, parte: null };
+    const de = recebe ? outra : minha, para = recebe ? minha : outra;
+    const quem = recebe ? `${l.contraparteNome} paga a ${p.nome}` : `${p.nome} paga a ${l.contraparteNome}`;
+    const pend = Math.round(Math.abs(l.valor) * 100) / 100;
+    const hoje = new Date().toISOString().slice(0, 10);
+    abrirSheetForm({
+        titulo: 'Quitar', sub: `${quem} · ${NAT[l.natureza] || l.natureza}`, rotuloSalvar: 'Registrar quitação',
+        corpo: `<p class="rz-desc" style="margin:0 0 10px">Pendente: <b>${esc(moeda(pend))}</b>. Quitar não é despesa nova: é o registro do pagamento. Valor menor deixa o resto pendente.</p>
+            <div class="rz-f2 rz-f2-curto">
+                <div class="rz-f"><label>Valor (R$) <i>*</i></label><input type="number" step="0.01" inputmode="decimal" id="pes-q-valor" value="${pend}"></div>
+                <div class="rz-f"><label>Data <i>*</i></label><input type="date" id="pes-q-data" value="${hoje}"></div>
+            </div>
+            <div class="rz-f"><label>Como foi pago</label><select id="pes-q-meio"><option value="pix">Pix</option><option value="transferencia">Transferência</option><option value="dinheiro">Dinheiro</option><option value="outro">Outro</option></select></div>
+            <div class="rz-f"><label>Observação</label><input type="text" id="pes-q-obs" placeholder="Opcional"></div>`,
+        aoSalvar: async () => {
+            const valor = parseFloat(document.getElementById('pes-q-valor')?.value);
+            if (!(valor > 0)) { rzToast('Informe o valor.', { tipo: 'danger' }); return false; }
+            const { data, error } = await dbAuth.rpc('fn_acerto_registrar', { p_cliente_id: CTX.cliente,
+                p_de_pessoa_id: de.pessoa, p_para_pessoa_id: para.pessoa, p_de_parte_id: de.parte, p_para_parte_id: para.parte,
+                p_valor: valor, p_data: document.getElementById('pes-q-data')?.value || hoje, p_natureza: l.natureza,
+                p_meio: document.getElementById('pes-q-meio')?.value || 'pix', p_obs: document.getElementById('pes-q-obs')?.value || null });
+            if (error || !data?.ok) { rzToast(error?.message || data?.mensagem || 'Não consegui registrar.', { tipo: 'danger' }); return false; }
+            rzToast(data.mensagem || 'Quitação registrada.');
+            pessoasRender(CTX);
+            return true;
+        },
+    });
 }
