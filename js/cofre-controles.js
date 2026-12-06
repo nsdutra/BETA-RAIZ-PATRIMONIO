@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.94.1 · 05/12/2026
+// Versão: 1.95.0 · 05/12/2026
+//
+// v1.95.0 (05/12/2026, sessão 20261205-2340-grupo-novo-item, demanda e6e83aa1; plano aprovado pelo Nicola 23:38 "Pode fazer") — todo
+// grupo de categoria dos Itens de controle (Manutenção, Seguros, Tributos…) ganha ⋮ com "+ Novo item": abre o formulário de sempre já na
+// categoria do grupo, só com os tipos dela. Mesmo jeito do "+ Novo item" do programa (v1.93.0). Versão anterior: 1.94.1
 //
 // v1.94.1 (05/12/2026, sessão 20261205-2310-rotina-casa, demanda e6e83aa1; achado no teste do Nicola 23:28) — o grupo do programa
 // Funcionários não tinha por onde abrir a tela das diaristas (programa sem ciclo não traz botão de execução): ganha "Abrir diaristas"
@@ -19,17 +23,11 @@
 // generalizar pra novo item. Pode fazer") — o ⋮ do programa ganha "+ Novo item" (o formulário de sempre, só com os tipos que combinam
 // com o programa; ao salvar, o item já nasce vinculado pela fn_item_programa_definir) e, no programa com viagens ou safras,
 // "+ Nova viagem" / "+ Nova safra" (a mesma folha que ficava dentro da viagem, abrirFolhaAbrirCiclo). Versão anterior: 1.92.0
-//
-// v1.92.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; de acordo do Nicola 29/11 12:03) — (1) CPF DIGITADO: no
-// novo item, escolher o documento CPF mostra "Número do CPF"; salvar guarda o número na pessoa e cria o item CPF sem alerta
-// (fn_vida_cpf_garantir), sem pedir datas. (2) Item ligado a uma viagem de OUTRA vida (o programa Viagens está em outra pessoa) sai
-// de "Eventos e viagens" e vira a linha "Viagens › <viagem> · N itens", que abre a viagem. (3) O grupo do programa com viagens conta
-// os itens ("3 viagens · 25 itens"). Versão anterior: 1.91.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.91.0 … v1.91.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.92.0 … v1.92.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.94.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.95.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -87,6 +85,7 @@ let itensEmpresaAtual = [];
 let filtroControlesEmpresa = 'ativos';
 let novoItemVinculo = null;
 let novoItemPrograma = null; // v1.93.0 — { codigo, nome }: o novo item nasce dentro deste programa
+let novoItemCategoria = null; // v1.95.0 — { tipo, nome }: aberto pelo ⋮ do grupo de categoria, o formulário abre só nela
 let ocorrenciaEmAcao = null; // { ocorrenciaId, modo: 'tratar'|'reagendar'|'estornar' }
 // E14.4 — contatosDoItemAtual/contatoEmEdicaoId removidas (Contatos
 // unificado com Partes, ver comentário mais abaixo).
@@ -410,7 +409,8 @@ function grupoControlesHtml(g, aberto, cor) {
     const pior = piorStatusItens(g.itens);
     const etiqueta = ['bad', 'warn', 'run'].includes(pior[0]) ? `<div class="rz-rt">${statusHtml(pior[0], pior[1])}</div>` : '';
     const mais = g.prog && (g.prog.acoes || []).length
-        ? `<button type="button" class="rz-more" data-prog-mais="${g.prog.id}" aria-label="Ações do programa ${escapeHtml(g.nome)}"><i data-lucide="ellipsis-vertical"></i></button>` : '';
+        ? `<button type="button" class="rz-more" data-prog-mais="${g.prog.id}" aria-label="Ações do programa ${escapeHtml(g.nome)}"><i data-lucide="ellipsis-vertical"></i></button>`
+        : String(g.k).startsWith('c:') ? `<button type="button" class="rz-more" data-cat-mais="${escapeHtml(g.k.slice(2))}" data-cat-nome="${escapeHtml(g.nome)}" aria-label="Ações de ${escapeHtml(g.nome)}"><i data-lucide="ellipsis-vertical"></i></button>` : ''; // v1.95.0
     const sub = g.prog && g.prog.situacao === 'pausado' ? '<span>Pausado · os itens não avisam</span>' : (g.sub ? `<span>${escapeHtml(g.sub)}</span>` : ''); // v1.92.0
     return `<div class="rz-row rz-link rz-ctl-grp" role="button" tabindex="0" aria-expanded="${aberto}" data-ctl-grp="${escapeHtml(g.k)}" style="--ramo-grupo:${cor}">
             <div class="rz-ic rz-ic-grupo"><i data-lucide="${escapeHtml(g.icone)}"></i><span class="rz-ic-n">${g.n ?? g.itens.length}</span></div>
@@ -494,6 +494,10 @@ function ligarAcoesProgramas(alvo) {
     alvo.querySelectorAll('[data-prog-aceitar]').forEach(b => b.addEventListener('click', () => abrirAceitarPrograma(b.dataset.progAceitar)));
     alvo.querySelectorAll('[data-prog-recusar]').forEach(b => b.addEventListener('click', () => recusarPrograma(b.dataset.progRecusar, b)));
     alvo.querySelectorAll('[data-prog-mais]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); abrirAcoesPrograma(b.dataset.progMais); }));
+    alvo.querySelectorAll('[data-cat-mais]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); // v1.95.0
+        const tipo = b.dataset.catMais, nome = b.dataset.catNome;
+        sheetAcoes({ titulo: nome, sub: estado.ativoEmFoco?.nome_exibicao || '', acoes: [{ icone: 'plus-circle', codigo: 'cofre.controles.criar', titulo: '+ Novo item',
+            sub: `Já nasce em ${nome}`, aoTocar: () => { novoItemPrograma = null; novoItemCategoria = { tipo, nome }; abrirFormControle(); } }] }); }));
     alvo.querySelectorAll('[data-prog-exec]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); abrirExecucao(b.dataset.progExec); })); // v1.61.0
     alvo.querySelectorAll('[data-ctl-ciclo]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); const [ap, ci] = b.dataset.ctlCiclo.split('|'); abrirExecucao(ap, ci); })); // v1.83.0
     // abre e fecha o grupo pelo toque no cabeçalho; o estado fica guardado enquanto o app está aberto
@@ -590,7 +594,7 @@ function abrirAcoesPrograma(id) {
     const novoCiclo = ex && ex.tem_ciclo && !ex.por_membro && p.situacao === 'ativo' ? [{ icone: 'plus', codigo: 'ciclos.gerir',
         titulo: `+ Nova ${rotCiclo || 'execução'}`, sub: 'Nome, datas e tipo', aoTocar: () => novoCicloDoPrograma(p.id) }] : [];
     const novoItem = p.situacao === 'ativo' ? [{ icone: 'plus-circle', codigo: 'cofre.controles.criar', titulo: '+ Novo item',
-        sub: `Já nasce dentro de ${p.nome}`, aoTocar: () => { novoItemPrograma = { codigo: p.codigo, nome: p.nome }; abrirFormControle(); } }] : [];
+        sub: `Já nasce dentro de ${p.nome}`, aoTocar: () => { novoItemCategoria = null; novoItemPrograma = { codigo: p.codigo, nome: p.nome }; abrirFormControle(); } }] : [];
     sheetAcoes({ titulo: p.nome, sub: estado.ativoEmFoco?.nome_exibicao || '', acoes: [...novoCiclo, ...novoItem, ...exAcao, ...(p.acoes || []).map(m => ({
         icone: ICONE[m.acao] || 'circle-dot', titulo: m.rotulo + ' programa', codigo: m.codigo, sub: SUB[m.acao] || '', aoTocar: () => transicionarPrograma(p, m) })),
         { icone: 'trash-2', titulo: 'Excluir programa', codigo: 'programas.aceitar', sub: 'Só sem vínculo', tipo: 'bad', aoTocar: () => excluirPrograma(p) }] }); // v1.64.0
@@ -3334,6 +3338,8 @@ export async function abrirFormControle(opcoes) {
     }
     // v1.45.0 — tipos limitados aos que têm subtipo válido para o ativo; abre no primeiro
     if (subtiposDoAtivoCache.lista) popularComboTipoControle('ic-tipo', null, new Set(subtiposDoAtivoCache.lista.map(s => s.tipo)));
+    // v1.95.0 — aberto pelo ⋮ do grupo de categoria: só o tipo do grupo
+    if (novoItemCategoria && novoItemVinculo !== 'empresa') popularComboTipoControle('ic-tipo', null, new Set([novoItemCategoria.tipo]));
     // v1.55.0 (47eed96b) — conta e cartão nascem pelo item: no ativo vida (pessoa) e nos Controles da empresa, a opção
     // "Conta ou cartão" fecha este formulário e abre o cadastro da conta com o titular preso (o banco cria o item junto).
     oferecerContaNoNovoItem();
@@ -3490,6 +3496,7 @@ export function aplicarModeloAoForm(modeloId) {
 export function fecharFormControle() {
     fecharModal('modal-criar-item-controle');
     novoItemPrograma = null; // v1.93.0
+    novoItemCategoria = null; // v1.95.0
     // v1.49.0 (demanda a30da78b) — aberto pelo card da empresa: volta para Minha empresa
     if (novoItemVinculo === 'empresa') {
         novoItemVinculo = null;
