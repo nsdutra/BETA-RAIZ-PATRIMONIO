@@ -1,6 +1,10 @@
 // ============================================================================
 // guia-casa.js — Raiz Patrimônio · Guia da casa (ramo Família, fatia A)
-// Versão: 1.0.0 · 06/12/2026
+// Versão: 1.1.0 · 06/12/2026
+//
+// v1.1.0 (06/12/2026, mesma sessão; fatia B do Guia, aprovada 15:23) — bloco automático "Entrada e saída" para o hóspede, com os
+// horários do uso Temporada (ativo_usos.parametros.disponibilidade); guias já salvos ganham o bloco ao abrir. O Guia do hóspede
+// vai sozinho no WhatsApp quando a reserva é aprovada (agenda-google 1.3.0); a tela avisa isso. Versão anterior: 1.0.0.
 //
 // v1.0.0 (06/12/2026, sessão 20261206-1523-rotina-casa, demanda e6e83aa1; PROPOSTA_ROTINA_DA_CASA_RAIZ v1.2.0 seção 0.2 e protótipo
 // v1.1.0, de acordo do Nicola 06/12 15:23 "Ambos aprovados") — criação. Substitui o "Resumo da casa": um guia por imóvel, em blocos,
@@ -13,7 +17,7 @@
 //   · Saída: texto pronto para WhatsApp (compartilhar ou copiar). PDF fica para a próxima versão.
 // Aberto pela tela de Funcionários (funcionarios-casa.js 1.1.0 › Guia da casa).
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 import * as api from './cofre-api.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -40,12 +44,13 @@ const PADRAO = [
     { id: 'combinado', titulo: 'Horário e combinado', para: ['equipe'], auto: 'combinado' },
     { id: 'tarefas', titulo: 'Tarefas de cada diária', para: ['equipe'], auto: 'tarefas' },
     { id: 'onde', titulo: 'Onde fica cada coisa', para: ['equipe'] },
+    { id: 'entrada', titulo: 'Entrada e saída', para: ['hospede'], auto: 'entrada' },
     { id: 'regras', titulo: 'Regras da casa', para: ['hospede'] },
     { id: 'como_usar', titulo: 'Como usar (ar, TV, fogão)', para: ['hospede'] },
     { id: 'ao_sair', titulo: 'Ao sair', para: ['hospede'] },
     { id: 'tecnico', titulo: 'Registro de água, quadro de luz, gás', para: ['prestador'] },
 ];
-const AUTO_SUB = { combinado: 'Automático: dias e valor de Funcionários', tarefas: 'Automático: itens de Limpeza do dia a dia' };
+const AUTO_SUB = { combinado: 'Automático: dias e valor de Funcionários', tarefas: 'Automático: itens de Limpeza do dia a dia', entrada: 'Automático: horários do uso Temporada' };
 
 let ctx = null; // { ativoId, clienteId, nomeCasa, podeGerir, dados, guia }
 
@@ -54,6 +59,11 @@ async function lerGuia() {
     if (error) { aviso('Não consegui ler o guia: ' + error.message, 'erro'); return false; }
     ctx.dados = data?.dados_especificos || {};
     const guia = ctx.dados.guia && Array.isArray(ctx.dados.guia.blocos) ? ctx.dados.guia : { blocos: PADRAO.map(b => ({ ...b, texto: '' })) };
+    // v1.1.0 — guia salvo antes do bloco automático do hóspede ganha o bloco (logo antes de "Regras da casa")
+    if (!guia.blocos.some(b => b.auto === 'entrada')) {
+        const k = guia.blocos.findIndex(b => b.id === 'regras');
+        guia.blocos.splice(k < 0 ? guia.blocos.length : k, 0, { ...PADRAO.find(b => b.id === 'entrada'), texto: '' });
+    }
     ctx.guia = guia;
     return true;
 }
@@ -94,6 +104,12 @@ async function linhasAuto(auto, parteId) {
             + (p.valor ? ` · diária de ${moeda(p.valor)}` : ''));
     }
     if (auto === 'tarefas') return (await itensDoPrograma('limpeza_casa')).map(i => i.titulo + (freq(i) ? ` (${freq(i)})` : ''));
+    if (auto === 'entrada') {
+        const { data } = await db().from('ativo_usos').select('parametros').eq('ativo_id', ctx.ativoId).eq('modelo', 'temporada').order('inicio', { ascending: false }).limit(1);
+        const d = data?.[0]?.parametros?.disponibilidade || {};
+        const l = [d.entrada ? `Entrada a partir das ${d.entrada}` : '', d.saida ? `saída até as ${d.saida}` : ''].filter(Boolean).join(' · ');
+        return l ? [l] : [];
+    }
     return [];
 }
 
@@ -141,6 +157,7 @@ function desenhar() {
         <p class="rz-hint" style="margin-top:0">Escreva uma vez; cada bloco diz para quem é. Ao enviar, o Raiz junta só os blocos daquela pessoa.
         Bloco vazio não entra.</p>
         <p class="rz-hint">${legenda}</p>
+        <p class="rz-hint">Com uso Temporada, o guia do hóspede vai sozinho no WhatsApp quando a reserva é aprovada.</p>
         <div class="rz-list" style="padding:0">${linhas}</div></div>
         <div class="rz-sh-f rz-exec-acoes">${ctx.podeGerir ? '<button type="button" class="rz-btn rz-btn-2" data-gc-novo>+ Bloco</button>' : ''}
         <button type="button" class="rz-btn rz-btn-1" data-gc-ver>Ver e enviar</button></div>`);
