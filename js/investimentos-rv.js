@@ -1,6 +1,11 @@
 // ============================================================================
 // investimentos-rv.js — Raiz Patrimônio · Ramo Investimentos · renda variável (ações, BDR, ETF e fundos imobiliários)
-// Versão: 1.10.0 · 06/12/2026
+// Versão: 1.11.0 · 06/12/2026
+//
+// v1.11.0 (06/12/2026, sessão 20261206-1620-leitura-rotina-sozinha, demanda 885410f9; Nicola 06/12 16:16 "Não deveria ter duas etapas") —
+// marcar o FII já liga a rotina "Relatórios gerenciais dos FIIs" da empresa e desmarcar o último a desliga (migration
+// investimentos_f70_rotina_acompanha_fiis_v1, na fn_ativo_leitura_auto_definir). Sai o aviso que mandava ligar a rotina em Minha empresa;
+// o texto passa a dizer quando roda e quanto conta. Versão anterior: 1.10.0
 //
 // v1.10.0 (06/12/2026, sessão 20261206-1610-leitura-auto-todos-2, demanda 885410f9; Nicola 06/12 16:07 "só comparar o total de FIIs em
 // aberto com o total de IA do plano, e aí o próprio cliente tomar a decisão se ele quer ampliar ou não ... mostra as quantidades e aí dá
@@ -27,18 +32,11 @@
 // botão confirmar ou não") — FII em aberto ganha no Resumo o card "Gestor e estrutura": segmento, composição e valor patrimonial (informe
 // da CVM) e a leitura do relatório gerencial (orientação de proventos com o trecho e a página, indexadores, aluguéis e FIIs de dentro),
 // com Confirmar e Não confere; a confirmação vale para o código na empresa. Versão anterior: 1.6.0
-//
-// v1.6.0 (04/12/2026, sessão 20261204-2300-rv-ficha, demanda 885410f9; PROTOTIPO_INVESTIMENTOS_RV_FICHA v1.0.0, de acordo do Nicola
-// 04/12 22:54 "1 ok · 2 pode deixar como está") — ficha no padrão do Tesouro: o card "Posição e custo médio" sai; a aquisição vai para
-// Condições (primeira aplicação, última movimentação, quantidade, preço médio, custo, data-com e pagamento habituais) e a faixa; os
-// resultados e a projeção vão para o card Indicadores do Financeiro (ganho desde o início, TIR, proventos, não realizado, realizado,
-// rendimento sobre cotação e custo, próximo provento e 12 meses); eventos anunciados num card "Anunciado" no Resumo. Atualizar
-// cotação fica no ⋮ do Valor e do Indicadores. Versão anterior: 1.5.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.5.0 … v1.5.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.6.0 … v1.6.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.10.0';
+export const VERSAO = '1.11.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -354,10 +352,9 @@ export async function alternarLeituraAuto(con, ligar) {
     if (error) { toast(error.message || 'Não consegui gravar.', 'erro'); return; }
     if (con.dadosModelo) con.dadosModelo.gestor_leitura_auto = ligar;
     toast(ligar ? 'Leitura automática ligada' : 'Leitura automática desligada');
-    if (ligar) aviso('Leitura automática', 'Roda quando a rotina "Relatórios gerenciais dos FIIs" está ligada em Minha empresa › Rotinas e alertas › Investimentos. Cada relatório novo conta 1 na Raiz IA da empresa.');
 }
 // v1.9.0 — ligar a leitura automática: só este FII ou todos (conferindo a Raiz IA do plano)
-const AVISO_ROTINA = 'Roda quando a rotina "Relatórios gerenciais dos FIIs" está ligada em Minha empresa › Rotinas e alertas › Investimentos. Cada relatório novo conta 1 na Raiz IA da empresa.';
+const AVISO_ROTINA = 'Toda segunda a Raiz IA confere se saiu relatório novo de cada FII marcado. Cada relatório novo conta 1 na Raiz IA da empresa.';
 async function ligarLeituraAuto(con, codigos) {
     let ok = 0;
     for (const cod of codigos) {
@@ -372,7 +369,7 @@ function escolherLeituraAuto(con) {
     const abrirSheetAcoes = gW('abrirSheetAcoes');
     const tk = String(codigo(con)).toUpperCase();
     const soEste = async () => {
-        if (await ligarLeituraAuto(con, [tk])) { toast('Leitura automática ligada'); aviso('Leitura automática', AVISO_ROTINA); }
+        if (await ligarLeituraAuto(con, [tk])) toast('Leitura automática ligada');
     };
     if (!abrirSheetAcoes) { soEste(); return; }
     abrirSheetAcoes({ titulo: 'Leitura automática', sub: 'Relatório do gestor', acoes: [
