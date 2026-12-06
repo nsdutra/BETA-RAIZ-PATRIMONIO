@@ -1,6 +1,11 @@
 // ============================================================================
 // pessoas-extrato.js — Raiz Patrimônio · Financeiro › Pessoas: saldo de cada pessoa e o extrato dela
-// Versão: 1.4.0 · 06/12/2026
+// Versão: 1.5.0 · 06/12/2026
+//
+// v1.5.0 (06/12/2026, sessão 20261205-2211-acerto-pessoas, demanda 284174a0; FICHA_ACERTO_PESSOAS_PARTES_RAIZ v1.4.0, onda 3b;
+// de acordo do Nicola 06/12 13:01) — liga o módulo novo pessoas-revisar.js: (1) faixa "Revisar o mês" no topo da aba, lida
+// junto com os saldos; marcar um item redesenha os saldos. (2) No extrato de outra pessoa ou parte, a ação "Paguei por <nome>"
+// abre o "Lançar por outra pessoa" já com ela escolhida.
 //
 // v1.4.0 (06/12/2026, sessão 20261205-2211-acerto-pessoas, demanda 284174a0; FICHA_ACERTO_PESSOAS_PARTES_RAIZ v1.2.0, onda 3a;
 // "Pode seguir a onda 3" do Nicola 06/12 10:48) — (1) PARTE (pessoa de fora da empresa, ex.: proprietário externo) tem chave
@@ -28,22 +33,14 @@
 // — export pessoasAjustarItem(linha, aoGravar): o relatório "Balanço entre pessoas · analítico" (relatorios-executivos.js 1.16.0)
 // abre o MESMO ajuste do item (motivo + divisão, fn_divisao_excecao_definir) a partir da linha; ao salvar, fecha o ajuste e
 // chama aoGravar (o relatório se remonta), sem passar pela aba Pessoas.
-//
-// v1.0.1 (17/11/2026, sessão 20261117-0010-financeiro-pessoas-ajustes, demanda 679b2700; teste do Nicola 17/11 00:05, T-3126
-// reprovado) — (1) o AJUSTE do item vira uma tela só, por cima do extrato: motivo e divisão juntos (% por pessoa, adicionar
-// pessoa, tirar, soma), "Salvar ajuste" e "Voltar à divisão padrão"; antes o editor abria por cima e, ao fechar, caía na
-// lista de pessoas. (2) Fechar o item VOLTA AO EXTRATO da pessoa, não à lista. (3) Retirada e acerto (repasse) passam a ser
-// editáveis do extrato: "Editar a retirada" abre as ações de hoje (classificar como extraordinária ou de volta ao fluxo,
-// dividir em partes, excluir); acerto entre pessoas ou com a empresa ganha "Desfazer este registro" (fn_acerto_desfazer).
-// (4) Chips "Retiradas" (regulares) e "Extraordinárias", cada um com a lista dele e os três totais do ano. (5) Sai o
-// "Demonstrativo do mês" do fim do extrato.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.0.1 … v1.0.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.4.0';
+export const VERSAO = '1.5.0';
 
 import { rzToast, rzConfirmar } from './raiz-ui.js';
+import { revisarCarregar, revisarFaixaHtml, revisarLigarFaixa, revisarLancarPorOutra, revisarEu } from './pessoas-revisar.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => Number(v) || 0;
@@ -132,7 +129,9 @@ export async function pessoasRender(ctx) {
     const ab = document.querySelector('#tab-socios .rz-fin-abas button:last-child');
     if (ab && ab.textContent.trim() === 'Balanço') ab.textContent = 'Pessoas';
     corpo.innerHTML = `<p class="text-xs text-center py-3" style="color:var(--sage)">Carregando…</p>`;
-    try { await Promise.all([carregar(), lerGrupos()]); }
+    // v1.5.0 — a revisão do mês vem junto; marcar um item lá redesenha esta aba (saldos do banco de novo)
+    const ctxRev = { cliente: ctx.cliente, competencia: ctx.competencia, rotuloMes: ctx.rotuloMes, aoMudar: () => pessoasRender(CTX), ajustar: pessoasAjustarItem };
+    try { await Promise.all([carregar(), lerGrupos(), revisarCarregar(ctxRev)]); }
     catch (e) {
         console.error('[pessoas] saldos', e);
         corpo.innerHTML = `<div class="rz-card"><div class="rz-empty"><div class="rz-ic"><svg data-lucide="alert-circle"></svg></div><p>Não consegui calcular os saldos agora.<br><small style="color:var(--muted)">${esc(e?.message || e)}</small></p></div></div>`;
@@ -140,7 +139,7 @@ export async function pessoasRender(ctx) {
     }
     const filtro = String(ctx.busca || '').trim().toLowerCase();
     const lista = DADOS.pessoas.filter(p => !filtro || p.nome.toLowerCase().includes(filtro));
-    corpo.innerHTML = (lista.length
+    corpo.innerHTML = (filtro ? '' : revisarFaixaHtml()) + (lista.length
         ? `<div class="rz-card" style="padding:0"><div class="rz-card-h" style="padding:10px 14px 0;margin-bottom:0"><h3>Saldo de cada pessoa</h3><span class="rz-sub">até ${esc(dataBR(ctx.ate))}</span></div>` +
           lista.map(p => `<div class="rz-pes-lin" role="button" tabindex="0" data-pes="${esc(p.chave)}">
               <div class="rz-pes-h"><em class="rz-pes-av${p.pessoaId ? '' : ' rz-neu'}">${esc(iniciais(p.nome))}</em><b>${esc(p.nome)}</b>${saldoPartido(p.total)}<svg data-lucide="chevron-right" class="rz-chev"></svg></div>
@@ -152,6 +151,7 @@ export async function pessoasRender(ctx) {
         el.addEventListener('keydown', ev => { if (ev.key === 'Enter') abrir(); });
     });
     ligarGrupos(corpo);
+    revisarLigarFaixa(corpo);
     icones();
 }
 
@@ -204,11 +204,13 @@ async function abrirExtrato(chave) {
         <div class="rz-pes-tot">${GRUPOS.map(([k, n]) => `<button type="button" data-f="${k}" class="${FILTRO === k ? 'rz-on' : ''}"><small>${n}</small><b>${esc(sinal(p[k]))}</b></button>`).join('')}</div>
         <div class="rz-chips">${[['tudo', 'Tudo'], ...GRUPOS, ['ret', 'Retiradas'], ['ext', 'Extraordinárias']].map(([k, n]) => `<button type="button" class="rz-chip${FILTRO === k ? ' rz-on' : ''}" data-f="${k}">${n}</button>`).join('')}</div>
         ${FILTRO === 'ret' || FILTRO === 'ext' ? '' : `<div class="rz-seg" role="group" aria-label="Período do extrato">${[['mes', 'Só o mês'], ['acum', 'Acumulado']].map(([k, n]) => `<button type="button" data-per="${k}" class="${PERIODO === k ? 'rz-on' : ''}">${n}</button>`).join('')}</div>`}
-        ${corpo}`;
+        ${corpo}${FILTRO === 'ret' || FILTRO === 'ext' || !(p.parteId || (p.pessoaId && p.pessoaId !== revisarEu())) ? ''
+        : `<button type="button" class="rz-act" data-porotra style="margin-top:10px"><div class="rz-ic"><svg data-lucide="hand-coins"></svg></div><div>Paguei por ${esc(String(p.nome).split(' ')[0])}<small>Lança e ela passa a dever a você</small></div></button>`}`;
     sheet.insertAdjacentHTML('beforeend', `<div class="rz-sh-f">
         <button type="button" class="rz-btn rz-btn-2" data-ret ${p.pessoaId && podeRet ? '' : 'disabled'}>Lançar retirada</button>
         <button type="button" class="rz-btn rz-btn-1" data-quitar ${(p.pessoaId || p.parteId) && podeRet && abertos.length ? '' : 'disabled'}>Quitar${abertos.length ? ` (${abertos.length})` : ''}</button></div>`);
     sheet.querySelectorAll('[data-f]').forEach(el => el.addEventListener('click', () => { FILTRO = el.dataset.f; abrirExtrato(chave); }));
+    sheet.querySelector('[data-porotra]')?.addEventListener('click', () => { g('fecharSheet')?.(); revisarLancarPorOutra(p.parteId ? { tipo: 'parte', id: p.parteId, nome: p.nome } : { tipo: 'pessoa', id: p.pessoaId, nome: p.nome }); });
     sheet.querySelectorAll('[data-per]').forEach(el => el.addEventListener('click', () => { PERIODO = el.dataset.per; abrirExtrato(chave); }));
     sheet.querySelectorAll('[data-aj]').forEach(el => el.addEventListener('click', () => abrirAjuste(p, el.dataset.aj)));
     sheet.querySelector('[data-ret]')?.addEventListener('click', () => { g('fecharSheet')?.(); CTX.lancarRetirada?.(p.pessoaId); });
