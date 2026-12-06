@@ -1,6 +1,12 @@
 // ============================================================================
 // investimentos-rv.js — Raiz Patrimônio · Ramo Investimentos · renda variável (ações, BDR, ETF e fundos imobiliários)
-// Versão: 1.6.0 · 04/12/2026
+// Versão: 1.7.0 · 06/12/2026
+//
+// v1.7.0 (06/12/2026, sessão 20261206-0010-rv-relatorios, demanda 885410f9; F62 v2 e F66 do PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.12.0, ideia
+// do Nicola 06/12 00:00 "deixar isto no lançamento do investimento em aberto ... um card que mostre seu tipo e estrutura e a projeção e um
+// botão confirmar ou não") — FII em aberto ganha no Resumo o card "Gestor e estrutura": segmento, composição e valor patrimonial (informe
+// da CVM) e a leitura do relatório gerencial (orientação de proventos com o trecho e a página, indexadores, aluguéis e FIIs de dentro),
+// com Confirmar e Não confere; a confirmação vale para o código na empresa. Versão anterior: 1.6.0
 //
 // v1.6.0 (04/12/2026, sessão 20261204-2300-rv-ficha, demanda 885410f9; PROTOTIPO_INVESTIMENTOS_RV_FICHA v1.0.0, de acordo do Nicola
 // 04/12 22:54 "1 ok · 2 pode deixar como está") — ficha no padrão do Tesouro: o card "Posição e custo médio" sai; a aquisição vai para
@@ -22,15 +28,11 @@
 // v1.3.0 (29/11/2026, sessão 20261129-1610-investimentos-p1-p5, demanda 885410f9; de acordo do Nicola 29/11 16:03, P2) — Compra e
 // Venda ganham o campo "Conta" (de onde sai ou para onde vai o dinheiro), já com a conta do único dono da conta de investimento;
 // vai como p_conta_id da fn_rv_evento_registrar v2. Nos outros eventos e no lote, a função usa a mesma conta padrão.
-//
-// v1.2.0 (27/11/2026, sessão 20261127-1810-investimentos-i3a-2, demanda 885410f9; FICHA_I3A_COLAR_PRECOS v1.0.0, F30; Nicola
-// 27/11 18:09 "2 e 3 ok") — "Colar preços": uma linha por código (código; preço; data opcional) colada da planilha do cliente;
-// conferência com o valor novo de cada posição antes de gravar (fn_cotacoes_colar). Sem API de cotação de ações.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.1.0 … v1.1.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.2.0 … v1.2.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.6.0';
+export const VERSAO = '1.7.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -62,6 +64,7 @@ const INFO = {
     desdobramento: ['Desdobramento', 'Cada ação vira mais de uma (fator 2: cada 1 vira 2). A quantidade multiplica pelo fator e o preço médio divide; o custo não muda.'],
     grupamento: ['Grupamento', 'Várias ações viram uma (fator 10: cada 10 viram 1). A quantidade divide pelo fator e o preço médio multiplica; o custo não muda.'],
     amortizacao: ['Amortização (FII)', 'O fundo devolve parte do capital. O valor recebido entra no caixa e baixa o custo; o preço médio cai na mesma proporção.'],
+    gestor: ['Gestor e estrutura', 'Segmento, composição e valor patrimonial vêm do informe mensal que o fundo entrega à CVM. A orientação de proventos, os indexadores e os FIIs de dentro são lidos pela IA no relatório gerencial do fundo (B3) e só entram nos relatórios depois que você confirma. Se o gestor mudar a orientação, você recebe um aviso para conferir de novo.'],
     ajuste: ['Ajustar preço médio', 'Se a corretora mostra outro preço médio, grave um acerto com data. Ele fica na memória do cálculo e os próximos movimentos partem dele.'],
 };
 const NOME_EV = { posicao_inicial: 'Posição inicial', compra: 'Compra', venda: 'Venda', subscricao: 'Emissão (subscrição)', bonificacao: 'Bonificação',
@@ -120,6 +123,7 @@ export async function aplicarFichaRV(con, raiz, { aoMudar, abrirRegistrar } = {}
     if (temEventos) condicoesRV(raiz, con, p, prov); else cardSemPosicao(raiz, con, p);
     cardAnunciados(raiz, con, p);
     if (ind) desenharIndicadoresRV(ind, con, p, lanc, prov);
+    cardGestor(raiz, con).catch(e => console.warn('[rv] gestor:', e?.message || e)); // v1.7.0
 }
 // lançamentos do contrato (financeiro do ativo): operações, proventos recebidos e previstos
 async function lancamentosRV(contratoId) {
@@ -195,6 +199,64 @@ function cardAnunciados(raiz, con, p) {
         <i data-lucide="chevron-right" class="rz-chev"></i></div>`).join('')}</div>`);
     raiz.querySelectorAll('#fc-card-rv-anuncio [data-rv-anuncio]').forEach(r => r.addEventListener('click', () => tratarAnuncio(con, p, anunciados[Number(r.dataset.rvAnuncio)])));
     icones();
+}
+// ---------------------------------------------------------------------------------------------------- gestor e estrutura (v1.7.0)
+// v1.7.0 (F62 v2 + F66) — FII em aberto: tipo e segmento (informe da CVM), composição, e a leitura do relatório gerencial (orientação
+// de proventos, indexadores, FIIs de dentro) com Confirmar / Não confere. A confirmação vale para o código na empresa
+// (fn_ativo_dado_confirmar grava em todos os contratos em aberto do mesmo código).
+const CL_GESTOR = { imoveis: 'Imóveis', cri: 'CRI', lci: 'LCI e letras', cotas_fii: 'Cotas de FII', outros_fundos: 'Outros fundos', sociedades: 'Sociedades', caixa: 'Caixa', outros: 'Outros' };
+const IX_GESTOR = { ipca: 'IPCA', igpm: 'IGP-M', cdi: 'CDI', pre: 'Pré', outros: 'Outros' };
+const pctTxt = (o, nomes) => Object.entries(o || {}).filter(([, v]) => Number(v) > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${nomes[k] || k} ${n2(v, 0)}%`).join(' · ');
+const orientTxt = (o) => (!o || !(Number(o.min) > 0) ? 'sem orientação de proventos'
+    : `R$ ${n2(o.min)}${Number(o.max) && Number(o.max) !== Number(o.min) ? ' a ' + n2(o.max) : ''}/cota${o.ate ? ' até ' + String(o.ate).slice(5, 7) + '/' + String(o.ate).slice(0, 4) : ''}`);
+async function cardGestor(raiz, con) {
+    raiz.querySelector('#fc-card-rv-gestor')?.remove();
+    if (con.tipoContrato !== 'inv_rv_fii') return;
+    const tk = String(codigo(con)).toUpperCase();
+    const ref = raiz.querySelector('#fc-card-apl-oc') || raiz.querySelector('[data-fc-secao="resumo.condicoes"]'); if (!ref) return;
+    const [{ data: dados }, { data: cons }] = await Promise.all([
+        db().from('investimento_ativo_dados').select('id, fonte, competencia, segmento, vp_cota, composicao, orientacao, documento_url, lido_em').eq('codigo', tk).order('competencia', { ascending: false }).order('lido_em', { ascending: false }).limit(12),
+        db().from('contratos').select('dados_modelo').eq('cliente_id', con.clienteId).eq('modelo', 'investimento').eq('tipo_contrato', 'inv_rv_fii')]);
+    const cvm = (dados || []).find(d => d.fonte === 'cvm_informe_mensal'), ger = (dados || []).find(d => d.fonte === 'relatorio_gerencial');
+    if (!cvm && !ger) return;
+    const confs = (cons || []).filter(c => String(c.dados_modelo?.ticker || '').toUpperCase() === tk && c.dados_modelo?.gestor_confirmacao).map(c => c.dados_modelo.gestor_confirmacao)
+        .sort((a, b) => String(b.em || '').localeCompare(String(a.em || '')));
+    const g = confs[0] || null, ant = g && g.decisao === 'confirmado' && ger && g.dado_id !== ger.id ? (dados || []).find(d => d.id === g.dado_id) : null;
+    const semTrecho = (o) => JSON.stringify(Object.fromEntries(Object.entries(o || {}).filter(([k]) => !['trecho', 'pagina'].includes(k)).sort()));
+    const estado = !ger ? null : g && g.dado_id === ger.id ? g.decisao : (g && g.decisao === 'confirmado') ? (ant && semTrecho(ant.orientacao) === semTrecho(ger.orientacao) ? 'igual' : 'mudou') : 'confirmar';
+    const mesAno = (d) => String(d || '').slice(0, 7).split('-').reverse().join('/');
+    const comp = ger?.composicao || {}, o = ger?.orientacao;
+    const linhas = [];
+    if (cvm) {
+        linhas.push(['Segmento', esc(cvm.segmento || '—')]);
+        if (cvm.composicao?.tipo) linhas.push(['Patrimônio em', esc(pctTxt(cvm.composicao.tipo, CL_GESTOR))]);
+        if (Number(cvm.vp_cota) > 0) linhas.push(['Valor patrimonial da cota', esc(moeda(cvm.vp_cota))]);
+    }
+    if (ger) {
+        linhas.push(['Orientação de proventos', esc(orientTxt(o))]);
+        if (comp.indexador && pctTxt(comp.indexador, IX_GESTOR)) linhas.push(['Crédito por indexador', esc(pctTxt(comp.indexador, IX_GESTOR))]);
+        if (comp.alugueis && pctTxt(comp.alugueis, IX_GESTOR)) linhas.push(['Aluguéis por índice', esc(pctTxt(comp.alugueis, IX_GESTOR))]);
+        if ((comp.fiis || []).length) linhas.push(['FIIs de dentro', esc(comp.fiis.slice(0, 6).map(f => `${f.codigo} ${n2(f.pct, 1)}%`).join(' · ') + (comp.fiis.length > 6 ? ` e mais ${comp.fiis.length - 6}` : ''))]);
+    }
+    const st = { confirmar: ['rz-warn', 'Leitura nova para conferir'], mudou: ['rz-warn', `Mudou · antes ${orientTxt(ant?.orientacao)}`], confirmado: ['rz-ok', 'Confirmado por você'],
+        igual: ['rz-ok', 'Igual à confirmada'], nao_confere: ['rz-bad', 'Marcado como não confere'] }[estado];
+    const fonteTxt = `${cvm ? 'Informe da CVM de ' + mesAno(cvm.competencia) : ''}${cvm && ger ? ' · ' : ''}${ger ? 'relatório gerencial de ' + mesAno(ger.competencia) + ' lido pela IA' : ''}`;
+    ref.insertAdjacentHTML('beforebegin', `<div class="rz-card" id="fc-card-rv-gestor"><div class="rz-card-h"><h3>Gestor e estrutura</h3>${infoBtn('gestor')}</div>
+        ${st ? `<p class="rz-desc"><span class="rz-st ${st[0]}">${esc(st[1])}</span></p>` : ''}
+        <div class="rz-kv">${linhas.map(([k, v]) => `<div class="rz-full"><small>${esc(k)}</small><b>${v}</b></div>`).join('')}</div>
+        ${o?.trecho ? `<p class="rz-desc">“${esc(o.trecho)}”${o.pagina ? ' · página ' + esc(o.pagina) : ''}</p>` : ''}
+        <p class="rz-desc">${esc(fonteTxt)}${ger?.documento_url ? ` · <a href="${esc(ger.documento_url)}" target="_blank" rel="noopener">abrir o relatório</a>` : ''}</p>
+        ${['confirmar', 'mudou'].includes(estado) ? `<button type="button" class="rz-act" data-rv-gestor="confirmado"><div class="rz-ic"><svg data-lucide="check"></svg></div><div>Confirmar<small>Entra nos relatórios</small></div></button>
+        <button type="button" class="rz-act" data-rv-gestor="nao_confere"><div class="rz-ic"><svg data-lucide="x"></svg></div><div>Não confere<small>Fica de fora</small></div></button>` : ''}</div>`);
+    const card = raiz.querySelector('#fc-card-rv-gestor');
+    card.querySelectorAll('[data-rv-gestor]').forEach(b => b.addEventListener('click', async () => {
+        if (bloqueado()) return;
+        const { error } = await db().rpc('fn_ativo_dado_confirmar', { p_cliente_id: con.clienteId, p_dado: ger.id, p_decisao: b.dataset.rvGestor, p_obs: null });
+        if (error) { toast(error.message || 'Não consegui gravar.', 'erro'); return; }
+        toast(b.dataset.rvGestor === 'confirmado' ? 'Orientação confirmada' : 'Marcado como não confere');
+        cardGestor(raiz, con);
+    }));
+    ligarInfos(card);
 }
 // TIR anual dos fluxos [{d, v}] (aplicado negativo, recebido positivo), por bisseção
 function tirAnual(fluxos) {

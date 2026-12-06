@@ -1,8 +1,11 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.29.0 (03/12/2026 — filtro Pessoa no card Investimentos)
+// VERSÃO: Beta v2.30.0 (06/12/2026 — relatórios Dividendos e cotas e Carteira por dentro)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.30.0) (06/12/2026, sessão 20261206-0010-rv-relatorios, demanda 885410f9; F66 do PLANO_EXECUCAO_INVESTIMENTOS_I5
+//   v1.12.0, de acordo do Nicola 05/12 23:48) — "Relatórios de investimentos" ganha "Dividendos e cotas" e "Carteira por dentro"
+//   (js/investimentos-rv-relatorios.js), com a pessoa escolhida no card. Versão anterior: 2.29.0
 // NOVIDADES (Beta v2.29.0) (03/12/2026, sessão 20261203-1840-filtro-pessoa, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.6.0,
 //   F53, de acordo do Nicola 03/12 18:39) — o card Investimentos ganha o botão "Pessoa": mostra a carteira de uma pessoa (dona da conta
 //   pela Propriedade do ativo, da empresa ou externa), pela parte dela quando a conta tem mais de um dono. Versão anterior: 2.28.0
@@ -150,7 +153,7 @@
 // Versões anteriores (v2.4.0 … v2.4.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.29.0';
+export const VERSAO = '2.30.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 
 // ---------------------------------------------------------------------
@@ -1461,6 +1464,10 @@ window.abrirRelatoriosInvestimentos = () => {
         if (typeof rzMostrarBloqueio === 'function' && rzMostrarBloqueio(cod)) return;
         if (typeof window.abrirRelatorioExecutivo === 'function') window.abrirRelatorioExecutivo(tipo, invTitular.k ? { titular: invTitular.k, titularNome: invTitular.nome } : {});
     }, 60);
+    const abrirRV = (tipo) => () => setTimeout(() => { // v2.30.0 — R10 e R11 (tela própria)
+        if (typeof rzMostrarBloqueio === 'function' && rzMostrarBloqueio('relatorios.investimentos')) return;
+        import('./investimentos-rv-relatorios.js').then(m => m.abrirRelatorioRV(tipo, invTitular.k ? { titular: invTitular.k, titularNome: invTitular.nome } : {}));
+    }, 60);
     abrirSheetAcoes({ titulo: 'Relatórios de investimentos', sub: 'Tela, PDF e planilha', acoes: [
         { icone: 'pie-chart', titulo: 'Índices e liquidez', sub: 'Índice, prazo e rendimento', aoTocar: abrir('relatorios.investimentos', 'inv_indices') },
         { icone: 'trending-up', titulo: 'Evolução da carteira', sub: 'Valor e ganho mês a mês', aoTocar: abrir('relatorios.investimentos', 'inv_evolucao') },
@@ -1468,6 +1475,8 @@ window.abrirRelatoriosInvestimentos = () => {
         { icone: 'receipt', titulo: 'Custos dos investimentos', sub: 'IR, IOF e taxas', aoTocar: abrir('relatorios.investimentos', 'inv_custos') },
         { icone: 'landmark', titulo: 'Exposição ao FGC', sub: 'Quanto passa da garantia', aoTocar: abrir('relatorios.investimentos_fgc', 'fgc') },
         { icone: 'line-chart', titulo: 'Renda variável', sub: 'Posição e resultado', aoTocar: abrir('relatorios.investimentos', 'rv') },
+        { icone: 'coins', titulo: 'Dividendos e cotas', sub: 'Por cota, DY e projeção', aoTocar: abrirRV('dividendos') }, // v2.30.0
+        { icone: 'layers', titulo: 'Carteira por dentro', sub: 'O que há dentro dos FIIs', aoTocar: abrirRV('composicao') }, // v2.30.0
     ] });
 };
 
