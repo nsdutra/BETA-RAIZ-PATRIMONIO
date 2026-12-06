@@ -4,6 +4,17 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.490.166) — import map: investimentos 1.22.0, investimentos-rv 1.8.0, comum-minha-empresa 1.25.0 (relatório do gestor
+  a pedido por FII; dem 885410f9). Código novo fora do index.
+Anteriores: .165 · .164 · .163
+v1.490.7–25: ver CHANGELOG_APP.md.
+------------------------------------------------------------------
+Versões anteriores (v1.490.7 … v1.490.7): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.490.7) — lupa por administradora; import map.
 Versão anterior (Beta v1.490.6):
 DATA: 12/11/2026 (demanda 89abec4f)

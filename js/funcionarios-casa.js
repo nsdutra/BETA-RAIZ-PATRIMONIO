@@ -1,6 +1,10 @@
 // ============================================================================
 // funcionarios-casa.js — Raiz Patrimônio · Programa Funcionários da casa (ramo Família)
-// Versão: 1.0.0 · 05/12/2026
+// Versão: 1.1.0 · 06/12/2026
+//
+// v1.1.0 (06/12/2026, sessão 20261206-1523-rotina-casa, demanda e6e83aa1; PROPOSTA_ROTINA_DA_CASA_RAIZ v1.2.0, de acordo do Nicola
+// 06/12 15:23) — botão "Guia da casa" no rodapé (abre guia-casa.js 1.0.0: blocos por destinatário, envio pelo WhatsApp).
+// Versão anterior: 1.0.0.
 //
 // v1.0.0 (05/12/2026, sessão 20261205-2310-rotina-casa, demanda e6e83aa1; PLANO_EXECUCAO_ROTINA_CASA_F1 v1.5.0, de acordo do Nicola
 // 05/12 22:54 e 23:10 "Ok. Siga") — criação. Aberto pelo programa "Funcionários" da casa (cofre-controles.js › abrirExecucao).
@@ -11,7 +15,7 @@
 // para a mais nova, e o lançamento vira realizado na data do pagamento (fn_ocorrencia_espelha_despesa).
 // Sob demanda: só a semana corrente é prevista, ao abrir a tela; nada para meses à frente; nenhum alerta.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 
@@ -151,6 +155,7 @@ export async function abrirFuncionarios(o) {
         você marca se ela veio e, ao pagar, o Financeiro baixa as diárias.</p>`;
     const sheet = abrirSheet(cab('Funcionários', ctx.nomeCasa) + `<div class="rz-sh-b">${resumo}${r.diaristas.map(p => blocoDiarista(r, p)).join('') || vazio}</div>`
         + `<div class="rz-sh-f rz-exec-acoes">${ctx.podeGerir ? '<button type="button" class="rz-btn rz-btn-1" data-fc-nova>+ Diarista</button>' : ''}`
+        + '<button type="button" class="rz-btn rz-btn-2" data-fc-guia>Guia da casa</button>'
         + '<button type="button" class="rz-btn rz-btn-3" data-fc-mais>Mais</button></div>');
     icones();
     sheet.querySelectorAll('[data-fc-oc]').forEach(b => b.addEventListener('click', () => acoesDiaria(r, r.ocs.find(x => x.id === b.dataset.fcOc))));
@@ -158,6 +163,9 @@ export async function abrirFuncionarios(o) {
     sheet.querySelectorAll('[data-fc-pagar]').forEach(b => b.addEventListener('click', () => folhaPagar(r, b.dataset.fcPagar)));
     sheet.querySelectorAll('[data-fc-mes]').forEach(b => b.addEventListener('click', () => folhaMes(r, b.dataset.fcMes)));
     sheet.querySelector('[data-fc-nova]')?.addEventListener('click', () => folhaNovaDiarista());
+    sheet.querySelector('[data-fc-guia]')?.addEventListener('click', () => import('./guia-casa.js')
+        .then(m => m.abrirGuia({ ativoId: ctx.ativoId, clienteId: ctx.clienteId, nomeCasa: ctx.nomeCasa, podeGerir: ctx.podeGerir }))
+        .catch(() => aviso('Não consegui abrir o Guia da casa.', 'erro')));
     sheet.querySelector('[data-fc-mais]')?.addEventListener('click', () => g('abrirSheetAcoes')?.({ titulo: 'Funcionários', sub: ctx.nomeCasa, empilhar: true, acoes: [
         ...(ctx.verLista ? [{ icone: 'list', titulo: 'Ver itens do programa', codigo: 'ciclos.ver', sub: 'Combinados em lista', aoTocar: ctx.verLista }] : []),
     ] }));
