@@ -1,6 +1,13 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.36.0 · 04/12/2026
+   Versão: 1.37.0 · 05/12/2026
+
+   v1.37.0 (05/12/2026, sessão 20261205-2138-robo-ferramentas, demanda 15b58247; PLANO_EXECUCAO_ESCALA_LETRAS_RAIZ v1.0.0, de acordo do
+   Nicola 05/12 22:30) — ESCALA DE LETRAS, FASE 1: tokens menores (--fs-heroi 24→20 · --fs-tela 22→19 · --fs-titulo 17→16 · --fs-card
+   15→14 · --fs-corpo 14→13,5 · --fs-sec 12,5→12 · --fs-min 12→11,5 · --fs-mini 11) e 226 font-size em px trocados pelo token da faixa
+   (≤11 mini · ≤12 min · ≤13 sec · ≤14 corpo · 15–16 card · 17–19 titulo · 20–22 tela · ≥24 heroi). Ficam em px: campo de formulário
+   (16 px, zoom do iPhone), texto de SVG do anel, rubrica da assinatura, anel do checklist e os dois 10,5 px de gráfico e calendário;
+   o atalho font: (marca, PDF) fica para a fase 2. Versão anterior: 1.36.0
 
    v1.36.0 (04/12/2026, sessão 20261204-2330-lista-agrupada, demanda 885410f9; PROTOTIPO_LISTA_CONTRATOS_AGRUPAR v1.0.0, de acordo do
    Nicola 04/12 23:13) — barra "Agrupar · Ordenar · Filtros" das listas longas (.rz-la*, js/nucleo/lista-agrupada.js) e o cabeçalho de
@@ -372,7 +379,7 @@
         .rz-marca-v{display:flex;flex-direction:column;align-items:center;gap:2px}
         .rz-marca-v b{font:800 40px/1 var(--font-title);letter-spacing:-.02em;color:#fff;margin-top:6px}
         .rz-marca-v small{font:600 11px var(--font-body);letter-spacing:.2em;color:#9fc3ae}
-        .rz-splash-visao{color:#cfe0d6;font-size:14px;line-height:1.45;margin:0 12px}
+        .rz-splash-visao{color:#cfe0d6;font-size:var(--fs-corpo);line-height:1.45;margin:0 12px}
         .rz-sh-marca{text-align:center;margin:10px 0 2px}
         .rz-marca-h{display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
         .rz-marca-h b{font:800 18px/1 var(--font-title);letter-spacing:-.02em;color:var(--pine)}
@@ -389,19 +396,19 @@
            cabeçalho, barra digitável (6+ empresas), chips por plano, lista em card claro, Sair no rodapé. */
         .rz-esc-topo{margin:4px 2px 12px}
         .rz-esc-ola{font:700 24px var(--font-title);letter-spacing:-.02em;color:#fff;margin:0}
-        .rz-esc-sub{color:#b9d0c3;font-size:14px;margin:4px 0 0}
+        .rz-esc-sub{color:#b9d0c3;font-size:var(--fs-corpo);margin:4px 0 0}
         #area-selecao-empresa .rz-topo{margin-bottom:10px}
         #area-selecao-empresa .rz-search{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#cfe0d6}
         #area-selecao-empresa .rz-search.rz-search-in input{color:#fff}
         #area-selecao-empresa .rz-search.rz-search-in input::placeholder{color:#b9d0c3}
         #area-selecao-empresa .rz-search-x{background:rgba(255,255,255,.16);color:#fff}
-        .rz-esc-grupo{color:#9fc3ae;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin:10px 4px 6px}
+        .rz-esc-grupo{color:#9fc3ae;font-size:var(--fs-min);font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin:10px 4px 6px}
         #lista-selecao-empresa .rz-card{margin-bottom:4px;color:var(--ink)}
         #lista-selecao-empresa .rz-row{width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;font:inherit;color:inherit}
         #lista-selecao-empresa .rz-row:last-child{border-bottom:0}
         #lista-selecao-empresa .rz-ic img{width:100%;height:100%;object-fit:contain;border-radius:inherit}
         #lista-selecao-empresa .rz-ic.rz-esc-sigla{font:700 15px var(--font-title)}
-        .rz-esc-aviso{color:#f0c88a;font-size:13px;margin:0 4px 8px}
+        .rz-esc-aviso{color:#f0c88a;font-size:var(--fs-sec);margin:0 4px 8px}
         .rz-esc-vazio{text-align:center;margin:10px 0}
         /* v1.360.0 (Nicola 10/10 23:05: "ficou apertada") — na escolha de empresa saem a foto e o título da splash, os chips e
            a linha de versão solta; a tela começa no "Olá", a lista ocupa o resto e o rodapé junta versão (esq.) e Sair (dir.). */
@@ -419,7 +426,7 @@
         #splash-screen.splash-lista-ativa .rz-esc-linha #btn-falar-bot-splash{position:relative;top:auto;right:auto;flex:none}
         #area-selecao-empresa .rz-topo.rz-esc-linha{margin-bottom:6px}
         .rz-esc-rodape{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 4px 0}
-        .rz-esc-versao{color:#9fc3ae;font-size:12px}
+        .rz-esc-versao{color:#9fc3ae;font-size:var(--fs-min)}
         .rz-esc-rodape button{background:none;border:0;color:#fff;font:600 14px var(--font-body, inherit);display:flex;align-items:center;gap:6px;cursor:pointer;padding:8px 4px}
         .rz-esc-rodape svg{width:16px;height:16px}
         /* v1.378.0 — continuidade splash → empresas → app (PROTOTIPO_CONTINUIDADE_SPLASH_APP_RAIZ v1.0.0, C1–C5).
@@ -428,7 +435,7 @@
         .rz-splash-arte{transition:height .9s cubic-bezier(.3,.8,.25,1)}
         #splash-screen.splash-lista-ativa .rz-splash-arte,#splash-screen.rz-esc-abrindo .rz-splash-arte{display:block;height:min(250px,32vh)}
         #splash-screen.splash-lista-ativa #splash-conteudo,#splash-screen.rz-esc-abrindo #splash-conteudo{padding-top:calc(var(--rz-chao,190px) + 2px)}
-        #splash-screen.splash-lista-ativa .rz-esc-ola{font-size:22px}
+        #splash-screen.splash-lista-ativa .rz-esc-ola{font-size:var(--fs-tela)}
         #splash-screen.splash-lista-ativa .rz-sp-raizes{opacity:.3!important;transition:opacity .6s}
         #splash-screen.rz-esc-abrindo .rz-sp-raizes{opacity:0!important;transition:opacity .4s} /* v1.419.0 — as raízes descem para o "Abrindo" */
         /* v1.420.0 — principal com subativos na lista de Ativos: ícone com borda na cor do ramo e o número de subativos */
@@ -448,8 +455,8 @@
             background:var(--tile);background:color-mix(in srgb,var(--ramo-grupo,var(--sage)) 18%,var(--card));border:1px solid var(--line);color:var(--ink)} /* v1.439.4 (item 49): sem o fio forte, fundo 12%→18% */
         .rz-ramo-faixa:first-child{margin-top:4px}
         #ativos-lista > .rz-ramo-faixa + .rz-card{margin-top:0;border-top:0;border-top-left-radius:0;border-top-right-radius:0}
-        .rz-ramo-faixa h3{font-family:var(--font-title);font-size:16px;font-weight:600;flex:1;min-width:0;margin:0;color:inherit}
-        .rz-ramo-faixa>b{font-size:14px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+        .rz-ramo-faixa h3{font-family:var(--font-title);font-size:var(--fs-card);font-weight:600;flex:1;min-width:0;margin:0;color:inherit}
+        .rz-ramo-faixa>b{font-size:var(--fs-corpo);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
         .rz-ramo-faixa-ic{position:relative;width:38px;height:38px;margin:0 -2px;border-radius:11px;background:var(--ramo-grupo,var(--sage));color:var(--card);display:inline-flex;align-items:center;justify-content:center;flex:none}
         .rz-ramo-faixa-ic svg{width:19px;height:19px}
         /* item 48 — o ícone e a setinha recolhem/abrem a lista do ramo; recolhido, a faixa fica com os 4 cantos do card */
@@ -481,7 +488,7 @@
         /* v1.421.0 (usos fatia 4) — Programas no chip Controles: sugestão (mesmo tom da sugestão da Raiz IA), cabeçalho do
            programa sobre os itens dele e, na folha Aceitar, os campos de data só do item marcado */
         .rz-prog-sug{padding:10px 12px;border-radius:12px;background:var(--brass-bg);margin:0 0 10px}
-        .rz-prog-sug small{display:block;color:var(--brass-deep);font-weight:700;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+        .rz-prog-sug small{display:block;color:var(--brass-deep);font-weight:700;font-size:var(--fs-mini);letter-spacing:.04em;text-transform:uppercase}
         .rz-prog-sug b{display:block;margin-top:2px}
         .rz-prog-sug .rz-desc{display:block;margin:2px 0 0}
         .rz-prog-sug .rz-desc svg{width:13px;height:13px;vertical-align:-2px}
@@ -494,16 +501,16 @@
         .rz-prog-campos .rz-f{flex:1 1 130px;margin:0}
         .rz-prog-it:has(input[type=checkbox]:not(:checked)) .rz-prog-campos{display:none}
         /* v1.425.0 (usos fatia 6b) — execução do programa: botão no grupo, fases e custo na tela da obra/safra */
-        .rz-prog-exec{display:inline-flex;align-items:center;gap:6px;margin:6px 0 4px 19px;padding:6px 10px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+        .rz-prog-exec{display:inline-flex;align-items:center;gap:6px;margin:6px 0 4px 19px;padding:6px 10px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-sec);font-weight:600;cursor:pointer}
         .rz-prog-exec svg{width:15px;height:15px}
-        .rz-exec-custo{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 12px;font-size:13px;color:var(--muted)}
+        .rz-exec-custo{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 12px;font-size:var(--fs-sec);color:var(--muted)}
         .rz-exec-custo b{color:var(--ink);font-variant-numeric:tabular-nums}
         .rz-exec-fases{margin:0 0 6px}
         .rz-exec-f{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
         .rz-exec-f:last-child{border-bottom:0}
         .rz-exec-f .rz-tx{flex:1;min-width:0}
         .rz-exec-f .rz-tx b{display:block;font-weight:600}
-        .rz-exec-f .rz-tx span{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .rz-exec-f .rz-tx span{display:block;font-size:var(--fs-sec);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .rz-exec-ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--line);color:var(--muted)}
         .rz-exec-ic svg{width:15px;height:15px}
         .rz-exec-concluida .rz-exec-ic{background:var(--sprout);color:var(--card)}
@@ -513,7 +520,7 @@
         .rz-exec-acoes{display:flex;flex-wrap:wrap;gap:8px}
         /* v1.426.0 (usos fatia 7) — membros: contagem por categoria e fase no card do rebanho, campos lado a lado nas folhas */
         .rz-mb-cnts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
-        .rz-mb-cnt{display:inline-flex;align-items:baseline;gap:4px;padding:3px 9px;border-radius:999px;background:var(--tile);font-size:12.5px;color:var(--muted)}
+        .rz-mb-cnt{display:inline-flex;align-items:baseline;gap:4px;padding:3px 9px;border-radius:999px;background:var(--tile);font-size:var(--fs-sec);color:var(--muted)}
         .rz-mb-cnt b{color:var(--ink);font-variant-numeric:tabular-nums}
         .rz-mb-fase{background:var(--info-bg)}
         .rz-mb-busca{margin:0 0 8px}
@@ -521,7 +528,7 @@
         .rz-mb-ciclo .rz-btn{margin-top:8px}
         .rz-exec-atraso .rz-tx span{color:var(--wine)}
         .rz-exec-acoes .rz-btn{flex:1 1 140px}
-        .rz-esc-grupo{text-transform:none;letter-spacing:0;font-size:12.5px;color:#a9c4b6}
+        .rz-esc-grupo{text-transform:none;letter-spacing:0;font-size:var(--fs-sec);color:#a9c4b6}
         #lista-selecao-empresa .rz-card{background:none;border:0;box-shadow:none;padding:0;margin:0}
         #lista-selecao-empresa .rz-row{display:flex;align-items:center;gap:12px;min-height:66px;padding:10px 12px;margin-bottom:8px;border:0!important;border-radius:16px;background:#f7f1e4;color:var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.14);transition:transform .25s,box-shadow .25s}
         #lista-selecao-empresa .rz-row:active{transform:scale(.98)}
@@ -539,7 +546,7 @@
         #splash-screen.rz-esc-abrindo .rz-splash-foto,#splash-screen.rz-esc-abrindo .rz-splash-titulo,#splash-screen.rz-esc-abrindo #splash-ia-tooltip{display:none!important}
         #rz-esc-abre .rz-esc-logo{width:auto;min-width:56px;height:56px;padding:6px 10px;margin:0 auto;display:inline-flex}
         #rz-esc-abre .rz-esc-nome{font:700 22px/1.2 var(--font-title);letter-spacing:-.02em;color:#fff;margin:0 16px}
-        #rz-esc-abre p{color:#a9c4b6;font-size:13px;margin:12px 0 0}
+        #rz-esc-abre p{color:#a9c4b6;font-size:var(--fs-sec);margin:12px 0 0}
         #rz-esc-abre svg.rz-raizes{display:block;width:240px;height:150px;margin:18px auto 0}
         /* v1.420.0 — raízes finas (pivotante → laterais → radicelas), desenhadas em sequência; largura e opacidade por traço */
         #rz-esc-abre svg.rz-raizes-finas{width:min(280px,72vw);height:auto;aspect-ratio:240/140}
@@ -556,15 +563,15 @@
         #bottom-nav-bar button{position:relative;color:var(--sage)}
         #bottom-nav-bar button.bottomnav-active{color:var(--ramo-txt)} /* v1.368.0 (marca e ramos, fase 2) — a cor saiu do JS (style inline) para cá */
         /* v1.303.0 (UX F2.2, UXR-05/22) — número de pendências na aba Alertas, na cor da pior severidade */
-        #bottom-nav-bar .rz-nav-n{position:absolute;top:3px;left:calc(50% + 4px);min-width:20px;height:20px;padding:0 6px;border-radius:10px;font-size:12px;font-weight:700;line-height:20px;text-align:center;color:#fff;background:var(--sage)}
+        #bottom-nav-bar .rz-nav-n{position:absolute;top:3px;left:calc(50% + 4px);min-width:20px;height:20px;padding:0 6px;border-radius:10px;font-size:var(--fs-min);font-weight:700;line-height:20px;text-align:center;color:#fff;background:var(--sage)}
         #bottom-nav-bar .rz-nav-n.rz-bad{background:var(--danger)}#bottom-nav-bar .rz-nav-n.rz-warn{background:var(--warning)}
         #bottom-nav-bar button.rz-nav-off{opacity:.45}#bottom-nav-bar button.rz-nav-off::after{content:'';position:absolute;top:6px;right:calc(50% - 16px);width:10px;height:10px;border-radius:50%;background:var(--wine)} /* v1.130 — aba bloqueada */
-        .rz-chip.rz-off{opacity:.5}.rz-chip.rz-off::before{content:'🔒';font-size:12px;margin-right:2px} /* v1.130 — chip bloqueado */
-        [data-rz-codigo].rz-off{opacity:.5;position:relative}[data-rz-codigo].rz-off::after{content:'🔒';position:absolute;top:-6px;right:-6px;font-size:12px;line-height:1} /* v1.248 — botão com porta (comum-licenca.aplicarCadeados) */
+        .rz-chip.rz-off{opacity:.5}.rz-chip.rz-off::before{content:'🔒';font-size:var(--fs-min);margin-right:2px} /* v1.130 — chip bloqueado */
+        [data-rz-codigo].rz-off{opacity:.5;position:relative}[data-rz-codigo].rz-off::after{content:'🔒';position:absolute;top:-6px;right:-6px;font-size:var(--fs-min);line-height:1} /* v1.248 — botão com porta (comum-licenca.aplicarCadeados) */
         /* Entrega F.4 (21/09/2026) — mesma semântica "bloqueado com motivo"
            dentro do .rz-seg (Fechamento desligado por rotina): .rz-off
            genérico, não mais preso a .rz-chip. */
-        .rz-seg button.rz-off{opacity:.5}.rz-seg button.rz-off::before{content:'🔒';font-size:12px;margin-right:2px}
+        .rz-seg button.rz-off{opacity:.5}.rz-seg button.rz-off::before{content:'🔒';font-size:var(--fs-min);margin-right:2px}
         #bottom-nav-bar button.bottomnav-active::before{
             content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
             width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--ramo-acc);
@@ -656,23 +663,23 @@
         .rz-arvore button:active{transform:translate(-50%,-50%) scale(.92)}
         .rz-arvore button svg{width:46%;height:46%}
         .rz-arvore-leg{display:flex;justify-content:space-around;gap:6px;margin-top:2px;text-align:center}
-        .rz-arvore-leg button{background:none;border:0;padding:4px 2px;font:inherit;color:var(--muted);font-size:12px;min-width:0;cursor:pointer}
-        .rz-arvore-leg b{display:block;color:var(--ink);font-family:var(--font-title);font-size:15px}
+        .rz-arvore-leg button{background:none;border:0;padding:4px 2px;font:inherit;color:var(--muted);font-size:var(--fs-min);min-width:0;cursor:pointer}
+        .rz-arvore-leg b{display:block;color:var(--ink);font-family:var(--font-title);font-size:var(--fs-card)}
         /* v1.347.0 — Visão geral: uma seção por ramo em Todo o patrimônio (protótipo PROTOTIPO_HOJE_RAMOS_RAIZ v1.1.0) */
         .rz-ramo-sec{margin:18px 0 6px}
         .rz-ramo-cab{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-        .rz-ramo-cab h3{font-family:var(--font-title);font-size:16px;flex:1;margin:0}
+        .rz-ramo-cab h3{font-family:var(--font-title);font-size:var(--fs-card);flex:1;margin:0}
         .rz-ramo-cab button{background:none;border:0;color:var(--ramo-txt);font:600 13px var(--font-body);min-height:40px;padding:0 4px}
         .rz-ramo-k3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
         .rz-ramo-k3 div{background:var(--card);border-radius:14px;box-shadow:var(--sh-card);padding:10px 12px;min-width:0}
-        .rz-ramo-k3 small{display:block;font-size:12px;color:var(--muted)}
-        .rz-ramo-k3 b{font-family:var(--font-title);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-        .rz-ramo-seg{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:14px}
+        .rz-ramo-k3 small{display:block;font-size:var(--fs-min);color:var(--muted)}
+        .rz-ramo-k3 b{font-family:var(--font-title);font-size:var(--fs-card);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+        .rz-ramo-seg{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:var(--fs-corpo)}
         .rz-ramo-seg span{width:110px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
         .rz-ramo-seg i{flex:1;height:8px;border-radius:999px;background:var(--tile);overflow:hidden;display:block}
         .rz-ramo-seg i em{display:block;height:100%;border-radius:999px}
-        .rz-ramo-seg b{min-width:72px;text-align:right;font-size:13px}
-        .rz-ramo-breve{border:1px dashed var(--line);border-radius:var(--r-card);padding:14px;color:var(--muted);font-size:13px;text-align:center;margin-top:12px}
+        .rz-ramo-seg b{min-width:72px;text-align:right;font-size:var(--fs-sec)}
+        .rz-ramo-breve{border:1px dashed var(--line);border-radius:var(--r-card);padding:14px;color:var(--muted);font-size:var(--fs-sec);text-align:center;margin-top:12px}
         .rz-ramo-dot{display:inline-block;width:14px;height:14px;border-radius:5px}
         .rz-hdr{background:var(--ramo-hdr);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:10px}
         /* v1.378.0 (C3) — a linha do horizonte do splash na borda de baixo do topo, na cor do ramo */
@@ -682,8 +689,8 @@
         .rz-hdr::after{background:var(--paper);-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 342 16' preserveAspectRatio='none'%3E%3Cpath d='M0%2012%20C50%208%2090%209%20140%2012%20C190%2015%20240%2014%20290%2010%20C310%209%20330%209%20342%2011%20L342%2016%20L0%2016Z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 342 16' preserveAspectRatio='none'%3E%3Cpath d='M0%2012%20C50%208%2090%209%20140%2012%20C190%2015%20240%2014%20290%2010%20C310%209%20330%209%20342%2011%20L342%2016%20L0%2016Z'/%3E%3C/svg%3E")}
         #main-header{box-shadow:none}
         .rz-hdr .rz-brand{flex:1;min-width:0}
-        .rz-hdr .rz-brand h1{font-family:var(--font-title);font-size:17px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
-        .rz-hdr .rz-brand small{display:block;font-size:12px;opacity:.85;margin-top:1px}
+        .rz-hdr .rz-brand h1{font-family:var(--font-title);font-size:var(--fs-titulo);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
+        .rz-hdr .rz-brand small{display:block;font-size:var(--fs-min);opacity:.85;margin-top:1px}
         .rz-hdr .rz-ia{width:40px;height:40px;border-radius:50%;background:var(--brass);color:#fff;display:flex;align-items:center;justify-content:center;position:relative;box-shadow:0 0 0 3px rgba(198,138,59,.28);flex:none}
         .rz-hdr .rz-ia .rz-dot{position:absolute;top:-1px;right:-1px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--brass)}
         /* v1.115.0 (fatia 7) — .rz-hdr é o cabeçalho de verdade; os
@@ -693,7 +700,7 @@
         .rz-hdr button:active{transform:scale(.92)}
         .rz-hdr .rz-ia svg{width:20px;height:20px}
         .rz-hdr .rz-brand h1 img{max-height:1.5em;display:inline-block;vertical-align:middle}
-        .rz-hdr .rz-off{display:inline-block;font-size:12px;font-weight:700;background:var(--danger);color:#fff;padding:1px 6px;border-radius:6px;margin-left:6px;vertical-align:middle;animation:rz-pulse 1.4s infinite}
+        .rz-hdr .rz-off{display:inline-block;font-size:var(--fs-min);font-weight:700;background:var(--danger);color:#fff;padding:1px 6px;border-radius:6px;margin-left:6px;vertical-align:middle;animation:rz-pulse 1.4s infinite}
         /* v1.116.0 — "cabeçalho desformatado em campo" (print do Nicola):
            causa raiz encontrada e corrigida na v1.177.0 (Parte I do plano
            de conciliação) — o comentário CSS do catálogo, acima, fechava
@@ -706,7 +713,7 @@
            header e forcarLayoutHeaderGlobal() no JS) saem — não são mais
            necessários e escondiam a causa real. */
         @keyframes rz-pulse{0%,100%{opacity:1}50%{opacity:.45}}
-        .rz-hdr .rz-avatar{width:40px;height:40px;border-radius:50%;background:var(--pine-light);border:1px solid rgba(255,255,255,.25);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}
+        .rz-hdr .rz-avatar{width:40px;height:40px;border-radius:50%;background:var(--pine-light);border:1px solid rgba(255,255,255,.25);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:var(--fs-sec);flex:none}
         /* Onda 12 (pedido explícito, 16/09/2026: "o sino de alertas deve
            ir pro topo, no cabeçalho, ao lado do ícone de IA") — mesmo
            .rz-ico-btn/.rz-dot de sempre (semântica danger/warning já
@@ -714,11 +721,11 @@
            .rz-avatar ao lado. */
         .rz-hdr .rz-ico-btn{width:48px;height:48px;flex:none}
         .rz-tabhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-        .rz-tabhead p{flex:1;font-size:13px;color:var(--muted);line-height:1.35;margin:0}
-        .rz-tabhead h2{flex:1;font-family:var(--font-title);font-size:20px;letter-spacing:-.02em}
+        .rz-tabhead p{flex:1;font-size:var(--fs-sec);color:var(--muted);line-height:1.35;margin:0}
+        .rz-tabhead h2{flex:1;font-family:var(--font-title);font-size:var(--fs-tela);letter-spacing:-.02em}
         /* Entrega F.1 (21/09/2026, REGRAS §11) — card de competência
            (‹ Mês/Ano ›) no topo de Recebimentos/Saídas. */
-        .rz-mes-label{font-family:var(--font-title);font-size:16px;letter-spacing:-.02em}
+        .rz-mes-label{font-family:var(--font-title);font-size:var(--fs-card);letter-spacing:-.02em}
         button.rz-kpi{text-align:left;width:100%;font:inherit;cursor:pointer}
         .rz-ico-btn{width:48px;height:48px;border-radius:50%;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--pine);box-shadow:var(--sh-card);transition:transform .08s;flex:none;position:relative}
         /* v1.6.3 — achado do Nicola: .rz-ico-btn.rz-ia (já usado em
@@ -733,7 +740,7 @@
         .rz-ico-btn .rz-dot.rz-warn{background:var(--warning)}
         .rz-ico-btn.rz-primary{background:var(--ramo-hdr);color:#fff;border-color:var(--ramo-hdr)}
         .rz-ico-btn svg{width:20px;height:20px}
-        .rz-back{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--pine);margin-bottom:12px}
+        .rz-back{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-sec);font-weight:600;color:var(--pine);margin-bottom:12px}
         .rz-back svg{width:16px;height:16px}
         /* v1.285.0 — com o atalho global "‹ <tela de origem>" visível na aba Ativos (ex.: veio de um contrato), some o "‹ Ativos" próprio da ficha: um voltar só, sem encavalar */
         #tab-ativos:has(> .rz-voltar-global:not(.hidden)) [data-action="voltar-ficha-ativo"]{display:none}
@@ -743,21 +750,21 @@
         .rz-entity .rz-ic{width:52px;height:52px;border-radius:14px;background:var(--tile);color:var(--pine);display:flex;align-items:center;justify-content:center;flex:none}
         .rz-entity .rz-ic svg{width:24px;height:24px}
         .rz-entity .rz-tx{flex:1;min-width:0}
-        .rz-entity .rz-tx b{display:block;font-family:var(--font-title);font-size:18px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
-        .rz-entity .rz-tx span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+        .rz-entity .rz-tx b{display:block;font-family:var(--font-title);font-size:var(--fs-titulo);font-weight:700;letter-spacing:-.02em;line-height:1.2}
+        .rz-entity .rz-tx span{display:block;font-size:var(--fs-sec);color:var(--muted);margin-top:2px}
         /* 8. chips (1 linha, rolagem horizontal) e segmento */
         .rz-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:2px 16px}
         .rz-chips::-webkit-scrollbar{display:none}
         /* Entrega F.4 (21/09/2026) — #conc-uni-chips (chips Todos/Pendentes/
            Conciliados/Não controlado) saiu do HTML; a regra de rolagem que
            só existia pra ele saiu junto (dead code, QUA-01). */
-        .rz-chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:var(--r-pill);border:1px solid var(--line);background:#fff;font-size:13px;font-weight:600;color:var(--pine);white-space:nowrap}
-        .rz-chip .rz-n{font-size:12px;font-weight:600;color:var(--muted);background:var(--paper);padding:1px 6px;border-radius:var(--r-pill)}
+        .rz-chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:var(--r-pill);border:1px solid var(--line);background:#fff;font-size:var(--fs-sec);font-weight:600;color:var(--pine);white-space:nowrap}
+        .rz-chip .rz-n{font-size:var(--fs-min);font-weight:600;color:var(--muted);background:var(--paper);padding:1px 6px;border-radius:var(--r-pill)}
         .rz-chip.rz-on{background:var(--ramo-hdr);border-color:var(--ramo-hdr);color:#fff}
         .rz-chip.rz-on .rz-n{background:rgba(255,255,255,.18);color:#fff}
         .rz-chip.rz-warn .rz-n{background:var(--warning-bg);color:var(--warning)}
         .rz-seg{display:flex;background:#e2e6df;border-radius:12px;padding:3px;margin-bottom:12px}
-        .rz-seg button{flex:1;height:36px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted);background:none;border:0}
+        .rz-seg button{flex:1;height:36px;border-radius:9px;font-size:var(--fs-sec);font-weight:600;color:var(--muted);background:none;border:0}
         .rz-seg button.rz-on{background:#fff;color:var(--pine);box-shadow:0 1px 3px rgba(0,0,0,.08)}
         /* Entrega F.4 (21/09/2026, pedido explícito) — seletor de competência
            (‹ Mês › de Recebimentos/Saídas/Fechamento) "mais baixo, seguindo
@@ -775,13 +782,13 @@
         .rz-card.rz-critico{border-color:var(--danger)}
         .rz-card.rz-atencao{border-color:var(--wine-light)}
         .rz-card-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-        .rz-card-h h3{font-family:var(--font-title);font-size:15px;flex:1;letter-spacing:-.02em;margin:0}
-        .rz-card-h .rz-sub{font-size:13px;color:var(--muted)}
+        .rz-card-h h3{font-family:var(--font-title);font-size:var(--fs-card);flex:1;letter-spacing:-.02em;margin:0}
+        .rz-card-h .rz-sub{font-size:var(--fs-sec);color:var(--muted)}
         /* v1.187.0 — título de seção SEM moldura (Precisa de atenção deixou
            de ser .rz-card: o padding:14px 16px do card tirava largura útil
            da linha do alerta, agravando o truncamento). Mesma tipografia de
            .rz-card-h h3, sem caixa/borda em volta. */
-        .rz-plain-title{font-family:var(--font-title);font-size:15px;font-weight:700;letter-spacing:-.02em;margin:0 0 8px}
+        .rz-plain-title{font-family:var(--font-title);font-size:var(--fs-card);font-weight:700;letter-spacing:-.02em;margin:0 0 8px}
         .rz-card-f{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
         /* v1.112.0 — "Mais ações" vira ⋮ no cabeçalho do card (Nicola 03/09:
            "padronizar o menu 3 bolinhas no lugar de todos os mais ações";
@@ -790,32 +797,32 @@
         .rz-more:active{background:var(--tile)}
         .rz-more svg{width:20px;height:20px}
         .rz-card-f .rz-more{margin:0 -8px 0 auto}
-        .rz-desc{font-size:13px;color:var(--muted);line-height:1.4;margin:0}
+        .rz-desc{font-size:var(--fs-sec);color:var(--muted);line-height:1.4;margin:0}
         .rz-kv{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:6px}
         .rz-kv > div{min-width:0}
-        .rz-kv small{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
-        .rz-kv b{font-size:15px;font-weight:600;word-break:break-word}
+        .rz-kv small{display:block;font-size:var(--fs-min);color:var(--muted);margin-bottom:2px}
+        .rz-kv b{font-size:var(--fs-card);font-weight:600;word-break:break-word}
         .rz-kv .rz-full{grid-column:1/-1}
         /* 7. botões — 3 níveis + IA */
-        .rz-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;height:48px;padding:0 16px;border-radius:var(--r-ctl);font-size:14px;font-weight:600;border:0;background:none;transition:transform .08s;cursor:pointer}
+        .rz-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;height:48px;padding:0 16px;border-radius:var(--r-ctl);font-size:var(--fs-corpo);font-weight:600;border:0;background:none;transition:transform .08s;cursor:pointer}
         .rz-btn:active{transform:scale(.97)}
         .rz-btn svg{width:17px;height:17px}
         .rz-btn-1{background:var(--pine);color:#fff}
         .rz-btn-2{background:#fff;color:var(--pine);border:1.5px solid var(--pine)}
         .rz-btn-3{color:var(--pine);padding:0 6px;text-decoration:underline;text-decoration-color:var(--sprout-light);text-underline-offset:3px}
         .rz-btn-ia{background:var(--brass);color:#fff}
-        .rz-btn.rz-sm{height:40px;font-size:13px;padding:0 12px}
+        .rz-btn.rz-sm{height:40px;font-size:var(--fs-sec);padding:0 12px}
         .rz-btn.rz-wide{width:100%}
         .rz-btn:disabled{opacity:.55;pointer-events:none}
         /* 10. status — ponto + rótulo, 5 semânticas */
-        .rz-st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px 3px 7px;border-radius:var(--r-pill);white-space:nowrap;flex:none}
+        .rz-st{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-min);font-weight:600;padding:3px 9px 3px 7px;border-radius:var(--r-pill);white-space:nowrap;flex:none}
         .rz-st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
         .rz-st.rz-ok{color:var(--success);background:var(--success-bg)}
         .rz-st.rz-warn{color:var(--warning);background:var(--warning-bg)}
         .rz-st.rz-bad{color:var(--danger);background:var(--danger-bg)}
         .rz-st.rz-run{color:var(--info);background:var(--info-bg)}
         .rz-st.rz-neu{color:var(--sage);background:#eef1ec}
-        .rz-ia-tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--brass-deep);background:var(--brass-bg);padding:2px 8px;border-radius:var(--r-pill);white-space:nowrap}
+        .rz-ia-tag{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-min);font-weight:600;color:var(--brass-deep);background:var(--brass-bg);padding:2px 8px;border-radius:var(--r-pill);white-space:nowrap}
         .rz-ia-tag svg{width:12px;height:12px}
         /* 9. lista — item padrão, agrupador, vazio */
         .rz-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
@@ -829,14 +836,14 @@
         .rz-empty .rz-ic svg{width:24px;height:24px}
         .rz-more svg,.rz-back svg,.rz-btn svg{flex:none}
         .rz-row .rz-tx{flex:1;min-width:0}
-        .rz-row .rz-tx b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .rz-row .rz-tx span{display:block;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+        .rz-row .rz-tx b{display:block;font-size:var(--fs-card);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .rz-row .rz-tx span{display:block;font-size:var(--fs-sec);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
         .rz-row .rz-rt{text-align:right;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
         /* v1.194.0 (pedido explícito, 16/09) — Ocorrências do contrato: a data
            não pode cortar com "...". Override só desta linha (não mexe no
            .rz-row nowrap padrão usado no resto do app). */
         .rz-row-oc .rz-tx b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
-        .rz-row .rz-rt b{font-size:15px;font-weight:600}
+        .rz-row .rz-rt b{font-size:var(--fs-card);font-weight:600}
         .rz-row .rz-rt b.rz-in{color:var(--success)}
         .rz-row .rz-rt b.rz-out{color:var(--ink)}
         .rz-row.rz-link{cursor:pointer}
@@ -844,14 +851,14 @@
         .rz-row .rz-tx.rz-wrap span{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45}.rz-row .rz-tx.rz-wrap b{white-space:normal}
         .rz-row.rz-chk{cursor:pointer}.rz-row.rz-chk input[type=checkbox]{width:18px;height:18px;margin-right:10px;accent-color:var(--pine);flex:none}
         .rz-row .rz-chev{color:var(--muted);width:18px;height:18px;flex:none}
-        .rz-group{font-size:12px;font-weight:600;color:var(--sage);margin:14px 2px 6px}
+        .rz-group{font-size:var(--fs-min);font-weight:600;color:var(--sage);margin:14px 2px 6px}
         .rz-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
         .rz-kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-        .rz-kpi small{display:block;font-size:12px;color:var(--muted)}
-        .rz-kpi b{display:block;font-family:var(--font-title);font-size:20px;margin-top:2px;letter-spacing:-.02em}
+        .rz-kpi small{display:block;font-size:var(--fs-min);color:var(--muted)}
+        .rz-kpi b{display:block;font-family:var(--font-title);font-size:var(--fs-tela);margin-top:2px;letter-spacing:-.02em}
         .rz-kpi.rz-in b{color:var(--success)} .rz-kpi.rz-bad b{color:var(--danger)}
         .rz-kpi.rz-hero{grid-column:1/-1;background:var(--pine);border-color:var(--pine);color:#fff}
-        .rz-kpi.rz-hero small{color:rgba(255,255,255,.75)} .rz-kpi.rz-hero b{font-size:26px}
+        .rz-kpi.rz-hero small{color:rgba(255,255,255,.75)} .rz-kpi.rz-hero b{font-size:var(--fs-heroi)}
         /* v1.195.0 (17/09/2026) — MESMO .rz-kpi de sempre, pra "quebra
            executiva do patrimônio por tipo de ativo".
            v1.196.0 (17/09/2026, pedido explícito) — número de colunas
@@ -868,15 +875,15 @@
         .rz-donut-leg{flex:1;min-width:0;display:flex;flex-direction:column}
         .rz-donut-leg button{display:flex;align-items:center;gap:8px;min-height:48px;padding:0;background:none;border:0;text-align:left;font:inherit;color:var(--ink);width:100%}
         .rz-donut-leg i{width:10px;height:10px;border-radius:50%;flex:none}
-        .rz-donut-leg span{flex:1;min-width:0;font-size:14px}
-        .rz-donut-leg small{display:block;font-size:12px;color:var(--muted)}
-        .rz-donut-leg b{font-size:14px;white-space:nowrap}
-        .rz-convite{display:flex;align-items:center;gap:8px;min-height:48px;margin-top:8px;padding:0 12px;border:1px dashed var(--sage);border-radius:12px;background:none;width:100%;font:inherit;font-size:13px;font-weight:600;color:var(--pine);text-align:left}
-        .rz-guia h4{font-family:var(--font-title);font-size:15px;margin:16px 0 6px}
-        .rz-guia p{font-size:15px;line-height:1.45;margin:0;color:var(--ink)}
-        .rz-guia .rz-guia-lead{font-size:16px}
+        .rz-donut-leg span{flex:1;min-width:0;font-size:var(--fs-corpo)}
+        .rz-donut-leg small{display:block;font-size:var(--fs-min);color:var(--muted)}
+        .rz-donut-leg b{font-size:var(--fs-corpo);white-space:nowrap}
+        .rz-convite{display:flex;align-items:center;gap:8px;min-height:48px;margin-top:8px;padding:0 12px;border:1px dashed var(--sage);border-radius:12px;background:none;width:100%;font:inherit;font-size:var(--fs-sec);font-weight:600;color:var(--pine);text-align:left}
+        .rz-guia h4{font-family:var(--font-title);font-size:var(--fs-card);margin:16px 0 6px}
+        .rz-guia p{font-size:var(--fs-card);line-height:1.45;margin:0;color:var(--ink)}
+        .rz-guia .rz-guia-lead{font-size:var(--fs-card)}
         .rz-guia ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-        .rz-guia li{display:flex;gap:8px;font-size:15px;line-height:1.35}
+        .rz-guia li{display:flex;gap:8px;font-size:var(--fs-card);line-height:1.35}
         .rz-guia li svg{width:18px;height:18px;flex:none;color:var(--success);margin-top:1px}
         /* v1.310.0 (UX F2.1b, UXR-16/20/21) — chips de Hoje e Jornal do dia */
         .rz-chip .rz-pt{width:8px;height:8px;border-radius:50%;background:var(--danger);flex:none}
@@ -887,8 +894,8 @@
         .rz-chip.rz-chip-convite{background:transparent;border:1px dashed var(--sage);color:var(--sage);font-weight:600}
         .rz-chip.rz-chip-convite .rz-n{background:transparent;color:var(--sage)}
         .rz-convite-card{border:1px dashed var(--sage);background:transparent;margin-top:12px}
-        .rz-convite-card b{display:block;font-family:var(--font-title);font-size:15px;margin-bottom:4px}
-        .rz-jornal-data{font-size:13px;color:var(--muted);margin:0 2px 10px}
+        .rz-convite-card b{display:block;font-family:var(--font-title);font-size:var(--fs-card);margin-bottom:4px}
+        .rz-jornal-data{font-size:var(--fs-sec);color:var(--muted);margin:0 2px 10px}
         .rz-jornal-data b{color:var(--ink);font-weight:600}
         .rz-norte{display:flex;gap:14px;align-items:center}
         .rz-anel{width:84px;height:84px;flex:none}
@@ -896,14 +903,14 @@
         .rz-anel .rz-anel-f{stroke:var(--tile)}
         .rz-anel .rz-anel-v{stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
         .rz-anel text{font-family:var(--font-title);font-size:20px;font-weight:700;fill:var(--ink)}
-        .rz-norte-tx b{display:block;font-family:var(--font-title);font-size:20px;letter-spacing:-.02em}
-        .rz-norte-tx small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+        .rz-norte-tx b{display:block;font-family:var(--font-title);font-size:var(--fs-tela);letter-spacing:-.02em}
+        .rz-norte-tx small{display:block;font-size:var(--fs-sec);color:var(--muted);margin-top:2px}
         .rz-marcos{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-        .rz-marcos div{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);min-width:0}
+        .rz-marcos div{display:flex;align-items:center;gap:6px;font-size:var(--fs-sec);color:var(--muted);min-width:0}
         .rz-marcos div.rz-feito{color:var(--ink)}
         .rz-marcos svg{width:16px;height:16px;flex:none}
         .rz-marcos div.rz-feito svg{color:var(--success)}
-        .rz-tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:var(--r-pill);background:var(--tile);color:var(--sage)}
+        .rz-tag{display:inline-block;font-size:var(--fs-min);font-weight:600;padding:1px 8px;border-radius:var(--r-pill);background:var(--tile);color:var(--sage)}
         .rz-tag.rz-run{background:var(--brass-bg);color:var(--brass-deep)}
         /* v1.304.0 (UX F2.1a, UXR-17/18) — herói unificado de Hoje: um só bloco --pine com patrimônio,
            nº de ativos, Resultado do ano e 3 números; ano (‹ 2026 ›) e contexto dentro do herói. */
@@ -912,16 +919,16 @@
         .rz-heroi-ano{display:flex;align-items:center}
         .rz-heroi-ano button,.rz-heroi-top .rz-heroi-exp{width:48px;height:48px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:#fff;border-radius:12px}
         .rz-heroi-ano button:disabled{opacity:.3}
-        .rz-heroi-ano b{font-size:16px;font-weight:700;min-width:44px;text-align:center}
-        .rz-heroi small{display:block;font-size:12px;color:rgba(255,255,255,.75)}
-        .rz-heroi-pat{display:block;font-family:var(--font-title);font-size:30px;letter-spacing:-.02em;line-height:1.15;margin-top:2px}
+        .rz-heroi-ano b{font-size:var(--fs-card);font-weight:700;min-width:44px;text-align:center}
+        .rz-heroi small{display:block;font-size:var(--fs-min);color:rgba(255,255,255,.75)}
+        .rz-heroi-pat{display:block;font-family:var(--font-title);font-size:var(--fs-heroi);letter-spacing:-.02em;line-height:1.15;margin-top:2px}
         .rz-heroi-res{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18)}
-        .rz-heroi-res b{display:block;font-family:var(--font-title);font-size:22px;letter-spacing:-.02em;margin-top:2px}
+        .rz-heroi-res b{display:block;font-family:var(--font-title);font-size:var(--fs-tela);letter-spacing:-.02em;margin-top:2px}
         .rz-heroi .rz-neg{color:var(--wine-light)}
         .rz-heroi-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
         .rz-heroi-3.rz-um{grid-template-columns:1fr}
         .rz-heroi-3 div{background:rgba(255,255,255,.08);border-radius:12px;padding:8px 10px;min-width:0}
-        .rz-heroi-3 b{display:block;font-size:16px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .rz-heroi-3 b{display:block;font-size:var(--fs-card);font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .rz-heroi .rz-seg{background:rgba(255,255,255,.12);margin:14px 0 0}
         .rz-heroi .rz-seg button{color:rgba(255,255,255,.85)}
         .rz-heroi .rz-seg button.rz-on{background:#fff;color:var(--pine)}
@@ -931,74 +938,74 @@
         .rz-heroi .rz-spark{width:72px;height:26px;flex:none;margin-bottom:4px}
         .rz-spark polyline{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;opacity:.85}
         .rz-heroi-3.rz-q4{grid-template-columns:1fr 1fr}
-        .rz-vs{display:block;font-style:normal;font-size:11.5px;font-weight:600;line-height:1.3;margin-top:2px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .rz-vs{display:block;font-style:normal;font-size:var(--fs-min);font-weight:600;line-height:1.3;margin-top:2px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .rz-vs.rz-vs-bom{color:var(--success)}.rz-vs.rz-vs-ruim{color:var(--danger)}
         .rz-heroi .rz-vs{color:rgba(255,255,255,.72)}.rz-heroi .rz-vs.rz-vs-bom{color:#a6e3bd}.rz-heroi .rz-vs.rz-vs-ruim{color:#f3b3ac}
-        .rz-ck .rz-desc{margin:0 0 8px}.rz-ck .rz-ck-nota{margin:8px 0 0;font-size:12.5px}
+        .rz-ck .rz-desc{margin:0 0 8px}.rz-ck .rz-ck-nota{margin:8px 0 0;font-size:var(--fs-sec)}
         .rz-rr{box-sizing:border-box;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:2px 8px;align-items:center;width:100%;padding:9px 0;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left}
         button.rz-rr{cursor:pointer;min-height:44px}
         .rz-rr-pt{width:10px;height:10px;border-radius:3px}
-        .rz-rr-nm{font-weight:600;min-width:0}.rz-rr-nm small{display:block;font-weight:500;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .rz-rr-nm{font-weight:600;min-width:0}.rz-rr-nm small{display:block;font-weight:500;color:var(--muted);font-size:var(--fs-min);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .rz-rr-vl{text-align:right;font:700 15px var(--font-title);white-space:nowrap}.rz-rr-vl small{display:block;font:600 11.5px var(--font-body);color:var(--muted)}
         .rz-rr-vl.rz-neg{color:var(--danger)}.rz-rr-vl .rz-vs{font-family:var(--font-body)}
         .rz-rr-bars{grid-column:2/4;display:flex;flex-direction:column;gap:3px;margin-top:3px}
         .rz-rr-bars>span{height:6px;border-radius:3px;background:var(--tile);position:relative;overflow:hidden}
         .rz-rr-bars i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
         .rz-rr-rec{background:var(--success)}.rz-rr-desp{background:var(--danger)}
-        .rz-rr-leg{display:flex;gap:12px;font-size:11.5px;color:var(--muted);margin:0 0 4px}.rz-rr-leg span{display:inline-flex;align-items:center;gap:5px}.rz-rr-leg i{width:10px;height:6px;border-radius:2px;display:inline-block}
+        .rz-rr-leg{display:flex;gap:12px;font-size:var(--fs-min);color:var(--muted);margin:0 0 4px}.rz-rr-leg span{display:inline-flex;align-items:center;gap:5px}.rz-rr-leg i{width:10px;height:6px;border-radius:2px;display:inline-block}
         .rz-rr.rz-rr-tot{background:var(--paper);border-radius:10px;padding:10px 8px;margin-top:6px;border:0}
         .rz-ck-li{width:100%;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;color:inherit;text-align:left;display:flex;align-items:center;gap:12px;padding:10px 0}
         .rz-ck-li:last-child{border-bottom:0}.rz-ck-li .rz-tx{flex:1;min-width:0}
-        .rz-ck-li .rz-rt{text-align:right}.rz-ck-li .rz-rt small{display:block;font-size:11.5px;color:var(--muted)}
+        .rz-ck-li .rz-rt{text-align:right}.rz-ck-li .rz-rt small{display:block;font-size:var(--fs-min);color:var(--muted)}
         .rz-ck-li .rz-rt b.rz-in{color:var(--success)}.rz-ck-li .rz-rt b.rz-neg{color:var(--danger)}
         .rz-bl{margin:6px 0 2px}
         .rz-bl-tr{height:12px;border-radius:4px;background:var(--tile);position:relative}
         .rz-bl-fs{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:rgba(23,33,30,.08)}
         .rz-bl-ex{position:absolute;left:0;top:3px;height:6px;border-radius:3px;background:var(--ramo-hdr)}.rz-bl-ex.rz-ruim{background:var(--danger)}
         .rz-bl-mk{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
-        .rz-bl-lg{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;font-size:11.5px;color:var(--muted);margin-top:3px}
+        .rz-bl-lg{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;font-size:var(--fs-min);color:var(--muted);margin-top:3px}
         /* v1.433.0 (cockpit C1, D-CK2) — meta: barra real × meta no herói (traço = meta até o mês, na escala da meta do ano) e o sheet Metas */
         .rz-mt-bar{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.16);margin:8px 0 2px}
         .rz-mt-ex{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:rgba(255,255,255,.85)}
         .rz-mt-mk{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
-        .rz-mt-at{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.rz-mt-at .rz-btn{height:40px;padding:0 12px;font-size:13px}
+        .rz-mt-at{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.rz-mt-at .rz-btn{height:40px;padding:0 12px;font-size:var(--fs-sec)}
         .rz-mt-pct{display:inline-flex;align-items:center;gap:6px}.rz-mt-pct input{box-sizing:border-box;width:56px;height:40px;border:1.5px solid var(--line);border-radius:var(--r-ctl);text-align:center;font:inherit;font-size:15px}
         .rz-mt-g{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
         .rz-mt-g input{box-sizing:border-box;width:130px;height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:var(--r-ctl);font:inherit;font-size:16px;text-align:right;background:#fff;color:var(--ink)}
         .rz-mt-g input:disabled{background:var(--tile);color:var(--muted)}
-        .rz-mt-tx{flex:1;min-width:0}.rz-mt-tx small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .rz-mt-tx{flex:1;min-width:0}.rz-mt-tx small{display:block;font-size:var(--fs-min);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .rz-mt-g-mes{flex-direction:column;align-items:stretch}
         .rz-mt-meses{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-        .rz-mt-meses label{display:flex;flex-direction:column;min-width:0;font-size:11.5px;color:var(--muted)}.rz-mt-g .rz-mt-meses input{box-sizing:border-box;width:100%;min-width:0;height:40px;padding:0 6px;font-size:14px}
+        .rz-mt-meses label{display:flex;flex-direction:column;min-width:0;font-size:var(--fs-min);color:var(--muted)}.rz-mt-g .rz-mt-meses input{box-sizing:border-box;width:100%;min-width:0;height:40px;padding:0 6px;font-size:14px}
         .rz-mt-tot{border-bottom:0}.rz-mt-tot>b{font:700 17px var(--font-title)}.rz-mt-tot>b.rz-neg{color:var(--danger)}
-        .rz-mt-mais{margin:10px 0 0;height:40px;font-size:13px}
+        .rz-mt-mais{margin:10px 0 0;height:40px;font-size:var(--fs-sec)}
         /* v1.434.0 (cockpit C2) — o resultado do herói é tocável; sheet Composição (trilha, filtro de grupo) */
         .rz-tq{cursor:pointer;border-radius:10px;margin:-4px -6px;padding:4px 6px}.rz-tq:active{background:rgba(255,255,255,.08)}
         .rz-tq-ic{width:13px;height:13px;vertical-align:-2px;opacity:.7}
-        .rz-cp-trilha{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:12.5px;color:var(--muted);margin:0 0 10px}
+        .rz-cp-trilha{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:var(--fs-sec);color:var(--muted);margin:0 0 10px}
         .rz-cp-trilha button{background:none;border:0;padding:4px 2px;color:var(--pine);font:inherit;font-weight:600;min-height:32px}.rz-cp-trilha b{color:var(--ink)}
         .rz-cp-trilha .rz-cp-volta{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:var(--tile);margin-right:4px;padding:0}
-        .rz-cp-filtro{display:flex;align-items:center;gap:6px;font-size:13px;margin:0 0 8px}
+        .rz-cp-filtro{display:flex;align-items:center;gap:6px;font-size:var(--fs-sec);margin:0 0 8px}
         .rz-cp-filtro button{width:28px;height:28px;border:0;border-radius:8px;background:var(--tile);display:inline-flex;align-items:center;justify-content:center}
         .rz-ck-dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
-        .rz-ck-tag{flex:none;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--tile);color:var(--muted)}
+        .rz-ck-tag{flex:none;font-size:var(--fs-min);font-weight:700;padding:3px 8px;border-radius:99px;background:var(--tile);color:var(--muted)}
         .rz-ck-tag.rz-ruim{background:var(--danger-bg);color:var(--danger)}.rz-ck-tag.rz-aten{background:var(--warning-bg);color:var(--warning)}.rz-ck-tag.rz-info{background:var(--info-bg);color:var(--info)}
         .rz-ck-ring{display:flex;gap:14px;align-items:center}.rz-ck-ring svg{width:104px;height:104px;flex:none}
         .rz-ck-ring circle{fill:none;stroke-width:6}.rz-ck-ring .rz-ck-ring-bg{stroke:var(--tile)}
         .rz-ck-ring-n{font:700 7px var(--font-title);fill:var(--ink)}.rz-ck-ring-u{font-size:3.6px;fill:var(--muted)}
-        .rz-ck-ring-leg{flex:1;font-size:12.5px;min-width:0}.rz-ck-ring-leg div{display:flex;align-items:center;gap:6px;padding:2px 0}.rz-ck-ring-leg b{margin-left:auto}
+        .rz-ck-ring-leg{flex:1;font-size:var(--fs-sec);min-width:0}.rz-ck-ring-leg div{display:flex;align-items:center;gap:6px;padding:2px 0}.rz-ck-ring-leg b{margin-left:auto}
         .rz-ck-cnts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
-        .rz-ck-cnt{display:inline-flex;align-items:baseline;gap:4px;padding:4px 10px;border-radius:99px;background:var(--info-bg);font-size:12.5px;color:var(--muted)}.rz-ck-cnt b{color:var(--ink)}
+        .rz-ck-cnt{display:inline-flex;align-items:baseline;gap:4px;padding:4px 10px;border-radius:99px;background:var(--info-bg);font-size:var(--fs-sec);color:var(--muted)}.rz-ck-cnt b{color:var(--ink)}
         .rz-ck-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rz-ck-kpis>div{background:var(--paper);border-radius:12px;padding:10px}
-        .rz-ck-kpis small{display:block;font-size:11.5px;color:var(--muted)}.rz-ck-kpis b{display:block;font:700 18px/1.2 var(--font-title);margin-top:2px}
-        .rz-ck-depois{font-size:12.5px;background:var(--paper);border-radius:10px;padding:8px 10px;margin:0 0 12px}
-        .rz-seg + .rz-seg-uso{margin-top:8px}.rz-seg.rz-seg-uso button{height:30px;font-size:12px} /* F20: uso dentro de Patrimônio */
-        .rz-donut-nota{font-size:12px;color:var(--muted);margin-top:8px}
+        .rz-ck-kpis small{display:block;font-size:var(--fs-min);color:var(--muted)}.rz-ck-kpis b{display:block;font:700 18px/1.2 var(--font-title);margin-top:2px}
+        .rz-ck-depois{font-size:var(--fs-sec);background:var(--paper);border-radius:10px;padding:8px 10px;margin:0 0 12px}
+        .rz-seg + .rz-seg-uso{margin-top:8px}.rz-seg.rz-seg-uso button{height:30px;font-size:var(--fs-min)} /* F20: uso dentro de Patrimônio */
+        .rz-donut-nota{font-size:var(--fs-min);color:var(--muted);margin-top:8px}
         .rz-prog{height:6px;border-radius:3px;background:var(--paper);overflow:hidden}
         .rz-prog i{display:block;height:100%;background:var(--sprout)}
         .rz-empty{text-align:center;padding:18px 8px 8px}
         .rz-empty .rz-ic{width:52px;height:52px;border-radius:16px;background:var(--paper);color:var(--sage);display:inline-flex;align-items:center;justify-content:center;margin-bottom:8px}
-        .rz-empty p{font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.4}
+        .rz-empty p{font-size:var(--fs-sec);color:var(--muted);margin:0 0 12px;line-height:1.4}
         .rz-empty .rz-acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
         /* v1.323.0 — vazio que convida (rzVazio): fundo em gradiente do tema, ilustração leve por
            assunto, benefício em 1 frase, Raiz IA primeiro e cadastro manual depois */
@@ -1017,7 +1024,7 @@
         .rz-btnrow{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
         .rz-btnrow:disabled{opacity:.5;cursor:default}
         .rz-quadriculado{display:flex;justify-content:center;padding:12px;margin-bottom:8px;border:1px solid var(--line);border-radius:var(--r-ctl);background:repeating-conic-gradient(var(--tile) 0% 25%, var(--card) 0% 50%) 0 0/16px 16px}
-        .rz-pref .rz-tx b{white-space:normal;overflow:visible;text-overflow:clip;font-weight:500;font-size:15px}
+        .rz-pref .rz-tx b{white-space:normal;overflow:visible;text-overflow:clip;font-weight:500;font-size:var(--fs-card)}
         /* v1.326.1 — linha com seletor: título em linha inteira e, embaixo, frequência + interruptor
            (lado a lado, o seletor de 48 px espremia o título numa coluna de uma palavra) */
         .rz-pref.rz-pref-2l{flex-wrap:wrap;row-gap:8px}
@@ -1026,25 +1033,25 @@
         .rz-vazio{text-align:center;padding:22px 16px 18px;border-radius:var(--r-card);border:1px solid var(--line);background:linear-gradient(165deg,var(--card) 0%,var(--tile) 100%)}
         .rz-vazio .rz-vz-ilu{display:block;width:112px;height:84px;margin:0 auto 10px;color:var(--sage)}
         .rz-vazio .rz-vz-a{fill:var(--paper)} .rz-vazio .rz-vz-b{fill:var(--brass-light)} .rz-vazio .rz-vz-c{fill:var(--pine)}
-        .rz-vazio h4{font-family:var(--font-title);font-size:16px;letter-spacing:-.02em;margin:0 0 6px;color:var(--ink)}
-        .rz-vazio p{font-size:13px;color:var(--muted);margin:0 auto 14px;line-height:1.45;max-width:340px}
+        .rz-vazio h4{font-family:var(--font-title);font-size:var(--fs-card);letter-spacing:-.02em;margin:0 0 6px;color:var(--ink)}
+        .rz-vazio p{font-size:var(--fs-sec);color:var(--muted);margin:0 auto 14px;line-height:1.45;max-width:340px}
         .rz-vazio .rz-acts{display:flex;flex-direction:column;gap:4px;max-width:320px;margin:0 auto}
         .rz-vazio .rz-btn svg{width:18px;height:18px}
         /* estado vazio dentro de uma lista em card: a moldura é uma só, a do vazio (dem 9404081c, item 7) */
         .rz-card:has(> .rz-vazio:only-child){background:none;border:0;box-shadow:none;padding:0}
-        .rz-comece .rz-comece-n{font-size:12px;font-weight:600;color:var(--sage)}
+        .rz-comece .rz-comece-n{font-size:var(--fs-min);font-weight:600;color:var(--sage)}
         .rz-comece .rz-row .rz-tx span{white-space:normal}
         .rz-comece .rz-feito .rz-ic{color:var(--sage)} .rz-comece .rz-feito .rz-tx b{color:var(--muted);font-weight:500}
         .rz-comece .rz-prox .rz-ic{background:var(--pine);color:#fff}
-        .rz-alert-sev{display:flex;gap:8px;align-items:center;margin-bottom:6px;font-size:12px;color:var(--muted)}
+        .rz-alert-sev{display:flex;gap:8px;align-items:center;margin-bottom:6px;font-size:var(--fs-min);color:var(--muted)}
         .rz-card.rz-sev-bad{border-left:4px solid var(--danger)} .rz-card.rz-sev-warn{border-left:4px solid var(--warning)}
         .rz-card.rz-sev-ia{border-left:4px solid var(--brass)} .rz-card.rz-sev-run{border-left:4px solid var(--info)}
         /* 5. bottom nav (usada a partir da fatia 7) */
         .rz-nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;padding:6px 4px calc(10px + env(safe-area-inset-bottom));z-index:40}
-        .rz-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--muted);position:relative;padding-top:8px;background:none;border:0}
+        .rz-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:var(--fs-min);font-weight:600;color:var(--muted);position:relative;padding-top:8px;background:none;border:0}
         .rz-nav button.rz-on{color:var(--ramo-txt)} /* v1.368.0 — texto do ramo (era acc) */
         .rz-nav button.rz-on::before{content:"";position:absolute;top:0;width:28px;height:3px;border-radius:2px;background:var(--ramo-acc)}
-        .rz-nav button .rz-b{position:absolute;top:4px;right:calc(50% - 20px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--danger);color:#fff;font-size:12px;line-height:16px}
+        .rz-nav button .rz-b{position:absolute;top:4px;right:calc(50% - 20px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--danger);color:#fff;font-size:var(--fs-min);line-height:16px}
         .rz-nav button .rz-b.rz-warn{background:var(--warning)}
         /* 3. sheet — única superfície modal (formulário, ações, menu, IA) */
         .rz-veil{position:fixed;inset:0;background:rgba(23,33,30,.5);display:flex;align-items:flex-end;justify-content:center;z-index:97;opacity:0;pointer-events:none;transition:opacity .15s}
@@ -1064,22 +1071,22 @@
         .rz-sheet.rz-menu{background:var(--paper)}
         .rz-grab{width:38px;height:4px;border-radius:2px;background:var(--line);margin:10px auto 0;flex:none}
         .rz-sh-h{display:flex;align-items:center;gap:10px;padding:10px 16px 8px;flex:none}
-        .rz-sh-h h3{font-family:var(--font-title);font-size:17px;flex:1;letter-spacing:-.02em;margin:0}
-        .rz-sh-h .rz-sub{font-size:13px;color:var(--muted);display:block;margin-top:1px}
+        .rz-sh-h h3{font-family:var(--font-title);font-size:var(--fs-titulo);flex:1;letter-spacing:-.02em;margin:0}
+        .rz-sh-h .rz-sub{font-size:var(--fs-sec);color:var(--muted);display:block;margin-top:1px}
         .rz-x{width:30px;height:30px;border-radius:50%;background:var(--paper);display:flex;align-items:center;justify-content:center;color:var(--muted);border:0;flex:none}
         .rz-x svg{width:16px;height:16px}
         .rz-sh-b{padding:4px 16px 16px;overflow-y:auto}
         .rz-sh-f{display:flex;gap:8px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);flex:none}
         .rz-sh-f[hidden]{display:none} /* F2.5c — ficha da parte: o rodapé Salvar só aparece no chip Dados */
         .rz-sh-f .rz-btn{flex:1}
-        .rz-act{display:flex;align-items:center;gap:12px;width:100%;padding:12px 6px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+        .rz-act{display:flex;align-items:center;gap:12px;width:100%;padding:12px 6px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font-size:var(--fs-corpo);font-weight:600;color:var(--ink);cursor:pointer}
         .rz-act.rz-off{opacity:.5;cursor:not-allowed}.rz-act.rz-off .rz-ic{background:var(--paper);color:var(--muted)}.rz-act.rz-off small{color:var(--wine)} /* v1.124 — bloqueado com motivo */
         .rz-act:first-child{border-top:0}
         .rz-act .rz-ic{width:36px;height:36px;border-radius:10px;background:var(--tile);color:var(--pine);display:flex;align-items:center;justify-content:center;flex:none}
         .rz-act .rz-ic svg{width:18px;height:18px}
         .rz-act .rz-ic.rz-ia{background:var(--brass-bg);color:var(--brass-deep)}
         .rz-act .rz-ic.rz-bad{background:var(--danger-bg);color:var(--danger)}
-        .rz-act small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:1px}
+        .rz-act small{display:block;font-size:var(--fs-sec);font-weight:400;color:var(--muted);margin-top:1px}
         .rz-act.rz-bad{color:var(--danger)}
         /* v1.245.0 (demanda 0e40951a, pedido explícito do Nicola: "colocar
            2 botoes a direita e dois a esquerda como se fosse 4 quadrantes,
@@ -1112,58 +1119,58 @@
         .rz-fin-quad.rz-off{opacity:.55;cursor:not-allowed}
         .rz-fin-quad.rz-off .rz-ic{background:var(--paper);color:var(--muted)}
         .rz-fin-quad .rz-tx{min-width:0;flex:1}
-        .rz-fin-quad .rz-tx b{display:block;font-size:12px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .rz-fin-quad .rz-tx small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;font-weight:400;color:var(--muted);margin-top:1px;line-height:1.25;white-space:normal;overflow-wrap:break-word}
+        .rz-fin-quad .rz-tx b{display:block;font-size:var(--fs-min);font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .rz-fin-quad .rz-tx small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:var(--fs-min);font-weight:400;color:var(--muted);margin-top:1px;line-height:1.25;white-space:normal;overflow-wrap:break-word}
         /* v1.249.0 — cadeado ao lado do mês quando a competência está fechada */
         .rz-mes-centro{display:inline-flex;align-items:center;gap:6px}
         .rz-mes-lock{display:inline-flex;color:var(--pine)}
         .rz-mes-lock svg{width:14px;height:14px}
         .rz-f{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
-        .rz-f label{font-size:13px;font-weight:600;color:var(--muted)}
+        .rz-f label{font-size:var(--fs-sec);font-weight:600;color:var(--muted)}
         .rz-f label i{color:var(--danger);font-style:normal}
         .rz-f input,.rz-f select,.rz-f textarea{width:100%;height:48px;padding:0 12px;border:1.5px solid var(--line);border-radius:var(--r-ctl);font:inherit;font-size:16px;background:#fff;color:var(--ink)}
         .rz-f textarea{height:auto;padding:10px 12px}
         .rz-f input:focus,.rz-f select:focus,.rz-f textarea:focus{border-color:var(--sprout);outline:0}
-        .rz-f .rz-hint{font-size:13px;color:var(--muted)}
-        .rz-f .rz-ok{font-size:12px;color:var(--success);font-weight:600}
+        .rz-f .rz-hint{font-size:var(--fs-sec);color:var(--muted)}
+        .rz-f .rz-ok{font-size:var(--fs-min);color:var(--success);font-weight:600}
         .rz-f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
         .rz-acao-fixa{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));z-index:5;margin-top:12px;padding-top:8px;background:linear-gradient(to bottom,transparent,var(--paper) 40%)}
         .rz-acao-fixa .rz-btn:disabled{opacity:.55;cursor:default}
         .rz-row[role="checkbox"]{cursor:pointer}
-        .rz-pend-lista{margin:0 0 12px;padding-left:20px;font-size:15px;line-height:1.5;color:var(--ink)}
+        .rz-pend-lista{margin:0 0 12px;padding-left:20px;font-size:var(--fs-card);line-height:1.5;color:var(--ink)}
         /* Página pública dos imóveis compartilhados (sem login) — tema claro do app. */
         body.rz-pub-body{background:var(--paper);color:var(--ink);font-family:var(--font-body);padding:0;margin:0}
         .rz-pub{max-width:480px;margin:0 auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom));min-height:100vh}
         .rz-pub-h{display:flex;align-items:flex-start;gap:12px;padding:8px 0 16px;margin-bottom:16px;border-bottom:1px solid var(--line)}
         .rz-pub-h-tx{flex:1;min-width:0}
-        .rz-pub-h h1{font-family:var(--font-title);font-size:24px;line-height:1.2;letter-spacing:-.02em;color:var(--pine);margin:0}
-        .rz-pub-h p{font-size:15px;color:var(--muted);margin:4px 0 0}
-        .rz-pub-msg{font-size:15px;color:var(--muted);text-align:center;padding:48px 8px}
-        .rz-pub-card h2{font-family:var(--font-title);font-size:20px;line-height:1.25;color:var(--ink);margin:8px 0 4px}
-        .rz-pub-end,.rz-pub-info{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--muted);margin:4px 0 0}
+        .rz-pub-h h1{font-family:var(--font-title);font-size:var(--fs-heroi);line-height:1.2;letter-spacing:-.02em;color:var(--pine);margin:0}
+        .rz-pub-h p{font-size:var(--fs-card);color:var(--muted);margin:4px 0 0}
+        .rz-pub-msg{font-size:var(--fs-card);color:var(--muted);text-align:center;padding:48px 8px}
+        .rz-pub-card h2{font-family:var(--font-title);font-size:var(--fs-tela);line-height:1.25;color:var(--ink);margin:8px 0 4px}
+        .rz-pub-end,.rz-pub-info{display:flex;align-items:center;gap:6px;font-size:var(--fs-card);color:var(--muted);margin:4px 0 0}
         .rz-pub-end svg,.rz-pub-info svg{width:16px;height:16px;flex:none;color:var(--sage)}
-        .rz-pub-desc{font-size:15px;line-height:1.45;color:var(--ink);margin:10px 0 0}
+        .rz-pub-desc{font-size:var(--fs-card);line-height:1.45;color:var(--ink);margin:10px 0 0}
         .rz-pub-fotos{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px;scroll-snap-type:x mandatory}
         .rz-pub-fotos img{width:200px;height:136px;object-fit:cover;border-radius:var(--r-ctl);flex:none;cursor:pointer;scroll-snap-align:start}
         .rz-pub-valor{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-        .rz-pub-valor span{font-size:13px;color:var(--muted)}
-        .rz-pub-valor b{font-family:var(--font-title);font-size:20px;color:var(--pine)}
+        .rz-pub-valor span{font-size:var(--fs-sec);color:var(--muted)}
+        .rz-pub-valor b{font-family:var(--font-title);font-size:var(--fs-tela);color:var(--pine)}
         .rz-pub-fim{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-        .rz-pub-fim h1{font-family:var(--font-title);font-size:24px;color:var(--pine);margin:0 0 8px}
-        .rz-pub-fim p{font-size:15px;color:var(--muted)}
-        .rz-f .rz-f-btn{width:100%;min-height:48px;padding:0 12px;border:1.5px solid var(--line);border-radius:var(--r-ctl);font:inherit;font-size:16px;background:#fff;color:var(--ink);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+        .rz-pub-fim h1{font-family:var(--font-title);font-size:var(--fs-heroi);color:var(--pine);margin:0 0 8px}
+        .rz-pub-fim p{font-size:var(--fs-card);color:var(--muted)}
+        .rz-f .rz-f-btn{width:100%;min-height:48px;padding:0 12px;border:1.5px solid var(--line);border-radius:var(--r-ctl);font:inherit;font-size:var(--fs-card);background:#fff;color:var(--ink);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
         .rz-f input[type=file]{height:auto;padding:10px 12px;font-size:14px}
         .rz-f .rz-btn-3{align-self:flex-start}
         .rz-ph-lista{display:flex;flex-wrap:wrap;gap:6px}
         .rz-ph{min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--tile);color:var(--ink);font:13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer}
         /* 16. IA — assistente e sugestões */
         .rz-ia-hero{background:linear-gradient(135deg,var(--pine) 0%,var(--pine-light) 100%);color:#fff;border-radius:14px;padding:14px;margin-bottom:12px}
-        .rz-ia-hero h4{font-family:var(--font-title);font-size:15px;display:flex;align-items:center;gap:8px;margin:0 0 6px}
+        .rz-ia-hero h4{font-family:var(--font-title);font-size:var(--fs-card);display:flex;align-items:center;gap:8px;margin:0 0 6px}
         .rz-ia-hero h4 svg{color:var(--brass-light);width:18px;height:18px}
-        .rz-ia-hero p{font-size:13px;line-height:1.45;opacity:.92;margin:0}
+        .rz-ia-hero p{font-size:var(--fs-sec);line-height:1.45;opacity:.92;margin:0}
         .rz-sug{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px}
-        .rz-sug button{flex:none;border:1px solid var(--brass-light);background:var(--brass-bg);color:var(--brass-deep);font-size:12.5px;font-weight:600;padding:8px 12px;border-radius:var(--r-pill)}
-        .rz-bubble{background:var(--paper);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.45;margin-bottom:8px}
+        .rz-sug button{flex:none;border:1px solid var(--brass-light);background:var(--brass-bg);color:var(--brass-deep);font-size:var(--fs-sec);font-weight:600;padding:8px 12px;border-radius:var(--r-pill)}
+        .rz-bubble{background:var(--paper);border-radius:14px;padding:10px 12px;font-size:var(--fs-sec);line-height:1.45;margin-bottom:8px}
         .rz-bubble.rz-me{background:var(--sprout-light);margin-left:40px}
         /* v1.106.1 — BUG (print 03/09: vazio + rodapé de Documentos/Fotos
            visíveis ao mesmo tempo): .rz-card-f/.rz-kpis/.rz-row etc. definem
@@ -1189,7 +1196,7 @@
         body{touch-action:manipulation}                      /* sem zoom por duplo toque; pinça mantida */
         /* piso de 12 px: classes Tailwind de 9–11 px ainda emitidas pelos módulos js/ (UXR-02:
            cada módulo troca a classe quando for tocado; até lá o piso vale pela CSS) */
-        .text-\[9px\],.text-\[10px\],.text-\[11px\]{font-size:12px;line-height:1.35}
+        .text-\[9px\],.text-\[10px\],.text-\[11px\]{font-size:var(--fs-min);line-height:1.35}
         /* campos com 16 px em tela de toque: evita o auto-zoom do WebKit ao focar (UXR-31) */
         @media (pointer:coarse){
           input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea{font-size:16px}
@@ -1235,7 +1242,7 @@
         }
         /* v1.294.0 (UXR-10/11) — topo de aba: barra de busca de largura inteira + "+" (48 px) */
         .rz-topo{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-        .rz-search{flex:1;min-width:0;height:48px;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-pill);padding:0 16px;color:var(--muted);font-size:15px;text-align:left;cursor:pointer}
+        .rz-search{flex:1;min-width:0;height:48px;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-pill);padding:0 16px;color:var(--muted);font-size:var(--fs-card);text-align:left;cursor:pointer}
         .rz-search svg{width:18px;height:18px;flex:none}
         .rz-search span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .rz-topo .rz-ico-btn{flex:none}
@@ -1262,9 +1269,9 @@
         .rz-topo .rz-search-x[hidden]{display:none}
         .rz-topo .rz-search-x svg{width:18px;height:18px}
         /* dem f0ab422d — gráficos de colunas no padrão executivo (resultados.js, colunasExecutivasSvg) */
-        .rz-res-titulo{font-size:16px;line-height:1.3;margin:0;flex:1;min-width:0}
-        .rz-res-sub{font-size:12.5px;color:var(--muted);margin:2px 0 0}
-        .rz-res-fonte{font-size:11px;color:var(--muted);margin:8px 0 0}
+        .rz-res-titulo{font-size:var(--fs-card);line-height:1.3;margin:0;flex:1;min-width:0}
+        .rz-res-sub{font-size:var(--fs-sec);color:var(--muted);margin:2px 0 0}
+        .rz-res-fonte{font-size:var(--fs-mini);color:var(--muted);margin:8px 0 0}
         .rz-cols{display:block;width:100%;height:auto;margin-top:10px;overflow:visible}
         .rz-cols .rz-col{fill:var(--sage);fill-opacity:.55}
         .rz-cols .rz-col-hl{fill:var(--pine)}
@@ -1300,16 +1307,16 @@
         .rz-ind-dest span{color:var(--ink);font-weight:600} .rz-ind-dest b{font-size:var(--fs-corpo)}
         .rz-cols .rz-res-barra-mes,.rz-cols .rz-res-barra-revisional{cursor:pointer}
         /* dem 43bc3cab — Indicadores de mercado (Fique por Dentro); dem 4de70503 — em blocos */
-        .rz-ind .rz-rt span{font-size:12px;color:var(--muted)}
+        .rz-ind .rz-rt span{font-size:var(--fs-min);color:var(--muted)}
         .rz-ind .rz-rt b.rz-ind-neg{color:var(--danger)}
         .rz-ind-grade{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
         .rz-ind-q{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
         .rz-ind-q-h{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
-        .rz-ind-q-h b{font-size:13px;font-weight:600}
-        .rz-ind-q-h span{font-size:11.5px;color:var(--muted)}
-        .rz-ind-q strong{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+        .rz-ind-q-h b{font-size:var(--fs-sec);font-weight:600}
+        .rz-ind-q-h span{font-size:var(--fs-min);color:var(--muted)}
+        .rz-ind-q strong{font-size:var(--fs-tela);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
         .rz-ind-q strong.rz-ind-neg{color:var(--danger)}
-        .rz-ind-q-12{font-size:12px;color:var(--muted)}
+        .rz-ind-q-12{font-size:var(--fs-min);color:var(--muted)}
         /* dem 4de70503 — Sua carteira × indicadores e Contratos por índice */
         .rz-card .rz-res-cmp{margin:10px 0 2px;padding:2px 0}
         .rz-cmp{display:block;width:100%;height:auto;margin-top:6px;overflow:visible}
@@ -1321,25 +1328,25 @@
         .rz-cmp .rz-cmp-m{font:400 10px var(--font-body);fill:var(--muted)}
         .rz-idx{margin-top:12px;display:flex;flex-direction:column;gap:10px}
         .rz-idx-l{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:10px}
-        .rz-idx-n{font-size:13px;font-weight:600}
+        .rz-idx-n{font-size:var(--fs-sec);font-weight:600}
         .rz-idx-t{display:block;width:100%;height:12px}
         .rz-idx-t .rz-idx-fundo{fill:var(--tile)}
         .rz-idx-t .rz-idx-b{fill:var(--sage);fill-opacity:.55}
         .rz-idx-t .rz-idx-hl{fill:var(--pine)}
         .rz-idx-pond{margin-top:10px}
         .rz-res-nota{margin-top:8px}
-        .rz-idx-v{font-size:12.5px;color:var(--muted);white-space:nowrap}
+        .rz-idx-v{font-size:var(--fs-sec);color:var(--muted);white-space:nowrap}
         .rz-idx-v b{color:var(--ink);font-variant-numeric:tabular-nums}
         /* F2.3b — busca universal do Hoje: resultados por entidade e buscas recentes. As linhas-botão do
            painel perdem a borda padrão do <button> e ficam com o fio da lista (.rz-row). */
         .rz-busca-linhas .rz-row{border:0;border-top:1px solid var(--line)}
         .rz-busca-linhas .rz-row:first-child{border-top:0}
         .rz-busca-res .rz-busca-linhas{margin-top:0}
-        .rz-busca-res .rz-busca-mais{justify-content:center;color:var(--pine);font-weight:600;font-size:14px}
-        .rz-busca-dica{font-size:13px;color:var(--muted);margin:12px 2px 0;line-height:1.45}
-        .rz-busca-limpar{background:none;border:0;padding:8px 2px;margin-top:4px;font:inherit;font-size:13px;color:var(--muted);text-decoration:underline;cursor:pointer}
+        .rz-busca-res .rz-busca-mais{justify-content:center;color:var(--pine);font-weight:600;font-size:var(--fs-corpo)}
+        .rz-busca-dica{font-size:var(--fs-sec);color:var(--muted);margin:12px 2px 0;line-height:1.45}
+        .rz-busca-limpar{background:none;border:0;padding:8px 2px;margin-top:4px;font:inherit;font-size:var(--fs-sec);color:var(--muted);text-decoration:underline;cursor:pointer}
         /* v1.294.0 (UXR-25) — segmento de 4 opções do Financeiro; rótulo curto em tela estreita */
-        .rz-seg.rz-seg-4 button{font-size:12px;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+        .rz-seg.rz-seg-4 button{font-size:var(--fs-min);padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
         .rz-seg .rz-seg-s{display:none}
         @media (max-width:389px){ .rz-seg .rz-seg-l{display:none} .rz-seg .rz-seg-s{display:inline} }
         .rz-row.rz-off{opacity:.55}
@@ -1367,7 +1374,7 @@
         .rz-sk-card{height:84px;border-radius:14px;margin-bottom:12px}
         .rz-sk-txt{height:12px;margin:8px 0}
         @media (prefers-reduced-motion:reduce){.rz-sk{animation:none}}
-        #rz-sem-rede{position:sticky;top:0;z-index:44;display:none;align-items:center;gap:8px;padding:8px 16px;background:var(--warning-bg);color:var(--warning);font-size:13px;font-weight:600}
+        #rz-sem-rede{position:sticky;top:0;z-index:44;display:none;align-items:center;gap:8px;padding:8px 16px;background:var(--warning-bg);color:var(--warning);font-size:var(--fs-sec);font-weight:600}
         #rz-sem-rede svg{width:16px;height:16px;flex:none}
         html.rz-offline #rz-sem-rede{display:flex}
         /* v1.300.0 (UX F1.2, UXR-28) — deslizar a linha revela até 2 ações por lado; só o toque na ação executa */
@@ -1378,17 +1385,17 @@
         .rz-sw.rz-sw-arrastando>.rz-row{transition:none}
         .rz-sw-a{position:absolute;top:0;bottom:0;display:flex;z-index:0}
         .rz-sw-a.rz-sw-dir{left:0}.rz-sw-a.rz-sw-esq{right:0}
-        .rz-sw-a button{width:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600;color:#fff;border:0;background:var(--pine);padding:0 4px;text-align:center;line-height:1.2}
+        .rz-sw-a button{width:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:var(--fs-min);font-weight:600;color:#fff;border:0;background:var(--pine);padding:0 4px;text-align:center;line-height:1.2}
         .rz-sw-a button svg{width:20px;height:20px}
         /* v1.359.0 (etapa 6 · C) — prévia da cobrança pelo WhatsApp: o texto exato que vai sair */
-        .rz-cob-msg{white-space:pre-wrap;word-break:break-word;background:var(--tile);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.45;color:var(--ink);max-height:42vh;overflow:auto}
+        .rz-cob-msg{white-space:pre-wrap;word-break:break-word;background:var(--tile);border-radius:12px;padding:12px 14px;font-size:var(--fs-sec);line-height:1.45;color:var(--ink);max-height:42vh;overflow:auto}
         .rz-cob-msg + .rz-row{margin-top:8px;border-top:0}
         /* v1.365.0 (etapa 6 · D) — Conciliação "Revisar em sequência": uma carta por vez (progresso, linha do extrato,
            sugestão da Raiz IA, botões ao alcance do polegar) */
-        .rz-seq-prog{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px;font-size:13px;color:var(--muted)}
-        .rz-seq-prog b{color:var(--ink);font-size:14px}
+        .rz-seq-prog{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px;font-size:var(--fs-sec);color:var(--muted)}
+        .rz-seq-prog b{color:var(--ink);font-size:var(--fs-corpo)}
         .rz-seq-card{padding:16px}
-        .rz-seq-card small{display:block;color:var(--muted);font-size:12px}
+        .rz-seq-card small{display:block;color:var(--muted);font-size:var(--fs-min)}
         .rz-seq-valor{display:block;font:700 24px var(--font-title);letter-spacing:-.02em;margin:4px 0 2px}
         .rz-seq-valor.rz-in{color:var(--success)}
         .rz-seq-nome{font-weight:600;margin:0}
@@ -1419,35 +1426,35 @@
            Título de linha quebra em até 2 linhas (nada cortado em 1 linha); o detalhe fica em 1 linha com reticências e o
            toque na linha abre a ficha com o texto inteiro (D5).
            ============================================================================================================ */
-        body{font-size:14px}
-        .rz-tabhead h2{font-size:17px}
+        body{font-size:var(--fs-corpo)}
+        .rz-tabhead h2{font-size:var(--fs-titulo)}
         .rz-card{padding:12px 14px;margin-bottom:10px}
         .rz-card.rz-list{padding:2px 14px}
-        .rz-card-h h3{font-size:14px}
+        .rz-card-h h3{font-size:var(--fs-corpo)}
         .rz-row{gap:10px;padding:9px 0;min-height:52px}
         .rz-row .rz-ic{width:34px;height:34px;border-radius:10px}
         .rz-row .rz-ic svg{width:17px;height:17px}
-        .rz-row .rz-tx b{font-size:14px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
-        .rz-row .rz-tx span{font-size:12.5px}
-        .rz-row .rz-rt b{font-size:14px}
+        .rz-row .rz-tx b{font-size:var(--fs-corpo);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+        .rz-row .rz-tx span{font-size:var(--fs-sec)}
+        .rz-row .rz-rt b{font-size:var(--fs-corpo)}
         /* v1.442.0 (demanda ce8b1820, Nicola 20/10 09:07 e 11:06) — lista de Ativos: uma coluna só de valores à direita, no alto
            da linha (altura do nome): valor do item (compacto, como a faixa e o grupo), aluguel /mês embaixo, e o total do grupo
            e da faixa do ramo terminam na mesma linha vertical, antes da seta (seta 18 + vão 10 + respiro do card 14 + borda 1 =
            43 px da borda). Letra um pouco menor só nesta lista ("está ocupando muito espaço"), sem passar do piso de 12 px. */
-        .rz-row .rz-rt b.rz-rt-v{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-        .rz-row .rz-rt small.rz-rt-x{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+        .rz-row .rz-rt b.rz-rt-v{font-size:var(--fs-corpo);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+        .rz-row .rz-rt small.rz-rt-x{font-size:var(--fs-min);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
         #ativos-lista .rz-row{padding:8px 0;min-height:48px}
         #ativos-lista .rz-row .rz-rt{align-self:flex-start;gap:3px;padding-top:1px}
-        #ativos-lista .rz-row .rz-tx b{font-size:13px;line-height:1.3}
-        #ativos-lista .rz-row .rz-tx span{font-size:12px}
-        #ativos-lista .rz-row .rz-rt b.rz-rt-v{font-size:13px;line-height:1.3}
-        #ativos-lista .rz-row .rz-st{font-size:12px}
-        #ativos-lista .rz-group.rz-group-t b{margin-right:41px;font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
-        #ativos-lista .rz-ramo-faixa h3{font-size:15px}
-        #ativos-lista .rz-ramo-faixa>b{margin-right:-2px;font-size:13px}
+        #ativos-lista .rz-row .rz-tx b{font-size:var(--fs-sec);line-height:1.3}
+        #ativos-lista .rz-row .rz-tx span{font-size:var(--fs-min)}
+        #ativos-lista .rz-row .rz-rt b.rz-rt-v{font-size:var(--fs-sec);line-height:1.3}
+        #ativos-lista .rz-row .rz-st{font-size:var(--fs-min)}
+        #ativos-lista .rz-group.rz-group-t b{margin-right:41px;font-weight:600;font-size:var(--fs-sec);font-variant-numeric:tabular-nums}
+        #ativos-lista .rz-ramo-faixa h3{font-size:var(--fs-card)}
+        #ativos-lista .rz-ramo-faixa>b{margin-right:-2px;font-size:var(--fs-sec)}
         /* v1.443.0 (Nicola 20/10 11:25) — imóvel com resumo em grade: nome ↔ valor, etiqueta ↔ chip, locatário ↔ aluguel/mês
            (o aluguel à frente do locatário, na coluna do valor). .rz-tx e .rz-rt viram display:contents só nessa linha. */
-        .rz-row .rz-rt small.rz-rt-vazio{font-size:12px;color:var(--muted);white-space:nowrap;line-height:1.3}
+        .rz-row .rz-rt small.rz-rt-vazio{font-size:var(--fs-min);color:var(--muted);white-space:nowrap;line-height:1.3}
         #ativos-lista .rz-row[data-grade]{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:10px;row-gap:0;align-items:start}
         #ativos-lista .rz-row[data-grade]>.rz-ic{grid-column:1;grid-row:1/span 3;align-self:center}
         #ativos-lista .rz-row[data-grade]>.rz-tx,#ativos-lista .rz-row[data-grade]>.rz-rt{display:contents}
@@ -1464,30 +1471,30 @@
         #splash-screen.rz-esc-abrindo #btn-falar-bot-splash{display:none}
         .rz-entity .rz-ic{width:40px;height:40px;border-radius:11px}
         .rz-entity .rz-ic svg{width:20px;height:20px}
-        .rz-entity .rz-tx b{font-size:17px}
-        .rz-entity .rz-tx span{font-size:12.5px}
+        .rz-entity .rz-tx b{font-size:var(--fs-titulo)}
+        .rz-entity .rz-tx span{font-size:var(--fs-sec)}
         .rz-kv{gap:8px 12px}
-        .rz-kv b{font-size:14px}
-        .rz-kpi b{font-size:17px}
-        .rz-kpi.rz-hero b{font-size:22px}
-        .rz-heroi-pat{font-size:26px}
-        .rz-heroi-res b{font-size:19px}
-        .rz-btn{height:44px;font-size:14px}
-        .rz-btn.rz-sm{height:36px;font-size:12.5px}
-        .rz-chip{height:32px;padding:0 12px;font-size:12.5px}
-        .rz-seg button{height:32px;font-size:12.5px}
-        .rz-sh-h h3{font-size:16px}
-        .rz-act{gap:10px;padding:10px 6px;font-size:14px}
+        .rz-kv b{font-size:var(--fs-corpo)}
+        .rz-kpi b{font-size:var(--fs-titulo)}
+        .rz-kpi.rz-hero b{font-size:var(--fs-tela)}
+        .rz-heroi-pat{font-size:var(--fs-heroi)}
+        .rz-heroi-res b{font-size:var(--fs-titulo)}
+        .rz-btn{height:44px;font-size:var(--fs-corpo)}
+        .rz-btn.rz-sm{height:36px;font-size:var(--fs-sec)}
+        .rz-chip{height:32px;padding:0 12px;font-size:var(--fs-sec)}
+        .rz-seg button{height:32px;font-size:var(--fs-sec)}
+        .rz-sh-h h3{font-size:var(--fs-card)}
+        .rz-act{gap:10px;padding:10px 6px;font-size:var(--fs-corpo)}
         .rz-act .rz-ic{width:32px;height:32px;border-radius:9px}
         .rz-act .rz-ic svg{width:17px;height:17px}
-        .rz-act small{font-size:12.5px}
+        .rz-act small{font-size:var(--fs-sec)}
         .rz-nav button svg{width:22px;height:22px}
-        .rz-ramo-k3 b{font-size:15px}
-        .rz-ramo-cab h3{font-size:15px}
+        .rz-ramo-k3 b{font-size:var(--fs-card)}
+        .rz-ramo-cab h3{font-size:var(--fs-card)}
         /* Topo: os botões redondos viram frutos da árvore — o do ramo (cor do ramo), a Raiz IA (o sol dourado do splash) e
            o avatar (fruto claro com as iniciais ou a foto). Mesmo tamanho (36), mesmo brilho e mesma sombra; alvo 44. */
         .rz-hdr{gap:8px}
-        .rz-hdr .rz-brand h1{font-size:17px}
+        .rz-hdr .rz-brand h1{font-size:var(--fs-titulo)}
         .rz-hdr .rz-lente,.rz-hdr .rz-ia,.rz-hdr .rz-avatar{width:36px;height:36px;border:0;margin:4px 2px;flex:none;
             box-shadow:0 2px 5px rgba(5,15,12,.35),0 0 0 2px rgba(255,255,255,.24)}
         .rz-hdr .rz-ia,:root[data-ramo] .rz-hdr .rz-ia{background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.45),rgba(255,255,255,0) 58%),radial-gradient(circle at 50% 50%,#e0a656,#c68a3b 62%,#a86f27)}
@@ -1540,7 +1547,7 @@
         .rz-add.rz-off{opacity:.5}
         .rz-fc-resumo{display:flex;gap:12px;padding:6px 0 10px;border-bottom:1px solid var(--line);margin-bottom:2px}
         .rz-fc-resumo > *{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;font:inherit}
-        .rz-fc-resumo small{display:block;font-size:12.5px;color:var(--muted)}
+        .rz-fc-resumo small{display:block;font-size:var(--fs-sec);color:var(--muted)}
         .rz-fc-resumo b{display:block;font:700 15px var(--font-title);letter-spacing:-.01em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .rz-fc-resumo b.rz-in{color:var(--success)}
         .rz-fc-resumo button.rz-bad{cursor:pointer}.rz-fc-resumo button.rz-bad small,.rz-fc-resumo button.rz-bad b{color:var(--danger)}
@@ -1553,7 +1560,7 @@
            (.rz-fc-tit); grupo da lista só como título (.rz-fc-gh). .rz-saldo — saldo partido do Balanço (sugestão do Splitwise):
            rótulo pequeno com o ponto da cor do status em cima, valor embaixo, sem a pílula larga que apertava o nome. */
         .rz-fc-tit{margin:2px 0 0;font:600 15px/1.3 var(--font-body);color:var(--ink);text-wrap:balance}
-        .rz-fc-sub{display:block;font-size:12.5px;color:var(--muted)}
+        .rz-fc-sub{display:block;font-size:var(--fs-sec);color:var(--muted)}
         .rz-fc-chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:84px;margin-top:10px;border-bottom:1.5px solid var(--ink)}
         .rz-fc-chart button{height:100%;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;padding:0;background:none;border:0;cursor:pointer;font:inherit}
         .rz-fc-chart i{display:block;width:100%;max-width:24px;background:#b5bfb9;border-radius:2px 2px 0 0}
@@ -1561,15 +1568,15 @@
         .rz-fc-chart button[aria-pressed="true"] i{background:var(--pine)}
         .rz-fc-chart button.fut i{opacity:.45}.rz-fc-chart button.fut .v{color:var(--muted);font-weight:500}
         .rz-fc-chart button:focus-visible{outline:2px solid var(--info);outline-offset:2px}
-        .rz-fc-mes{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-top:5px;font-size:11px;color:var(--muted);text-align:center}
+        .rz-fc-mes{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-top:5px;font-size:var(--fs-mini);color:var(--muted);text-align:center}
         .rz-fc-mes .on{color:var(--ink);font-weight:700}
-        .rz-fc-pe{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px;margin-top:4px;font-size:12.5px;color:var(--muted)}
+        .rz-fc-pe{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px;margin-top:4px;font-size:var(--fs-sec);color:var(--muted)}
         .rz-fc-pe button{background:none;border:0;padding:6px 0;font:600 13px var(--font-body);color:var(--ink);cursor:pointer}
-        .rz-fc-gh{font-size:12.5px;color:var(--muted);padding:10px 0 2px;border-top:1px solid var(--line)}
+        .rz-fc-gh{font-size:var(--fs-sec);color:var(--muted);padding:10px 0 2px;border-top:1px solid var(--line)}
         .rz-fc-lista .rz-fc-gh:first-child{border-top:0;padding-top:6px}
         .rz-fc-gh + .rz-row{border-top:0}
         .rz-saldo{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;white-space:nowrap}
-        .rz-saldo small{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600}
+        .rz-saldo small{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-min);font-weight:600}
         .rz-saldo small::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
         .rz-saldo b{font:700 15px var(--font-title);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
         .rz-saldo.rz-run{color:var(--info)}.rz-saldo.rz-warn{color:var(--warning)}.rz-saldo.rz-ok{color:var(--success)}
@@ -1587,7 +1594,7 @@
         #hoje-chips .rz-chip.rz-on,#fc-chips .rz-chip.rz-on,#fa-chips .rz-chip.rz-on,#cme-chips .rz-chip.rz-on,#lic-chips .rz-chip.rz-on{background:none;color:var(--ink);border-bottom-color:var(--ramo-acc)}
         #fa-chips .rz-chip.rz-on{border-bottom-color:var(--fa-ramo,var(--ramo-acc))} /* ficha: cor do ramo do próprio ativo (dem a05ad2ee) */
         #hoje-chips .rz-chip.rz-on .rz-pt,#fc-chips .rz-chip.rz-on .rz-pt,#fa-chips .rz-chip.rz-on .rz-pt,#cme-chips .rz-chip.rz-on .rz-pt,#lic-chips .rz-chip.rz-on .rz-pt{box-shadow:none}
-        .rz-chip .rz-n,.rz-chip.rz-on .rz-n,.rz-chip.rz-warn .rz-n{background:none;padding:0;font-size:12px;font-weight:600}
+        .rz-chip .rz-n,.rz-chip.rz-on .rz-n,.rz-chip.rz-warn .rz-n{background:none;padding:0;font-size:var(--fs-min);font-weight:600}
         .rz-chip .rz-n{color:var(--muted)}
         .rz-chip.rz-on .rz-n{color:rgba(255,255,255,.78)}
         .rz-chip.rz-warn .rz-n{color:var(--danger)}
@@ -1604,7 +1611,7 @@
         .rz-fin-topo .rz-mes-titulo{flex:1;min-width:0;justify-content:flex-start;gap:2px;background:none;padding:0;margin:0 0 0 -8px;min-height:44px}
         .rz-fin-topo .rz-mes-titulo .rz-ico-btn{width:36px;height:36px}
         .rz-fin-topo .rz-mes-titulo .rz-ico-btn svg{width:18px;height:18px}
-        .rz-fin-topo .rz-mes-label{font-size:19px;font-weight:700;color:var(--ink)}
+        .rz-fin-topo .rz-mes-label{font-size:var(--fs-titulo);font-weight:700;color:var(--ink)}
         .rz-fin-topo .rz-fin-lupa{background:none;box-shadow:none;border:0;color:var(--ink)}
         .rz-seg.rz-fin-abas{background:none;border-radius:0;padding:0;gap:18px;box-shadow:inset 0 -1px 0 var(--line);margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
         .rz-seg.rz-fin-abas button{flex:none;height:40px;padding:0;border-radius:0;background:none;box-shadow:none;border-bottom:2px solid transparent;font:600 14px var(--font-body);color:var(--muted)}
@@ -1614,7 +1621,7 @@
         .rz-fin-busca.rz-aberta,.rz-fin-busca:has(input:not(:placeholder-shown)){display:flex}
         #tab-mensal .rz-kpis,#tab-saidas .rz-kpis,#tab-conciliacao .rz-kpis{grid-template-columns:1fr 1fr;gap:10px 16px;padding:2px 0 10px;border-bottom:1px solid var(--line);margin-bottom:10px}
         #tab-mensal .rz-kpi,#tab-saidas .rz-kpi,#tab-conciliacao .rz-kpi{background:none;border:0;border-radius:0;padding:0;box-shadow:none}
-        #tab-mensal .rz-kpi b,#tab-saidas .rz-kpi b,#tab-conciliacao .rz-kpi b{font-size:16px}
+        #tab-mensal .rz-kpi b,#tab-saidas .rz-kpi b,#tab-conciliacao .rz-kpi b{font-size:var(--fs-card)}
         .rz-fin-rotinas{display:flex;flex-wrap:nowrap;gap:6px;margin:0 -16px 12px;padding:0 16px;overflow-x:auto;scrollbar-width:none}.rz-fin-rotinas::-webkit-scrollbar{display:none}.rz-rot{flex:none}
         .rz-rot{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--card);font:600 12.5px var(--font-body);color:var(--ink);cursor:pointer;white-space:nowrap}
         .rz-rot svg{width:14px;height:14px;flex:none}
@@ -1631,9 +1638,9 @@
             background-image:repeating-linear-gradient(to right,transparent 0,transparent calc(100% / 12 - 1px),var(--card) calc(100% / 12 - 1px),var(--card) calc(100% / 12))}
         .rz-uso-seg{position:absolute;top:0;bottom:0;opacity:.88}
         .rz-uso-hoje{position:absolute;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:var(--ink)}
-        .rz-uso-meses{display:grid;grid-template-columns:repeat(12,1fr);text-align:center;font-size:12px;color:var(--muted);margin-bottom:8px}
+        .rz-uso-meses{display:grid;grid-template-columns:repeat(12,1fr);text-align:center;font-size:var(--fs-min);color:var(--muted);margin-bottom:8px}
         .rz-uso-meses .rz-on{color:var(--ink);font-weight:700}
-        .rz-uso-pe{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12.5px;color:var(--muted);padding:2px 0 4px}
+        .rz-uso-pe{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:var(--fs-sec);color:var(--muted);padding:2px 0 4px}
         .rz-uso-pe b{font:700 17px var(--font-title);color:var(--ink);margin-left:4px}
         /* v1.388.0 — UX ONDA 4d: agrupador com total à direita (lista de Ativos e de Contratos) */
         .rz-group.rz-group-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -1696,13 +1703,13 @@
         .rz-ag-linha{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit;color:inherit}
         .rz-ag-linha .rz-ic{width:36px;height:36px;border-radius:10px}
         .rz-ag-linha .rz-ic svg{width:18px;height:18px}
-        .rz-ag-valor{flex:none;font-size:14px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+        .rz-ag-valor{flex:none;font-size:var(--fs-corpo);font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
         .rz-ag-linha.rz-ag-atraso .rz-ic{background:var(--danger-bg);color:var(--danger)}
         .rz-ag-linha.rz-ag-atraso .rz-tx span{color:var(--danger)}
         .rz-ag-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:4px 0 8px}
-        .rz-ag-sem{text-align:center;font-size:11px;font-weight:600;color:var(--muted);padding:2px 0}
+        .rz-ag-sem{text-align:center;font-size:var(--fs-mini);font-weight:600;color:var(--muted);padding:2px 0}
         .rz-ag-cel{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-height:48px;padding:6px 0 4px;border:0;border-radius:10px;background:var(--card);font:inherit;color:var(--ink);cursor:pointer}
-        .rz-ag-cel b{font-size:14px;font-weight:600;line-height:1}
+        .rz-ag-cel b{font-size:var(--fs-corpo);font-weight:600;line-height:1}
         .rz-ag-cel.rz-ag-fora{opacity:.4}
         .rz-ag-cel.rz-ag-cel-hoje b{color:var(--ramo-acc)}
         .rz-ag-cel small{font-size:10.5px;font-weight:600;color:var(--muted)}
@@ -1720,9 +1727,9 @@
         .rz-ag-linha.rz-ag-critico .rz-tx span{color:var(--danger)}
         .rz-ag-linha.rz-ag-atencao .rz-ic{background:var(--warning-bg);color:var(--warning)}
         .rz-ag-linha.rz-ag-informativo .rz-ic{background:var(--info-bg);color:var(--info)}
-        .rz-ag-resumo{font-size:12.5px;color:var(--muted);margin:2px 2px 0}.rz-ag-resumo b{color:var(--ink)}
+        .rz-ag-resumo{font-size:var(--fs-sec);color:var(--muted);margin:2px 2px 0}.rz-ag-resumo b{color:var(--ink)}
         .rz-ag-txt-critico,.rz-ag-txt-critico b{color:var(--danger)!important}
-        .rz-ag-hora{font-size:11.5px;font-weight:700;color:var(--sage);padding:10px 0 2px;border-top:1px solid var(--line)}
+        .rz-ag-hora{font-size:var(--fs-min);font-weight:700;color:var(--sage);padding:10px 0 2px;border-top:1px solid var(--line)}
         .rz-ag-hora:first-child{border-top:0}
         .rz-ag-op{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit;color:inherit}
         .rz-ag-ck{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
@@ -1742,7 +1749,7 @@
                 justify-content:flex-start;gap:4px;padding:112px 12px 16px!important;border-top:0!important;border-right:1px solid var(--line);z-index:45}
             #bottom-nav-bar > button{flex:none!important;flex-direction:row!important;justify-content:flex-start!important;gap:12px!important;
                 height:48px;padding:0 14px!important;border-radius:12px;text-align:left}
-            #bottom-nav-bar > button > span.text-\[12px\]{font-size:15px!important}
+            #bottom-nav-bar > button > span.text-\[12px\]{font-size:var(--fs-card)!important}
             #bottom-nav-bar > button:hover{background:var(--tile)}
             #bottom-nav-bar button.bottomnav-active{background:var(--tile)}
             #bottom-nav-bar button.bottomnav-active::before{top:12px;left:0;transform:none;width:3px;height:24px;border-radius:0 3px 3px 0}
@@ -1787,7 +1794,7 @@
         .rz-ft-c{background:none;border:0;padding:0;text-align:left;font:600 12.5px var(--font-body);color:var(--muted);cursor:pointer;min-height:40px}
         .rz-ft-c.rz-on{color:var(--ink)}
         .rz-ft-valor.rz-ft-c,.rz-ft-cab .rz-ft-valor{text-align:right}
-        .rz-ft-lin{min-height:48px;border-bottom:1px solid var(--line);font-size:14px;color:var(--ink);cursor:pointer}
+        .rz-ft-lin{min-height:48px;border-bottom:1px solid var(--line);font-size:var(--fs-corpo);color:var(--ink);cursor:pointer}
         .rz-ft-lin:hover{background:var(--tile)}
         .rz-ft-lin.rz-on{background:color-mix(in srgb, var(--ramo-acc, var(--sprout)) 9%, var(--card))}
         .rz-ft-lin:focus-visible{outline:2px solid var(--sprout);outline-offset:-2px}
@@ -1801,10 +1808,10 @@
         .rz-ft-lote{position:sticky;bottom:12px;display:flex;align-items:center;gap:8px;margin:8px;padding:8px 8px 8px 16px;border-radius:14px;
             background:var(--pine);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:3}
         .rz-ft-lote[hidden]{display:none}
-        .rz-ft-lote-tx{flex:1;font-size:14px}
+        .rz-ft-lote-tx{flex:1;font-size:var(--fs-corpo)}
         .rz-ft-lote .rz-btn-1{background:#fff;color:var(--pine);border-color:#fff}
         .rz-ft-lote .rz-btn-2,.rz-ft-lote .rz-btn-3{background:rgba(255,255,255,.12);color:#fff;border-color:transparent}
-        .rz-ft-lote-ajuda{font-size:12.5px;color:var(--muted);margin:4px 2px 10px}
+        .rz-ft-lote-ajuda{font-size:var(--fs-sec);color:var(--muted);margin:4px 2px 10px}
         .rz-ft-lote-v{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;text-align:right;font:500 16px var(--font-body);background:var(--card);color:var(--ink)}
         /* v1.415.0 — computador: a arte do login segue a altura da tela (antes 52vw empurrava o login para baixo da dobra) */
         @media (min-width:1024px){
@@ -1828,7 +1835,7 @@
         .rz-ia-mic.rz-ouvindo{background:var(--danger);color:#fff;animation:rz-pulse 1.2s infinite}
         .rz-ia-enviar{background:var(--brass);color:#fff}.rz-ia-enviar:disabled{opacity:.5}
         .rz-ia-mic svg,.rz-ia-enviar svg{width:19px;height:19px}
-        .rz-ia-dica{font-size:12.5px;color:var(--muted);margin:0 4px 10px}
+        .rz-ia-dica{font-size:var(--fs-sec);color:var(--muted);margin:0 4px 10px}
         /* v1.396.0 — Raiz IA lendo / busca procurando (Nicola 13/10 22:44: "sinalize na tela que está processando") */
         @keyframes rz-gira{to{transform:rotate(360deg)}}
         @keyframes rz-brilho{0%,100%{box-shadow:0 0 0 0 rgba(176,138,74,.0)}50%{box-shadow:0 0 0 4px rgba(176,138,74,.22)}}
@@ -1838,7 +1845,7 @@
         .rz-ia-campo.rz-ia-lendo .rz-ia-enviar:disabled{opacity:1}
         .rz-ia-dica.rz-ia-lendo-tx{display:flex;align-items:center;gap:8px;color:var(--brass-deep);font-weight:600}
         .rz-ia-dica.rz-ia-lendo-tx .rz-roda{width:14px;height:14px;border-width:2px}
-        .rz-busca-procurando{display:flex;align-items:center;gap:10px;padding:18px 6px;color:var(--brass-deep);font-weight:600;font-size:14px}
+        .rz-busca-procurando{display:flex;align-items:center;gap:10px;padding:18px 6px;color:var(--brass-deep);font-weight:600;font-size:var(--fs-corpo)}
         .rz-ia-atalhos{display:flex;gap:8px;margin-bottom:12px}
         .rz-ia-atalhos button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border:1px solid var(--line);border-radius:12px;background:var(--card);font:600 12.5px var(--font-body);color:var(--ink);cursor:pointer;min-height:56px}
         .rz-ia-atalhos svg{width:20px;height:20px;color:var(--brass-deep)}
@@ -1861,17 +1868,17 @@
 .rz-mc-av svg{width:20px;height:20px}
 .rz-mc-tx{flex:1;min-width:0}
 .rz-mc-tx b{display:block;font:700 16px/1.25 var(--font-title);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rz-mc-tx span{display:block;font-size:12.5px;color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rz-mc-tx span{display:block;font-size:var(--fs-sec);color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rz-mc-trocar{flex:none;height:32px;padding:0 13px;border:0;border-radius:var(--r-pill);background:rgba(255,255,255,.16);color:#fff;font:600 12.5px var(--font-body);cursor:pointer}
 .rz-mc-trocar:active{background:rgba(255,255,255,.26)}
 /* grupos: título mais escuro, itens de 48 px sem descrição, valor à direita e a seta */
-.rz-menu-conta .rz-group{font-size:12.5px;font-weight:600;color:var(--ink);opacity:.72;margin-top:14px}
+.rz-menu-conta .rz-group{font-size:var(--fs-sec);font-weight:600;color:var(--ink);opacity:.72;margin-top:14px}
 .rz-menu-conta .rz-group:empty{display:none}
 .rz-menu-conta .rz-card.rz-list{padding:0 12px}
 .rz-menu-conta .rz-act{min-height:48px;padding:6px 2px;font-weight:500}
 .rz-menu-conta .rz-act > div:last-child{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
 .rz-menu-conta .rz-act > div:last-child::after{content:"";width:7px;height:7px;margin:0 4px 0 auto;border-right:2px solid var(--sage);border-top:2px solid var(--sage);opacity:.6;transform:rotate(45deg);flex:none}
-.rz-menu-conta .rz-act small{margin:0 0 0 auto;font-size:12.5px;white-space:nowrap}
+.rz-menu-conta .rz-act small{margin:0 0 0 auto;font-size:var(--fs-sec);white-space:nowrap}
 .rz-menu-conta .rz-act > div:last-child:has(small)::after{margin-left:0}
 .rz-menu-conta .rz-act .rz-ic,.rz-menu-conta .rz-act .rz-ic.rz-ia{background:var(--tile);color:var(--pine)}
 /* Sair: cartão próprio, vermelho, centrado, sem placa nem seta */
@@ -1886,7 +1893,7 @@
    propósito — vence as camadas antigas das ondas sem apagá-las (elas saem quando cada tela for tocada, UXR-02).
    ARMADILHA: raiz.css não tem @layer, então vence também as utilidades do Tailwind (font-bold, text-gray-800).
    ============================================================================================================ */
-:root{--fs-heroi:24px;--fs-titulo:17px;--fs-card:15px;--fs-corpo:14px;--fs-sec:12.5px;--fs-min:12px;--fs-mini:11px;--fs-tela:22px}
+:root{--fs-heroi:20px;--fs-titulo:16px;--fs-card:14px;--fs-corpo:13.5px;--fs-sec:12px;--fs-min:11.5px;--fs-mini:11px;--fs-tela:19px}
 /* v1.16.0 — C6: no computador, título da tela e nome da ficha em --fs-tela; título de card em --fs-card */
 @media (min-width:1024px){
     .rz-tabhead h2,.rz-entity .rz-tx b{font-size:var(--fs-tela)}
@@ -2242,7 +2249,7 @@ html.rz-plat-web body:not(.rz-split-con) #ficha-contrato-conteudo > .rz-entity:f
 }
 
 /* v1.21.0 (CRM F2a) — calendário único, DESIGN_SYSTEM v2.51.0 §6.3 (js/nucleo/calendario.js) */
-.rz-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;font-size:12px}
+.rz-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;font-size:var(--fs-min)}
 .rz-cal-dw{text-align:center;color:var(--muted);font-weight:600;padding:2px 0}
 .rz-cal-d{aspect-ratio:1/1;border-radius:8px;background:rgba(23,33,30,.05);display:flex;align-items:center;justify-content:center;position:relative;border:2px solid transparent;cursor:pointer;font-weight:600;font-size:inherit;color:var(--ink);padding:0;min-width:0;font-family:inherit}
 .rz-cal-d.rz-cal-vz{background:none;cursor:default}
@@ -2254,7 +2261,7 @@ html.rz-plat-web body:not(.rz-split-con) #ficha-contrato-conteudo > .rz-entity:f
 .rz-cal-pts{position:absolute;bottom:3px;left:0;right:0;display:flex;gap:2px;justify-content:center}
 .rz-cal-pts i{width:5px;height:5px;border-radius:50%;background:var(--sage)}
 .rz-cal-pts i.cr{background:var(--danger)}.rz-cal-pts i.at{background:var(--warning)}
-.rz-cal-leg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--muted);margin-top:8px}
+.rz-cal-leg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:var(--fs-min);color:var(--muted);margin-top:8px}
 .rz-cal-leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .rz-cal-leg i.pt{width:6px;height:6px;border-radius:50%;vertical-align:1px}
 .rz-ag-calmes{margin:4px 0 8px}
@@ -2271,18 +2278,18 @@ html.rz-plat-web body:not(.rz-split-con) #ficha-contrato-conteudo > .rz-entity:f
 .rz-pes-h>b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rz-pes-av{flex:none;width:30px;height:30px;border-radius:50%;background:var(--tile);color:var(--ink);font:700 11px var(--font-body);font-style:normal;display:inline-flex;align-items:center;justify-content:center}
 .rz-pes-av.rz-neu{color:var(--muted)}
-.rz-pes-c{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 0 40px;font-size:12px;color:var(--muted)}
-.rz-pes-c b{display:block;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;font-size:13px}
-.rz-pes-topo{display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px;font-size:13px;color:var(--muted)}
+.rz-pes-c{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 0 40px;font-size:var(--fs-min);color:var(--muted)}
+.rz-pes-c b{display:block;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;font-size:var(--fs-sec)}
+.rz-pes-topo{display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px;font-size:var(--fs-sec);color:var(--muted)}
 .rz-pes-tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}
 .rz-pes-tot button{background:var(--tile);border:1.5px solid transparent;border-radius:12px;padding:8px 10px;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
 .rz-pes-tot button.rz-on{border-color:var(--ink)}
-.rz-pes-tot small{display:block;font-size:11.5px;color:var(--muted)}
+.rz-pes-tot small{display:block;font-size:var(--fs-min);color:var(--muted)}
 .rz-pes-tot b{font:700 14px var(--font-title);font-variant-numeric:tabular-nums}
 .rz-pes-ext .rz-row{align-items:flex-start}
 .rz-pes-dt{flex:none;width:38px;font:600 12px var(--font-body);color:var(--muted);padding-top:2px}
-.rz-pes-nat{display:inline-block;margin-top:3px;padding:0 7px;border-radius:999px;background:var(--tile);font-size:11px;font-weight:600;font-style:normal;color:var(--muted)}
-.rz-pes-run{display:block;font-size:11.5px;color:var(--muted);font-weight:500;text-align:right}
+.rz-pes-nat{display:inline-block;margin-top:3px;padding:0 7px;border-radius:999px;background:var(--tile);font-size:var(--fs-mini);font-weight:600;font-style:normal;color:var(--muted)}
+.rz-pes-run{display:block;font-size:var(--fs-min);color:var(--muted);font-weight:500;text-align:right}
 
 /* v1.27.0 (dem 679b2700) — divisão do item no ajuste do extrato da pessoa */
 .rz-pes-div{gap:8px;align-items:center}
@@ -2292,7 +2299,7 @@ html.rz-plat-web body:not(.rz-split-con) #ficha-contrato-conteudo > .rz-entity:f
 .rz-pes-tirar{flex:none;width:40px;height:44px;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
 .rz-pes-tirar svg{width:18px;height:18px}
 #pes-aj-add{box-sizing:border-box;width:100%;height:44px;border:1.5px dashed var(--line);border-radius:var(--r-ctl);background:var(--card);color:var(--ink);font:inherit;padding:0 10px}
-.rz-pes-soma{display:flex;justify-content:space-between;margin:8px 4px 0;font-size:13px;color:var(--muted)}
+.rz-pes-soma{display:flex;justify-content:space-between;margin:8px 4px 0;font-size:var(--fs-sec);color:var(--muted)}
 .rz-pes-soma b{color:var(--success)}
 .rz-pes-soma.rz-bad b{color:var(--danger)}
 
@@ -2302,7 +2309,7 @@ html.rz-plat-web body:not(.rz-split-con) #ficha-contrato-conteudo > .rz-entity:f
 .rz-cp-ring{width:74px;height:74px;flex:none;transform:rotate(-90deg)}
 .rz-cp-ring circle{transition:stroke-dashoffset .4s ease}
 .rz-cp-num{display:block;font:800 26px var(--font-title);letter-spacing:-.02em;line-height:1.05}
-.rz-cp-anel small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}
+.rz-cp-anel small{display:block;color:var(--muted);font-size:var(--fs-sec);margin-top:3px}
 .rz-cp-marco{text-align:center;padding:20px 16px 16px}
 .rz-cp-marco b{display:block;font:700 17px var(--font-title)}
 .rz-cp-marco small{display:block;color:var(--muted);margin-top:2px}
@@ -2337,7 +2344,7 @@ html.rz-plat-web body:not(.rz-split-con) #ficha-contrato-conteudo > .rz-entity:f
 .rz-cp-mais .rz-btn svg{width:16px;height:16px;margin-right:6px;vertical-align:-3px}
 .rz-cp-desfazer{margin-top:8px}
 .rz-cp-conf{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--tile)}
-.rz-cp-conf p{margin:0;font-size:13.5px;line-height:1.45}
+.rz-cp-conf p{margin:0;font-size:var(--fs-corpo);line-height:1.45}
 .rz-cp-carta{animation:rzCpEntra .2s ease-out}
 .rz-cp-carta.rz-cp-sai-d{animation:rzCpSaiD .18s ease-in forwards}
 .rz-cp-carta.rz-cp-sai-e{animation:rzCpSaiE .18s ease-in forwards}
@@ -2347,12 +2354,12 @@ html.rz-plat-web body:not(.rz-split-con) #ficha-contrato-conteudo > .rz-entity:f
 @media (prefers-reduced-motion:reduce){.rz-cp-carta,.rz-cp-carta.rz-cp-sai-d,.rz-cp-carta.rz-cp-sai-e{animation:none}.rz-cp-ring circle{transition:none}}
 
 /* v1.29.0 (dem 679b2700) — Conciliação: ligar à baixa já feita e "Em ordem neste mês" */
-.rz-cp-antes{margin:8px 0;border-radius:12px;background:var(--card);padding:8px 12px;font-size:13px}
+.rz-cp-antes{margin:8px 0;border-radius:12px;background:var(--card);padding:8px 12px;font-size:var(--fs-sec)}
 .rz-cp-antes div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
 .rz-cp-antes span{color:var(--muted)}
 .rz-cp-antes em{font-style:normal;text-align:right}
 .rz-cp-antes s{color:var(--muted)}
-.rz-cp-atualizar{padding:8px 0;font-size:14px}
+.rz-cp-atualizar{padding:8px 0;font-size:var(--fs-corpo)}
 .rz-cp-ligar>p{margin:0 0 4px}
 .rz-cp-emordem .rz-cp-cartas b{border-color:var(--success);color:var(--success)}
 
@@ -2360,26 +2367,26 @@ html.rz-plat-web body:not(.rz-split-con) #ficha-contrato-conteudo > .rz-entity:f
 @media (max-width:389px){.rz-seg.rz-fin-abas{gap:12px}}
 .rz-res-visao{margin-bottom:10px}
 .rz-res .rz-card-h{padding:10px 14px 0;margin-bottom:2px}
-.rz-res-l{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 46px 108px 14px;align-items:center;gap:6px;width:100%;padding:8px 14px;border:0;background:none;font:inherit;font-size:14px;color:var(--ink);text-align:left}
+.rz-res-l{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 46px 108px 14px;align-items:center;gap:6px;width:100%;padding:8px 14px;border:0;background:none;font:inherit;font-size:var(--fs-corpo);color:var(--ink);text-align:left}
 button.rz-res-l{cursor:pointer}
 .rz-res-l>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rz-res-l>em{font-style:normal;text-align:right;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rz-res-l>em{font-style:normal;text-align:right;font-size:var(--fs-sec);color:var(--muted);font-variant-numeric:tabular-nums}
 .rz-res-l>b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .rz-res-l>svg{width:14px;height:14px;color:var(--muted);transition:transform .15s}
 .rz-res-l.rz-on>svg{transform:rotate(90deg)}
 .rz-res-cab{padding-top:0;padding-bottom:0}
-.rz-res-cab>em{font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.rz-res-cab>em{font-size:var(--fs-mini);text-transform:uppercase;letter-spacing:.04em}
 .rz-res-sub{border-top:1px solid var(--line);margin-top:2px;padding-top:10px}
 .rz-res-sub>span,.rz-res-sub>b{font-weight:700}
 .rz-res-sub>span{white-space:normal;line-height:1.25}
 .rz-res-sub>em{color:var(--ink);font-weight:600}
 .rz-res-fim>span,.rz-res-fim>b{font:700 16px var(--font-title)}
 .rz-res-fim{padding-bottom:12px}
-.rz-res-f{padding-top:4px;padding-bottom:4px;font-size:13px;background:var(--paper)}
+.rz-res-f{padding-top:4px;padding-bottom:4px;font-size:var(--fs-sec);background:var(--paper)}
 .rz-res-f>span{color:var(--muted);padding-left:12px}
 .rz-res-f>b{font-weight:500;color:var(--muted)}
 .rz-res-atr>span,.rz-res-atr>em,.rz-res-atr>b{color:var(--danger)}
-.rz-res-nota{margin:6px 4px 10px;font-size:12px;color:var(--muted)}
+.rz-res-nota{margin:6px 4px 10px;font-size:var(--fs-min);color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.rz-res-l>svg{transition:none}}
 /* v1.36.0 — listas longas: agrupar, ordenar e filtrar (js/nucleo/lista-agrupada.js) */
 .rz-la{margin:0 0 10px}
