@@ -1,6 +1,9 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.21.0 · 04/12/2026
+// Versão: 1.21.1 · 06/12/2026
+//
+// v1.21.1 (06/12/2026, sessão 20261205-2211-acerto-pessoas, demanda 284174a0) — a aplicação que herda a divisão da conta leva
+//   também a parte de quem é de fora (parte_id); sem ela, o banco recusa dono de fora sem parte. Versão anterior: 1.21.0
 //
 // v1.21.0 (04/12/2026, sessão 20261204-2345-lista-agrupada-2, demanda 885410f9; Nicola 04/12 23:42 "Deixe apenas o agrupamento por
 //   tipo, ordenado do maior pro menor e o filtro") — card Aplicações com mais de 10: sempre agrupado por tipo, do maior para o menor
@@ -20,16 +23,11 @@
 // v1.18.0 (03/12/2026, sessão 20261203-2210-rv-brapi, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.7.0, F56; de acordo do Nicola
 //   03/12 22:06) — proventos anunciados (item "Proventos" que a rotina cria pela brapi): tocar no provento em aberto abre o Rendimento
 //   (dividendo ou rendimento de FII) com a data e o valor previsto; lançar conclui a ocorrência. Versão anterior: 1.17.0
-//
-// v1.17.0 (03/12/2026, sessão 20261203-0840-investimentos-a1-a2, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.4.0, passo A2) —
-//   Cupom do Tesouro com juros semestrais: a aplicação nova desse título já nasce com o item "Cupom semestral" (a cada 6 meses, até o
-//   vencimento) e a ocorrência do próximo cupom; tocar no cupom em aberto abre o Rendimento (juros/cupom) com a data do cupom, e lançar
-//   conclui a ocorrência com o valor bruto e abre a do cupom seguinte.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.16.0 … v1.16.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.17.0 … v1.17.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.21.0';
+export const VERSAO = '1.21.1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -373,10 +371,10 @@ async function garantirUsoInvestimento(a, inicio) {
 }
 // C — a aplicação herda a divisão da Propriedade da conta (mesma solução do aluguel: divisao_repasse_contrato)
 async function herdarDivisaoDaConta(ativoId, contratoId) {
-    const { data } = await db().from('propriedade_ativo').select('tipo_proprietario, pessoa_id, nome_externo, percentual').eq('ativo_id', ativoId);
+    const { data } = await db().from('propriedade_ativo').select('tipo_proprietario, pessoa_id, nome_externo, percentual, parte_id').eq('ativo_id', ativoId);
     if (!(data || []).length) return;
     const { error } = await db().from('divisao_repasse_contrato').insert(data.map(p => ({ contrato_id: contratoId, tipo_beneficiario: p.tipo_proprietario,
-        pessoa_id: p.pessoa_id, nome_externo: p.nome_externo, percentual: p.percentual })));
+        pessoa_id: p.pessoa_id, nome_externo: p.nome_externo, percentual: p.percentual, parte_id: p.parte_id })));
     if (error) throw error;
 }
 async function criarAplicacao(a, cod, r, contaId = null) {

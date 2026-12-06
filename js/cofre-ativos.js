@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.176.0 · 29/11/2026
+// Versão: 1.177.0 · 06/12/2026
+//
+// v1.177.0 (06/12/2026, sessão 20261205-2211-acerto-pessoas, demanda 284174a0; de acordo do Nicola 05/12 23:57) — Divisão de
+//   propriedade: dono de fora é uma parte. O editor lista as partes que já são proprietário externo na empresa e aceita "Outra
+//   parte" pelo nome (o banco acha a parte ou cadastra); a lista do card mostra "Parte · proprietário externo". Versão anterior: 1.176.0
 //
 // v1.176.0 (29/11/2026, sessão 20261129-2310-investimentos-print-menu, demanda 885410f9; Nicola 29/11 23:06) — ⋮ da conta de
 //   investimento ganha "Ler print ou extrato" (investimentos.js abrirLerPrintDaConta), que saiu do card Aplicações. Versão anterior: 1.175.0
@@ -21,18 +25,11 @@
 //   mesma porta da campanha; numa lente de ramo, a frase do ramo ("Comece pela primeira pessoa da família", "como documentos
 //   pessoais"). Antes: em Todo o patrimônio sempre imóvel, e Família virava "Comece pela primeira vida". O "Novo ativo" do +
 //   em Todo o patrimônio dá exemplos dos ramos contratados (antes "Imóvel, veículo, arte…" fixo). Versão anterior: 1.172.0
-//
-// v1.172.0 (25/11/2026, sessão 20261125-1954-investimentos-i1-2, demanda 09dff31b; PLANO_EXECUCAO_I1_2_APLICACAO_FINANCEIRO_RAIZ
-//   v1.1.0, itens D, E e H e D-b; de acordo do Nicola 25/11 12:43, 13:40 e 19:54) — (H) o card Valor do bem da conta de
-//   investimento perde a frase de % (ela misturava dinheiro novo com rendimento): vbGraficoHtml ganha a opção semVariacao; o
-//   imóvel mantém a frase (D-b). (D) o Financeiro da conta usa o olhar do investimento (escopo.investimento) e ganha, abaixo,
-//   o card Indicadores (js/investimentos.js), que segue o filtro do card Financeiro. (E) o card Financeiro de todo ativo ganha
-//   o botão "Registrar movimento" (recebimento e despesa, rzRegistrarMovimento do financeiro.js).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.171.0 … v1.171.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.172.0 … v1.172.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.176.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.177.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -4399,7 +4396,7 @@ async function montarPropriedadeAtivo(a) {
     lista.innerHTML = linhas.map(l => `
         <div class="rz-row rz-link" role="button" tabindex="0" data-prop-editar>
             <div class="rz-ic"><i data-lucide="${l.nome_pessoa ? 'user' : 'user-round'}"></i></div>
-            <div class="rz-tx"><b>${escapeHtml(l.nome_pessoa || l.nome_externo || 'Sem nome')}</b><span>${l.nome_pessoa ? 'Sócio' : 'Parte externa'}</span></div>
+            <div class="rz-tx"><b>${escapeHtml(l.nome_pessoa || l.nome_externo || 'Sem nome')}</b><span>${l.nome_pessoa ? 'Sócio' : 'Parte · proprietário externo'}</span></div>
             <div class="rz-rt"><b style="color:var(--sprout)">${Number(l.percentual)}%</b></div>
         </div>`).join('') + registroContabilLinhaHtml(a); // v1.72.0 (P2 Ficha 3)
     // a linha do sócio leva direto ao editor da divisão; as ações do card ficam no ⋮ do cabeçalho (UXR-49)
@@ -4485,6 +4482,22 @@ window.__peAdicionarLinha = () => {
     renderPropriedadeEditor();
 };
 
+// Partes que já são proprietário externo em algum ativo ou contrato da empresa: são as opções do editor de divisão.
+// Falha de leitura não trava o editor — "Outra parte" pelo nome continua funcionando.
+async function partesProprietariasExternas() {
+    try {
+        const { data, error } = await api.dbAuth.from('partes_papeis').select('parte_id, partes!inner(id, nome, cliente_id)')
+            .eq('papel', 'proprietario_externo').eq('partes.cliente_id', estado.clienteId);
+        if (error) throw error;
+        const vistos = new Map();
+        (data || []).forEach(r => { if (r.partes && !vistos.has(r.partes.id)) vistos.set(r.partes.id, { id: r.partes.id, nome: r.partes.nome, sub: 'Parte · proprietário externo' }); });
+        return [...vistos.values()].sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'));
+    } catch (e) {
+        console.warn('[cofre-ativos] partesProprietariasExternas', e);
+        return [];
+    }
+}
+
 export async function abrirEditarPropriedadeAtivo() {
     const a = estado.ativoEmFoco;
     if (!a) return;
@@ -4500,14 +4513,18 @@ export async function abrirEditarPropriedadeAtivo() {
     if (typeof window !== 'undefined' && typeof window.abrirSheet === 'function') {
         rzEditarDivisao({
             titulo: 'Divisão de propriedade', sub: a.nome_exibicao || a.nome || '',
-            itens: linhasAtuais.map(l => ({ pessoa_id: l.tipo_proprietario === 'socio_interno' ? l.pessoa_id : null, nome_externo: l.tipo_proprietario === 'socio_interno' ? null : l.nome_externo,
+            itens: linhasAtuais.map(l => ({ pessoa_id: l.tipo_proprietario === 'socio_interno' ? l.pessoa_id : null,
+                parte_id: l.tipo_proprietario === 'socio_interno' ? null : (l.parte_id || null),
+                nome_externo: l.tipo_proprietario === 'socio_interno' ? null : l.nome_externo,
                 nome: l.nome_pessoa || l.nome_externo || '', percentual: l.percentual })),
             candidatos: (propriedadePessoasCache || []).map(p => ({ id: p.id, nome: p.nome, sub: 'Sócio' })),
+            partes: await partesProprietariasExternas(),
             permitirExterno: true, rotuloAdicionar: 'Adicionar dono',
             aoSalvar: async (itens) => {
                 await api.salvarPropriedadeAtivo(a.id, itens.map(i => ({
                     tipo_proprietario: i.pessoa_id ? 'socio_interno' : 'terceiro_externo',
-                    pessoa_id: i.pessoa_id || '', nome_externo: i.pessoa_id ? '' : i.nome_externo, percentual: i.percentual })));
+                    pessoa_id: i.pessoa_id || '', parte_id: i.pessoa_id ? '' : (i.parte_id || ''),
+                    nome_externo: i.pessoa_id ? '' : (i.nome_externo || ''), percentual: i.percentual })));
                 mostrarToast('Divisão de propriedade salva.', 'sucesso');
                 await montarPropriedadeAtivo(a);
                 return true;

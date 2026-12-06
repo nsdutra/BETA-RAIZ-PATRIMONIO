@@ -1,6 +1,11 @@
 // ============================================================================
 // raiz-ui.js — Raiz Patrimônio · Diálogos sem diálogo nativo (UXR-29/30)
-// Versão: 1.11.0 · 24/11/2026
+// Versão: 1.12.0 · 06/12/2026
+//
+// v1.12.0 (06/12/2026, sessão 20261205-2211-acerto-pessoas, demanda 284174a0; de acordo do Nicola 05/12 23:57) — editor de divisão
+//   (rzEditarDivisao): quem é de fora é uma parte. Novo parâmetro partes ([{ id, nome, sub }]) para escolher uma parte já cadastrada;
+//   "Outra parte" continua aceitando só o nome, e o banco acha a parte de mesmo nome ou cadastra. Cada item volta com parte_id.
+//   Versão anterior: 1.11.0
 //
 // v1.11.0 (24/11/2026, sessão 20261124-0916-seguros, demanda 6fbdad60; pedido do Nicola 23:15) — tela de leitura (rzLeituraProgresso):
 // aviso "Mantenha o app aberto" em vermelho e tempo em m:ss a partir de 1 minuto, a mesma regra da leitura do Cofre. Versão anterior: 1.10.0
@@ -18,18 +23,11 @@
 // Versão anterior: 1.8.0 · 23/10/2026
 //
 // v1.8.0 (23/10/2026, sessão 20261023-0915-computador-c6, demanda 15146a34; PROTOTIPO_COMPUTADOR_RAIZ v1.1.0 §11, de acordo do Nicola 23/10 08:51) — C6 · escala de letras: 17 tamanhos de letra escritos em número (font-size:13px etc.) trocados pelos da escala (--fs-mini 11 · --fs-sec 12,5 · --fs-corpo 14 · --fs-titulo 17; 16 px fica, por causa do zoom do iPhone em campo, e 18 px ou mais também — herói e números grandes). Nada muda de lugar; só o tamanho passa a ser o mesmo em todas as telas.
-// Versão anterior: 1.7.0 · 23/10/2026
-//
-// v1.7.0 (23/10/2026, sessão 20261023-0025-computador-c2, demanda 15146a34; PROTOTIPO_COMPUTADOR_RAIZ v1.0.0 §7, de acordo do
-//   Nicola 22/10 10:32 e "siga em frente" 23/10 00:22) — sheets no computador (≥ 1024 px com mouse): o sheet de AÇÕES abre
-//   preso ao botão que o abriu, como menu de contexto (popover de 300 px); o de formulário e os demais seguem como painel à
-//   direita, com o cabeçalho único do raiz.css 1.12.0. Classificação pelo conteúdo do sheet, sem mexer no abrirSheet do
-//   index: só ações (.rz-act) e nenhum campo = ações. Sem clique recente (teclado, abertura por código) fica o painel.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.6.1 … v1.6.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.7.0 … v1.7.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.11.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.12.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const g = (nome) => (typeof window !== 'undefined' && typeof window[nome] === 'function') ? window[nome] : null;
@@ -134,10 +132,11 @@ export function rzAviso({ titulo = 'Aviso', linhas = [], rotulo = 'Entendi' } = 
 }
 
 /** Editor único de divisão entre pessoas (v1.2.0; modos % · cotas · valor desde a v1.4.0).
- * itens: [{ pessoa_id, nome_externo, nome, percentual, modo?, cotas?, valor? }] · candidatos: [{ id, nome, sub }]
+ * itens: [{ pessoa_id, parte_id, nome_externo, nome, percentual, modo?, cotas?, valor? }] · candidatos (pessoas) e partes: [{ id, nome, sub }]
+ * Quem é de fora é parte: escolhida de partes ou, em "Outra parte", só pelo nome (o banco acha ou cadastra).
  * aoSalvar(itens, { igual, modo }) → Promise<boolean> (true fecha). Valor de cada parte aparece quando há valorBase.
  * modos: true liga o seletor % · Cotas · Valor (Valor só com valorBase). O percentual é sempre o que vai para o banco. */
-export function rzEditarDivisao({ titulo = 'Editar divisão', sub = '', nota = '', itens = [], candidatos = [], permitirExterno = false,
+export function rzEditarDivisao({ titulo = 'Editar divisão', sub = '', nota = '', itens = [], candidatos = [], partes = [], permitirExterno = false,
                                   valorBase = null, rotuloSalvar = 'Salvar divisão', rotuloAdicionar = 'Adicionar pessoa', aoSalvar, igualar = false,
                                   modos = false } = {}) {
     const abrir = g('abrirSheet'), fechar = g('fecharSheet');
@@ -145,10 +144,12 @@ export function rzEditarDivisao({ titulo = 'Editar divisão', sub = '', nota = '
     const base = Number(valorBase) || 0;
     const modosOk = modos ? (base > 0 ? ['percentual', 'cotas', 'valor'] : ['percentual', 'cotas']) : ['percentual'];
     const r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
-    const lista = itens.map(i => ({ pessoa_id: i.pessoa_id || null, nome_externo: i.pessoa_id ? null : (i.nome_externo || ''), nome: i.nome || i.nome_externo || '',
+    const lista = itens.map(i => ({ pessoa_id: i.pessoa_id || null, parte_id: i.pessoa_id ? null : (i.parte_id || null),
+        nome_externo: (i.pessoa_id || i.parte_id) ? null : (i.nome_externo || ''), nome: i.nome || i.nome_externo || '',
         percentual: Number(i.percentual) || 0, cotas: i.cotas != null ? Number(i.cotas) : null, valor: i.valor != null ? Number(i.valor) : null }));
     let modo = modosOk.includes(itens[0]?.modo) ? itens[0].modo : 'percentual';
     const nomeCand = Object.fromEntries((candidatos || []).map(c => [c.id, c.nome]));
+    const nomeParte = Object.fromEntries((partes || []).map(c => [c.id, c.nome]));
     const soma = () => Math.round(lista.reduce((t, i) => t + (Number(i.percentual) || 0), 0) * 100) / 100;
     const somaCotas = () => lista.reduce((t, i) => t + (Number(i.cotas) || 0), 0);
     const somaValor = () => r2(lista.reduce((t, i) => t + (Number(i.valor) || 0), 0));
@@ -173,7 +174,7 @@ export function rzEditarDivisao({ titulo = 'Editar divisão', sub = '', nota = '
         modo = novo; recalcular();
     };
     const valida = () => {
-        if (!lista.length || !lista.every(i => i.pessoa_id || String(i.nome_externo || '').trim())) return false;
+        if (!lista.length || !lista.every(i => i.pessoa_id || i.parte_id || String(i.nome_externo || '').trim())) return false;
         if (modo === 'cotas') return lista.every(i => Number(i.cotas) > 0);
         if (modo === 'valor') return Math.abs(somaValor() - base) < 0.01 && lista.every(i => Number(i.valor) >= 0);
         return Math.abs(soma() - 100) < 0.01;
@@ -182,7 +183,7 @@ export function rzEditarDivisao({ titulo = 'Editar divisão', sub = '', nota = '
         const val = base > 0 ? moeda(base * (Number(i.percentual) || 0) / 100) : '';
         if (modo === 'cotas') return `${pctTxt(i.percentual)}${val ? ' · ' + val : ''}`;
         if (modo === 'valor') return pctTxt(i.percentual);
-        return val || (i.pessoa_id ? 'Pessoa cadastrada' : 'Parte externa');
+        return val || (i.pessoa_id ? 'Pessoa cadastrada' : i.parte_id ? 'Parte' : 'Parte nova: cadastra pelo nome');
     };
     const campo = (i, k) => {
         const est = 'box-sizing:border-box;height:44px;padding:0 8px;border:1.5px solid var(--line);border-radius:var(--r-ctl);font:inherit;font-size:16px;text-align:right;background:var(--card);color:var(--ink)';
@@ -191,9 +192,9 @@ export function rzEditarDivisao({ titulo = 'Editar divisão', sub = '', nota = '
         return `<input type="number" inputmode="decimal" step="0.01" min="0" max="100" data-rzd-pct="${k}" value="${i.percentual || ''}" aria-label="Percentual" style="${est};width:72px"><span style="color:var(--muted);font-size:var(--fs-corpo,14px)">%</span>`;
     };
     const linha = (i, k) => `<div class="rz-row" style="gap:10px;padding-top:10px;padding-bottom:10px">
-        <div class="rz-tx" style="flex:1;min-width:0">${i.pessoa_id
-            ? `<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nomeCand[i.pessoa_id] || i.nome)}</b>`
-            : `<input type="text" data-rzd-nome="${k}" value="${esc(i.nome_externo || '')}" placeholder="Nome da parte externa" aria-label="Nome" style="box-sizing:border-box;width:100%;height:40px;padding:0 10px;border:1.5px solid var(--line);border-radius:var(--r-ctl);font:inherit;font-size:16px;background:var(--card);color:var(--ink)">`}
+        <div class="rz-tx" style="flex:1;min-width:0">${i.pessoa_id || i.parte_id
+            ? `<b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((i.pessoa_id ? nomeCand[i.pessoa_id] : nomeParte[i.parte_id]) || i.nome)}</b>`
+            : `<input type="text" data-rzd-nome="${k}" value="${esc(i.nome_externo || '')}" placeholder="Nome da parte" aria-label="Nome" style="box-sizing:border-box;width:100%;height:40px;padding:0 10px;border:1.5px solid var(--line);border-radius:var(--r-ctl);font:inherit;font-size:16px;background:var(--card);color:var(--ink)">`}
             <span data-rzd-sub="${k}">${esc(linhaSub(i))}</span></div>
         <div style="display:flex;align-items:center;gap:4px;flex:none">${campo(i, k)}</div>
         <button type="button" data-rzd-tirar="${k}" aria-label="Tirar da divisão" style="flex:none;width:40px;height:44px;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer"><svg data-lucide="trash-2" style="width:18px;height:18px"></svg></button>
@@ -222,7 +223,7 @@ export function rzEditarDivisao({ titulo = 'Editar divisão', sub = '', nota = '
         corpo.innerHTML = (nota ? `<p style="margin:0 0 10px;font-size:var(--fs-corpo,14px);color:var(--muted);line-height:1.4">${esc(nota)}</p>` : '') + seg +
             (modo === 'valor' ? `<p style="margin:0 0 8px;font-size:var(--fs-sec,12.5px);color:var(--muted)">Total do movimento: <b style="color:var(--ink)">${moeda(base)}</b></p>` : '') +
             `<div class="rz-card rz-list">${lista.map(linha).join('') || '<div class="rz-empty"><p>Ninguém na divisão ainda.</p></div>'}</div>` +
-            `<button type="button" class="rz-act" data-rzd-add><div class="rz-ic"><svg data-lucide="user-plus"></svg></div><div>${esc(rotuloAdicionar)}<small>${permitirExterno ? 'Pessoa cadastrada ou parte externa' : 'Pessoa cadastrada'}</small></div></button>` +
+            `<button type="button" class="rz-act" data-rzd-add><div class="rz-ic"><svg data-lucide="user-plus"></svg></div><div>${esc(rotuloAdicionar)}<small>${permitirExterno ? 'Pessoa cadastrada ou parte' : 'Pessoa cadastrada'}</small></div></button>` +
             (igualar && lista.length > 1 ? `<button type="button" class="rz-act" data-rzd-igual><div class="rz-ic"><svg data-lucide="equal"></svg></div><div>Dividir igual entre todos<small>${lista.length} pessoas · ${pctTxt(Math.floor(10000 / lista.length) / 100)} cada</small></div></button>` : '') +
             `<div data-rzd-soma style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:var(--fs-corpo,14px)">` +
             `<span style="color:var(--muted)"></span><div style="display:flex;gap:8px;align-items:baseline"><small style="color:var(--muted);font-size:var(--fs-sec,12.5px)">Soma</small><b style="font-size:var(--fs-titulo,17px)"></b></div></div>`;
@@ -248,14 +249,20 @@ export function rzEditarDivisao({ titulo = 'Editar divisão', sub = '', nota = '
             recalcular(); desenhar();
         });
         corpo.querySelector('[data-rzd-add]')?.addEventListener('click', async () => {
-            const ja = new Set(lista.map(i => i.pessoa_id).filter(Boolean));
+            const ja = new Set(lista.flatMap(i => [i.pessoa_id, i.parte_id]).filter(Boolean));
             const opcoes = (candidatos || []).filter(c => c.id && !ja.has(c.id)).map(c => ({ valor: c.id, titulo: c.nome, sub: c.sub || '', icone: 'user' }));
-            if (permitirExterno) opcoes.push({ valor: '__externo', titulo: 'Parte externa', sub: 'Sem cadastro, só o nome', icone: 'user-round' });
+            if (permitirExterno) {
+                (partes || []).filter(c => c.id && !ja.has(c.id)).forEach(c => opcoes.push({ valor: 'parte:' + c.id, titulo: c.nome, sub: c.sub || 'Parte', icone: 'user-round' }));
+                opcoes.push({ valor: '__externo', titulo: 'Outra parte', sub: 'Pelo nome; acha ou cadastra', icone: 'user-plus' });
+            }
             if (!opcoes.length) { rzToast('Todos já estão na divisão.', { tipo: 'info' }); return; }
             const v = await rzEscolher({ titulo: rotuloAdicionar, opcoes });
             if (!v) return;
             const falta = Math.max(0, Math.round((100 - soma()) * 100) / 100);
-            const novo = v === '__externo' ? { pessoa_id: null, nome_externo: '', nome: '', percentual: falta } : { pessoa_id: v, nome_externo: null, nome: nomeCand[v] || '', percentual: falta };
+            const ehParte = String(v).startsWith('parte:'), idParte = ehParte ? String(v).slice(6) : null;
+            const novo = v === '__externo' ? { pessoa_id: null, parte_id: null, nome_externo: '', nome: '', percentual: falta }
+                : ehParte ? { pessoa_id: null, parte_id: idParte, nome_externo: null, nome: nomeParte[idParte] || '', percentual: falta }
+                : { pessoa_id: v, parte_id: null, nome_externo: null, nome: nomeCand[v] || '', percentual: falta };
             novo.cotas = 1; novo.valor = Math.max(0, r2(base - somaValor()));
             lista.push(novo);
             recalcular(); desenhar();
@@ -275,7 +282,9 @@ export function rzEditarDivisao({ titulo = 'Editar divisão', sub = '', nota = '
                 ? lista.every(i => Number(i.cotas) === Number(lista[0].cotas))
                 : lista.slice(1).every(i => Math.abs(Number(i.percentual) - Number(lista[1].percentual)) < 0.01) && Math.abs(Number(lista[0].percentual) - Number(lista[1].percentual)) < 0.05);
             const ok = typeof aoSalvar === 'function'
-                ? await aoSalvar(lista.map(i => ({ pessoa_id: i.pessoa_id, nome_externo: i.pessoa_id ? null : String(i.nome_externo || '').trim(), nome: i.pessoa_id ? (nomeCand[i.pessoa_id] || i.nome) : String(i.nome_externo || '').trim(),
+                ? await aoSalvar(lista.map(i => ({ pessoa_id: i.pessoa_id, parte_id: i.pessoa_id ? null : (i.parte_id || null),
+                                 nome_externo: (i.pessoa_id || i.parte_id) ? null : String(i.nome_externo || '').trim(),
+                                 nome: i.pessoa_id ? (nomeCand[i.pessoa_id] || i.nome) : i.parte_id ? (nomeParte[i.parte_id] || i.nome) : String(i.nome_externo || '').trim(),
                                  percentual: Number(i.percentual) || 0, modo, cotas: modo === 'cotas' ? Number(i.cotas) || 0 : null, valor: modo === 'valor' ? r2(i.valor) : null })),
                                  { igual, modo })
                 : true;
