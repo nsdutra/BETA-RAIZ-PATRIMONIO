@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.490.173) — import map: cofre-controles 1.97.0 e alimentacao-casa 1.0.0 (Alimentação da casa: semana por regra; dem e6e83aa1).
+------------------------------------------------------------------
+Versões anteriores (v1.490.172 … v1.490.172): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.490.172) — import map: investimentos-rv 1.11.0 (marcar o FII já liga a rotina da empresa; sai o aviso de
 ligar em Minha empresa; dem 885410f9).
 ------------------------------------------------------------------

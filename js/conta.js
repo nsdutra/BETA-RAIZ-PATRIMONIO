@@ -2,7 +2,11 @@
 // conta.js — Raiz Patrimônio · Conta e preferências: menu da conta, seção Sobre,
 //            licença, preferências de comunicação e de alerta, atalhos de
 //            configuração (Cofre, configuração inicial, cadastro do contador)
-// Versão: 1.7.0 · 16/11/2026
+// Versão: 1.8.0 · 06/12/2026
+//
+// v1.8.0 (06/12/2026, sessão 20261206-1625-cnpj-bancos, demanda 885410f9; F47 v2 do plano I5) — Cadastros e regras ganha "Bancos" (CNPJ pela
+//   lista do Banco Central e a atualização automática), que abre a tela do investimentos.js (abrirBancosCnpj). Código partes.editar.
+// Versão anterior: 1.7.0 · 16/11/2026
 //
 // v1.7.0 (16/11/2026, sessão 20261116-2325-comercial-c1, demanda 285a0058; FICHA_RECEITA_UNIDADES_GERADORAS v1.12.0 §13.9 — Nicola 16/11
 //   21:31: "os cadastros que não têm vínculo com ativos podem ficar naquele menu de configuração") — Cadastros e regras ganha
@@ -24,15 +28,11 @@
 //   PROTOTIPO_REVISAO_USABILIDADE_RAIZ v1.4.0 seção 9) — menu das iniciais: cabeçalho verde com as iniciais, nome, empresa e
 //   perfil, e o Trocar ali (sai o item "Trocar empresa"); itens sem descrição, com o valor à direita só quando ele informa
 //   (plano, versão); placas de ícone neutras; Sair em cartão próprio no fim. Estilo no raiz.css 1.1.0.
-// Versão anterior: 1.3.0 · 19/10/2026
-//
-// v1.3.0 (19/10/2026, sessão 20261018-2344-temas, demanda 91a30125; FICHA_ROTINAS_E_ALERTAS_POR_TEMA_RAIZ v1.0.0, de acordo do Nicola 18/10 23:44) — Minhas notificações: avisos agrupados por tema; o que está desligado na empresa aparece
-// apagado (quem liga é o administrador em Minha empresa › Rotinas); a frequência só no convite diário.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.2.0 … v1.2.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.3.0 … v1.3.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.7.0';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.8.0';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.71.0 — LGPD: tela de preferências de comunicação, 1 toggle por
 // mensagem que permite opt-out (permite_opt_out=true) — substitui o
@@ -211,6 +211,7 @@ export function abrirMenuConta() {
             ]},
             { titulo: 'Cadastros e regras', acoes: [
                 { icone: 'contact', titulo: 'Partes', codigo: 'contratos.ver', aoTocar: () => { partesFiltroPapel = 'todos'; ir('tab-partes')(); } },
+                { icone: 'landmark', titulo: 'Bancos', sub: 'CNPJ do Banco Central', codigo: 'partes.editar', aoTocar: () => import('./investimentos.js').then(m => m.abrirBancosCnpj()).catch(e => console.warn('[conta] bancos:', e?.message || e)) }, // v1.8.0
                 { icone: 'file-signature', titulo: 'Minutas de contrato', codigo: 'minutas.gerar', aoTocar: ir('tab-minutas') },
                 { icone: 'landmark', titulo: 'Tipo de empreendimento', codigo: 'imoveis.editar', aoTocar: ir('tab-tipo-empreendimento') },
                 { icone: 'sparkles', titulo: 'Regras de conciliação', codigo: 'conciliacao.configurar', aoTocar: ir('tab-regras-conciliacao') },

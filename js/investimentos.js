@@ -1,6 +1,14 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.22.0 · 06/12/2026
+// Versão: 1.23.0 · 06/12/2026
+//
+// v1.23.0 (06/12/2026, sessão 20261206-1625-cnpj-bancos, demanda 885410f9; F47 v2 do PLANO_EXECUCAO_INVESTIMENTOS_I5, de acordo do Nicola
+// 06/12 14:36 com a F70 v2, e a regra de 16:16 "uma etapa só") — tela Bancos (menu › Cadastros e regras › Bancos): os bancos da empresa com o
+// CNPJ de hoje e o CNPJ da lista oficial do Banco Central (BrasilAPI, pela edge cotacoes-captura 1.8.0, modo bancos_lista). Proposta única vem
+// marcada para conferir; mais de um banco com o mesmo nome → escolher; sem correspondência → só informa. Gravar passa só os marcados
+// (fn_bancos_cnpj_completar, nunca troca CNPJ já preenchido). A chave "Atualizar sozinho os bancos novos" é a própria rotina "CNPJ dos bancos"
+// da empresa (fn_rotina_empresa_ligar / fn_rotina_empresa_desligar); com ela ligada, a rotina mensal preenche só as propostas únicas e elas
+// aparecem em "Preenchidos sozinho". Versão anterior: 1.22.0
 //
 // v1.22.0 (06/12/2026, sessão 20261206-1440-leitura-gerencial, demanda 885410f9; F70 v2 do PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.16.0, de acordo
 //   do Nicola 06/12 14:36) — ⋮ do card Valor do FII: Ler relatório do gestor (Raiz IA), Projeção dos rendimentos e Leitura automática
@@ -17,17 +25,11 @@
 //   Nicola 04/12 23:13) — card Aplicações da conta com mais de 10 ativas: busca e barra Agrupar (tipo, classe, banco ou emissor,
 //   status, vencimento em faixas, indexador) · Ordenar (valor, vencimento, nome) · Filtros, com soma e peso de cada grupo, grupos que
 //   recolhem e a escolha lembrada por conta (js/nucleo/lista-agrupada.js). Até 10, fica como antes (Por tipo · Por vencimento).
-//   Versão anterior: 1.19.0
-//
-// v1.19.0 (04/12/2026, sessão 20261204-2300-rv-ficha, demanda 885410f9; PROTOTIPO_INVESTIMENTOS_RV_FICHA v1.0.0, de acordo do Nicola
-//   04/12 22:54) — ação e FII no padrão do Tesouro: o card Indicadores do Financeiro é o da renda variável (investimentos-rv.js 1.6.0;
-//   o de sempre fica escondido só para registrar o Financeiro); no card Valor, "Custo da posição" no lugar do total de compras e
-//   "Atualizar cotação" no ⋮. Versão anterior: 1.18.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.18.0 … v1.18.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.19.0 … v1.19.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.22.0';
+export const VERSAO = '1.23.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -1208,4 +1210,73 @@ async function montarPartesAplicacao(con) {
 }
 async function reabrirFicha(id) {
     if (typeof window.abrirFichaContrato === 'function') { await recarregarContratosApp(); window.abrirFichaContrato(id); }
+}
+
+// ---------------------------------------------------------------------------------------------------- Bancos · CNPJ (v1.23.0, F47 v2)
+async function rotinaBancosItem(clienteId) {
+    const { data } = await db().from('cofre_itens_controle').select('id, cofre_controle_subtipos!inner(codigo)')
+        .eq('cliente_id', clienteId).eq('tipo', 'rotina').eq('ativo', true).eq('cofre_controle_subtipos.codigo', 'cnpj_bancos').limit(1);
+    return (data || [])[0]?.id || null;
+}
+export async function abrirBancosCnpj() {
+    const clienteId = typeof CLIENTE_ID_SUPABASE !== 'undefined' ? CLIENTE_ID_SUPABASE : window.CLIENTE_ID_SUPABASE;
+    const abrirSheet = window.abrirSheet, cab = window.rzSheetCabecalho;
+    if (!clienteId || typeof abrirSheet !== 'function' || typeof cab !== 'function') return;
+    const sheet = abrirSheet(cab('Bancos', 'CNPJ pela lista do Banco Central') + `<div class="rz-sh-b"><div data-bc-corpo>${typeof rzSk === 'function' ? rzSk('linhas', 5) : ''}</div></div>`, { empilhar: true });
+    icones();
+    let r, lista;
+    try {
+        const { data: l, error: el } = await db().functions.invoke('cotacoes-captura', { body: { modo: 'bancos_lista' } });
+        if (el || !l?.ok) throw new Error(l?.erro || 'Não consegui baixar a lista oficial de bancos agora.');
+        lista = l.bancos;
+        const { data, error } = await db().rpc('fn_bancos_cnpj_completar', { p_cliente_id: clienteId, p_lista: lista, p_simular: true });
+        if (error) throw error;
+        r = data || {};
+    } catch (e) {
+        const c = sheet.querySelector('[data-bc-corpo]');
+        if (c) c.innerHTML = `<div class="rz-card"><div class="rz-empty"><div class="rz-ic"><svg data-lucide="alert-circle"></svg></div><p>${esc(e?.message || e)}</p></div></div>`;
+        icones(); return;
+    }
+    const bancos = r.bancos || [];
+    const por = (s) => bancos.filter(b => b.situacao === s);
+    const prop = por('proposto'), esc2 = por('escolher'), com = por('com_cnpj'), sem = por('sem_correspondencia'), auto = r.preenchidos_sozinho || [];
+    const linha = (ic, ti, tx, dir = '') => `<div class="rz-row"><div class="rz-ic"><svg data-lucide="${ic}"></svg></div><div class="rz-tx"><b>${esc(ti)}</b><span>${esc(tx)}</span></div>${dir}</div>`;
+    const bloco = (titulo, corpo) => corpo ? `<div class="rz-card rz-list" style="margin-top:10px"><div class="rz-card-h"><h3>${esc(titulo)}</h3></div>${corpo}</div>` : '';
+    const html = `
+      <div class="rz-card rz-list"><div class="rz-row"><div class="rz-tx"><b>Atualizar sozinho os bancos novos</b>
+        <span>Todo mês, só quando o nome bate com um só banco da lista oficial. O que mudar aparece aqui.</span></div>
+        <button type="button" role="switch" class="rz-switch" data-bc-rotina aria-checked="${r.rotina_ligada ? 'true' : 'false'}" aria-label="Atualizar sozinho os bancos novos"></button></div></div>
+      ${bloco(`Para conferir · ${prop.length}`, prop.map(b => `<label class="rz-row" style="cursor:pointer"><input type="checkbox" data-bc-ok="${b.parte_id}" data-bc-ispb="${esc(b.proposto.ispb)}" data-bc-banco="${esc(b.proposto.nome)}" checked style="width:20px;height:20px;flex:none;accent-color:var(--pine)">
+          <div class="rz-tx"><b>${esc(b.nome)}</b><span>${esc(b.proposto.cnpj)} · ${esc(b.proposto.nome)}</span></div></label>`).join(''))}
+      ${bloco(`Escolha o banco · ${esc2.length}`, esc2.map(b => `<div class="rz-f" style="padding:8px 4px"><label for="bc-${b.parte_id}">${esc(b.nome)}</label>
+          <select id="bc-${b.parte_id}" data-bc-esc="${b.parte_id}"><option value="">Nenhum destes</option>${(b.opcoes || []).map(o => `<option value="${esc(o.ispb)}">${esc(o.nome)}</option>`).join('')}</select></div>`).join(''))}
+      ${bloco(`Sem correspondência · ${sem.length}`, sem.map(b => linha('alert-circle', b.nome, 'Não está na lista do Banco Central')).join(''))}
+      ${bloco(`Preenchidos sozinho · ${auto.length}`, auto.map(a => linha('sparkles', a.nome, `${a.cnpj} · ${dataBR(a.em)}`)).join(''))}
+      ${bloco(`Já com CNPJ · ${com.length}`, com.map(b => linha('check-circle-2', b.nome, b.documento)).join(''))}`;
+    const c = sheet.querySelector('[data-bc-corpo]'); if (c) c.innerHTML = html;
+    sheet.querySelector('.rz-sh-f')?.remove();
+    if (prop.length || esc2.length) sheet.insertAdjacentHTML('beforeend', `<div class="rz-sh-f"><button type="button" class="rz-btn rz-btn-2" data-bc="fechar">Agora não</button>
+        <button type="button" class="rz-btn rz-btn-1" data-bc="gravar">Gravar CNPJ</button></div>`);
+    icones();
+    sheet.querySelector('[data-bc-rotina]')?.addEventListener('click', async (ev) => {
+        const b = ev.currentTarget, ligar = b.getAttribute('aria-checked') !== 'true'; b.disabled = true;
+        try {
+            if (ligar) { const { error } = await db().rpc('fn_rotina_empresa_ligar', { p_cliente_id: clienteId, p_subtipo_codigo: 'cnpj_bancos' }); if (error) throw error; }
+            else { const id = await rotinaBancosItem(clienteId); if (id) { const { error } = await db().rpc('fn_rotina_empresa_desligar', { p_item_id: id, p_motivo: 'tela Bancos' }); if (error) throw error; } }
+            b.setAttribute('aria-checked', ligar ? 'true' : 'false');
+            toast(ligar ? 'Atualização automática ligada' : 'Atualização automática desligada');
+        } catch (e) { toast(e?.message || 'Não consegui mudar agora.', 'erro'); }
+        b.disabled = false;
+    });
+    sheet.querySelectorAll('[data-bc]').forEach(btn => btn.addEventListener('click', async () => {
+        if (btn.dataset.bc === 'fechar') { window.fecharSheet?.(); return; }
+        const itens = [...sheet.querySelectorAll('[data-bc-ok]:checked')].map(i => ({ parte_id: i.dataset.bcOk, ispb: i.dataset.bcIspb, banco: i.dataset.bcBanco }));
+        sheet.querySelectorAll('[data-bc-esc]').forEach(sl => { if (sl.value) itens.push({ parte_id: sl.dataset.bcEsc, ispb: sl.value, banco: sl.selectedOptions[0]?.textContent || '' }); });
+        if (!itens.length) { toast('Nada marcado para gravar.'); return; }
+        btn.disabled = true;
+        const { data, error } = await db().rpc('fn_bancos_cnpj_completar', { p_cliente_id: clienteId, p_lista: itens, p_simular: false });
+        if (error) { btn.disabled = false; toast(error.message || 'Não consegui gravar.', 'erro'); return; }
+        window.fecharSheet?.();
+        toast(`CNPJ gravado em ${data?.gravados ?? 0} bancos`);
+    }));
 }
