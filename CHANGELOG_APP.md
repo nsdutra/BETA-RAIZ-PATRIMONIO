@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.490.178) — import map: investimentos 1.23.0 e conta 1.8.0 (Cadastros e regras › Bancos: CNPJ pela lista do
+Banco Central e atualização automática; dem 885410f9).
+------------------------------------------------------------------
+Versões anteriores (v1.490.177 … v1.490.177): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.490.177) — import map: alimentacao-casa 1.3.0 (como fazer, extras do dia, quem confirma o cardápio; dem e6e83aa1).
 ------------------------------------------------------------------
 Versões anteriores (v1.490.176 … v1.490.176): CHANGELOG_APP.md, na raiz do

@@ -1,6 +1,11 @@
 // ============================================================================
 // saude-pet.js — Raiz Patrimônio · Saúde da vida por ciclos de idade (ramo Família; piloto: Saúde do pet)
-// Versão: 1.0.1 · 06/12/2026
+// Versão: 1.1.0 · 06/12/2026
+//
+// v1.1.0 (06/12/2026, sessão 20261206-2256-saude-crianca; FICHA_SAUDE_CRIANCA_C1 v1.0.0, F-SAU-C6, de acordo do Nicola 06/12 22:56)
+// — a tela serve também ao programa Saúde da pessoa: quando o programa é "saude", entra o bloco Vacinas (tomadas, atrasadas e
+// a tomar, pelo Calendário Nacional) e o botão "Ler caderneta" (módulo saude-vacinas.js). Os itens de vacina ficam fora da
+// lista do ciclo (são do programa, não da faixa de idade). Versão anterior: 1.0.1.
 //
 // v1.0.1 (06/12/2026, sessão 20261206-1445-saude-familia; pedido do Nicola 22:45) — tocar um item de medida abre a escolha entre
 // Registrar e "Ver registros e dar baixa" (a ficha do item, com as ocorrências, a baixa e o valor de cada uma). Antes, o item de
@@ -12,8 +17,9 @@
 // vêm, e o Adestramento como ciclo opcional em paralelo. "Registrar" monta o formulário pelo catálogo único de campos
 // (ativo_tipos_campos, entidade ocorrencia) e grava por fn_registro_lancar — a medida sempre cai num item do ciclo.
 // ============================================================================
-export const VERSAO = '1.0.1';
+export const VERSAO = '1.1.0';
 import * as api from './cofre-api.js';
+import { blocoVacinas, ligarVacinas, abrirLerCaderneta, ehVacina } from './saude-vacinas.js'; // v1.1.0
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const g = (nome) => (typeof window !== 'undefined' && typeof window[nome] === 'function') ? window[nome] : null;
@@ -46,7 +52,7 @@ let ctx = null; // { apId, ativoId, clienteId, nome, nasc, cfg, podeGerir, abrir
 async function ler() {
     const [cs, its, cat] = await Promise.all([
         db().from('ciclos').select('id, nome, situacao, inicio, fim_previsto, fim, variante, resultado').eq('ativo_programa_id', ctx.apId).order('inicio'),
-        db().from('cofre_itens_controle').select('id, titulo, subtipo_id, ciclo_id, situacao, ativo, recorrente, frequencia_intervalo, frequencia_unidade, data_fim')
+        db().from('cofre_itens_controle').select('id, titulo, subtipo_id, ciclo_id, situacao, ativo, recorrente, frequencia_intervalo, frequencia_unidade, data_fim, origem_chave')
             .eq('ativo_programa_id', ctx.apId),
         db().from('ativo_tipos_campos').select('escopo_codigo, chave, label, tipo_dado, destino, unidade, casas, obrigatorio, opcoes, ajuda, ordem')
             .eq('entidade', 'ocorrencia').eq('ativo', true).order('ordem'),
@@ -121,7 +127,7 @@ export async function abrirSaudePet(o) {
         const { data: at } = await db().from('cofre_ativos').select('nome_exibicao, dados_especificos').eq('id', ap.ativo_id).maybeSingle();
         ctx = { apId: ap.id, ativoId: ap.ativo_id, clienteId: ap.cliente_id, nome: at?.nome_exibicao || '', nasc: at?.dados_especificos?.data_nascimento || null };
     }
-    Object.assign(ctx, { cfg: P.ciclo_config || {}, nomePrograma: P.nome || 'Saúde', rotulo: P.ciclo_rotulo || 'Ciclo',
+    Object.assign(ctx, { cfg: P.ciclo_config || {}, nomePrograma: P.nome || 'Saúde', rotulo: P.ciclo_rotulo || 'Ciclo', pessoa: P.codigo === 'saude', // v1.1.0
         podeGerir: o.d?.pode_gerir !== false && P.situacao !== 'pausado', abrirItem: o.abrirItem, verLista: o.verLista, recarregar: () => abrirSaudePet(o) });
     const r = await ler(); if (!r) return;
 
@@ -134,7 +140,7 @@ export async function abrirSaudePet(o) {
 
     const base = s.length ? paraData(s[0].data_prevista_atual) : new Date();
     const dia = (iso) => (paraData(iso) - base) / 86400000;
-    const itensAtual = r.atual ? r.itens.filter(i => i.ciclo_id === r.atual.id && i.situacao === 'ativo') : [];
+    const itensAtual = r.atual ? r.itens.filter(i => i.ciclo_id === r.atual.id && i.situacao === 'ativo' && !ehVacina(i)) : [];
     const futuros = r.ocs.filter(o => o.status_execucao === 'aberto' && itensAtual.some(i => i.id === o.item_controle_id && (r.campos.get(i._sub) || []).length))
         .slice(0, 3).map(o => dia(o.data_prevista_atual));
     const curva = curvaSvg(s.map(p => ({ d: dia(p.data_prevista_atual), v: Number(p.quantidade), rot: dataBR(p.data_prevista_atual) })), futuros, unidade);
@@ -172,15 +178,17 @@ export async function abrirSaudePet(o) {
     const variantes = (ctx.cfg.variantes || []).filter(v => !r.paralelos.some(c => c.variante === v.codigo));
     const corpo = `<div class="rz-sh-b">${kpis}
         <div style="padding:8px 0 12px">${curva}</div>
-        ${cicloAtual}${paralelos}
+        ${cicloAtual}${paralelos}${ctx.pessoa ? blocoVacinas(r) : ''}
         <div class="rz-group rz-group-t"><span>Ciclos</span></div><div class="rz-list" style="padding:0">${linhasCiclos.join('')}</div></div>`;
     const sheet = abrirSheet(cab(ctx.nomePrograma, ctx.nome) + corpo
         + `<div class="rz-sh-f rz-exec-acoes">`
         + (ctx.podeGerir && r.atual ? '<button type="button" class="rz-btn rz-btn-1" data-sp-registrar>Registrar</button>' : '')
+        + (ctx.podeGerir && ctx.pessoa ? '<button type="button" class="rz-btn rz-btn-2" data-sp-caderneta>Ler caderneta</button>' : '') // v1.1.0
         + (ctx.podeGerir && !r.atual && ctx.nasc ? `<button type="button" class="rz-btn rz-btn-1" data-sp-abrir>Abrir ${esc(ctx.rotulo)}</button>` : '')
         + (ctx.podeGerir ? variantes.map(v => `<button type="button" class="rz-btn rz-btn-2" data-sp-var="${esc(v.codigo)}">Iniciar ${esc(v.nome.toLowerCase())}</button>`).join('') : '')
         + '<button type="button" class="rz-btn rz-btn-3" data-sp-mais>Mais</button></div>');
     icones();
+    if (ctx.pessoa) { ligarVacinas(sheet, r, ctx); sheet.querySelector('[data-sp-caderneta]')?.addEventListener('click', () => abrirLerCaderneta(ctx)); } // v1.1.0
 
     sheet.querySelectorAll('[data-sp-item]').forEach(b => b.addEventListener('click', () => {
         const it = r.itens.find(i => i.id === b.dataset.spItem);
