@@ -1,6 +1,10 @@
 // ============================================================================
 // saude-pet.js — Raiz Patrimônio · Saúde da vida por ciclos de idade (ramo Família; piloto: Saúde do pet)
-// Versão: 1.0.0 · 06/12/2026
+// Versão: 1.0.1 · 06/12/2026
+//
+// v1.0.1 (06/12/2026, sessão 20261206-1445-saude-familia; pedido do Nicola 22:45) — tocar um item de medida abre a escolha entre
+// Registrar e "Ver registros e dar baixa" (a ficha do item, com as ocorrências, a baixa e o valor de cada uma). Antes, o item de
+// medida só abria o Registrar. Versão anterior: 1.0.0.
 //
 // v1.0.0 (06/12/2026, sessão 20261206-1445-saude-familia; FICHA_SAUDE_PET_FASE_P v1.0.0, de acordo do Nicola 06/12 17:19 e 22:00)
 // — criação. Aberto por cofre-controles.js › abrirExecucao quando o programa tem ciclo_config.ciclos_vida. Mostra o ciclo de
@@ -8,7 +12,7 @@
 // vêm, e o Adestramento como ciclo opcional em paralelo. "Registrar" monta o formulário pelo catálogo único de campos
 // (ativo_tipos_campos, entidade ocorrencia) e grava por fn_registro_lancar — a medida sempre cai num item do ciclo.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.0.1';
 import * as api from './cofre-api.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -180,7 +184,11 @@ export async function abrirSaudePet(o) {
 
     sheet.querySelectorAll('[data-sp-item]').forEach(b => b.addEventListener('click', () => {
         const it = r.itens.find(i => i.id === b.dataset.spItem);
-        if (b.dataset.spMedida === '1' && ctx.podeGerir) folhaRegistrar(r, it); else ctx.abrirItem?.(it.id);
+        if (b.dataset.spMedida !== '1' || !ctx.podeGerir) { ctx.abrirItem?.(it.id); return; }
+        g('abrirSheetAcoes')?.({ titulo: it.titulo, sub: ctx.nome, empilhar: true, acoes: [
+            { icone: 'plus', titulo: 'Registrar', codigo: 'familia.saude.registrar', sub: 'Nova medida', aoTocar: () => folhaRegistrar(r, it) },
+            { icone: 'list', titulo: 'Ver registros', codigo: 'ciclos.ver', sub: 'Baixa e valor de cada um', aoTocar: () => ctx.abrirItem?.(it.id) },
+        ] });
     }));
     sheet.querySelector('[data-sp-registrar]')?.addEventListener('click', () => {
         const medida = itensAtual.find(i => (r.campos.get(i._sub) || []).length);

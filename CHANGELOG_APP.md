@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.490.176) — import map: guia-casa 1.1.0 (Entrada e saída do hóspede; guia vai na reserva aprovada; dem e6e83aa1).
+------------------------------------------------------------------
+Versões anteriores (v1.490.175 … v1.490.175): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.490.175) — import map: alimentacao-casa 1.2.0 (aba Compras: cardápio, lista da casa e pedidos por fornecedor; dem e6e83aa1).
 ------------------------------------------------------------------
 Versões anteriores (v1.490.174 … v1.490.174): CHANGELOG_APP.md, na raiz do
