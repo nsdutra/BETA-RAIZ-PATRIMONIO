@@ -1,6 +1,12 @@
 // ============================================================================
 // alimentacao-casa.js — Raiz Patrimônio · Programa Alimentação da casa (ramo Família)
-// Versão: 1.3.0 · 06/12/2026
+// Versão: 1.4.0 · 06/12/2026
+//
+// v1.4.0 (06/12/2026, sessão 20261206-2245-alimentacao-esquentar, demanda e6e83aa1; pedido do Nicola 22:42) — (1) "Esquentar o que
+// tem" em qualquer etapa da refeição (ex.: proteína), ao lado dos pratos; vale como item sem compra e aparece na mensagem; (2)
+// fornecedor atende seções e também itens por palavra (ex.: Fazenda Goiá: queijo, manteiga — vence a seção) e pode ser "o resto"
+// (fica com o que nenhum outro atende); sem WhatsApp, o pedido vira lista para copiar. Espelho no robô: _shared_casa/cardapio.ts
+// 1.1.0. Versão anterior: 1.3.0.
 //
 // v1.3.0 (06/12/2026, mesma sessão; pedido do Nicola 17:32) — (1) prato ganha "Como fazer" (lembrete curto do método), mostrado
 // na semana e num bloco "Lembretes" da mensagem; (2) Extras por dia da semana (ex.: sexta, "suco do que tiver"), que entram na
@@ -36,7 +42,7 @@
 // Tudo em cofre_ativos.dados_especificos.alimentacao (sem tabela nem função nova; nada no catálogo comercial). Compras por
 // fornecedor e "Sugerir prato novo" (IA) ficam para a próxima versão.
 // ============================================================================
-export const VERSAO = '1.3.0';
+export const VERSAO = '1.4.0';
 import * as api from './cofre-api.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -282,7 +288,9 @@ function conferencia(s) {
     ];
 }
 
-const linhaRef = (r) => ETAPAS.filter(e => r.itens[e.cod]).map(e => ctx.al.pratos.find(p => p.id === r.itens[e.cod])?.nome).filter(Boolean);
+const ESQUENTAR = 'esquentar';
+const nomePrato = (id) => id === ESQUENTAR ? 'Esquentar o que tem' : ctx.al.pratos.find(p => p.id === id)?.nome;
+const linhaRef = (r) => ETAPAS.filter(e => r.itens[e.cod]).map(e => r.itens[e.cod] === ESQUENTAR ? `${e.nome.toLowerCase()}: esquentar o que tem` : nomePrato(r.itens[e.cod])).filter(Boolean);
 
 function mensagem(s) {
     const cz = ctx.al.cozinhas?.[s.base || 'rotina'] || {}, dias = cz.dias || [], nome = (cz.nome || '').split(' ')[0];
@@ -360,7 +368,7 @@ function htmlSemana() {
             <div class="rz-tx"><b>${esc(REFEICOES.find(x => x.cod === r.ref)?.nome)}</b><span>${r.pessoas} ${r.pessoas > 1 ? 'pessoas' : 'pessoa'}</span></div>
             ${r.fora ? `<span class="rz-st rz-neu">${esc(FORA[r.fora])}</span>` : ''}<i data-lucide="more-horizontal" class="rz-chev"></i></button>
         <div class="rz-list" style="padding:0">${r.fora ? '' : ETAPAS.filter(e => r.itens[e.cod]).map(e => {
-            const p = ctx.al.pratos.find(x => x.id === r.itens[e.cod]);
+            const p = r.itens[e.cod] === ESQUENTAR ? { nome: 'Esquentar o que tem' } : ctx.al.pratos.find(x => x.id === r.itens[e.cod]);
             return `<button type="button" class="rz-row" data-al-troca="${k}|${e.cod}" style="width:100%;text-align:left">
                 <div class="rz-tx"><b>${esc(p?.nome || '—')}${p?.fav ? ' ★' : ''}</b><span>${esc(e.nome)}${p?.obs ? ' · ' + esc(p.obs) : ''}</span></div><i data-lucide="repeat" class="rz-chev"></i></button>`;
         }).join('')}${r.extra ? `<p class="rz-hint" style="margin:4px 0">+ ${esc(r.extra)}</p>` : ''}</div>`).join('')).join('');
@@ -388,7 +396,8 @@ function ligarSemana(sheet) {
         const opcoes = ctx.al.pratos.filter(p => p.etapa === etapa && p.id !== r.itens[etapa] && !evitado(p))
             .sort((a, b) => (etapa === 'proteina' && atual ? (b.proteina === atual.proteina) - (a.proteina === atual.proteina) : 0) || a.nome.localeCompare(b.nome));
         g('abrirSheetAcoes')?.({ titulo: 'Trocar ' + nomeEtapa(etapa).toLowerCase(), sub: rotDia(r.dia), empilhar: true, acoes: [
-            ...opcoes.slice(0, 14).map(p => ({ icone: p.fav ? 'star' : 'utensils', titulo: p.nome.slice(0, 24), codigo: 'ciclos.ver',
+            { icone: 'microwave', titulo: 'Esquentar o que tem', codigo: 'ciclos.ver', aoTocar: async () => { r.itens[etapa] = ESQUENTAR; if (await salvar()) setTimeout(desenhar, 0); } },
+            ...opcoes.slice(0, 20).map(p => ({ icone: p.fav ? 'star' : 'utensils', titulo: p.nome.slice(0, 24), codigo: 'ciclos.ver',
                 sub: p.proteina ? PROTEINAS.find(x => x.cod === p.proteina)?.nome : undefined,
                 aoTocar: async () => { r.itens[etapa] = p.id; if (await salvar()) setTimeout(desenhar, 0); } })),
             { icone: 'x', titulo: 'Sem ' + nomeEtapa(etapa).toLowerCase(), codigo: 'ciclos.ver', aoTocar: async () => { delete r.itens[etapa]; if (await salvar()) setTimeout(desenhar, 0); } },
@@ -489,6 +498,14 @@ function listaDeCompras() {
     return [...doCardapio, ...faltando];
 }
 
+/** Quem fornece o item: palavra específica vence a seção; quem é "o resto" fica com o que sobrar. */
+function fornecedorDe(i) {
+    const fs = ctx.al.compras?.fornecedores || [], n = normaliza(i.nome);
+    return fs.find(f => (f.palavras || []).some(w => w && n.includes(normaliza(w))))
+        || fs.find(f => (f.secoes || []).includes(i.secao))
+        || fs.find(f => f.resto) || null;
+}
+
 function textoPedido(itens, fornecedor) {
     const end = ctx.nomeCasa ? ` (${ctx.nomeCasa})` : '';
     return `Olá! Gostaria de fazer um pedido${end}:\n` + itens.map(i => `• ${i.nome}${i.det ? ' — para ' + i.det : ''}`).join('\n')
@@ -511,16 +528,16 @@ function htmlCompras() {
     const lista = listaDeCompras();
     const porForn = new Map(), semForn = [];
     for (const i of lista) {
-        const f = (c.fornecedores || []).find(f => (f.secoes || []).includes(i.secao));
+        const f = fornecedorDe(i);
         if (f) { if (!porForn.has(f.id)) porForn.set(f.id, { f, itens: [] }); porForn.get(f.id).itens.push(i); } else semForn.push(i);
     }
     const pedidos = !lista.length ? '<p class="rz-hint">Nada para comprar por enquanto.</p>'
         : [...porForn.values()].map(({ f, itens }) => `<div class="rz-row" style="width:100%"><div class="rz-tx"><b>${esc(f.nome)}</b><span>${itens.length} ${itens.length > 1 ? 'itens' : 'item'} · ${esc(itens.map(i => i.nome).join(', ').slice(0, 60))}</span></div>
-            <button type="button" class="rz-btn rz-btn-2" data-al-pedir="${f.id}">WhatsApp</button></div>`).join('')
+            <button type="button" class="rz-btn rz-btn-2" data-al-pedir="${f.id}">${f.whatsapp ? 'WhatsApp' : 'Lista'}</button></div>`).join('')
           + (semForn.length ? `<div class="rz-row" style="width:100%"><div class="rz-tx"><b>Sem fornecedor</b><span>${esc(semForn.map(i => i.nome).join(', ').slice(0, 70))}</span></div>
             <button type="button" class="rz-btn rz-btn-3" data-al-pedir="">Copiar</button></div>` : '');
     const forn = (c.fornecedores || []).map(f => `<button type="button" class="rz-row" data-al-forn="${f.id}" style="width:100%;text-align:left">
-        <div class="rz-tx"><b>${esc(f.nome)}</b><span>${esc((f.secoes || []).join(', '))}</span></div><i data-lucide="pencil" class="rz-chev"></i></button>`).join('');
+        <div class="rz-tx"><b>${esc(f.nome)}</b><span>${esc([...(f.palavras || []), ...(f.secoes || []), f.resto ? 'o resto' : ''].filter(Boolean).join(', '))}${f.whatsapp ? '' : ' · sem WhatsApp'}</span></div><i data-lucide="pencil" class="rz-chev"></i></button>`).join('');
     return {
         html: `<p class="rz-hint" style="margin-top:0">Semana de ${esc(rotDia(ctx.semana).slice(4))}. Mercados não recebem pedido por sistema; a lista vai pelo WhatsApp de cada fornecedor.</p>
             <div class="rz-group rz-group-t"><span>Do cardápio · marque o que já tem</span></div><div class="rz-list" style="padding:0">${blocoCardapio}</div>
@@ -542,7 +559,7 @@ function htmlCompras() {
             }));
             sheet.querySelectorAll('[data-al-pedir]').forEach(b => b.addEventListener('click', () => {
                 const id = b.dataset.alPedir, f = (c.fornecedores || []).find(x => x.id === id);
-                const itens = listaDeCompras().filter(i => f ? (f.secoes || []).includes(i.secao) : !(c.fornecedores || []).some(x => (x.secoes || []).includes(i.secao)));
+                const itens = listaDeCompras().filter(i => (fornecedorDe(i)?.id || '') === (f?.id || ''));
                 folhaPedido(f, itens);
             }));
             sheet.querySelectorAll('[data-al-forn]').forEach(b => b.addEventListener('click', () => editarFornecedor(b.dataset.alForn)));
@@ -582,6 +599,8 @@ function editarFornecedor(id) {
             el.innerHTML = `<div class="rz-f"><label for="al-f-n">Nome</label><input type="text" id="al-f-n" maxlength="50" value="${esc(f.nome)}" placeholder="ex.: Açougue Boi Bom"></div>
                 <div class="rz-f"><label for="al-f-w">WhatsApp</label><input type="tel" id="al-f-w" maxlength="20" value="${esc(f.whatsapp)}" placeholder="(11) 90000-0000"></div>
                 <div class="rz-f"><label>Atende</label><div class="rz-chips" style="flex-wrap:wrap">${chips}</div></div>
+                <div class="rz-f"><label for="al-f-p">Itens específicos (separados por vírgula)</label><input type="text" id="al-f-p" maxlength="200" value="${esc((f.palavras || []).join(', '))}" placeholder="ex.: queijo, manteiga"><small class="rz-hint">Vale mais que a seção.</small></div>
+                <label class="rz-chip" style="cursor:pointer"><input type="checkbox" id="al-f-r" ${f.resto ? 'checked' : ''} style="margin-right:4px">Fica com o resto (o que ninguém atende)</label>
                 ${id ? '<button type="button" class="rz-btn rz-btn-3" data-al-f-tirar>Tirar fornecedor</button>' : ''}`;
             el.querySelector('[data-al-f-tirar]')?.addEventListener('click', async () => {
                 c.fornecedores = c.fornecedores.filter(x => x.id !== id); if (await salvar()) { g('fecharSheet')?.(); setTimeout(desenhar, 0); }
@@ -592,8 +611,9 @@ function editarFornecedor(id) {
             const secoes = [...el.querySelectorAll('[data-al-fs]:checked')].map(x => x.dataset.alFs);
             if (!nome) { aviso('Informe o nome.', 'erro'); return false; }
             if (w && w.length < 10) { aviso('WhatsApp incompleto.', 'erro'); return false; }
-            if (!secoes.length) { aviso('Marque o que ele atende.', 'erro'); return false; }
-            const novo = { ...f, id: f.id || novoId(), nome, whatsapp: w ? (w.length <= 11 ? '55' + w : w) : '', secoes };
+            const palavras = el.querySelector('#al-f-p').value.split(',').map(x => x.trim()).filter(Boolean), resto = el.querySelector('#al-f-r').checked;
+            if (!secoes.length && !palavras.length && !resto) { aviso('Diga o que ele atende.', 'erro'); return false; }
+            const novo = { ...f, id: f.id || novoId(), nome, whatsapp: w ? (w.length <= 11 ? '55' + w : w) : '', secoes, palavras, resto };
             c.fornecedores = id ? c.fornecedores.map(x => x.id === id ? novo : x) : [...(c.fornecedores || []), novo];
             if (!(await salvar())) return false; setTimeout(desenhar, 0);
         } });
