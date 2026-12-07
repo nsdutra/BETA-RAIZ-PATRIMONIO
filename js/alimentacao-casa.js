@@ -1,6 +1,10 @@
 // ============================================================================
 // alimentacao-casa.js — Raiz Patrimônio · Programa Alimentação da casa (ramo Família)
-// Versão: 1.4.0 · 06/12/2026
+// Versão: 1.5.0 · 06/12/2026
+//
+// v1.5.0 (06/12/2026, sessão 20261206-2300-alimentacao-usar, demanda e6e83aa1; pedido do Nicola 22:54) — "Sobras (esquentar)" e
+// "Esquentar o que tem" passam a se chamar "Usar o que já tem" (na tela, na mensagem e no robô; os códigos internos continuam
+// sobras/esquentar). Espelho: _shared_casa/cardapio.ts 1.2.0. Versão anterior: 1.4.0.
 //
 // v1.4.0 (06/12/2026, sessão 20261206-2245-alimentacao-esquentar, demanda e6e83aa1; pedido do Nicola 22:42) — (1) "Esquentar o que
 // tem" em qualquer etapa da refeição (ex.: proteína), ao lado dos pratos; vale como item sem compra e aparece na mensagem; (2)
@@ -28,21 +32,11 @@
 // montar ou tocando na refeição. (4) Etapa nova "Prato completo ou pedido" (ex.: churrasco da Confraria da Carne): vale pela
 // refeição inteira, tem frequência como os outros e, quando marcado como pedido, a mensagem avisa que não precisa cozinhar.
 // A mensagem para quem cozinha continua opcional: o foco é garantir variedade. Versão anterior: 1.0.0.
-//
-// v1.0.0 (06/12/2026, sessão 20261206-1523-rotina-casa, demanda e6e83aa1; PROPOSTA_ROTINA_DA_CASA_RAIZ v1.2.0 seção 0.2 e protótipo
-// v1.1.0, de acordo do Nicola 06/12 15:23 "Ambos aprovados"; base do piloto 16:20) — criação. Aberto pelo programa "Alimentação"
-// da casa (cofre-controles.js 1.97.0 › abrirExecucao). Quatro abas:
-//   · Semana: o Raiz monta a semana por regra (sem IA): um prato por etapa de cada refeição, proteína conforme a cota da semana,
-//     sem a mesma proteína em dias seguidos, sem repetir prato principal, preferidos pela frequência (semanal, quinzenal, mensal),
-//     nada da lista "evitar". Troca por etapa; Aprovar gera a mensagem para quem cozinha (dias em que ela não vem saem como
-//     "deixar pronto" no dia de cozinha anterior).
-//   · Base: pessoas por dia e refeição (café, almoço, lanche, jantar) e quem cozinha, em que dias.
-//   · Etapas: o que compõe cada refeição (sempre, às vezes, não) e a proteína na semana.
-//   · Pratos: lista por etapa, com frequência e preferido; ingredientes a evitar.
-// Tudo em cofre_ativos.dados_especificos.alimentacao (sem tabela nem função nova; nada no catálogo comercial). Compras por
-// fornecedor e "Sugerir prato novo" (IA) ficam para a próxima versão.
-// ============================================================================
-export const VERSAO = '1.4.0';
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
+export const VERSAO = '1.5.0';
 import * as api from './cofre-api.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -68,7 +62,7 @@ const ETAPAS = [
     { cod: 'completo', nome: 'Prato completo ou pedido' },
 ];
 const BASES = [{ cod: 'rotina', nome: 'Rotina' }, { cod: 'ferias', nome: 'Férias' }];
-const FORA = { fora: 'Comer fora', sobras: 'Sobras (esquentar)' };
+const FORA = { fora: 'Comer fora', sobras: 'Usar o que já tem' };
 const SECOES = ['Hortifrúti', 'Açougue', 'Peixaria', 'Mercearia', 'Laticínios', 'Padaria', 'Limpeza', 'Higiene', 'Outros'];
 const PISTAS = [
     ['Peixaria', /peixe|til[aá]pia|salm[aã]o|camar[aã]o|bacalhau|merluza/],
@@ -279,7 +273,7 @@ function conferencia(s) {
     const nComp = s.refeicoes.filter(r => r.itens?.completo).length;
     return [
         `${BASES.find(b => b.cod === (s.base || 'rotina'))?.nome}${s.visitas?.n ? ` · +${s.visitas.n} de visita${s.visitas.quem ? ' (' + s.visitas.quem + ')' : ''}` : ''}`
-            + (nFora ? ` · ${nFora} fora` : '') + (nSobras ? ` · ${nSobras} sobras` : '') + (nComp ? ` · ${nComp} prato completo` : ''),
+            + (nFora ? ` · ${nFora} fora` : '') + (nSobras ? ` · ${nSobras} com o que já tem` : '') + (nComp ? ` · ${nComp} prato completo` : ''),
         'Proteínas: ' + (PROTEINAS.filter(p => cont[p.cod]).map(p => `${p.nome.toLowerCase()} ${cont[p.cod]}`).join(', ') || 'nenhuma'),
         (seguida && !ctx.al.repeticao?.proteina_seguida ? '⚠ mesma proteína duas refeições seguidas' : '✓ proteína alternando'),
         repetido ? '⚠ prato principal repetido: cadastre mais pratos para variar' : '✓ sem repetir prato principal',
@@ -289,8 +283,8 @@ function conferencia(s) {
 }
 
 const ESQUENTAR = 'esquentar';
-const nomePrato = (id) => id === ESQUENTAR ? 'Esquentar o que tem' : ctx.al.pratos.find(p => p.id === id)?.nome;
-const linhaRef = (r) => ETAPAS.filter(e => r.itens[e.cod]).map(e => r.itens[e.cod] === ESQUENTAR ? `${e.nome.toLowerCase()}: esquentar o que tem` : nomePrato(r.itens[e.cod])).filter(Boolean);
+const nomePrato = (id) => id === ESQUENTAR ? 'Usar o que já tem' : ctx.al.pratos.find(p => p.id === id)?.nome;
+const linhaRef = (r) => ETAPAS.filter(e => r.itens[e.cod]).map(e => r.itens[e.cod] === ESQUENTAR ? `${e.nome.toLowerCase()}: usar o que já tem` : nomePrato(r.itens[e.cod])).filter(Boolean);
 
 function mensagem(s) {
     const cz = ctx.al.cozinhas?.[s.base || 'rotina'] || {}, dias = cz.dias || [], nome = (cz.nome || '').split(' ')[0];
@@ -314,7 +308,7 @@ function mensagem(s) {
         for (const r of gr.deixa) linhas.push(`   e deixar pronto para *${rotDia(r._para).toLowerCase()}* – ${txt(r)}`);
     }
     const rodape = semCozinha.map(r => `*${rotDia(r.dia)}* – ${(REFEICOES.find(x => x.cod === r.ref)?.nome || '').toLowerCase()}: `
-        + (r.fora === 'fora' ? 'vamos comer fora' : r.fora === 'sobras' ? 'vamos esquentar o que tiver' : `vamos pedir (${prato(r.itens.completo)?.nome.toLowerCase()})`));
+        + (r.fora === 'fora' ? 'vamos comer fora' : r.fora === 'sobras' ? 'vamos usar o que já tem' : `vamos pedir (${prato(r.itens.completo)?.nome.toLowerCase()})`));
     return `Oi${nome ? ', ' + nome : ''}! Cardápio da semana de ${rotDia(ctx.semana).slice(4)}:\n\n${linhas.join('\n')}`
         + (rodape.length ? `\n\nNão precisa cozinhar:\n${rodape.join('\n')}` : '') + lembretes(s) + `\n\nQualquer dúvida, é só me falar. Obrigado!`;
 }
@@ -368,7 +362,7 @@ function htmlSemana() {
             <div class="rz-tx"><b>${esc(REFEICOES.find(x => x.cod === r.ref)?.nome)}</b><span>${r.pessoas} ${r.pessoas > 1 ? 'pessoas' : 'pessoa'}</span></div>
             ${r.fora ? `<span class="rz-st rz-neu">${esc(FORA[r.fora])}</span>` : ''}<i data-lucide="more-horizontal" class="rz-chev"></i></button>
         <div class="rz-list" style="padding:0">${r.fora ? '' : ETAPAS.filter(e => r.itens[e.cod]).map(e => {
-            const p = r.itens[e.cod] === ESQUENTAR ? { nome: 'Esquentar o que tem' } : ctx.al.pratos.find(x => x.id === r.itens[e.cod]);
+            const p = r.itens[e.cod] === ESQUENTAR ? { nome: 'Usar o que já tem' } : ctx.al.pratos.find(x => x.id === r.itens[e.cod]);
             return `<button type="button" class="rz-row" data-al-troca="${k}|${e.cod}" style="width:100%;text-align:left">
                 <div class="rz-tx"><b>${esc(p?.nome || '—')}${p?.fav ? ' ★' : ''}</b><span>${esc(e.nome)}${p?.obs ? ' · ' + esc(p.obs) : ''}</span></div><i data-lucide="repeat" class="rz-chev"></i></button>`;
         }).join('')}${r.extra ? `<p class="rz-hint" style="margin:4px 0">+ ${esc(r.extra)}</p>` : ''}</div>`).join('')).join('');
@@ -396,7 +390,7 @@ function ligarSemana(sheet) {
         const opcoes = ctx.al.pratos.filter(p => p.etapa === etapa && p.id !== r.itens[etapa] && !evitado(p))
             .sort((a, b) => (etapa === 'proteina' && atual ? (b.proteina === atual.proteina) - (a.proteina === atual.proteina) : 0) || a.nome.localeCompare(b.nome));
         g('abrirSheetAcoes')?.({ titulo: 'Trocar ' + nomeEtapa(etapa).toLowerCase(), sub: rotDia(r.dia), empilhar: true, acoes: [
-            { icone: 'microwave', titulo: 'Esquentar o que tem', codigo: 'ciclos.ver', aoTocar: async () => { r.itens[etapa] = ESQUENTAR; if (await salvar()) setTimeout(desenhar, 0); } },
+            { icone: 'microwave', titulo: 'Usar o que já tem', codigo: 'ciclos.ver', aoTocar: async () => { r.itens[etapa] = ESQUENTAR; if (await salvar()) setTimeout(desenhar, 0); } },
             ...opcoes.slice(0, 20).map(p => ({ icone: p.fav ? 'star' : 'utensils', titulo: p.nome.slice(0, 24), codigo: 'ciclos.ver',
                 sub: p.proteina ? PROTEINAS.find(x => x.cod === p.proteina)?.nome : undefined,
                 aoTocar: async () => { r.itens[etapa] = p.id; if (await salvar()) setTimeout(desenhar, 0); } })),
@@ -420,7 +414,7 @@ function folhaMontar() {
             <div class="rz-f"><label>Em que dias</label><div class="rz-chips">${chipsDias('al-mv-d', ant?.visitas?.dias || [])}</div></div>
             <div class="rz-group rz-group-t"><span>Comer fora (almoço e jantar do dia)</span></div>
             <div class="rz-f"><div class="rz-chips">${chipsDias('al-mf-d')}</div>
-            <small class="rz-hint">Depois de montar, toque numa refeição para "Comer fora", "Sobras" ou "Prato completo ou pedido".</small></div>`,
+            <small class="rz-hint">Depois de montar, toque numa refeição para "Comer fora", "Usar o que já tem" ou "Prato completo ou pedido".</small></div>`,
         aoSalvar: async (el) => {
             const base = el.querySelector('input[name="al-mb"]:checked')?.value || 'rotina';
             const n = Number(el.querySelector('#al-mv-n').value || 0);
@@ -444,7 +438,7 @@ function acoesRefeicao(k) {
     const completos = ctx.al.pratos.filter(p => p.etapa === 'completo' && !evitado(p));
     g('abrirSheetAcoes')?.({ titulo: (REFEICOES.find(x => x.cod === r.ref)?.nome || '') + ' · ' + rotDia(r.dia), sub: `${r.pessoas} pessoas`, empilhar: true, acoes: [
         { icone: 'utensils-crossed', titulo: 'Comer fora', codigo: 'ciclos.ver', aoTocar: () => grava(() => { r.fora = 'fora'; r.itens = {}; }) },
-        { icone: 'microwave', titulo: 'Sobras (esquentar)', codigo: 'ciclos.ver', aoTocar: () => grava(() => { r.fora = 'sobras'; r.itens = {}; }) },
+        { icone: 'microwave', titulo: 'Usar o que já tem', codigo: 'ciclos.ver', aoTocar: () => grava(() => { r.fora = 'sobras'; r.itens = {}; }) },
         ...completos.slice(0, 8).map(p => ({ icone: p.pedido ? 'bike' : 'chef-hat', titulo: p.nome.slice(0, 24), codigo: 'ciclos.ver', sub: p.pedido ? 'Pedido' : 'Prato completo',
             aoTocar: () => grava(() => { delete r.fora; r.itens = { completo: p.id }; }) })),
         { icone: 'rotate-ccw', titulo: 'Voltar ao normal', codigo: 'ciclos.ver', sub: 'Monta de novo', aoTocar: () => grava(() => montarRefeicao(s, r)) },
