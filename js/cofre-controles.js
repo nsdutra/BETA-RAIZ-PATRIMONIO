@@ -1,6 +1,11 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.97.0 · 06/12/2026
+// Versão: 1.98.0 · 06/12/2026
+//
+// v1.98.0 (06/12/2026, sessão 20261206-1445-saude-familia; FICHA_SAUDE_PET_FASE_P v1.0.0, de acordo do Nicola 06/12 17:19 e 22:00)
+// — programa com ciclos pela idade (ciclo_config.ciclos_vida, hoje a Saúde do pet) abre a tela própria (saude-pet.js 1.0.0): ciclo de
+// Desenvolvimento, curva, itens do ciclo, Registrar pelo catálogo e Adestramento em paralelo. Esse programa não é tratado como
+// viagem, mesmo tendo variante. Versão anterior: 1.97.0.
 //
 // v1.97.0 (06/12/2026, sessão 20261206-1523-rotina-casa, demanda e6e83aa1; PROPOSTA_ROTINA_DA_CASA_RAIZ v1.2.0, de acordo do Nicola
 // 06/12 15:23) — o programa Alimentação da casa (alimentacao_casa) abre a tela própria (alimentacao-casa.js 1.0.0): semana montada
@@ -17,15 +22,11 @@
 // v1.94.1 (05/12/2026, sessão 20261205-2310-rotina-casa, demanda e6e83aa1; achado no teste do Nicola 23:28) — o grupo do programa
 // Funcionários não tinha por onde abrir a tela das diaristas (programa sem ciclo não traz botão de execução): ganha "Abrir diaristas"
 // no grupo e no ⋮ do programa. Versão anterior: 1.94.0
-//
-// v1.94.0 (05/12/2026, sessão 20261205-2310-rotina-casa, demanda e6e83aa1; PLANO_EXECUCAO_ROTINA_CASA_F1 v1.5.0, de acordo do Nicola
-// 05/12 22:54) — o programa Funcionários da casa (funcionarios_casa) abre a tela própria (funcionarios-casa.js): diaristas, semana,
-// veio/faltou, pagamento e mês. "Ver itens do programa" volta para a lista de sempre. Versão anterior: 1.93.1
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.93.1 … v1.93.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.94.0 … v1.94.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.97.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.98.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -680,7 +681,8 @@ const execRot = (d) => d?.programa?.tem_etapas ? { fase: 'etapa', Fase: 'Etapa',
     : temVariantes(d) ? { fase: 'trecho', Fase: 'Trecho', exec: (d?.programa?.ciclo_rotulo || 'Ciclo').toLowerCase(), Exec: d?.programa?.ciclo_rotulo || 'Ciclo' }
     : { fase: 'fase', Fase: 'Fase', exec: (d?.programa?.ciclo_rotulo || 'Ciclo').toLowerCase(), Exec: d?.programa?.ciclo_rotulo || 'Ciclo' };
 // v1.79.0 — programa com tipos de ciclo (Viagens): a lista de tipos e se aceita vários abertos vêm do catálogo (ciclo_config)
-const temVariantes = (d) => (d?.programa?.ciclo_config?.variantes || []).length > 0;
+// programa com ciclos pela idade tem variante (ex.: adestramento) mas não é viagem: tela própria em saude-pet.js
+const temVariantes = (d) => (d?.programa?.ciclo_config?.variantes || []).length > 0 && !d?.programa?.ciclo_config?.ciclos_vida;
 const nomeVariante = (d, cod) => (d?.programa?.ciclo_config?.variantes || []).find(v => v.codigo === cod)?.nome || '';
 async function lerExecucao(apId, cicloId = null) {
     const { data, error } = await api.dbAuth.rpc('fn_execucao_detalhe', { p_ativo_programa_id: apId, p_ciclo_id: cicloId });
@@ -724,6 +726,12 @@ export async function abrirExecucao(apId, cicloId = null, opc = {}) {
     const d = await lerExecucao(apId, cicloId); if (!d) return;
     if (d.por_membro && !d.ciclo) { abrirListaPorMembro(d); return; } // v1.62.0 (fatia 7): programa por animal
     if (d.membro) { abrirExecucaoMembro(d); return; }
+    if (!opc.lista && d.programa?.ciclo_config?.ciclos_vida) { // v1.98.0 — saúde por ciclos de idade
+        const abrirItem = (id) => { retornoItem = () => abrirExecucao(apId); window.fecharSheet(); abrirFichaItemControle(id); };
+        import('./saude-pet.js').then(m => m.abrirSaudePet({ d, apId, abrirItem, verLista: () => abrirExecucao(apId, null, { lista: true }) }))
+            .catch(() => mostrarToast('Não consegui abrir a tela de saúde.', 'erro'));
+        return;
+    }
     // v1.94.0 — Funcionários da casa abre a tela de diaristas (a lista fica no "Ver itens do programa")
     if (!opc.lista && d.programa?.codigo === 'alimentacao_casa') { // v1.97.0
         import('./alimentacao-casa.js').then(m => m.abrirAlimentacao({ d, apId, verLista: () => abrirExecucao(apId, null, { lista: true }) }));
