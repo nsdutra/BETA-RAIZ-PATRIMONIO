@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.490.179) — import map: saude-pet 1.0.0 (novo: Saúde do pet por ciclos de Desenvolvimento, curva e Registrar)
+e cofre-controles 1.98.0 (FICHA_SAUDE_PET_FASE_P v1.0.0).
+------------------------------------------------------------------
+Versões anteriores (v1.490.178 … v1.490.178): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.490.178) — import map: investimentos 1.23.0 e conta 1.8.0 (Cadastros e regras › Bancos: CNPJ pela lista do
 Banco Central e atualização automática; dem 885410f9).
 ------------------------------------------------------------------

@@ -1,6 +1,11 @@
 // ============================================================================
 // funcionarios-casa.js — Raiz Patrimônio · Programa Funcionários da casa (ramo Família)
-// Versão: 1.1.0 · 06/12/2026
+// Versão: 1.2.0 · 08/12/2026
+//
+// v1.2.0 (08/12/2026, sessão 20261208-1830-diarias-ferramentas, demanda e6e83aa1; PLANO_EXECUCAO_DIARIAS_FERRAMENTAS v1.0.0, de acordo
+// do Nicola 08/12 18:36) — Veio, Faltou e Paguei gravam pela fn_diarias_tratar e o "a pagar" do Paguei vem da fn_diarias_em_aberto: a
+// mesma regra do robô e do aviso de sábado (CAN-01/CAN-04/CAN-08). Muda uma coisa para quem usa: diária passada ainda sem marca
+// conta como a pagar (como no robô) e, ao pagar, sai paga. Versão anterior: 1.1.0.
 //
 // v1.1.0 (06/12/2026, sessão 20261206-1523-rotina-casa, demanda e6e83aa1; PROPOSTA_ROTINA_DA_CASA_RAIZ v1.2.0, de acordo do Nicola
 // 06/12 15:23) — botão "Guia da casa" no rodapé (abre guia-casa.js 1.0.0: blocos por destinatário, envio pelo WhatsApp).
@@ -15,7 +20,7 @@
 // para a mais nova, e o lançamento vira realizado na data do pagamento (fn_ocorrencia_espelha_despesa).
 // Sob demanda: só a semana corrente é prevista, ao abrir a tela; nada para meses à frente; nenhum alerta.
 // ============================================================================
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 
@@ -175,14 +180,22 @@ function acoesDiaria(r, o) {
     if (!o || !ctx.podeGerir) return;
     const s = situacao(o), acoes = [];
     if (s.cod === 'prevista' || s.cod === 'confirmar') {
-        acoes.push({ icone: 'check', titulo: 'Veio', codigo: 'cofre.controles.criar', aoTocar: () => marcar(o, { tratado_em: new Date().toISOString(), tratado_por: estado.pessoa?.id || null, tratamento_descricao: 'Veio' }) });
-        acoes.push({ icone: 'x', titulo: 'Faltou', codigo: 'cofre.controles.criar', sub: 'A diária sai do previsto', aoTocar: () => marcar(o, { status_execucao: 'cancelado', tratado_em: new Date().toISOString(), tratado_por: estado.pessoa?.id || null, tratamento_descricao: 'Faltou' }) });
+        acoes.push({ icone: 'check', titulo: 'Veio', codigo: 'cofre.controles.criar', aoTocar: () => tratar('veio', { p_ocorrencia_ids: [o.id] }) });
+        acoes.push({ icone: 'x', titulo: 'Faltou', codigo: 'cofre.controles.criar', sub: 'A diária sai do previsto', aoTocar: () => tratar('falta', { p_ocorrencia_ids: [o.id] }) });
         acoes.push({ icone: 'calendar', titulo: 'Trocou de dia', codigo: 'cofre.controles.criar', aoTocar: () => folhaTrocarDia(o) });
     }
     if (s.cod === 'veio') acoes.push({ icone: 'undo-2', titulo: 'Desfazer "veio"', codigo: 'cofre.controles.criar', aoTocar: () => marcar(o, { tratado_em: null, tratado_por: null, tratamento_descricao: null }) });
     if (s.cod === 'faltou') acoes.push({ icone: 'undo-2', titulo: 'Desfazer "faltou"', codigo: 'cofre.controles.criar', sub: 'Volta a ser prevista', aoTocar: () => desfazerFalta(o) });
     if (s.cod === 'paga') { aviso('Diária paga. Para corrigir, use o lançamento no Financeiro.', 'info'); return; }
     g('abrirSheetAcoes')?.({ titulo: rotDia(o.data_prevista_atual), sub: s.rot, empilhar: true, acoes });
+}
+
+/** v1.2.0 — gravação pela regra única do banco (fn_diarias_tratar). Devolve o resultado ou null. */
+async function tratar(acao, extra = {}, recarregar = true) {
+    const { data, error } = await db().rpc('fn_diarias_tratar', { p_cliente_id: ctx.clienteId, p_acao: acao, ...extra });
+    if (error) { aviso('Não consegui salvar: ' + error.message, 'erro'); return null; }
+    if (recarregar) ctx.recarregar(); // abrirSheet comum substitui a tela e descarta o nível 2
+    return data;
 }
 
 async function marcar(o, patch) {
@@ -232,10 +245,12 @@ async function folhaExtra(r, parteId) {
 }
 
 /** Paguei: baixa as diárias que vieram, da mais antiga para a mais nova, até o valor. */
-function folhaPagar(r, parteId) {
+async function folhaPagar(r, parteId) {
     const p = r.diaristas.find(x => x.parteId === parteId); if (!p) return;
-    const abertas = r.ocs.filter(o => o._parte === parteId && situacao(o).cod === 'veio').sort((a, b) => a.data_prevista_atual.localeCompare(b.data_prevista_atual));
-    const total = abertas.reduce((s, o) => s + Number(o.valor_previsto || 0), 0);
+    // v1.2.0 — o "a pagar" é o da regra única (veio + passadas sem marca), o mesmo do robô
+    const { data: ab, error: eAb } = await db().rpc('fn_diarias_em_aberto', { p_cliente_id: ctx.clienteId, p_parte_id: parteId, p_ativo_id: ctx.ativoId });
+    if (eAb) { aviso('Não consegui ler o que está a pagar: ' + eAb.message, 'erro'); return; }
+    const total = Number(ab?.total_a_pagar || 0);
     g('abrirSheetForm')?.({ titulo: 'Paguei', sub: `${p.nome} · a pagar ${moeda(total)}`, empilhar: true, rotuloSalvar: 'Lançar pagamento',
         corpo: `<div class="rz-f"><label for="fc-valor">Valor pago</label><input type="number" step="0.01" min="0" id="fc-valor" value="${esc(String(Math.round(total * 100) / 100))}"></div>
             <div class="rz-f"><label for="fc-data">Data do pagamento</label><input type="date" id="fc-data" value="${esc(hojeISO())}"></div>
@@ -243,16 +258,11 @@ function folhaPagar(r, parteId) {
         aoSalvar: async (el) => {
             const valor = Number(el.querySelector('#fc-valor').value || 0), data = el.querySelector('#fc-data').value;
             if (!(valor > 0) || !data) { aviso('Informe o valor e a data.', 'erro'); return false; }
-            let soma = 0; const baixar = [];
-            for (const o of abertas) { const v = Number(o.valor_previsto || 0); if (soma + v > valor + 0.005) break; soma += v; baixar.push(o); }
-            if (!baixar.length) { aviso('O valor não cobre uma diária inteira.', 'erro'); return false; }
-            for (const o of baixar) {
-                const { error } = await db().from('cofre_ocorrencias_controle').update({ status_execucao: 'concluido', valor_real: o.valor_previsto,
-                    tratado_em: `${data}T12:00:00-03:00`, tratado_por: estado.pessoa?.id || null, tratamento_descricao: 'Paga' }).eq('id', o.id);
-                if (error) { aviso('Parei no meio: ' + error.message, 'erro'); break; }
-            }
-            const sobra = Math.round((valor - soma) * 100) / 100;
-            aviso(`${baixar.length} ${baixar.length > 1 ? 'diárias pagas' : 'diária paga'} (${moeda(soma)})` + (sobra > 0 ? `. ${moeda(sobra)} não cobriu uma diária inteira e ficou de fora.` : '.'), sobra > 0 ? 'aviso' : 'sucesso');
+            const b = await tratar('pagar_valor', { p_parte_id: parteId, p_valor: valor, p_data: data }, false);
+            if (!b) return false;
+            if (!b.n) { aviso('O valor não cobre uma diária inteira.', 'erro'); return false; }
+            const sobra = Number(b.sobra || 0);
+            aviso(`${b.n} ${b.n > 1 ? 'diárias pagas' : 'diária paga'} (${moeda(b.soma)})` + (sobra > 0 ? `. ${moeda(sobra)} não cobriu uma diária inteira e ficou de fora.` : '.'), sobra > 0 ? 'aviso' : 'sucesso');
             setTimeout(() => ctx.recarregar(), 0); // depois que o formulário fecha
         } });
 }
