@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.490.180) — import map: alimentacao-casa 1.4.0 (esquentar o que tem; fornecedor por item; dem e6e83aa1).
+------------------------------------------------------------------
+Versões anteriores (v1.490.179 … v1.490.179): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.490.179) — import map: saude-pet 1.0.0 (novo: Saúde do pet por ciclos de Desenvolvimento, curva e Registrar)
 e cofre-controles 1.98.0 (FICHA_SAUDE_PET_FASE_P v1.0.0).
 ------------------------------------------------------------------

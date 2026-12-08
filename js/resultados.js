@@ -1,8 +1,12 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.30.0 (06/12/2026 — relatórios Dividendos e cotas e Carteira por dentro)
+// VERSÃO: Beta v2.31.0 (08/12/2026 — card Renda variável hoje)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.31.0) (08/12/2026, sessão 20261208-1925-rv-dia, demanda 885410f9; F71 do PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.18.0,
+//   de acordo do Nicola 08/12 19:25) — na lente Investimentos, depois do card Investimentos, o card "Renda variável hoje"
+//   (js/investimentos-rv-dia.js): FIIs e Ações no dia, proventos e diagnóstico, com a mesma pessoa do card; trocar a pessoa redesenha
+//   os dois. Versão anterior: 2.30.0
 // NOVIDADES (Beta v2.30.0) (06/12/2026, sessão 20261206-0010-rv-relatorios, demanda 885410f9; F66 do PLANO_EXECUCAO_INVESTIMENTOS_I5
 //   v1.12.0, de acordo do Nicola 05/12 23:48) — "Relatórios de investimentos" ganha "Dividendos e cotas" e "Carteira por dentro"
 //   (js/investimentos-rv-relatorios.js), com a pessoa escolhida no card. Versão anterior: 2.29.0
@@ -153,7 +157,7 @@
 // Versões anteriores (v2.4.0 … v2.4.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.30.0';
+export const VERSAO = '2.31.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 
 // ---------------------------------------------------------------------
@@ -1118,6 +1122,8 @@ function montarCardsDoRamo(ramo, ind) {
 
     // v2.28.0 (F42) — Investimentos: o card da carteira (risco e índice), antes do FGC.
     if (ramo === 'investimentos' && ind.inv && (Number(ind.inv.total) > 0 || invTitular.k)) cards.push(montarCardInvestimentos(ind.inv));
+    // v2.31.0 (F71) — Renda variável hoje: esqueleto agora, dados do módulo depois (sem FII nem ação, o card some sozinho)
+    if (ramo === 'investimentos') { cards.push(cardRVDiaEsqueleto()); preencherRVDia(); }
 
     // v2.26.0 (I4) — Investimentos: exposição ao FGC por banco, em % do limite de R$ 250 mil (as 5 maiores). Traço = limite.
     if (ramo === 'investimentos' && Array.isArray(ind.fgc) && ind.fgc.length) {
@@ -1438,6 +1444,9 @@ window.abrirInfoInvestimentosHoje = () => {
         itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')}</div></div></div>`);
 };
 // Pessoas donas das contas de investimento: da empresa pelo id, externas por 'ext:<nome>' (a mesma chave do FGC).
+// v2.31.0 (F71) — card "Renda variável hoje" (js/investimentos-rv-dia.js), com a pessoa do card Investimentos
+const cardRVDiaEsqueleto = () => `<div class="rz-card" id="hoje-rvdia-card"><div class="rz-card-h"><h3>Renda variável hoje</h3></div>${typeof rzSk === 'function' ? rzSk('linhas', 3) : ''}</div>`;
+const preencherRVDia = () => import('./investimentos-rv-dia.js').then(m => m.preencherCardRVDia(invTitular.k)).catch(e => console.warn('[resultados] rv-dia:', e?.message || e));
 window.escolherPessoaInvestimentos = async () => {
     const { data: ats } = await dbAuth.from('cofre_ativos').select('id').eq('cliente_id', CLIENTE_ID_SUPABASE).eq('ramo', 'investimentos').eq('status', 'ativo');
     const ids = (ats || []).map(a => a.id);
@@ -1454,6 +1463,7 @@ window.escolherPessoaInvestimentos = async () => {
         if (error || !el) { if (error) console.warn('[resultados] pessoa:', error.message); return; }
         el.outerHTML = montarCardInvestimentos(data || {});
         if (typeof rzIcones === 'function') rzIcones();
+        if (document.getElementById('hoje-rvdia-card')) preencherRVDia(); // v2.31.0
     };
     abrirSheetAcoes({ titulo: 'Pessoa', sub: 'Carteira de investimentos', acoes: [
         { icone: 'users', titulo: 'Todas as pessoas', aoTocar: () => trocar(null, null) },
