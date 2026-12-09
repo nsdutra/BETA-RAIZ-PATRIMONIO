@@ -1,6 +1,9 @@
 // ============================================================================
 // comum-ramos-oferta.js — Raiz Patrimônio · Lente de ramos, "Conheça novos ramos" e as 3 ofertas
-// Versão: 1.3.0 · 17/11/2026
+// Versão: 1.3.1 · 09/12/2026
+//
+// v1.3.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
+//   Versão anterior: 1.3.0
 //
 // v1.3.0 (17/11/2026, sessão 20261117-2340-precos-f2, demanda 14a20035; FICHA_PRECIFICACAO_RAMOS_DEGRAUS v1.1.0 F2) — Imóveis
 // passa a ser ramo como os outros: quem não tem (só Família) vê Imóveis em "Conheça novos ramos". Só Outros bens fica de fora.
@@ -31,7 +34,7 @@
 //   • Confirmar abre a cobrança Pix da Licença (comum-renovacao.js → abrirCobranca, com p_ramos). Degrau no Premium
 //     abre a conversa (página Premium), como o resto do app.
 // ============================================================================
-export const VERSAO = '1.3.0'; // v-check: lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.3.1'; // v-check: lido por Dev › Versões — manter igual ao header
 
 const SITE_RAIZ = 'https://www.raizpatrimonio.com.br';
 const brl = (n) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -85,7 +88,7 @@ function css() {
 .rzro-sl ul{list-style:none;margin-top:12px;padding:0}.rzro-sl li{font-size:var(--fs-sec);padding:7px 0 7px 18px;position:relative;border-top:1px solid var(--line);color:var(--ink)}
 .rzro-sl li:first-child{border-top:0}.rzro-sl li:before{content:"";position:absolute;left:2px;top:13px;width:8px;height:8px;border-radius:50%;background:var(--rc);opacity:.6}
 .rzro-pr{margin-top:auto;padding-top:12px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
-.rzro-pr b{font-family:var(--font-title);font-size:22px;color:var(--ink)}.rzro-pr small{display:block;color:var(--muted);font-size:var(--fs-mini)}
+.rzro-pr b{font-family:var(--font-title);font-size:var(--fs-tela);color:var(--ink)}.rzro-pr small{display:block;color:var(--muted);font-size:var(--fs-mini)}
 .rzro-marcar{height:42px;padding:0 16px;border-radius:var(--r-pill);font-weight:700;border:2px solid var(--rc);color:var(--rc);background:var(--card)}
 .rzro-marcar.on{background:var(--rc);color:var(--paper)}
 .rzro-dots{display:flex;justify-content:center;gap:6px;margin:6px 0}.rzro-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.rzro-dots i.on{background:var(--pine);width:18px;border-radius:4px}
@@ -97,7 +100,7 @@ function css() {
 .rzro-nm{font-size:var(--fs-mini);font-weight:700;color:var(--sage);display:flex;gap:6px;align-items:center}
 .rzro-pl{font-size:var(--fs-corpo);font-weight:700;margin-top:2px}
 .rzro-atual{font-size:var(--fs-mini);font-weight:700;color:var(--info);background:var(--info-bg);padding:1px 8px;border-radius:var(--r-pill);margin:0 4px}
-.rzro-pa{display:flex;align-items:baseline;gap:6px;margin-top:4px}.rzro-pa b{font-family:var(--font-title);font-size:24px;color:var(--pine)}.rzro-pa span{font-size:var(--fs-sec);color:var(--muted)}
+.rzro-pa{display:flex;align-items:baseline;gap:6px;margin-top:4px}.rzro-pa b{font-family:var(--font-title);font-size:var(--fs-heroi);color:var(--pine)}.rzro-pa span{font-size:var(--fs-sec);color:var(--muted)}
 .rzro-mais{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.rzro-mais span{font-size:var(--fs-mini);font-weight:600;padding:3px 8px;border-radius:var(--r-pill);background:var(--info-bg);color:var(--info)}
 .rzro-mais span.fn{background:var(--success-bg);color:var(--success)}
 .rzro-i{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--sage);color:var(--sage);font:italic 700 11px Georgia,serif;display:inline-grid;place-items:center;background:none}

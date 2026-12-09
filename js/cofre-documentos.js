@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-documentos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 2.48.0 · 09/12/2026
+// Versão: 2.48.1 · 09/12/2026
+//
+// v2.48.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
+//   Versão anterior: 2.48.0
 //
 // v2.48.0 (09/12/2026, sessão 20261208-1945-app-android, demanda c415e8fd; FICHA_COMPARTILHAR_PARA_O_RAIZ v1.3.0, de acordo do Nicola
 // 08/12 20:00 e 09/12 10:16) — COMPARTILHAR PARA O RAIZ: o que chega pelo menu Compartilhar do Android (RaizDevice.recebidos) abre
@@ -23,16 +26,11 @@
 // "Lançar como recebimento". Ele manda o mesmo arquivo para o Financeiro (processarExtratoViaIA com tipo 'comprovante', a mesma
 // leitura do robô): concilia o recebimento esperado, sugere divisão em meses ou deixa a linha em "Para você decidir". O documento
 // continua indo para o Cofre pelo "Conferir e salvar", como hoje. Versão anterior: 2.44.0.
-//
-// v2.44.0 (25/11/2026, sessão 20261125-2250-doc-atualiza-1-etapa, demanda 25856a66; pedido do Nicola 22:46 "sem 2 etapas") —
-// "Atualizar um contrato que já existe" mostra as caixas No cadastro × No documento na própria tela de confirmação (comparação
-// pelo contratos.js 1.80.0, modo 'comparar'); "Salvar" guarda o documento e grava no contrato só o que está marcado (modo
-// 'aplicar'), sem abrir o formulário depois. Troca de locatário em contrato ativo pergunta ali mesmo: correção ou inquilino novo.
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.43.0 … v2.43.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.44.0 … v2.44.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.48.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '2.48.1'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 // v2.3.1 — import TOLERANTE: na v2.2.0 isto era um import estático. Quando o
 // cofre-imagem.js não subiu no deploy (faltava a linha no manifesto), o import
@@ -2456,7 +2454,7 @@ async function montarPreviewDocumento(d) {
     if (!tipo) return;
     const id = d.id;
     if (tipo === 'imagem') {
-        box.innerHTML = `<button type="button" data-fd-ver aria-label="Ver a imagem" style="display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;cursor:zoom-in"><div style="height:160px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px">Carregando a imagem…</div></button>`;
+        box.innerHTML = `<button type="button" data-fd-ver aria-label="Ver a imagem" style="display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;cursor:zoom-in"><div style="height:160px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:var(--fs-sec)">Carregando a imagem…</div></button>`;
         try {
             const url = await api.gerarSignedUrl(d.bucket, d.storage_path, 600);
             if (docAtualId !== id) return;

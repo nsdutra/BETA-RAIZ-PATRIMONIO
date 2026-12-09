@@ -1,6 +1,11 @@
 // ============================================================================
 // raiz-ui.js — Raiz Patrimônio · Diálogos sem diálogo nativo (UXR-29/30)
-// Versão: 1.13.0 · 09/12/2026
+// Versão: 1.14.0 · 09/12/2026
+//
+// v1.14.0 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo
+//   do Nicola 09/12 13:39) — topo que volta ao subir (celular): ao rolar para cima a partir de 120 px, põe html.rz-topo-volta e mede a
+//   altura do cabeçalho e das vistas (--rz-hdr-h, --rz-vista-h); ao rolar para baixo, tira. O raiz.css 1.38.0 fixa vistas e chips.
+//   Liga sozinho quando o módulo carrega; nada no index. Versão anterior: 1.13.0
 //
 // v1.13.0 (09/12/2026, sessão 20261208-1945-app-android, demanda 7220bf36; PLANO_EXECUCAO_AVISO_VERSAO_NOVA_RAIZ v1.0.0, de acordo do
 //   Nicola 09/12 13:29) — aviso de versão nova (rzVerificarVersaoNova): compara a versão aberta com o versoes.json publicado, no máximo
@@ -20,16 +25,11 @@
 // erro do app (mostrarToast 'danger', pelo rzMensagemDeErro do index) passa por ele: chave repetida, vínculo, permissão,
 // sessão expirada, campo obrigatório, formato, tempo esgotado e rede viram frase em português; o texto original vai
 // para o console (console.warn) para o suporte. Mensagem que já é de usuário passa intacta. Também em window.rzTraduzirErro.
-// Versão anterior: 1.9.0 · 23/10/2026
-//
-// v1.9.0 (23/10/2026, sessão 20261023-0935-computador-c4, demanda 15146a34; PROTOTIPO_COMPUTADOR_RAIZ v1.1.0 §7 e §9 C4) —
-// rzConfirmar abre com a classe rz-conf: no computador, a pergunta ("Excluir este contrato?") vira uma caixa pequena no
-// centro da tela, em vez do painel de altura toda à direita. No celular nada muda.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.8.0 … v1.8.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.9.0 … v1.9.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.13.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.14.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const g = (nome) => (typeof window !== 'undefined' && typeof window[nome] === 'function') ? window[nome] : null;
@@ -509,7 +509,34 @@ function mostrarFaixaVersaoNova(atualizar) {
     if (header && header.parentNode) header.parentNode.insertBefore(f, header.nextSibling); else document.body.prepend(f);
 }
 
+// ---------------------------------------------------------------------------
+// Topo que volta ao subir (celular): o cabeçalho já é fixo; vistas e chips rolam com a lista e voltam fixos
+// quando a pessoa sobe. Só põe e tira uma classe — quem fixa é o raiz.css (sticky não muda o fluxo da página).
+// ---------------------------------------------------------------------------
+function iniciarTopoQueVolta() {
+    if (typeof window === 'undefined' || window.__rzTopoVolta || !window.matchMedia) return;
+    window.__rzTopoVolta = true;
+    const celular = window.matchMedia('(max-width:1023px)');
+    const raiz = document.documentElement;
+    let ultimoY = window.scrollY, pendente = false;
+    const medir = () => {
+        const h = document.getElementById('main-header');
+        raiz.style.setProperty('--rz-hdr-h', (h ? h.offsetHeight : 0) + 'px');
+        const v = Array.from(document.querySelectorAll('#main-content .rz-vista')).find(e => e.offsetParent !== null);
+        raiz.style.setProperty('--rz-vista-h', (v ? v.offsetHeight : 0) + 'px');
+    };
+    const aoRolar = () => {
+        pendente = false;
+        const y = window.scrollY, d = y - ultimoY; ultimoY = y;
+        if (!celular.matches || y < 120) { raiz.classList.remove('rz-topo-volta'); return; }
+        if (d < -6 && !raiz.classList.contains('rz-topo-volta')) { medir(); raiz.classList.add('rz-topo-volta'); }
+        else if (d > 6) raiz.classList.remove('rz-topo-volta');
+    };
+    window.addEventListener('scroll', () => { if (!pendente) { pendente = true; requestAnimationFrame(aoRolar); } }, { passive: true });
+}
+
 if (typeof window !== 'undefined') {
+    iniciarTopoQueVolta();
     window.rzVerificarVersaoNova = rzVerificarVersaoNova;
     window.rzProgressoLeitura = rzProgressoLeitura;
     window.rzTraduzirErro = rzTraduzirErro;

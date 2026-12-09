@@ -1,6 +1,9 @@
 // ============================================================================
 // cobranca-aviso.js — Raiz Patrimônio · Financeiro › detalhe do recebimento › bloco "Cobrança"
-// Versão: 1.2.0 · 01/12/2026
+// Versão: 1.2.1 · 09/12/2026
+//
+// v1.2.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
+//   Versão anterior: 1.2.0
 //
 // v1.2.0 (01/12/2026, sessão 20261201-2201-boleto-email, demanda 0d60f59e; PROPOSTA_BOLETO_POR_EMAIL_COBRANCA_RAIZ v1.1.0, de acordo do
 // Nicola 01/12 22:01) — boleto por e-mail no bloco Cobrança (fn_cobranca_historico v2): "Boleto enviado por e-mail" (ou "Boleto
@@ -22,7 +25,7 @@
 //   · "Mensagem de cobrança": o texto como chega e o Pix (diario-eventos, modo cobranca_previa), com copiar e "Pedir ao robô para
 //     enviar" ao inquilino ou ao proprietário (modo cobranca_enviar, que confere o login e o perfil).
 // ============================================================================
-export const VERSAO = '1.2.0';
+export const VERSAO = '1.2.1';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const quando = (iso) => {
@@ -70,7 +73,7 @@ async function abrirMensagem({ dbAuth, mensalidadeId, rzToast, aoEnviar }) {
         rotuloSalvar: 'Pedir ao robô para enviar',
         corpo: `
             <div class="rz-f"><label>Como chega no WhatsApp</label>
-                <div style="white-space:pre-wrap;font-size:13px;line-height:1.45;background:var(--surface-2, #f4f6f5);border-radius:10px;padding:10px">${esc(p.texto)}</div></div>
+                <div style="white-space:pre-wrap;font-size:var(--fs-sec);line-height:1.45;background:var(--surface-2, #f4f6f5);border-radius:10px;padding:10px">${esc(p.texto)}</div></div>
             ${pix ? `
             <div class="rz-f"><label>Pix (${esc(PIX[pix.tipo] || 'chave')} · ${esc(pix.favorecido)})</label>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -175,7 +178,7 @@ export async function abrirCobrarWhatsApp({ dbAuth, contratoId, marcadas = null,
         titulo: 'Cobrar pelo WhatsApp', sub: 'Aviso de cobrança · marque os meses',
         rotuloSalvar: 'Abrir no WhatsApp',
         corpo: `<div class="rz-card rz-list" style="margin-bottom:10px">${linhas}</div>
-            <div class="rz-f"><label>Como vai</label><div id="cob-w-previa" style="white-space:pre-wrap;font-size:13px;line-height:1.45;background:var(--surface-2, #f4f6f5);border-radius:10px;padding:10px">Montando o aviso…</div></div>
+            <div class="rz-f"><label>Como vai</label><div id="cob-w-previa" style="white-space:pre-wrap;font-size:var(--fs-sec);line-height:1.45;background:var(--surface-2, #f4f6f5);border-radius:10px;padding:10px">Montando o aviso…</div></div>
             <span class="rz-hint" id="cob-w-pix" style="display:block;margin-bottom:8px"></span>
             <span class="rz-hint" id="cob-w-fone" style="display:block;margin-bottom:8px" hidden>Celular do inquilino não cadastrado: o WhatsApp abre para você escolher o contato.</span>
             <button type="button" class="rz-btn rz-btn-2 rz-wide" id="cob-w-robo"><svg data-lucide="send"></svg> Pedir ao robô para enviar</button>

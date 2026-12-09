@@ -1,6 +1,9 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/contrato-licenca.js
-// Versão: 1.1.0 · 25/11/2026
+// Versão: 1.1.1 · 09/12/2026
+//
+// v1.1.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
+//   Versão anterior: 1.1.0
 // -----------------------------------------------------------------
 // v1.1.0 (25/11/2026, sessão 20261125-0029-investimentos-i1, demanda e5d269c2; PLANO_EXECUCAO_I1_CONTA_E_APLICACOES_RAIZ v1.2.0) —
 //   aplicação do ramo Investimentos (contrato de modelo 'investimento'): depois de esconder o que o tipo não usa, a ficha passa
@@ -18,7 +21,7 @@
 //     fica na própria ocorrência; a geração de mensalidades segue a carência, licencas_contratos_l2_v1) e oferece marcar
 //     como isentas as mensalidades pendentes dos meses inteiros dentro do período (o aluguel; encargos não mudam).
 // =====================================================================
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.1.1';
 
 const esc = (s) => (typeof rzEsc === 'function' ? rzEsc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -167,7 +170,7 @@ async function carregarPainel(con, chip) {
             el.innerHTML = card('Limites do plano', '', lim || vazio('O plano desta empresa não tem limites.'))
                 + `<div class="rz-card" style="margin-top:12px"><div class="rz-card-h"><h3 style="white-space:nowrap">Uso no mês</h3><span style="flex:1"></span>${nav(-1, 'chevron-left', atual > primeiro)}<span class="rz-sub" style="min-width:110px;text-align:center">${esc(nomeMes(atual))}</span>${nav(1, 'chevron-right', atual < hoje)}</div>
                    <div class="rz-kpis" style="margin:0"><div class="rz-kpi"><small>Acessos</small><b>${d.acessos}</b></div><div class="rz-kpi"><small>Pessoas que usaram</small><b>${d.pessoas_usaram} de ${d.pessoas_total}</b></div>
-                   <div class="rz-kpi"><small>Dias com uso</small><b>${d.dias_com_uso} de ${d.dias_no_mes}</b></div><div class="rz-kpi"><small>O que mais usaram</small><b style="font-size:14px">${esc((d.mais_usado || []).map(x => AREA[x.acao] || x.acao).join(', ') || '—')}</b></div></div></div>`
+                   <div class="rz-kpi"><small>Dias com uso</small><b>${d.dias_com_uso} de ${d.dias_no_mes}</b></div><div class="rz-kpi"><small>O que mais usaram</small><b style="font-size:var(--fs-corpo)">${esc((d.mais_usado || []).map(x => AREA[x.acao] || x.acao).join(', ') || '—')}</b></div></div></div>`
                 + card('Acervo', 'volumes', `<div class="rz-list">${linha('file-text', 'Contratos', '', `<b>${ac.contratos ?? 0}</b>`)}${linha('wallet', 'Lançamentos', '', `<b>${ac.lancamentos ?? 0}</b>`)}${linha('wrench', 'Itens de controle', '', `<b>${ac.itens_controle ?? 0}</b>`)}${linha('file-check-2', 'Documentos no Cofre', '', `<b>${ac.documentos ?? 0}</b>`)}</div>`, ' style="margin-top:12px"');
             el.querySelectorAll('[data-uso-nav]').forEach(b => b.addEventListener('click', () => { estadoUso[con.id] = b.dataset.usoNav; carregarPainel(con, chip); }));
         } else if (chip === 'comunicacoes') {

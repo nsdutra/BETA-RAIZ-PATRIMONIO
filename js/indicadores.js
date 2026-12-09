@@ -1,9 +1,10 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/indicadores.js
-// VERSÃO: Beta v1.3.0 (23/10/2026 — demanda 15146a34)
+// VERSÃO: Beta v1.3.1 (09/12/2026 — escala de letras, fase 2)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
-// NOVIDADES (Beta v1.3.0) (23/10/2026, sessão 20261023-0915-computador-c6, demanda 15146a34; PROTOTIPO_COMPUTADOR_RAIZ v1.1.0 §11, de acordo do Nicola 23/10 08:51) — C6 · escala de letras: 12 tamanhos de letra escritos em número (font-size:13px etc.) trocados pelos da escala (--fs-mini 11 · --fs-sec 12,5 · --fs-corpo 14 · --fs-titulo 17; 16 px fica, por causa do zoom do iPhone em campo, e 18 px ou mais também — herói e números grandes). Nada muda de lugar; só o tamanho passa a ser o mesmo em todas as telas.
+// NOVIDADES (Beta v1.3.1) (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
+// NOVIDADES (Beta v1.3.0) (23/10/2026, sessão 20261023-0915-computador-c6, demanda 15146a34; PROTOTIPO_COMPUTADOR_RAIZ v1.1.0 §11, de acordo do Nicola 23/10 08:51) — C6 · escala de letras: 12 tamanhos de letra escritos em número (font-size:var(--fs-sec) etc.) trocados pelos da escala (--fs-mini 11 · --fs-sec 12,5 · --fs-corpo 14 · --fs-titulo 17; 16 px fica, por causa do zoom do iPhone em campo, e 18 px ou mais também — herói e números grandes). Nada muda de lugar; só o tamanho passa a ser o mesmo em todas as telas.
 // Versão anterior (Beta v1.2.0):
 // NOVIDADES (Beta v1.2.0) (14/10/2026, sessão 20261014-2145-onda9c-textos, demanda a05ad2ee; onda 9c do estudo, D6 seção 10) — textos no
 //   limite: ação até 24, descrição até 28, aviso e tela vazia até 40 caracteres. Nada de comportamento mudou.
@@ -29,7 +30,7 @@
 // Depende de globais do index.html: dbAuth, CLIENTE_ID_SUPABASE, abrirSheet, rzSheetCabecalho,
 // rzEsc, rzIcones, formatarMoedaBR.
 
-export const VERSAO = '1.3.0';
+export const VERSAO = '1.3.1';
 
 const NOME = { ipca: 'IPCA', igpm: 'IGP-M', inccdi: 'INCC-DI', selic: 'Selic', cdi: 'CDI', ivgr: 'IVG-R' };
 const ORDEM = ['ipca', 'igpm', 'inccdi', 'selic', 'cdi', 'ivgr'];
@@ -191,7 +192,7 @@ async function telaSimulador() {
     return seletores + `
         <div style="background:var(--pine);color:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:12px">
             <small style="font-size:var(--fs-sec,12.5px);opacity:.85">${t.mudam ? `Se os ${t.mudam} contrato${t.mudam > 1 ? 's' : ''} fora do ${NOME[d.destino]} mudassem para ele` : `Todos os contratos já estão no ${NOME[d.destino]}`}</small>
-            <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:26px;font-weight:700">${brlS(dif)} por mês</div>
+            <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:var(--fs-heroi);font-weight:700">${brlS(dif)} por mês</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.18)">
                 <div><small style="font-size:var(--fs-sec,12.5px);opacity:.85">No ano</small><b style="display:block;font-size:var(--fs-titulo,17px)">${brlS(dif * 12)}</b></div>
                 <div><small style="font-size:var(--fs-sec,12.5px);opacity:.85">Reajuste médio simulado</small><b style="display:block;font-size:var(--fs-titulo,17px)">${pct(t.reajuste_medio_simulado)}</b></div>

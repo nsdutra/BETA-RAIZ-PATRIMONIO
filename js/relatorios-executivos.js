@@ -1,6 +1,9 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.32.0 · 03/12/2026
+// Versão: 1.32.1 · 09/12/2026
+//
+// v1.32.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px. Linha do sumário com var(--line) no lugar do hex solto (dem ee1ccc20).
+//   Versão anterior: 1.32.0
 //
 // v1.32.0 (03/12/2026, sessão 20261203-1840-filtro-pessoa, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.6.0, F52–F55, de acordo
 //   do Nicola 03/12 18:39 "Pode sim fazer. Os filtros podem ser por pessoa") — filtro "Pessoa" nos relatórios de investimentos
@@ -24,18 +27,15 @@
 // v1.29.0 (29/11/2026, sessão 20261129-2040-investimentos-relatorios, demanda 885410f9; FICHA_I3A_RELATORIOS_R2_R5_R7 v1.0.0, F31) —
 //   Investimentos: Evolução da carteira (R2), Proventos e rendimentos (R5) e Custos dos investimentos (R7), de fn_relatorio_investimentos,
 //   com filtro de ano e de conta de investimento; tela, PDF e planilha com os mesmos números (REL-02). Versão anterior: 1.28.0
-//
-// v1.28.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; FICHA_ITENS_NO_PROGRAMA_E_CPF v1.1.0) — Relatório de
-// viagem: o CPF entra na lista de documentos dos viajantes (fn_viagem_relatorio passou a trazê-lo). Versão anterior: 1.27.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.27.0 … v1.27.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.28.0 … v1.28.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.32.0';
+export const VERSAO = '1.32.1';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -567,7 +567,7 @@ const CSS = `
 #rz-relexec .rx-pe .rx-sec{background:var(--card,#fff);color:var(--ink,#17211e);border:1px solid var(--line,#e6e3da)}
 #rz-relexec .rx-pe .rx-pri{background:var(--pine,#1e3a32);color:#fff;border:0}
 #rz-relexec .rx-top svg,#rz-relexec .rx-pe svg{width:18px;height:18px;flex:none}
-#rz-relexec .rx-msg{padding:40px 16px;color:var(--muted,#6f7a76);text-align:center;font-size:15px}
+#rz-relexec .rx-msg{padding:40px 16px;color:var(--muted,#6f7a76);text-align:center;font-size:var(--fs-card)}
 .rzrel .page{overflow:hidden;box-sizing:border-box;width:210mm;min-height:297mm;background:#fff;color:#17211e;padding:16mm 18mm 18mm;box-shadow:0 2px 16px rgba(23,33,30,.12);position:relative;font-size:9.5pt;line-height:1.35;font-family:Inter,system-ui,sans-serif}
 .rzrel .page .ph{display:flex;align-items:flex-start;gap:12px;border-bottom:2px solid #1e3a32;padding-bottom:8px;margin-bottom:10px}
 .rzrel .page .ph .logo{width:34px;height:34px;border-radius:8px;background:#1e3a32;color:#fff;display:grid;place-items:center;font:700 13px 'Bricolage Grotesque',Inter,sans-serif;flex:none}
@@ -593,20 +593,20 @@ const CSS = `
 .rzrel .page .pf{position:absolute;left:18mm;right:18mm;bottom:7mm;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;line-height:1.35;font-size:7.5pt;color:#6f7a76;border-top:1px solid #e6e3da;padding-top:4px}.rzrel .page .pf b{color:#17211e;font-weight:600}
 .rzrel .page .box{border:1px solid #e6e3da;border-radius:8px;padding:8px 10px;margin-top:8px}
 .rzrel .page .wm{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:700 72pt 'Bricolage Grotesque',Inter,sans-serif;color:rgba(23,33,30,.08);transform:rotate(-24deg)}
-.rzrel.m .page{width:100%;max-width:640px;min-height:0;padding:14px 14px 12px;border-radius:16px;box-shadow:0 1px 2px rgba(23,33,30,.06),0 4px 14px rgba(23,33,30,.05);font-size:13px;background:var(--card,#fff);color:var(--ink,#17211e)}
-.rzrel.m .page .ph .t .l1{font-size:15px}.rzrel.m .page .ph .t .l2{font-size:12px;color:var(--muted,#6f7a76)}.rzrel.m .page .ph .r,.rzrel.m .page .trk{display:none}.rzrel.m .page .ph{border-bottom-color:var(--ink,#17211e)}
-.rzrel.m .page .acao{font-size:19px;color:var(--ink,#17211e)}.rzrel.m .page .acao-sub{font-size:12px}
-.rzrel.m .page .kpis{grid-template-columns:1fr 1fr}.rzrel.m .page .kpis>div{border-color:var(--line,#e6e3da)}.rzrel.m .page .kpis small,.rzrel.m .page .kpis .d{font-size:12px}.rzrel.m .page .kpis b{font-size:19px}
-.rzrel.m .page .pts{grid-template-columns:1fr}.rzrel.m .page .pts b{font-size:14px}.rzrel.m .page .pts span{font-size:13px}
+.rzrel.m .page{width:100%;max-width:640px;min-height:0;padding:14px 14px 12px;border-radius:16px;box-shadow:0 1px 2px rgba(23,33,30,.06),0 4px 14px rgba(23,33,30,.05);font-size:var(--fs-sec);background:var(--card,#fff);color:var(--ink,#17211e)}
+.rzrel.m .page .ph .t .l1{font-size:var(--fs-card)}.rzrel.m .page .ph .t .l2{font-size:var(--fs-min);color:var(--muted,#6f7a76)}.rzrel.m .page .ph .r,.rzrel.m .page .trk{display:none}.rzrel.m .page .ph{border-bottom-color:var(--ink,#17211e)}
+.rzrel.m .page .acao{font-size:var(--fs-titulo);color:var(--ink,#17211e)}.rzrel.m .page .acao-sub{font-size:var(--fs-min)}
+.rzrel.m .page .kpis{grid-template-columns:1fr 1fr}.rzrel.m .page .kpis>div{border-color:var(--line,#e6e3da)}.rzrel.m .page .kpis small,.rzrel.m .page .kpis .d{font-size:var(--fs-min)}.rzrel.m .page .kpis b{font-size:var(--fs-titulo)}
+.rzrel.m .page .pts{grid-template-columns:1fr}.rzrel.m .page .pts b{font-size:var(--fs-corpo)}.rzrel.m .page .pts span{font-size:var(--fs-sec)}
 .rzrel.m .page .g2{grid-template-columns:1fr}
-.rzrel.m .page .fig .ft{font-size:15px;color:var(--ink,#17211e)}.rzrel.m .page .fig .fu,.rzrel.m .page .fs{font-size:11px}
-.rzrel.m .page h4{font-size:15px;color:var(--ink,#17211e)}.rzrel.m .page .hu{font-size:12px}
-.rzrel.m .page table{font-size:13px}.rzrel.m .page th{font-size:12px;border-bottom-color:var(--ink,#17211e)}.rzrel.m .page td{padding:7px 4px;border-bottom-color:var(--line,#e6e3da)}.rzrel.m .page tbody tr:nth-child(even) td{background:none}
+.rzrel.m .page .fig .ft{font-size:var(--fs-card);color:var(--ink,#17211e)}.rzrel.m .page .fig .fu,.rzrel.m .page .fs{font-size:var(--fs-mini)}
+.rzrel.m .page h4{font-size:var(--fs-card);color:var(--ink,#17211e)}.rzrel.m .page .hu{font-size:var(--fs-min)}
+.rzrel.m .page table{font-size:var(--fs-sec)}.rzrel.m .page th{font-size:var(--fs-min);border-bottom-color:var(--ink,#17211e)}.rzrel.m .page td{padding:7px 4px;border-bottom-color:var(--line,#e6e3da)}.rzrel.m .page tbody tr:nth-child(even) td{background:none}
 .rzrel.m .page .hm{display:none}
 .rzrel.m .page{overflow-x:auto}.rzrel.m .page td:not(.n){overflow-wrap:anywhere;word-break:break-word}
-.rzrel.m .page .hbar{font-size:13px}.rzrel.m .page .hbar span{width:120px!important}
-.rzrel.m .page .notes{font-size:12px;border-top-color:var(--line,#e6e3da)}.rzrel.m .page .notes b{color:var(--ink,#17211e)}
-.rzrel.m .page .pf{position:static;margin-top:12px;font-size:11px;flex-wrap:wrap;gap:6px;border-top-color:var(--line,#e6e3da)}
+.rzrel.m .page .hbar{font-size:var(--fs-sec)}.rzrel.m .page .hbar span{width:120px!important}
+.rzrel.m .page .notes{font-size:var(--fs-min);border-top-color:var(--line,#e6e3da)}.rzrel.m .page .notes b{color:var(--ink,#17211e)}
+.rzrel.m .page .pf{position:static;margin-top:12px;font-size:var(--fs-mini);flex-wrap:wrap;gap:6px;border-top-color:var(--line,#e6e3da)}
 .rzrel.m .page .wm{font-size:56px;align-items:start;padding-top:40%}
 .rzrel.m svg text{fill:var(--ink,#17211e)}.rzrel.m svg text.mu{fill:var(--muted,#6f7a76)}.rzrel.m svg .zl{stroke:var(--muted,#6f7a76)}
 .rzrel .page .hbar .trk2{flex:1;position:relative;height:9px;min-width:40px}.rzrel .page .hbar .trk2 i{position:absolute;left:0;top:0}.rzrel .page .hbar .trk2 .exp{position:absolute;top:-3px;width:2px;height:15px;margin-left:-1px;background:#17211e}.rzrel .page .hbar small{color:#6f7a76;font-size:inherit}
@@ -1807,7 +1807,7 @@ function montarViagens(d) {
         subtitulo: [d.ano ? String(d.ano) : 'todas as viagens', qtdTxt(T.viagens, 'viagem', 'viagens'), qtdTxt(T.dias, 'dia', 'dias')].join(' · ') };
     const linha = vs.length ? `${qtdTxt(T.viagens, 'viagem', 'viagens')}, ${qtdTxt(T.dias, 'dia', 'dias')}; pago ${brl(T.pago)}.` : 'Nenhuma viagem no período.';
     const kpis = `<div class="kpis">${kpi('Viagens', String(num(T.viagens)), '')}${kpi('Dias', String(num(T.dias)), '')}${kpi('Pago', compacto(T.pago), '')}</div>`;
-    const bloco = (titulo, valor, sub, forte, cats) => `<div style="padding:10px 0;border-bottom:1px solid #e6e2d8">
+    const bloco = (titulo, valor, sub, forte, cats) => `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
         <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline"><span style="font-weight:${forte ? 700 : 600}">${titulo}</span><span style="white-space:nowrap;font-weight:${forte ? 700 : 600};font-variant-numeric:tabular-nums">${valor}</span></div>
         ${sub ? `<div class="mut" style="font-size:.9em;margin-top:2px">${sub}</div>` : ''}
         ${cats && cats.length ? `<div style="display:flex;flex-wrap:wrap;gap:2px 14px;font-size:.9em;margin-top:4px">${cats.map(c => `<span style="white-space:nowrap">${esc(c.nome)} <b style="font-variant-numeric:tabular-nums">${tab(c.valor)}</b></span>`).join('')}</div>` : ''}</div>`;
@@ -3517,7 +3517,7 @@ const FICHA_CSS = `
  #rz-relexec .rf-sp{display:flex;align-items:flex-end;gap:2px;height:22px;margin-top:6px}
  #rz-relexec .rf-sp i{flex:1;background:var(--line,#e6e3da);border-radius:2px;position:relative;overflow:hidden}
  #rz-relexec .rf-sp i.at{background:#f0d0cb}
- #rz-relexec .rf-sp-m{display:flex;gap:2px;margin-top:2px}#rz-relexec .rf-sp-m span{flex:1;text-align:center;font-size:10px;line-height:12px;color:var(--muted,#6f7a76)}
+ #rz-relexec .rf-sp-m{display:flex;gap:2px;margin-top:2px}#rz-relexec .rf-sp-m span{flex:1;text-align:center;font-size:var(--fs-mini);line-height:12px;color:var(--muted,#6f7a76)}
  #rz-relexec .rf-sp i u{position:absolute;left:0;right:0;bottom:0;background:var(--sprout,#2f6a51)}
  #rz-relexec .rf-c{background:var(--card,#fff);border:1px solid var(--line,#e6e3da);border-radius:12px;padding:12px}
  #rz-relexec .rf-c h4{margin:0 0 8px;font-size:var(--fs-sec);color:var(--pine,#1e3a32)}

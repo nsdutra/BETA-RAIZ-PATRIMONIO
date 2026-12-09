@@ -1,7 +1,10 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.118.0 · 02/12/2026
+// Versão: 1.118.1 · 09/12/2026
+//
+// v1.118.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
+//   Versão anterior: 1.118.0
 //
 // v1.118.0 (02/12/2026, sessão 20261202-2300-conciliacao-sem-pagador, demanda 37294770; FICHA_CONCILIACAO_SEM_PAGADOR_RAIZ v1.0.0, de
 //   acordo do Nicola 22:45: D1, D2, D3 = sim) — Extrato sem pagador: (1) a sugestão R17 do motor (valor + histórico) com 85% entra no
@@ -21,15 +24,11 @@
 // v1.115.0 (02/12/2026, sessão 20261202-2150-extrato-xlsx, demanda 6a3e6679) — Importar extrato .xlsx: a aba passa a ser lida até a
 //   última célula que existe, e não até o tamanho que o arquivo declara. O extrato do Itaú da Rumo (nov/2026) dizia ter 13 linhas
 //   e tinha 61 — só 2 dos 34 lançamentos entravam. Versão anterior: 1.114.0
-//
-// v1.114.0 (29/11/2026, sessão 20261129-2250-investimentos-tir, demanda 885410f9) — Financeiro da conta de investimento: os chips de
-//   tipo de aplicação (investimentos.js 1.13.0) aparecem no card do gráfico e filtram os quadros e a lista; o lançamento passa a
-//   trazer o contrato. Versão anterior: 1.113.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.113.0 … v1.113.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.114.0 … v1.114.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.118.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.118.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -5040,7 +5039,7 @@ function financeiroRenderCabecalho(aba) {
                 const achados = termo ? abertos.filter(m => !partes.some(p => p.mensalidade_id === m.id) && (conNome(m.contrato_id).toLowerCase().includes(termo) || ref(m.competencia).includes(termo))).slice(0, 8) : [];
                 const sug = !termo ? sugeridos.map(id => abertos.find(x => x.id === id)).filter(m => m && !partes.some(p => p.mensalidade_id === m.id)).slice(0, 4) : [];
                 const linhaMens = (p) => `<div class="rz-card" style="margin-bottom:8px;padding:10px">
-                        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:13.5px">${divEsc(p.rotulo)}</b>
+                        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:var(--fs-corpo)">${divEsc(p.rotulo)}</b>
                         <button type="button" class="rz-ico-btn" data-div-rem="${p.k}" aria-label="Tirar da divisão"><svg data-lucide="x"></svg></button></div>
                         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px">
                             <label class="rz-desc">Bruto<input inputmode="decimal" data-div-k="${p.k}" data-div-c="bruto" value="${divFmt(p.bruto)}" class="w-full p-2 border rounded text-sm" style="text-align:right"></label>
@@ -5048,7 +5047,7 @@ function financeiroRenderCabecalho(aba) {
                             <label class="rz-desc">Líquido<input value="${divFmt(p.liquido)}" readonly class="w-full p-2 border rounded text-sm" style="text-align:right;background:var(--tile)"></label>
                         </div></div>`;
                 const linhaValor = (p) => `<div class="rz-card" style="margin-bottom:8px;padding:10px">
-                        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:13.5px">${p.tipo === 'desconto' ? 'Desconto da administradora' : 'Receita sem contrato'}</b>
+                        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:var(--fs-corpo)">${p.tipo === 'desconto' ? 'Desconto da administradora' : 'Receita sem contrato'}</b>
                         <button type="button" class="rz-ico-btn" data-div-rem="${p.k}" aria-label="Tirar da divisão"><svg data-lucide="x"></svg></button></div>
                         <div style="display:grid;grid-template-columns:2fr 1fr;gap:6px;margin-top:6px">
                             <input data-div-k="${p.k}" data-div-c="descricao" value="${divEsc(p.descricao || '')}" placeholder="${p.tipo === 'desconto' ? 'Ex.: condomínio da sala 202' : 'Ex.: Loja 04'}" class="w-full p-2 border rounded text-sm">

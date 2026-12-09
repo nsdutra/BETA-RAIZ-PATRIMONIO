@@ -1,6 +1,9 @@
 // ============================================================================
 // comum-renovacao.js — Raiz Patrimônio · Renovação e ampliação de plano por Pix
-// Versão: 1.6.0 · 17/11/2026
+// Versão: 1.6.1 · 09/12/2026
+//
+// v1.6.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
+//   Versão anterior: 1.6.0
 //
 // v1.6.0 (17/11/2026, sessão 20261116-2358-upsell-ramos, demanda dd9c5527; PLANO_EXECUCAO_UPSELL_RAMOS_RAIZ v1.1.0, de acordo do Nicola 16/11 23:58) — a tela de cobrança vira abrirCobranca (exportada) e aceita ramos: o Pix sai com plano + ramos (fn_licenca_cobranca_criar v3, p_ramos). Mostra os ramos da cobrança (grátis no 1º ciclo, ou proporcional até a renovação) e o valor dos ramos já contratados que entram na renovação.
 // Versão anterior: 1.5.0 · 13/11/2026
@@ -8,22 +11,17 @@
 // v1.5.0 (13/11/2026, sessão 20261113-0654-upsell-licencas, demanda e619156c; PLANO_EXECUCAO_UPSELL_LICENCAS_RAIZ v1.0.0 F1, de acordo do Nicola 13/11 06:54) — preço de tabela: quando a oferta traz preco_referencia (fn_ofertas_renovacao v2), o valor de tabela aparece riscado com "Desconto de lançamento"; sem ele, vale a economia do anual de antes. Período "trimestral" (3 meses, à vista), com a nota de entrada pelo trimestre no plano que o tem.
 // Versão anterior: 1.4.0 · 23/10/2026
 //
-// v1.4.0 (23/10/2026, sessão 20261023-0915-computador-c6, demanda 15146a34; PROTOTIPO_COMPUTADOR_RAIZ v1.1.0 §11, de acordo do Nicola 23/10 08:51) — C6 · escala de letras: 5 tamanhos de letra escritos em número (font-size:13px etc.) trocados pelos da escala (--fs-mini 11 · --fs-sec 12,5 · --fs-corpo 14 · --fs-titulo 17; 16 px fica, por causa do zoom do iPhone em campo, e 18 px ou mais também — herói e números grandes). Nada muda de lugar; só o tamanho passa a ser o mesmo em todas as telas.
+// v1.4.0 (23/10/2026, sessão 20261023-0915-computador-c6, demanda 15146a34; PROTOTIPO_COMPUTADOR_RAIZ v1.1.0 §11, de acordo do Nicola 23/10 08:51) — C6 · escala de letras: 5 tamanhos de letra escritos em número (font-size:var(--fs-sec) etc.) trocados pelos da escala (--fs-mini 11 · --fs-sec 12,5 · --fs-corpo 14 · --fs-titulo 17; 16 px fica, por causa do zoom do iPhone em campo, e 18 px ou mais também — herói e números grandes). Nada muda de lugar; só o tamanho passa a ser o mesmo em todas as telas.
 // Versão anterior: 1.3.5 · 07/10/2026
 //
 // v1.3.4 (07/10/2026, sessão 20261007-1721-rolo-changelog, demanda 2507d554 — VER-06, "de acordo" do Nicola 07/10 17:21) — SÓ
 // CABEÇALHO: as versões além das 5 mais recentes rolaram para o CHANGELOG_MODULOS.md.
 // Nenhuma linha de código mudou — conferido token a token contra o publicado.
-//
-// Versão anterior: 1.3.3 · 03/10/2026
-//
-// v1.3.3 (F0.3, demanda 29bed5eb, sessão 20261003-1707-ux-base, "de acordo" do Nicola 03/10 23:57) — nome único da IA: "Enviar pela Raiz IA" / "no WhatsApp da Raiz IA" e
-// saudação nova da mensagem do comprovante (o bot não depende do nome no texto).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.3.2 … v1.3.2): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.3.3 … v1.3.3): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.6.0'; // v-check (30/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.6.1'; // v-check (30/09/2026): lido por Dev › Versões — manter igual ao header
 
 const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
 let _qrPromessa = null;

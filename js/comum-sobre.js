@@ -1,6 +1,9 @@
 // ============================================================================
 // comum-sobre.js — Raiz Patrimônio · Administração compartilhada
-// Versão: 1.5.0 · 11/10/2026
+// Versão: 1.5.1 · 09/12/2026
+//
+// v1.5.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
+//   Versão anterior: 1.5.0
 //
 // v1.5.0 (marca e ramos, fase 1, demanda 680ee9f8, sessão 20261011-1120-marca-ramos; plano aprovado pelo Nicola 11/10 11:20) —
 // o rodapé do Suporte ganha a assinatura horizontal "Raiz Patrimônio" (símbolo + nome), a mesma do ícone do app.
@@ -27,16 +30,11 @@
 // `feedback` como sempre. Escopo deliberadamente mínimo — só essa conexão;
 // o resto do Sistema de Demandas pro cliente (SLA, jornada completa) fica
 // no backlog.
-//
-// v1.2.1 — constante VERSAO sincronizada com o header (estava presa em uma
-// versão anterior desde o bump do header; ⚙️ › Versões lia a constante e
-// acusava "cache segurou" sem haver cache). gerar_versoes.py v1.3 agora
-// trava a entrega se header ≠ VERSAO.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.2.0 … v1.2.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.2.1 … v1.2.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.5.0'; // v-check (06/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.5.1'; // v-check (06/09/2026): lido por Dev › Versões — manter igual ao header
 import { buscarLicencaPrincipal, htmlContratarConvidar, ligarContratarConvidar, LINK_CONTATOS_RAIZ } from './comum-licenca.js';
 
 export const COMUM_SOBRE_VERSAO = '1.1.0';
@@ -233,7 +231,7 @@ export async function montarAbaSobre(mountEl, ctx) {
     mountEl.innerHTML = `
         <div class="rz-card" style="text-align:center">
             ${configCliente.logoUrl ? `<img src="${configCliente.logoUrl}" class="h-14 mx-auto mb-2" alt="Logo">` : ''}
-            <p class="mb-0.5" style="font-family:var(--font-title);font-size:18px;font-weight:600;color:var(--pine)">${nome}</p>
+            <p class="mb-0.5" style="font-family:var(--font-title);font-size:var(--fs-titulo);font-weight:600;color:var(--pine)">${nome}</p>
             <p class="text-xs text-gray-500">${partesDados.join(' · ')}</p>
         </div>
 

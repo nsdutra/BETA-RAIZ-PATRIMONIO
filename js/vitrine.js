@@ -1,7 +1,10 @@
 // ============================================================================
 // vitrine.js — Raiz Patrimônio · Compartilhar imóveis (links públicos de imóveis, lightbox)
 //               e contratação pública (formulário do interessado via link)
-// Versão: 1.8.0 · 17/11/2026
+// Versão: 1.8.1 · 09/12/2026
+//
+// v1.8.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
+//   Versão anterior: 1.8.0
 //
 // v1.8.0 (17/11/2026, sessão 20261116-2330-crm-f4t2, demanda 09277cba; entrega 3b aprovada pelo Nicola 17/11 20:09) —
 // "Pedir reserva" acrescenta à mensagem do WhatsApp o código "Código: <link>-<6 do bem>-<entrada AAAAMMDD>-<saída AAAAMMDD>",
@@ -26,20 +29,14 @@
 // não deixa rastro nenhum para quem depura.
 // v1.5.1 (demandas 1f98c359, 43bc3cab e f0ab422d, sessão 20261003-1707-ux-base; plano aprovado pelo Nicola 09/10 22:3x ("De acordo, tudo numa entrega só")) —
 // a barra de "Compartilhar imóveis" ganha o × que limpa a busca em um toque.
-//
-// Versão anterior: 1.5.0 · 09/10/2026
-//
-// v1.5.0 (UX F2.3a, demanda fcd3008d, sessão 20261003-1707-ux-base; "Estou de acordo com f2.3 e opcao a" do Nicola 09/10 20:52) —
-// busca de "Compartilhar imóveis" em Sheet (abrirBuscaVitrine): texto ao vivo (nome, tipo, empreendimento,
-// endereço) e chips de Situação e Empreendimento, com "Ver n imóveis"; o popup de filtro saiu.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.4.1 … v1.4.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.5.0 … v1.5.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { encontrarMinutaParaImovel } from './minutas.js'; // retorno usado de forma síncrona — import, não ponte
 import { rzCalendario } from './nucleo/calendario.js'; // v1.7.0 — calendário único, modo público
 
-export const VERSAO = '1.8.0'; // v-check: manter igual ao header
+export const VERSAO = '1.8.1'; // v-check: manter igual ao header
 
 /** Ponto de entrada do switchTab('tab-vitrine'). */
 export async function montarAbaVitrine() {
@@ -465,7 +462,7 @@ export async function montarAbaVitrine() {
         export function fecharTelaContratacaoPublica() {
             window.close();
             setTimeout(() => {
-                document.body.innerHTML = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#152a24;color:#fff;font-family:sans-serif;text-align:center;padding:24px;"><p style="font-size:14px;">Você já pode fechar esta aba.</p></div>';
+                document.body.innerHTML = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#152a24;color:#fff;font-family:sans-serif;text-align:center;padding:24px;"><p style="font-size:var(--fs-corpo);">Você já pode fechar esta aba.</p></div>';
             }, 300);
         }
 

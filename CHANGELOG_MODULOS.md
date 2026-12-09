@@ -267,6 +267,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/alimentacao-casa.js`
 
 //
@@ -290,7 +292,18 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/ativos/ativos-markup.js`
+
+// Versão anterior: 1.65.0 · 15/10/2026
+//
+// v1.65.0 (15/10/2026, sessão 20261015-0816-convite, demanda c59f09c5) — "Controlar vencimento" do upload ganha o tipo
+// "Eventos e viagens" (convite de festa lido pela IA).
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.64.0 … v1.64.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 // Versão anterior: 1.64.0 · 14/10/2026
 //
@@ -920,6 +933,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // sem este ícone, Home/Alertas/"Em triagem"/"Comece pelo documento"
 // ficariam sem NENHUMA porta de entrada dentro da aba Ativos.
 // ============================================================================
+
+---
 
 ---
 
@@ -2632,6 +2647,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-app.js`
 
 //
@@ -3682,7 +3699,22 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-ativos.js`
+
+//
+// v1.173.0 (25/11/2026, sessão 20261125-1345-convite-ramos, demanda 0b6e3196 fase 1; ficha "convite com exemplos" de 20/11, de
+//   acordo do Nicola 25/11 13:41) — o Patrimônio vazio fala dos ramos da empresa, com as mesmas frases da campanha de boas-vindas
+//   (REGRAS §12.4): em Todo o patrimônio, "Comece pelo primeiro cadastro" + "Cadastre {convite} — ou envie uma foto ou um
+//   documento, como {exemplos}…" (contexto da fn_comunicacao_contexto_servidor v3) e o botão manual abre o "+" de Ativos, a
+//   mesma porta da campanha; numa lente de ramo, a frase do ramo ("Comece pela primeira pessoa da família", "como documentos
+//   pessoais"). Antes: em Todo o patrimônio sempre imóvel, e Família virava "Comece pela primeira vida". O "Novo ativo" do +
+//   em Todo o patrimônio dá exemplos dos ramos contratados (antes "Imóvel, veículo, arte…" fixo). Versão anterior: 1.172.0
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.172.0 … v1.172.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 //
 // v1.172.0 (25/11/2026, sessão 20261125-1954-investimentos-i1-2, demanda 09dff31b; PLANO_EXECUCAO_I1_2_APLICACAO_FINANCEIRO_RAIZ
@@ -6193,6 +6225,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-controles.js`
 
 //
@@ -7921,7 +7955,19 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-documentos.js`
+
+//
+// v2.44.0 (25/11/2026, sessão 20261125-2250-doc-atualiza-1-etapa, demanda 25856a66; pedido do Nicola 22:46 "sem 2 etapas") —
+// "Atualizar um contrato que já existe" mostra as caixas No cadastro × No documento na própria tela de confirmação (comparação
+// pelo contratos.js 1.80.0, modo 'comparar'); "Salvar" guarda o documento e grava no contrato só o que está marcado (modo
+// 'aplicar'), sem abrir o formulário depois. Troca de locatário em contrato ativo pergunta ali mesmo: correção ou inquilino novo.
+// --------------------------------------------------------------------------
+// Versões anteriores (v2.43.0 … v2.43.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 // Versão anterior: 2.43.0.
 //
@@ -8666,6 +8712,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // triagem/candidato), ficha do documento (vínculos por nome, clicáveis),
 // busca global (secundária), categorias (configuração).
 // ============================================================================
+
+---
 
 ---
 
@@ -10021,6 +10069,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-navegacao.js`
 
 //
@@ -10151,6 +10201,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // imediata, e é IMEDIATAMENTE substituído pelo nome real assim que a
 // consulta volta — nunca fica sozinho como fonte de verdade.
 // ============================================================================
+
+---
 
 ---
 
@@ -11392,6 +11444,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-validacoes.js`
 
 // Versão anterior: 2.10.0 · 19/10/2026
@@ -11596,6 +11650,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // pilha; os demais (cofre-ui, cofre-documentos, cofre-ativos) importam
 // daqui, nunca o contrário.
 // ============================================================================
+
+---
 
 ---
 
@@ -13027,6 +13083,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/comum-minha-empresa.js`
 
 // Versão anterior: 1.20.0 · 15/10/2026
@@ -13278,6 +13336,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // `dbAuth` já autenticado do host, por parâmetro (ver nota completa em
 // comum-licenca.js).
 // ============================================================================
+
+---
 
 ---
 
@@ -14878,7 +14938,19 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/comum-renovacao.js`
+
+//
+// Versão anterior: 1.3.3 · 03/10/2026
+//
+// v1.3.3 (F0.3, demanda 29bed5eb, sessão 20261003-1707-ux-base, "de acordo" do Nicola 03/10 23:57) — nome único da IA: "Enviar pela Raiz IA" / "no WhatsApp da Raiz IA" e
+// saudação nova da mensagem do comprovante (o bot não depende do nome no texto).
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.3.2 … v1.3.2): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 //
 // Versão anterior: 1.3.2 · 02/10/2026
@@ -15568,7 +15640,19 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/comum-sobre.js`
+
+//
+// v1.2.1 — constante VERSAO sincronizada com o header (estava presa em uma
+// versão anterior desde o bump do header; ⚙️ › Versões lia a constante e
+// acusava "cache segurou" sem haver cache). gerar_versoes.py v1.3 agora
+// trava a entrega se header ≠ VERSAO.
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.2.0 … v1.2.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 //
 // Versão anterior: 1.2.0 · 06/09/2026
@@ -16241,6 +16325,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/conta.js`
 
 // Versão anterior: 1.3.0 · 19/10/2026
@@ -16296,6 +16382,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 //    virar assíncrona poderia deixar o primeiro render com o filtro errado. Não vale o risco
 //    por 345 bytes — é a mesma classe de armadilha do montarBoxDivisaoSocietaria.
 // ============================================================================
+
+---
 
 ---
 
@@ -18412,6 +18500,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/fechamento.js`
 
 //
@@ -19360,7 +19450,18 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/financeiro.js`
+
+//
+// v1.114.0 (29/11/2026, sessão 20261129-2250-investimentos-tir, demanda 885410f9) — Financeiro da conta de investimento: os chips de
+//   tipo de aplicação (investimentos.js 1.13.0) aparecem no card do gráfico e filtram os quadros e a lista; o lançamento passa a
+//   trazer o contrato. Versão anterior: 1.113.0
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.113.0 … v1.113.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 //
 //
@@ -21936,6 +22037,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/fiscal.js`
 
 //
@@ -22637,7 +22740,19 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/imoveis.js`
+
+// Versão anterior: 1.7.2 · 07/10/2026
+//
+// v1.7.1 (07/10/2026, sessão 20261007-1721-rolo-changelog, demanda 2507d554 — VER-06, "de acordo" do Nicola 07/10 17:21) — SÓ
+// CABEÇALHO: as versões além das 5 mais recentes rolaram para o CHANGELOG_MODULOS.md.
+// Nenhuma linha de código mudou — conferido token a token contra o publicado.
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.7.0 … v1.7.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 //
 // Versão anterior: 1.7.0 · 04/10/2026
@@ -23377,6 +23492,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/investimentos-rv.js`
 
 //
@@ -23452,6 +23569,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 //   · Compra, venda e amortização caem no Financeiro (lançamentos com o mesmo origem_id); tocar na linha abre o evento.
 // Chamado por js/investimentos.js (import dinâmico); não mexe no index.
 // ============================================================================
+
+---
 
 ---
 
@@ -23844,6 +23963,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/minutas.js`
 
 // Versão anterior: 1.4.0 · 08/10/2026
@@ -23950,6 +24071,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // pessoaIdLogada. Exclusivo (`__minzEstado`) virou nível de módulo.
 // Indentação de origem mantida (template literals). Strict verificado.
 // ============================================================================
+
+---
 
 ---
 
@@ -24844,6 +24967,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/partes.js`
 
 //
@@ -24878,6 +25003,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // Chamadas de fora chegam pela ponte window[nome] do index (bloco "PARTES"), que é o
 // mesmo rzPonteModulo dos outros módulos R8.
 // ============================================================================
+
+---
 
 ---
 
@@ -25172,7 +25299,19 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/raiz-ui.js`
+
+// Versão anterior: 1.9.0 · 23/10/2026
+//
+// v1.9.0 (23/10/2026, sessão 20261023-0935-computador-c4, demanda 15146a34; PROTOTIPO_COMPUTADOR_RAIZ v1.1.0 §7 e §9 C4) —
+// rzConfirmar abre com a classe rz-conf: no computador, a pergunta ("Excluir este contrato?") vira uma caixa pequena no
+// centro da tela, em vez do painel de altura toda à direita. No celular nada muda.
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.8.0 … v1.8.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 // Versão anterior: 1.8.0 · 23/10/2026
 //
@@ -25746,7 +25885,17 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/relatorios-executivos.js`
+
+//
+// v1.28.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; FICHA_ITENS_NO_PROGRAMA_E_CPF v1.1.0) — Relatório de
+// viagem: o CPF entra na lista de documentos dos viajantes (fn_viagem_relatorio passou a trazê-lo). Versão anterior: 1.27.0
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.27.0 … v1.27.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 //
 // v1.27.0 (28/11/2026, sessão 20261128-2220-ficha-meses; pedido do Nicola 28/11 22:16 "neste relatório peço colocar o mês nos
@@ -26076,6 +26225,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // que o bot usa); aqui só se monta o texto e o desenho — nunca se recalcula
 // (REL-02). Protótipo: raiz\docs\PROTOTIPO_RELATORIOS_FLUXO_GERENCIAL v1.1.0.
 // ============================================================================
+
+---
 
 ---
 
@@ -27451,7 +27602,20 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/viagem-roteiro.js`
+
+//
+// v1.8.0 (27/11/2026, sessão 20261127-2230-viagem, demanda d8061e47; FICHA_PROGRAMA_VIAGEM_TOTAIS_PAGADOR v1.1.0, de acordo do Nicola
+// 27/11 22:50) — cabeçalho Cotado / Reservado / Pago (Pago = Financeiro, fn_ciclo_roteiro.totais) e aviso "pagos fora do Financeiro";
+// "Quem vai" vira "Pessoas" (quem vai, quem pagou por titular da conta e gastos do Financeiro fora do roteiro); no formulário, etapa Pago
+// pede "Pago com" (conta ou cartão) e data e lança no Financeiro (fn_roteiro_salvar v2); documentos do item abrem dali; Excluir usa a regra
+// de exclusão do item (cofre-controles); limpar dia e "Até"; "Até" começa no dia e vira D+1 ao marcar o dia; registro pago também se edita.
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.7.0 … v1.7.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 // Versão anterior: 1.7.0
 //
@@ -27667,7 +27831,20 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/vitrine.js`
+
+//
+// Versão anterior: 1.5.0 · 09/10/2026
+//
+// v1.5.0 (UX F2.3a, demanda fcd3008d, sessão 20261003-1707-ux-base; "Estou de acordo com f2.3 e opcao a" do Nicola 09/10 20:52) —
+// busca de "Compartilhar imóveis" em Sheet (abrirBuscaVitrine): texto ao vivo (nome, tipo, empreendimento,
+// endereço) e chips de Situação e Empreendimento, com "Ver n imóveis"; o popup de filtro saiu.
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.4.1 … v1.4.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 //
 // Versão anterior: 1.4.1 · 08/10/2026
@@ -27816,6 +27993,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // CLIENTE_ID_SUPABASE, dbAuth. Exclusivo (4) virou nível de módulo.
 // Indentação de origem mantida. Strict verificado.
 // ============================================================================
+
+---
 
 ---
 

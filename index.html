@@ -6,9 +6,11 @@
    (base derivada do RUMO v7.4.2 — histórico de versões anteriores
    preservado abaixo para referência técnica)
 
-   VERSÃO: Beta v1.492.1
-   LINHAS: 15474
-   DATA: 09/12/2026 (sessão 20261209-1330-rv-indicadores)
+   VERSÃO: Beta v1.493.0
+   LINHAS: 15460
+   DATA: 09/12/2026 (sessão 20261208-1945-app-android)
+   NOVIDADES (Beta v1.493.0) — tela densa, letra fase 2 e cor do ramo (dem 720492fa, ee5d71f0): font-size em px vira token --fs-* (o recibo
+   em PDF e os campos de 16 px ficam); abas do Hoje "Minha gestão" e "Fique por dentro"; raiz.css 1.38.0 e raiz-ui 1.14.0 no import map.
    NOVIDADES (Beta v1.492.1) — import map: investimentos-print 1.2.0 (print em lote, F73: ações e FIIs conferidos pelo código, marcar,
    ajustar e confirmar em lote; sem a lista "Não veio no print"; dem 885410f9).
    NOVIDADES (Beta v1.492.0) — aviso de versão nova (dem 7220bf36): depois do login e ao voltar ao app, rzVerificarVersaoNova (raiz-ui 1.13.0)
@@ -17,9 +19,8 @@
    arquivo (RaizDevice.recebidos), abre o envio do Cofre com ele (cofre-documentos 2.48.0); o Sair apaga o que não foi enviado.
    NOVIDADES (Beta v1.490.185) — import map: resultados 2.31.0 e investimentos-rv-dia 1.0.0 (card Renda variável hoje e a tela
    ativo por ativo, FIIs e Ações; dem 885410f9).
-   NOVIDADES (Beta v1.490.184) — import map: funcionarios-casa 1.2.0 (Veio, Faltou e Paguei pela regra única fn_diarias_tratar/fn_diarias_em_aberto; dem e6e83aa1).
    ------------------------------------------------------------------
-   Versões anteriores (v1.490.183 … v1.490.183): CHANGELOG_APP.md, na raiz do
+   Versões anteriores (v1.490.184 … v1.490.184): CHANGELOG_APP.md, na raiz do
    repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
    das 5 versões mais recentes deste cabeçalho.
 
@@ -47,7 +48,7 @@
          O navegador aplica o mapa também aos imports estáticos dentro dos
          módulos (cofre-app.js → ./cofre-api.js etc.). -->
     <!-- RZ-IMPORTMAP:INICIO -->
-    <script type="importmap">{"imports":{"./js/cadastros.js":"./js/cadastros.js?v=1.3.0","./js/financeiro.js":"./js/financeiro.js?v=1.118.0","./js/fechamento.js":"./js/fechamento.js?v=1.16.0","./js/contratos.js":"./js/contratos.js?v=1.87.0","./js/minutas.js":"./js/minutas.js?v=1.9.0","./js/vitrine.js":"./js/vitrine.js?v=1.8.0","./js/imoveis.js":"./js/imoveis.js?v=1.11.0","./js/cofre-api.js":"./js/cofre-api.js?v=1.57.1","./js/cofre-app.js":"./js/cofre-app.js?v=1.53.0","./js/cofre-ativos.js":"./js/cofre-ativos.js?v=1.177.0","./js/cofre-controles.js":"./js/cofre-controles.js?v=1.98.0","./js/cofre-documentos.js":"./js/cofre-documentos.js?v=2.48.0","./js/cofre-imagem.js":"./js/cofre-imagem.js?v=1.2.0","./js/cofre-estado.js":"./js/cofre-estado.js?v=1.5.2","./js/cofre-navegacao.js":"./js/cofre-navegacao.js?v=1.10.0","./js/cofre-ui.js":"./js/cofre-ui.js?v=1.7.2","./js/cofre-validacoes.js":"./js/cofre-validacoes.js?v=2.15.0","./js/comum-licenca.js":"./js/comum-licenca.js?v=1.16.0","./js/comum-renovacao.js":"./js/comum-renovacao.js?v=1.6.0","./js/comum-minha-empresa.js":"./js/comum-minha-empresa.js?v=1.25.0","./js/comum-pessoas.js":"./js/comum-pessoas.js?v=1.219.0","./js/comum-sobre.js":"./js/comum-sobre.js?v=1.5.0","./js/comum-endereco.js":"./js/comum-endereco.js?v=1.2.1","./js/comum-partes.js":"./js/comum-partes.js?v=1.0.0","./js/resultados.js":"./js/resultados.js?v=2.31.0","./js/indicadores.js":"./js/indicadores.js?v=1.3.0","./js/configuracao-inicial.js":"./js/configuracao-inicial.js?v=1.2.0","./js/relatorios-executivos.js":"./js/relatorios-executivos.js?v=1.32.0","./js/raiz-eventos.js":"./js/raiz-eventos.js?v=1.0.0","./js/raiz-device.js":"./js/raiz-device.js?v=1.2.0","./js/raiz-ui.js":"./js/raiz-ui.js?v=1.13.0","./js/fiscal.js":"./js/fiscal.js?v=1.7.0","./js/ativos/ativos-boot.js":"./js/ativos/ativos-boot.js?v=1.4.0","./js/ativos/ativos-markup.js":"./js/ativos/ativos-markup.js?v=1.69.0","./js/nucleo/porta.js":"./js/nucleo/porta.js?v=1.10.0","./js/partes.js":"./js/partes.js?v=1.3.0","./js/conta.js":"./js/conta.js?v=1.8.0","./js/grupo-visao.js":"./js/grupo-visao.js?v=1.0.0","./js/agenda.js":"./js/agenda.js?v=1.25.1","./js/cofre-membros.js":"./js/cofre-membros.js?v=1.0.0","./js/cockpit-metas.js":"./js/cockpit-metas.js?v=1.0.0","./js/nucleo/bibliotecas.js":"./js/nucleo/bibliotecas.js?v=1.0.0","./js/nucleo/calendario.js":"./js/nucleo/calendario.js?v=1.1.0","./js/agenda-form.js":"./js/agenda-form.js?v=1.3.0","./js/ativo-disponibilidade.js":"./js/ativo-disponibilidade.js?v=1.0.0","./js/ativo-interessados.js":"./js/ativo-interessados.js?v=1.7.0","./js/contrato-licenca.js":"./js/contrato-licenca.js?v=1.1.0","./js/comercial-itens.js":"./js/comercial-itens.js?v=1.3.0","./js/ativo-forma-pagamento.js":"./js/ativo-forma-pagamento.js?v=1.0.0","./js/pessoas-extrato.js":"./js/pessoas-extrato.js?v=1.5.0","./js/pessoas-revisar.js":"./js/pessoas-revisar.js?v=1.0.0","./js/comercial-tabelas.js":"./js/comercial-tabelas.js?v=1.0.1","./js/comum-ramos-oferta.js":"./js/comum-ramos-oferta.js?v=1.3.0","./js/conciliacao-pilhas.js":"./js/conciliacao-pilhas.js?v=1.2.0","./js/financeiro-resumo.js":"./js/financeiro-resumo.js?v=1.1.0","./js/comercial-pedidos.js":"./js/comercial-pedidos.js?v=1.3.0","./js/nucleo/lente.js":"./js/nucleo/lente.js?v=1.1.0","./js/cartao-descobrir.js":"./js/cartao-descobrir.js?v=1.1.0","./js/cofre-seguro-renovacao.js":"./js/cofre-seguro-renovacao.js?v=1.0.0","./js/nucleo/colunas.js":"./js/nucleo/colunas.js?v=1.0.0","./js/viagem-roteiro.js":"./js/viagem-roteiro.js?v=1.12.0","./js/viagem-compartilhar.js":"./js/viagem-compartilhar.js?v=1.2.0","./js/investimentos.js":"./js/investimentos.js?v=1.23.0","./js/contrato-catalogo.js":"./js/contrato-catalogo.js?v=1.2.0","./js/nucleo/campos.js":"./js/nucleo/campos.js?v=1.0.0","./js/investimentos-rv.js":"./js/investimentos-rv.js?v=1.11.0","./js/busca-filtro.js":"./js/busca-filtro.js?v=1.0.1","./js/cobranca-aviso.js":"./js/cobranca-aviso.js?v=1.2.0","./js/investimentos-print.js":"./js/investimentos-print.js?v=1.2.0","./js/nucleo/lista-agrupada.js":"./js/nucleo/lista-agrupada.js?v=1.1.0","./js/funcionarios-casa.js":"./js/funcionarios-casa.js?v=1.2.0","./js/investimentos-rv-relatorios.js":"./js/investimentos-rv-relatorios.js?v=1.0.0","./js/nucleo/visualizador-documento.js":"./js/nucleo/visualizador-documento.js?v=1.0.0","./js/guia-casa.js":"./js/guia-casa.js?v=1.1.0","./js/alimentacao-casa.js":"./js/alimentacao-casa.js?v=1.5.0","./js/saude-pet.js":"./js/saude-pet.js?v=1.1.0","./js/saude-vacinas.js":"./js/saude-vacinas.js?v=1.0.0","./js/investimentos-rv-dia.js":"./js/investimentos-rv-dia.js?v=1.0.0"}}</script>
+    <script type="importmap">{"imports":{"./js/cadastros.js":"./js/cadastros.js?v=1.3.0","./js/financeiro.js":"./js/financeiro.js?v=1.118.1","./js/fechamento.js":"./js/fechamento.js?v=1.16.0","./js/contratos.js":"./js/contratos.js?v=1.87.0","./js/minutas.js":"./js/minutas.js?v=1.9.0","./js/vitrine.js":"./js/vitrine.js?v=1.8.1","./js/imoveis.js":"./js/imoveis.js?v=1.11.1","./js/cofre-api.js":"./js/cofre-api.js?v=1.57.1","./js/cofre-app.js":"./js/cofre-app.js?v=1.53.0","./js/cofre-ativos.js":"./js/cofre-ativos.js?v=1.177.1","./js/cofre-controles.js":"./js/cofre-controles.js?v=1.98.0","./js/cofre-documentos.js":"./js/cofre-documentos.js?v=2.48.1","./js/cofre-imagem.js":"./js/cofre-imagem.js?v=1.2.0","./js/cofre-estado.js":"./js/cofre-estado.js?v=1.5.2","./js/cofre-navegacao.js":"./js/cofre-navegacao.js?v=1.10.0","./js/cofre-ui.js":"./js/cofre-ui.js?v=1.7.2","./js/cofre-validacoes.js":"./js/cofre-validacoes.js?v=2.15.0","./js/comum-licenca.js":"./js/comum-licenca.js?v=1.16.0","./js/comum-renovacao.js":"./js/comum-renovacao.js?v=1.6.1","./js/comum-minha-empresa.js":"./js/comum-minha-empresa.js?v=1.25.0","./js/comum-pessoas.js":"./js/comum-pessoas.js?v=1.219.0","./js/comum-sobre.js":"./js/comum-sobre.js?v=1.5.1","./js/comum-endereco.js":"./js/comum-endereco.js?v=1.2.1","./js/comum-partes.js":"./js/comum-partes.js?v=1.0.0","./js/resultados.js":"./js/resultados.js?v=2.31.1","./js/indicadores.js":"./js/indicadores.js?v=1.3.1","./js/configuracao-inicial.js":"./js/configuracao-inicial.js?v=1.2.0","./js/relatorios-executivos.js":"./js/relatorios-executivos.js?v=1.32.1","./js/raiz-eventos.js":"./js/raiz-eventos.js?v=1.0.0","./js/raiz-device.js":"./js/raiz-device.js?v=1.2.0","./js/raiz-ui.js":"./js/raiz-ui.js?v=1.14.0","./js/fiscal.js":"./js/fiscal.js?v=1.7.0","./js/ativos/ativos-boot.js":"./js/ativos/ativos-boot.js?v=1.4.0","./js/ativos/ativos-markup.js":"./js/ativos/ativos-markup.js?v=1.69.1","./js/nucleo/porta.js":"./js/nucleo/porta.js?v=1.10.0","./js/partes.js":"./js/partes.js?v=1.3.0","./js/conta.js":"./js/conta.js?v=1.8.0","./js/grupo-visao.js":"./js/grupo-visao.js?v=1.0.0","./js/agenda.js":"./js/agenda.js?v=1.25.1","./js/cofre-membros.js":"./js/cofre-membros.js?v=1.0.0","./js/cockpit-metas.js":"./js/cockpit-metas.js?v=1.0.0","./js/nucleo/bibliotecas.js":"./js/nucleo/bibliotecas.js?v=1.0.0","./js/nucleo/calendario.js":"./js/nucleo/calendario.js?v=1.1.0","./js/agenda-form.js":"./js/agenda-form.js?v=1.3.1","./js/ativo-disponibilidade.js":"./js/ativo-disponibilidade.js?v=1.0.0","./js/ativo-interessados.js":"./js/ativo-interessados.js?v=1.7.0","./js/contrato-licenca.js":"./js/contrato-licenca.js?v=1.1.1","./js/comercial-itens.js":"./js/comercial-itens.js?v=1.3.0","./js/ativo-forma-pagamento.js":"./js/ativo-forma-pagamento.js?v=1.0.0","./js/pessoas-extrato.js":"./js/pessoas-extrato.js?v=1.5.0","./js/pessoas-revisar.js":"./js/pessoas-revisar.js?v=1.0.0","./js/comercial-tabelas.js":"./js/comercial-tabelas.js?v=1.0.1","./js/comum-ramos-oferta.js":"./js/comum-ramos-oferta.js?v=1.3.1","./js/conciliacao-pilhas.js":"./js/conciliacao-pilhas.js?v=1.2.0","./js/financeiro-resumo.js":"./js/financeiro-resumo.js?v=1.1.0","./js/comercial-pedidos.js":"./js/comercial-pedidos.js?v=1.3.0","./js/nucleo/lente.js":"./js/nucleo/lente.js?v=1.1.1","./js/cartao-descobrir.js":"./js/cartao-descobrir.js?v=1.1.0","./js/cofre-seguro-renovacao.js":"./js/cofre-seguro-renovacao.js?v=1.0.0","./js/nucleo/colunas.js":"./js/nucleo/colunas.js?v=1.0.0","./js/viagem-roteiro.js":"./js/viagem-roteiro.js?v=1.12.1","./js/viagem-compartilhar.js":"./js/viagem-compartilhar.js?v=1.2.1","./js/investimentos.js":"./js/investimentos.js?v=1.23.0","./js/contrato-catalogo.js":"./js/contrato-catalogo.js?v=1.2.0","./js/nucleo/campos.js":"./js/nucleo/campos.js?v=1.0.0","./js/investimentos-rv.js":"./js/investimentos-rv.js?v=1.11.0","./js/busca-filtro.js":"./js/busca-filtro.js?v=1.0.1","./js/cobranca-aviso.js":"./js/cobranca-aviso.js?v=1.2.1","./js/investimentos-print.js":"./js/investimentos-print.js?v=1.2.0","./js/nucleo/lista-agrupada.js":"./js/nucleo/lista-agrupada.js?v=1.1.0","./js/funcionarios-casa.js":"./js/funcionarios-casa.js?v=1.2.0","./js/investimentos-rv-relatorios.js":"./js/investimentos-rv-relatorios.js?v=1.0.0","./js/nucleo/visualizador-documento.js":"./js/nucleo/visualizador-documento.js?v=1.0.0","./js/guia-casa.js":"./js/guia-casa.js?v=1.1.0","./js/alimentacao-casa.js":"./js/alimentacao-casa.js?v=1.5.0","./js/saude-pet.js":"./js/saude-pet.js?v=1.1.0","./js/saude-vacinas.js":"./js/saude-vacinas.js?v=1.0.0","./js/investimentos-rv-dia.js":"./js/investimentos-rv-dia.js?v=1.0.0"}}</script>
     <!-- RZ-IMPORTMAP:FIM -->
 
     <!-- ===== PWA: permite "instalar" o app no celular (Android e iPhone) ===== -->
@@ -165,7 +166,7 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="raiz.css?v=1.37.0">
+    <link rel="stylesheet" href="raiz.css?v=1.38.0">
 
 </head>
 
@@ -785,7 +786,7 @@
              aparelho); some sozinho depois de alguns segundos ou ao tocar
              no botão. Sem JS/localStorage, fica oculto pra sempre — nunca
              atrapalha o botão em si. -->
-        <div id="splash-ia-tooltip" class="hidden" style="position:absolute; top:20px; right:118px; z-index:10; background:#fff; color:#17211e; font-size:12px; font-weight:600; border-radius:999px; padding:8px 14px; box-shadow:0 1px 2px rgba(23,33,30,.06), 0 4px 14px rgba(23,33,30,.05); white-space:nowrap;">
+        <div id="splash-ia-tooltip" class="hidden" style="position:absolute; top:20px; right:118px; z-index:10; background:#fff; color:#17211e; font-size:var(--fs-min); font-weight:600; border-radius:999px; padding:8px 14px; box-shadow:0 1px 2px rgba(23,33,30,.06), 0 4px 14px rgba(23,33,30,.05); white-space:nowrap;">
             Fale com a Raiz IA no WhatsApp
             <div style="position:absolute; right:-5px; top:50%; transform:translateY(-50%) rotate(45deg); width:10px; height:10px; background:#fff;"></div>
         </div>
@@ -1078,31 +1079,16 @@
             <!-- v1.114.0 (fatia 6, REGRAS §13): KPI herói em --pine (único da
                  tela) + 3 KPIs no catálogo; ids mantidos (renderVisaoGeral
                  continua escrevendo neles). -->
-            <!-- v1.115.0 (fatia 7, REGRAS §4/§5) — cabeçalho da aba: descrição
-                 (badge em --danger quando há atraso, --warning quando só há
-                 pontos de atenção — renderVisaoGeral).
-                 v1.188.0 (Onda 12) — o sino que vivia aqui subiu pro
-                 cabeçalho global (#main-header), pedido explícito: "o sino
-                 de alertas deve ir para o topo". rz-tabhead sem o 2º filho
-                 continua válido (era flex, sobra só o parágrafo). -->
-            <!-- v1.304.0 (UX F2.1a, demanda 217e3a38; "Sim de acordo" do Nicola 04/10 21:11) — Visão Geral
-                 vira Hoje e Resultados mora aqui dentro (UXR-16 a 19). Sem linha de descrição no topo
-                 (UXR-10) e sem o atalho "Resultados do ano" da F2.2. O herói unificado (patrimônio +
-                 Resultado do ano + 3 números, ano e contexto dentro dele) e os cards de Resultados são
-                 montados por js/resultados.js em #hoje-heroi-mount e #hoje-resultados-mount. -->
-            <!-- v1.310.0 (UX F2.1b, UXR-16) — dois contextos em chips na linha 2: Patrimônio (padrão) e Jornal do dia
-                 (ponto --danger quando há alerta crítico que você ainda não viu no Jornal). -->
-            <!-- Topo (F2.3b, dem fcd3008d): busca universal (Ativos, Contratos, Partes, Documentos). Dem 28aa5ce1
-                 (Nicola 10/10 21:43): a barra é digitável e os resultados aparecem na própria tela, em #hoje-busca-res
-                 (rzLigarBuscaHoje); o Sheet rzAbrirBuscaUniversal fica para quem chama de fora (cofre). -->
+            <!-- Hoje: herói e cards de Resultados montados por js/resultados.js (#hoje-heroi-mount, #hoje-resultados-mount);
+                 busca digitável com resultados em #hoje-busca-res (rzLigarBuscaHoje); contextos em chips na linha 2. -->
             <div class="rz-topo">
                 <label class="rz-search rz-search-in" id="hoje-busca-btn"><svg data-lucide="search"></svg><input type="search" id="hoje-busca-q" class="rz-raw" placeholder="Buscar ativo, contrato, pessoa ou documento" enterkeyhint="search" autocomplete="off" aria-label="Buscar no patrimônio" onfocus="rzLigarBuscaHoje()"></label>
             </div>
             <div class="rz-busca rz-busca-res" id="hoje-busca-res" aria-live="polite" hidden></div>
             <div class="rz-chips" id="hoje-chips" role="tablist" aria-label="Hoje">
                 <button type="button" class="rz-chip rz-on" id="hoje-chip-patrimonio" role="tab" aria-selected="true" onclick="rzHojeContexto('patrimonio')">Visão geral</button>
-                <button type="button" class="rz-chip" id="hoje-chip-jornal" role="tab" aria-selected="false" onclick="rzHojeContexto('jornal')">Minha Gestão<span class="rz-pt hidden" id="hoje-jornal-pt" aria-hidden="true"></span></button>
-                <button type="button" class="rz-chip" id="hoje-chip-fique" role="tab" aria-selected="false" onclick="rzHojeContexto('fique')">Fique por Dentro</button>
+                <button type="button" class="rz-chip" id="hoje-chip-jornal" role="tab" aria-selected="false" onclick="rzHojeContexto('jornal')">Minha gestão<span class="rz-pt hidden" id="hoje-jornal-pt" aria-hidden="true"></span></button>
+                <button type="button" class="rz-chip" id="hoje-chip-fique" role="tab" aria-selected="false" onclick="rzHojeContexto('fique')">Fique por dentro</button>
             </div>
             <div id="hoje-patrimonio">
             <div id="hoje-comece-mount"></div>
@@ -1222,7 +1208,7 @@
 
                     <!-- v1.109.0 (fatia 3b-ii) — cabeçalho no padrão do sheet
                          (.rz-sh-h): título Bricolage 17px, X redondo .rz-x -->
-                    <h3 style="font-family:var(--font-title);font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--ink);margin:0" id="form-imovel-titulo">Cadastrar imóvel</h3>
+                    <h3 style="font-family:var(--font-title);font-size:var(--fs-titulo);font-weight:700;letter-spacing:-.02em;color:var(--ink);margin:0" id="form-imovel-titulo">Cadastrar imóvel</h3>
 
                     <button type="button" onclick="fecharCadastroImovelModal()" title="Fechar" class="rz-x" aria-label="Fechar"><svg data-lucide="x"></svg></button>
 
@@ -1646,7 +1632,7 @@
                 <div class="rz-grab"></div>
                 <div class="flex justify-between items-center mb-3 mt-2">
 
-                    <h2 style="font-family:var(--font-title);font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--ink);margin:0" id="form-contrato-titulo">Novo contrato de locação</h2>
+                    <h2 style="font-family:var(--font-title);font-size:var(--fs-titulo);font-weight:700;letter-spacing:-.02em;color:var(--ink);margin:0" id="form-contrato-titulo">Novo contrato de locação</h2>
 
                     <button type="button" onclick="cancelarEdicaoContrato()" title="Fechar" class="rz-x" aria-label="Fechar"><svg data-lucide="x"></svg></button>
 
@@ -1674,7 +1660,7 @@
                     <div class="rz-f">
                         <label>Imóvel <i>*</i></label>
                         <input type="hidden" id="con-imovel" required value="">
-                        <button type="button" onclick="abrirSeletorImovel(function(id, resumo) { document.getElementById('con-imovel').value = id; document.getElementById('con-imovel-resumo').textContent = resumo || '-- Escolha o Imóvel --'; sugerirDescontoEnergia(); exibirDivisaoImovelNoContrato(id); })" id="con-imovel-resumo" style="width:100%;height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:var(--r-ctl);font-size:14px;background:#fff;color:var(--ink);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">-- Escolha o Imóvel --</button>
+                        <button type="button" onclick="abrirSeletorImovel(function(id, resumo) { document.getElementById('con-imovel').value = id; document.getElementById('con-imovel-resumo').textContent = resumo || '-- Escolha o Imóvel --'; sugerirDescontoEnergia(); exibirDivisaoImovelNoContrato(id); })" id="con-imovel-resumo" style="width:100%;height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:var(--r-ctl);font-size:var(--fs-corpo);background:#fff;color:var(--ink);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">-- Escolha o Imóvel --</button>
                     </div>
                     <div class="rz-f">
                         <label>Status</label>
@@ -1750,7 +1736,7 @@
                      #con-locatario-endereco (hidden) guarda o texto já salvo. -->
                 <div class="rz-card" id="con-card-locatario">
                     <p class="rz-group" style="margin-top:0">Locatário</p>
-                    <p style="font-size:12px;color:var(--muted);margin:-2px 2px 10px">Fica salvo como Parte do contrato: os mesmos dados aparecem na ficha e na minuta.</p>
+                    <p style="font-size:var(--fs-min);color:var(--muted);margin:-2px 2px 10px">Fica salvo como Parte do contrato: os mesmos dados aparecem na ficha e na minuta.</p>
                 <div class="rz-f2">
                     <div class="rz-f">
                         <label>Nome do Locatário <i>*</i></label>
@@ -1797,7 +1783,7 @@
                     <p class="rz-group">Endereço atual</p>
                     <input type="hidden" id="con-locatario-endereco" value="">
                     <div id="con-locatario-endereco-bloco"></div>
-                    <p id="con-locatario-endereco-salvo" class="hidden" style="font-size:12px;color:var(--muted);margin:2px 2px 8px"></p>
+                    <p id="con-locatario-endereco-salvo" class="hidden" style="font-size:var(--fs-min);color:var(--muted);margin:2px 2px 8px"></p>
 
                 <div class="rz-f">
                     <label>Pessoa de Contato</label>
@@ -1872,7 +1858,7 @@
                     <div class="rz-f" style="margin-bottom:0">
                         <label>Revisão a cada (meses)</label>
                         <input type="number" min="1" step="1" id="con-revisional-periodicidade" placeholder="Em branco = sem cláusula de revisional">
-                        <p style="font-size:12px;color:var(--muted);margin-top:2px">Comum em contratos comerciais longos. Deixe vazio se este contrato não prevê revisão.</p>
+                        <p style="font-size:var(--fs-min);color:var(--muted);margin-top:2px">Comum em contratos comerciais longos. Deixe vazio se este contrato não prevê revisão.</p>
                     </div>
                 </div>
 
@@ -1885,7 +1871,7 @@
                      criar (fn_contrato_criar_item_encargo). Ids iguais aos de antes. -->
                 <div class="rz-card" id="con-card-encargos">
                     <p class="rz-group" style="margin-top:0">Encargos</p>
-                    <p style="font-size:12px;color:var(--muted);margin:-2px 2px 10px">Quem paga IPTU e condomínio do imóvel enquanto este contrato estiver vigente.</p>
+                    <p style="font-size:var(--fs-min);color:var(--muted);margin:-2px 2px 10px">Quem paga IPTU e condomínio do imóvel enquanto este contrato estiver vigente.</p>
                     <p class="rz-group" style="margin-top:0">Locatário paga</p>
                     <div class="rz-f2 rz-f2-curto">
                         <div class="rz-f">
@@ -1956,12 +1942,12 @@
                     </select>
                 </div>
 
-                <div id="con-divisao-imovel-info" class="hidden rz-card" style="font-size:12px">
+                <div id="con-divisao-imovel-info" class="hidden rz-card" style="font-size:var(--fs-min)">
                     <div style="display:flex;align-items:center;justify-content:space-between">
                         <p class="rz-group" style="margin-top:0">Rateio deste contrato</p>
                         <button type="button" onclick="adicionarSocioContrato()" title="Adicionar sócio" style="width:24px;height:24px;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:999px;box-shadow:var(--sh-card)"><svg xmlns="http://www.w3.org/2000/svg" style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
                     </div>
-                    <p style="font-size:12px;color:var(--muted)">Vem preenchido com a divisão cadastrada no imóvel — pode ajustar só para este contrato, se for o caso.</p>
+                    <p style="font-size:var(--fs-min);color:var(--muted)">Vem preenchido com a divisão cadastrada no imóvel — pode ajustar só para este contrato, se for o caso.</p>
                     <div id="con-divisao-imovel-lista" style="display:flex;flex-direction:column;gap:4px"></div>
                 </div>
 
@@ -1970,34 +1956,34 @@
                     <select id="con-administradora" onchange="atualizarValorLiquidoEsperado()">
                         <option value="">-- Nenhuma (gestão direta) --</option>
                     </select>
-                    <p id="con-valor-liquido-info" style="font-size:12px;color:var(--muted);margin-top:2px"></p>
+                    <p id="con-valor-liquido-info" style="font-size:var(--fs-min);color:var(--muted);margin-top:2px"></p>
                 </div>
 
                 <div class="rz-card space-y-3">
                     <span class="rz-group" style="margin-top:0">Documentos do Contrato (até 5 por tipo)</span>
                     <div>
                         <div style="display:flex;align-items:center;justify-content:space-between">
-                            <label style="font-size:12px;font-weight:700;color:var(--muted)"><svg data-lucide="file-text" style="width:12px;height:12px;display:inline;vertical-align:-1px"></svg> Contrato</label>
+                            <label style="font-size:var(--fs-min);font-weight:700;color:var(--muted)"><svg data-lucide="file-text" style="width:12px;height:12px;display:inline;vertical-align:-1px"></svg> Contrato</label>
                             <input type="file" id="con-doc-input-Contrato" multiple accept=".pdf,.jpg,.jpeg,.png" onchange="processarMultiplosDocumentos(this, 'Contrato')" class="hidden">
                             <button type="button" onclick="document.getElementById('con-doc-input-Contrato').click()" title="Anexar" style="width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:999px;box-shadow:var(--sh-card)"><svg xmlns="http://www.w3.org/2000/svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
                         </div>
-                        <div id="con-doc-preview-Contrato" class="mt-1 space-y-1" style="font-size:12px"></div>
+                        <div id="con-doc-preview-Contrato" class="mt-1 space-y-1" style="font-size:var(--fs-min)"></div>
                     </div>
                     <div>
                         <div style="display:flex;align-items:center;justify-content:space-between">
-                            <label style="font-size:12px;font-weight:700;color:var(--muted)"><svg data-lucide="file-text" style="width:12px;height:12px;display:inline;vertical-align:-1px"></svg> Aditivo</label>
+                            <label style="font-size:var(--fs-min);font-weight:700;color:var(--muted)"><svg data-lucide="file-text" style="width:12px;height:12px;display:inline;vertical-align:-1px"></svg> Aditivo</label>
                             <input type="file" id="con-doc-input-Aditivo" multiple accept=".pdf,.jpg,.jpeg,.png" onchange="processarMultiplosDocumentos(this, 'Aditivo')" class="hidden">
                             <button type="button" onclick="document.getElementById('con-doc-input-Aditivo').click()" title="Anexar" style="width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:999px;box-shadow:var(--sh-card)"><svg xmlns="http://www.w3.org/2000/svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
                         </div>
-                        <div id="con-doc-preview-Aditivo" class="mt-1 space-y-1" style="font-size:12px"></div>
+                        <div id="con-doc-preview-Aditivo" class="mt-1 space-y-1" style="font-size:var(--fs-min)"></div>
                     </div>
                     <div>
                         <div style="display:flex;align-items:center;justify-content:space-between">
-                            <label style="font-size:12px;font-weight:700;color:var(--muted)"><svg data-lucide="paperclip" style="width:12px;height:12px;display:inline;vertical-align:-1px"></svg> Outros</label>
+                            <label style="font-size:var(--fs-min);font-weight:700;color:var(--muted)"><svg data-lucide="paperclip" style="width:12px;height:12px;display:inline;vertical-align:-1px"></svg> Outros</label>
                             <input type="file" id="con-doc-input-Outros" multiple accept=".pdf,.jpg,.jpeg,.png" onchange="processarMultiplosDocumentos(this, 'Outros')" class="hidden">
                             <button type="button" onclick="document.getElementById('con-doc-input-Outros').click()" title="Anexar" style="width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:999px;box-shadow:var(--sh-card)"><svg xmlns="http://www.w3.org/2000/svg" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
                         </div>
-                        <div id="con-doc-preview-Outros" class="mt-1 space-y-1" style="font-size:12px"></div>
+                        <div id="con-doc-preview-Outros" class="mt-1 space-y-1" style="font-size:var(--fs-min)"></div>
                     </div>
                 </div>
 
@@ -2230,7 +2216,7 @@
             <button id="btn-voltar-inadimplencia" type="button" onclick="switchTab('tab-mensal')" class="rz-back"><svg data-lucide="chevron-left" style="width:16px;height:16px"></svg> Financeiro</button>
 
             <div class="rz-card-h" style="margin-bottom:12px">
-                <h3 style="font-size:20px">Atrasados <span class="rz-sub" style="font-family:var(--font-body);font-size:13px;font-weight:400;letter-spacing:0">· todos os meses</span></h3>
+                <h3 style="font-size:var(--fs-tela)">Atrasados <span class="rz-sub" style="font-family:var(--font-body);font-size:var(--fs-sec);font-weight:400;letter-spacing:0">· todos os meses</span></h3>
             </div>
             <!-- etapa 6 · A (dem b4b047fd) — barra digitável no lugar da lupa que abria o formulário de filtros -->
             <div class="rz-topo"><label class="rz-search rz-search-in" id="fin-busca-btn-inad"><svg data-lucide="search"></svg><input type="search" id="fin-busca-q-inad" class="rz-raw" placeholder="Buscar locatário, imóvel ou valor" enterkeyhint="search" autocomplete="off" aria-label="Buscar"></label></div>
@@ -2241,8 +2227,8 @@
                     <b id="inad-total-geral">R$ 0</b>
                     <div class="grid grid-cols-1 gap-2 mt-3">
                         <div style="background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px">
-                            <div style="font-size:12px;opacity:.8">Taxa de atraso</div>
-                            <b id="inad-taxa" style="display:block;font-size:15px;margin-top:2px">0%</b>
+                            <div style="font-size:var(--fs-min);opacity:.8">Taxa de atraso</div>
+                            <b id="inad-taxa" style="display:block;font-size:var(--fs-card);margin-top:2px">0%</b>
                         </div>
                     </div>
                 </div>
@@ -2420,7 +2406,7 @@
                     </div>
                 </div>
 
-                <p style="font-size:13px;font-weight:700;color:var(--pine);margin:0 0 8px">Mês a Mês</p>
+                <p style="font-size:var(--fs-sec);font-weight:700;color:var(--pine);margin:0 0 8px">Mês a Mês</p>
                 <div id="tabela-mensal-resultados" class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto text-[12px] mb-4"></div>
 
                 <!-- v1.136 (A.4) — botão de exportar saiu daqui: toda exportação mora no segmento Relatórios -->
@@ -2856,7 +2842,7 @@
     <script>
 
         // Fonte ÚNICA da versão exibida no app (splash + Sobre); window.onload aplica nos dois.
-        const APP_VERSAO = "Beta v1.492.1"; // = cabeçalho (nota v1.178.8)
+        const APP_VERSAO = "Beta v1.493.0"; // = cabeçalho (nota v1.178.8)
 
         // ====================================================================
         // v1.105.0 — HELPERS DE SUPERFÍCIE DA GRAMÁTICA ÚNICA
@@ -3269,7 +3255,7 @@
                     <p class="rz-desc">${esperado ? 'Registro de versões gerado em ' + rzEsc(esperado.gerado_em) : 'Registro de versões ainda não publicado.'}</p>
                     ${alertas ? '<button type="button" class="rz-btn rz-btn-2 rz-wide" style="margin-top:8px" onclick="rzRecarregarModulos()"><svg data-lucide="refresh-cw"></svg> Recarregar módulos</button>' : ''}</div>
                 <div class="rz-card rz-list">${linhas.map(l => `<div class="rz-row"><div class="rz-tx"><b>${rzEsc(l.arq)}</b><span>esperado ${rzEsc(l.esp)} · site ${rzEsc(l.site || '?')} · rodando ${rzEsc(l.carregada || '—')}</span></div><div class="rz-rt">${renderStatus(l.st, l.motivo)}</div></div>`).join('')}</div>
-                <p style="font-size:13px;font-weight:700;color:var(--pine);margin:12px 0 6px">Bot e functions</p>
+                <p style="font-size:var(--fs-sec);font-weight:700;color:var(--pine);margin:12px 0 6px">Bot e functions</p>
                 <div class="rz-card rz-list">${bots.length ? bots.map(b => `<div class="rz-row"><div class="rz-tx"><b>${rzEsc(b.funcao)}</b><span>último boot ${b.ultimo_boot ? new Date(b.ultimo_boot).toLocaleString('pt-BR') : '—'}</span></div><div class="rz-rt"><b>v${rzEsc(b.versao)}</b></div></div>`).join('') : '<p class="text-xs text-slate-500 py-2">sem registro</p>'}</div>`;
             if (typeof rzIcones === 'function') rzIcones();
         }
@@ -6774,7 +6760,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
 
                     <div style="width:36px; height:36px; border:4px solid #cbd5e1; border-top-color:#2563eb; border-radius:50%; animation:girar-carregamento 0.8s linear infinite;"></div>
 
-                    <p id="overlay-carregamento-texto" style="color:#fff; font-size:13px; font-weight:bold;"></p>
+                    <p id="overlay-carregamento-texto" style="color:#fff; font-size:var(--fs-sec); font-weight:bold;"></p>
 
                     <style>@keyframes girar-carregamento { to { transform: rotate(360deg); } }</style>
 
@@ -6825,7 +6811,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             const cor = cores[tipo] || cores.success;
 
             const toast = document.createElement('div');
-            toast.style.cssText = `background:${cor.bg}; color:#fff; padding:12px 18px; border-radius:10px; box-shadow:0 8px 20px -8px rgba(0,0,0,.35); font-size:15px; font-weight:600; display:flex; align-items:center; gap:9px; max-width:320px; opacity:0; transform:translateY(8px); transition:opacity .2s ease, transform .2s ease;`;
+            toast.style.cssText = `background:${cor.bg}; color:#fff; padding:12px 18px; border-radius:10px; box-shadow:0 8px 20px -8px rgba(0,0,0,.35); font-size:var(--fs-card); font-weight:600; display:flex; align-items:center; gap:9px; max-width:320px; opacity:0; transform:translateY(8px); transition:opacity .2s ease, transform .2s ease;`;
             toast.innerHTML = `<svg data-lucide="${cor.icon}" style="width:17px;height:17px;flex-shrink:0"></svg><span>${mensagem}</span>`;
 
             container.appendChild(toast);
@@ -6897,14 +6883,14 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
                     <div style="width:52px;height:52px;border-radius:50%;background:var(--brass-light,#f0c88a);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
                         <svg data-lucide="zap" style="width:26px;height:26px;color:var(--brass-deep,#a86f27)"></svg>
                     </div>
-                    <p style="font-family:'Bricolage Grotesque',sans-serif; font-weight:700; font-size:18px; color:var(--ink,#17211e); margin-bottom:8px;">Seu teste permite até ${limite} ${rotulo}</p>
-                    <p style="font-size:13.5px; color:#4a5852; margin-bottom:20px;">Pra continuar cadastrando, é só contratar o Raiz Patrimônio — a gente libera na hora.</p>
+                    <p style="font-family:'Bricolage Grotesque',sans-serif; font-weight:700; font-size:var(--fs-titulo); color:var(--ink,#17211e); margin-bottom:8px;">Seu teste permite até ${limite} ${rotulo}</p>
+                    <p style="font-size:var(--fs-corpo); color:#4a5852; margin-bottom:20px;">Pra continuar cadastrando, é só contratar o Raiz Patrimônio — a gente libera na hora.</p>
                     <a href="https://wa.me/5511947461828?text=${mensagemZap}" target="_blank"
                        onclick="registrarInteresseContratacao('${origemLog || 'banner_limite'}'); rzDev('abrirExterno', this.href); return false;"
                        style="display:block; background:var(--sprout,#3f8163); color:#fff; font-weight:700; padding:12px; border-radius:999px; text-decoration:none; margin-bottom:10px;">
                        Contrate agora
                     </a>
-                    <button onclick="document.getElementById('overlay-banner-contratacao').remove()" style="background:none;border:none;color:#6b857a;font-size:13px;font-weight:600;cursor:pointer;">Agora não</button>
+                    <button onclick="document.getElementById('overlay-banner-contratacao').remove()" style="background:none;border:none;color:#6b857a;font-size:var(--fs-sec);font-weight:600;cursor:pointer;">Agora não</button>
                 </div>
             `;
             if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -6952,10 +6938,10 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
                 <div style="background:#fff; border-radius:16px; padding:22px; max-width:360px; width:100%; box-shadow:0 20px 50px -20px rgba(0,0,0,.4);">
                     <p style="font-family:'Bricolage Grotesque',sans-serif; font-weight:700; font-size:16px; color:var(--ink,#17211e); margin-bottom:12px;">Sugestão, dúvida ou algo travou?</p>
                     <textarea id="feedback-livre-texto" placeholder="Conta pra gente..." rows="4"
-                        style="width:100%; border:1px solid var(--line,#e6e3da); border-radius:10px; padding:10px; font-size:13.5px; margin-bottom:14px; font-family:inherit; box-sizing:border-box;"></textarea>
+                        style="width:100%; border:1px solid var(--line,#e6e3da); border-radius:10px; padding:10px; font-size:var(--fs-corpo); margin-bottom:14px; font-family:inherit; box-sizing:border-box;"></textarea>
                     <div style="display:flex; gap:8px;">
-                        <button onclick="document.getElementById('overlay-feedback-livre').remove()" style="flex:1; background:#f2efe7; color:#4a5852; font-weight:600; padding:10px; border-radius:999px; border:none; font-size:13px; cursor:pointer;">Cancelar</button>
-                        <button onclick="enviarFeedbackLivre()" style="flex:1.4; background:var(--sprout,#3f8163); color:#fff; font-weight:700; padding:10px; border-radius:999px; border:none; font-size:13px; cursor:pointer;">Enviar</button>
+                        <button onclick="document.getElementById('overlay-feedback-livre').remove()" style="flex:1; background:#f2efe7; color:#4a5852; font-weight:600; padding:10px; border-radius:999px; border:none; font-size:var(--fs-sec); cursor:pointer;">Cancelar</button>
+                        <button onclick="enviarFeedbackLivre()" style="flex:1.4; background:var(--sprout,#3f8163); color:#fff; font-weight:700; padding:10px; border-radius:999px; border:none; font-size:var(--fs-sec); cursor:pointer;">Enviar</button>
                     </div>
                 </div>
             `;
@@ -8182,7 +8168,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
         }
 
         function abrirEscolherModoRegra(regraId, nome, descricao) {
-            const hero = descricao ? `<p style="font-size:12.5px;color:var(--sage);padding:0 2px 8px">${escapeHtmlSaidas(descricao)}</p>` : '';
+            const hero = descricao ? `<p style="font-size:var(--fs-sec);color:var(--sage);padding:0 2px 8px">${escapeHtmlSaidas(descricao)}</p>` : '';
             const sheet = abrirSheetAcoes({ titulo: nome, sub: 'Como a regra age', acoes: [
                 { icone: 'zap', titulo: 'Automático', sub: 'Concilia sem perguntar', aoTocar: () => salvarModoRegraConciliacao(regraId, 'automatico') },
                 { icone: 'sparkles', titulo: 'Sugerir', sub: 'Espera você confirmar', aoTocar: () => salvarModoRegraConciliacao(regraId, 'sugerir') },
@@ -9807,7 +9793,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             return `<h3 class="rz-plain-title">Para você</h3>
                 <div class="rz-card">
                     <div style="margin-bottom:6px">${tag}</div>
-                    <b style="display:block;font-size:15px">${rzEsc(c.titulo || '')}</b>
+                    <b style="display:block;font-size:var(--fs-card)">${rzEsc(c.titulo || '')}</b>
                     <p class="rz-desc" style="margin-top:4px">${rzEsc(c.mensagem || '')}</p>
                     <div style="display:flex;gap:8px;margin-top:12px">
                         <button type="button" class="rz-btn rz-btn-2" onclick="rzParaVoceVer()">Ver</button>

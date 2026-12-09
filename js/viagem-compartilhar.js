@@ -1,6 +1,9 @@
 // ============================================================================
 // viagem-compartilhar.js — Raiz Patrimônio · Compartilhar dados de uma viagem ou de um item com quem não está no Raiz
-// Versão: 1.2.0 · 26/11/2026
+// Versão: 1.2.1 · 09/12/2026
+//
+// v1.2.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
+//   Versão anterior: 1.2.0
 //
 // v1.2.0 (26/11/2026, sessão 20261126-1213-viagem-icones, demanda d8061e47; de acordo do Nicola 26/11 12:13) — viagem sai na ordem do
 // roteiro (por dia e hora, com o dia como título e o emoji da categoria), Datas e Quem vai no topo, "Sem dia ainda" no fim; Valores no
@@ -16,7 +19,7 @@
 // toque). Sem o compartilhar do sistema, copia o texto e baixa os arquivos. Lê fn_ciclo_roteiro (viagem) ou o próprio item
 // (avulso); nada muda no banco. Cancelado e Descartado não entram; lugar em Ideia fica desmarcado.
 // ============================================================================
-export const VERSAO = '1.2.0';
+export const VERSAO = '1.2.1';
 import * as api from './cofre-api.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -144,7 +147,7 @@ function abrirFolha() {
         + st.blocos.map(b => chk('data-cp-b', b.k, b.on, b.rotulo, b.linhas.slice(0, 2).map(l => l.txt).join(' · ') + (b.linhas.length > 2 ? ' …' : ''))).join('')
         + (st.docs.length ? `<div class="rz-group rz-group-t" style="margin-top:12px"><span>Documentos</span></div>` + st.docs.map(d => chk('data-cp-d', d.id, false, d.nome)).join('') : '')
         + `<div class="rz-group rz-group-t" style="margin-top:12px"><span>Prévia</span></div>
-           <textarea id="cp-texto" rows="10" style="width:100%;font:inherit;font-size:14px;padding:10px;border:1px solid var(--line);border-radius:12px"></textarea>
+           <textarea id="cp-texto" rows="10" style="width:100%;font:inherit;font-size:var(--fs-corpo);padding:10px;border:1px solid var(--line);border-radius:12px"></textarea>
            <span class="rz-hint">Pode ajustar o texto à vontade antes de enviar.</span>`;
     let editado = false;
     const sheet = g('abrirSheetForm')?.({ titulo: 'Compartilhar', sub: st.titulo, rotuloSalvar: 'Enviar', empilhar: true, corpo, aoSalvar: (el) => enviar(el) });

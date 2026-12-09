@@ -1,6 +1,9 @@
 // ============================================================================
 // viagem-roteiro.js — Raiz Patrimônio · Roteiro da viagem (programa com tipos de ciclo)
-// Versão: 1.12.0 · 28/11/2026
+// Versão: 1.12.1 · 09/12/2026
+//
+// v1.12.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
+//   Versão anterior: 1.12.0
 //
 // v1.12.0 (28/11/2026, sessão 20261128-1800-acerto-pessoas, demanda d8061e47; pedido do Nicola 28/11 17:58) — o item do acerto passa
 // a se chamar "Acerto · <viagem>" (viagem_acerto_v1b), para aparecer identificado nos Rateios em grupo do Financeiro › Pessoas: a
@@ -15,17 +18,11 @@
 //
 // v1.9.0 (28/11/2026, sessão 20261128-0005-viagem-relatorio, demanda d8061e47; FICHA_RELATORIO_DE_VIAGEM v1.1.0, de acordo do Nicola
 // 28/11 00:00) — Mais › "Relatório de viagem" abre o relatório da viagem (relatorios-executivos, tipo viagem). Versão anterior: 1.8.0
-//
-// v1.8.0 (27/11/2026, sessão 20261127-2230-viagem, demanda d8061e47; FICHA_PROGRAMA_VIAGEM_TOTAIS_PAGADOR v1.1.0, de acordo do Nicola
-// 27/11 22:50) — cabeçalho Cotado / Reservado / Pago (Pago = Financeiro, fn_ciclo_roteiro.totais) e aviso "pagos fora do Financeiro";
-// "Quem vai" vira "Pessoas" (quem vai, quem pagou por titular da conta e gastos do Financeiro fora do roteiro); no formulário, etapa Pago
-// pede "Pago com" (conta ou cartão) e data e lança no Financeiro (fn_roteiro_salvar v2); documentos do item abrem dali; Excluir usa a regra
-// de exclusão do item (cofre-controles); limpar dia e "Até"; "Até" começa no dia e vira D+1 ao marcar o dia; registro pago também se edita.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.7.0 … v1.7.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.8.0 … v1.8.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.12.0';
+export const VERSAO = '1.12.1';
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 
@@ -96,7 +93,7 @@ async function ler() {
 }
 
 export const iconeCategoria = (e) => (e && e.icone) || 'calendar'; // v1.7.0 — ícone do catálogo (subtipo); sem ícone, calendário
-const etiqueta = (e) => e.etapa_nome ? `<span class="rz-chip${['reservado', 'pago', 'feito', 'escolhido'].includes(e.etapa) ? ' rz-on' : ''}" style="flex:none;font-size:12px;padding:2px 8px;pointer-events:none">${esc(e.etapa_nome)}</span>` : '';
+const etiqueta = (e) => e.etapa_nome ? `<span class="rz-chip${['reservado', 'pago', 'feito', 'escolhido'].includes(e.etapa) ? ' rz-on' : ''}" style="flex:none;font-size:var(--fs-min);padding:2px 8px;pointer-events:none">${esc(e.etapa_nome)}</span>` : '';
 function linhaEntrada(e, comHora = true) {
     const p = partes(e.inicio_em), pf = partes(e.fim_em);
     const quando = !comHora ? '' : e.papel === 'fim' ? 'Termina hoje' + (pf.hora ? ' ' + pf.hora : '') + ' · desde ' + dm(p.data)

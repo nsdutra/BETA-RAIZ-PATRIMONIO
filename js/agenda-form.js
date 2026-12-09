@@ -1,6 +1,9 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/agenda-form.js
-// Versão: 1.3.0 · 17/11/2026
+// Versão: 1.3.1 · 09/12/2026
+//
+// v1.3.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
+//   Versão anterior: 1.3.0
 // -----------------------------------------------------------------
 // v1.3.0 (17/11/2026, sessão 20261117-2010-crm-3b, demanda 09277cba; entrega 3b aprovada pelo Nicola 17/11 20:09) — depois de
 // Aprovar ou Recusar um pedido de reserva, o app pede à Edge agenda-google (reserva_avisar) para avisar o hóspede no WhatsApp
@@ -22,7 +25,7 @@
 //     (fn_agenda_pedido_decidir). Aprovar pré-reserva gera o contrato na F4 (até lá o banco avisa).
 // Nada de banco novo aqui: tudo pelas funções da migration crm_f2b_motor_agenda (v1–v3).
 // =====================================================================
-export const VERSAO = '1.3.0';
+export const VERSAO = '1.3.1';
 
 const TIPOS = [['reuniao', 'Reunião', 'users'], ['compromisso', 'Compromisso', 'calendar-check'], ['manutencao', 'Manutenção', 'wrench'], ['reserva', 'Reserva', 'bed-double']];
 const esc = (s) => (typeof rzEsc === 'function' ? rzEsc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
@@ -106,7 +109,7 @@ export async function abrirFormularioAgenda(pref = {}) {
             const linhas = mesmo.map(x => `<li>${esc(x.titulo || '')} · ${dm(x.inicio)} ${hm(x.inicio)}${x.fim ? '–' + hm(x.fim) : ''}${x.aguardando ? ' (aguardando)' : ''}</li>`).join('');
             box.innerHTML = `<div class="rz-card" style="border-color:var(--warning);background:var(--warning-bg);margin:8px 0 0">
                 ${bloqueia ? `<b>Período bloqueado</b><p class="rz-desc">${esc(bloq.uso ? 'Uso do bem: ' + bloq.uso : (bloq.texto || 'Data bloqueada nas regras do bem'))}</p>` : ''}
-                ${mesmo.length ? `<b>Já tem algo neste horário no mesmo bem</b><ul style="margin:4px 0 0 16px;font-size:13px">${linhas}</ul>
+                ${mesmo.length ? `<b>Já tem algo neste horário no mesmo bem</b><ul style="margin:4px 0 0 16px;font-size:var(--fs-sec)">${linhas}</ul>
                 <p class="rz-desc">${st.tipo === 'reserva' ? 'Reserva não pode sobrepor.' : 'Dá para marcar mesmo assim; vou pedir confirmação.'}</p>` : ''}</div>`;
         } catch (e) { /* aviso é ajuda, não trava */ }
     }

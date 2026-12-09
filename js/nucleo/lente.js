@@ -1,6 +1,9 @@
 // ============================================================================
 // nucleo/lente.js — Raiz Patrimônio · Núcleo de plataforma · lente de ramos com um ou mais ramos
-// Versão: 1.1.0 · 18/11/2026
+// Versão: 1.1.1 · 09/12/2026
+//
+// v1.1.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
+//   Versão anterior: 1.1.0
 //
 // v1.1.0 (18/11/2026, sessão 20261118-1850-financeiro-lente-5bc, demanda 679b2700; LEVANTAMENTO_LENTE_MULTI_RAMO_RAIZ v1.0.0 fatias 5b e 5c, de acordo do Nicola 18/11 14:36 e 18:45) — rpcPorRamos (window.rzRpcPorRamos): com 2+ ramos, Alertas e Agenda chamam a função do banco
 // uma vez por ramo marcado (p_ramo) e juntam as listas sem repetir (pela chave de cada linha). As funções continuam com um ramo
@@ -19,7 +22,7 @@
 //     quem já sabe (cabeçalho, Financeiro › Resumo, Patrimônio, árvore do Hoje) lê a lista.
 // Não guarda nada: a lente não fica salva (Q3); o app abre em Todo ou no ramo padrão da pessoa.
 // ============================================================================
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.1.1';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const icones = () => { if (typeof lucide !== 'undefined') lucide.createIcons(); };
@@ -35,14 +38,14 @@ function css() {
 .rz-lm-l:last-child{border-bottom:0}
 .rz-lm-l .rz-ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--paper,#f4f3ee);flex:none}
 .rz-lm-l .rz-ic svg{width:18px;height:18px}
-.rz-lm-l small{display:block;font-size:12px;color:var(--muted,#6f7a76);font-weight:400}
+.rz-lm-l small{display:block;font-size:var(--fs-min);color:var(--muted,#6f7a76);font-weight:400}
 .rz-lm-l .rz-lm-tx{flex:1;min-width:0}
 .rz-lm-l .rz-lm-ck{width:22px;height:22px;border-radius:6px;border:2px solid var(--line,#c9d0ca);display:grid;place-items:center;flex:none}
 .rz-lm-l.rz-on .rz-lm-ck{background:var(--pine,#1e3a32);border-color:var(--pine,#1e3a32);color:#fff}
 .rz-lm-l .rz-lm-ck svg{width:14px;height:14px}
 .rz-lm-l[aria-disabled="true"]{opacity:.5;cursor:default}
 .rz-lm-novos{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:10px 12px;border:1px dashed var(--line,#c9d0ca);border-radius:12px;background:none;cursor:pointer;text-align:left;font:600 14px Inter,system-ui,sans-serif;color:var(--ink,#17211e)}
-.rz-lm-novos small{display:block;font-weight:400;font-size:12px;color:var(--muted,#6f7a76)}`;
+.rz-lm-novos small{display:block;font-weight:400;font-size:var(--fs-min);color:var(--muted,#6f7a76)}`;
     document.head.appendChild(s);
 }
 

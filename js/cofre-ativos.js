@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.177.0 · 06/12/2026
+// Versão: 1.177.1 · 09/12/2026
+//
+// v1.177.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
+//   Versão anterior: 1.177.0
 //
 // v1.177.0 (06/12/2026, sessão 20261205-2211-acerto-pessoas, demanda 284174a0; de acordo do Nicola 05/12 23:57) — Divisão de
 //   propriedade: dono de fora é uma parte. O editor lista as partes que já são proprietário externo na empresa e aceita "Outra
@@ -17,19 +20,11 @@
 // v1.174.0 (28/11/2026, sessão 20261128-0050-lupa-global, demanda c0e5dcbc; FICHA_BUSCA_E_FILTRO_DAS_TELAS_RAIZ v1.3.0, Nicola 28/11
 //   00:47: a busca olha nome, locatário, partes, itens abertos, endereço…) — a lista de Ativos (e o grupo Ativos da busca geral)
 //   também acha o bem pelo endereço: rua, número, bairro e cidade. Versão anterior: 1.173.0
-//
-// v1.173.0 (25/11/2026, sessão 20261125-1345-convite-ramos, demanda 0b6e3196 fase 1; ficha "convite com exemplos" de 20/11, de
-//   acordo do Nicola 25/11 13:41) — o Patrimônio vazio fala dos ramos da empresa, com as mesmas frases da campanha de boas-vindas
-//   (REGRAS §12.4): em Todo o patrimônio, "Comece pelo primeiro cadastro" + "Cadastre {convite} — ou envie uma foto ou um
-//   documento, como {exemplos}…" (contexto da fn_comunicacao_contexto_servidor v3) e o botão manual abre o "+" de Ativos, a
-//   mesma porta da campanha; numa lente de ramo, a frase do ramo ("Comece pela primeira pessoa da família", "como documentos
-//   pessoais"). Antes: em Todo o patrimônio sempre imóvel, e Família virava "Comece pela primeira vida". O "Novo ativo" do +
-//   em Todo o patrimônio dá exemplos dos ramos contratados (antes "Imóvel, veículo, arte…" fixo). Versão anterior: 1.172.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.172.0 … v1.172.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.173.0 … v1.173.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.177.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.177.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -3842,8 +3837,8 @@ async function montarPlanoFinanceiroAtivo(a) {
     // Falta pagar e Pago (custo de aquisição até hoje), a barra e as parcelas; o custo total previsto vai para a linha de baixo.
     alvo.innerHTML = `<div class="rz-card"><div class="rz-card-h" style="justify-content:space-between"><h3>Plano de pagamento</h3>${entSt}</div>
         <div class="rz-kv">
-          <div><small>Falta pagar${corrige && r.ultimo_indice ? ` (corrigido até ${planoMes(r.ultimo_indice)})` : ''}</small><b style="font-size:19px">${planoMoeda(r.saldo)}</b></div>
-          <div><small>Pago</small><b style="font-size:19px">${planoMoeda(r.pago)}</b></div>
+          <div><small>Falta pagar${corrige && r.ultimo_indice ? ` (corrigido até ${planoMes(r.ultimo_indice)})` : ''}</small><b style="font-size:var(--fs-titulo)">${planoMoeda(r.saldo)}</b></div>
+          <div><small>Pago</small><b style="font-size:var(--fs-titulo)">${planoMoeda(r.pago)}</b></div>
         </div>
         <div style="height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:10px 0 4px"><i style="display:block;height:100%;width:${(pc * 100).toFixed(1)}%;background:var(--sprout)"></i></div>
         <p class="rz-desc" style="margin:0">${r.parcelas_pagas} de ${r.parcelas_total} parcelas pagas${corrige ? ` · correção paga ${planoMoeda(r.correcao_paga)}` : ''} · custo total previsto ${planoMoeda(r.custo_total_previsto)}</p></div>`;
@@ -3997,7 +3992,7 @@ function simResultadoHtml(r) {
     const ref = simRefTexto(simDados()), p = s.preco;
     const linha = (t, v, sub) => `<div class="rz-row"><div class="rz-tx"><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</div><b style="white-space:nowrap">${v}</b></div>`;
     return `<div class="rz-kv">
-          <div class="rz-full"><small>Preço mínimo de venda em ${planoMes(s.mes_venda)}</small><b style="font-size:20px">${planoMoeda(s.preco_minimo)}</b></div>
+          <div class="rz-full"><small>Preço mínimo de venda em ${planoMes(s.mes_venda)}</small><b style="font-size:var(--fs-tela)">${planoMoeda(s.preco_minimo)}</b></div>
           <div><small>Pago até a venda</small><b>${planoMoeda(s.pago)}</b></div>
           <div><small>Reajustado ${escapeHtml(ref.por)}</small><b>${planoMoeda(s.pago_reajustado)}</b></div>
         </div>
