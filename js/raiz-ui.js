@@ -1,6 +1,11 @@
 // ============================================================================
 // raiz-ui.js — Raiz Patrimônio · Diálogos sem diálogo nativo (UXR-29/30)
-// Versão: 1.12.0 · 06/12/2026
+// Versão: 1.13.0 · 09/12/2026
+//
+// v1.13.0 (09/12/2026, sessão 20261208-1945-app-android, demanda 7220bf36; PLANO_EXECUCAO_AVISO_VERSAO_NOVA_RAIZ v1.0.0, de acordo do
+//   Nicola 09/12 13:29) — aviso de versão nova (rzVerificarVersaoNova): compara a versão aberta com o versoes.json publicado, no máximo
+//   1 vez a cada 30 min, e mostra a faixa "Versão nova do Raiz. Atualizar" abaixo do cabeçalho. Nunca recarrega sozinho.
+//   Versão anterior: 1.12.0
 //
 // v1.12.0 (06/12/2026, sessão 20261205-2211-acerto-pessoas, demanda 284174a0; de acordo do Nicola 05/12 23:57) — editor de divisão
 //   (rzEditarDivisao): quem é de fora é uma parte. Novo parâmetro partes ([{ id, nome, sub }]) para escolher uma parte já cadastrada;
@@ -20,14 +25,11 @@
 // v1.9.0 (23/10/2026, sessão 20261023-0935-computador-c4, demanda 15146a34; PROTOTIPO_COMPUTADOR_RAIZ v1.1.0 §7 e §9 C4) —
 // rzConfirmar abre com a classe rz-conf: no computador, a pergunta ("Excluir este contrato?") vira uma caixa pequena no
 // centro da tela, em vez do painel de altura toda à direita. No celular nada muda.
-// Versão anterior: 1.8.0 · 23/10/2026
-//
-// v1.8.0 (23/10/2026, sessão 20261023-0915-computador-c6, demanda 15146a34; PROTOTIPO_COMPUTADOR_RAIZ v1.1.0 §11, de acordo do Nicola 23/10 08:51) — C6 · escala de letras: 17 tamanhos de letra escritos em número (font-size:13px etc.) trocados pelos da escala (--fs-mini 11 · --fs-sec 12,5 · --fs-corpo 14 · --fs-titulo 17; 16 px fica, por causa do zoom do iPhone em campo, e 18 px ou mais também — herói e números grandes). Nada muda de lugar; só o tamanho passa a ser o mesmo em todas as telas.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.7.0 … v1.7.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.8.0 … v1.8.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.12.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.13.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const g = (nome) => (typeof window !== 'undefined' && typeof window[nome] === 'function') ? window[nome] : null;
@@ -460,7 +462,55 @@ export function rzTraduzirErro(msg) {
     return original;
 }
 
+// ---------------------------------------------------------------------------
+// Aviso de versão nova: a versão aberta contra o versoes.json publicado.
+// Nunca recarrega sozinho — a pessoa pode estar no meio de um formulário; quem atualiza é o toque.
+// Sem rede ou sem resposta, não mostra nada.
+// ---------------------------------------------------------------------------
+const INTERVALO_VERSAO_MS = 30 * 60 * 1000;
+let _ultimaConferenciaVersao = 0;
+function cmpVersao(a, b) {
+    const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d; }
+    return 0;
+}
+export async function rzVerificarVersaoNova(versaoAberta, atualizar) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if (Date.now() - _ultimaConferenciaVersao < INTERVALO_VERSAO_MS) return;
+    _ultimaConferenciaVersao = Date.now();
+    const aberta = String(versaoAberta || '').replace(/^Beta v/, '');
+    let publicada = null;
+    try {
+        const r = await fetch('versoes.json?v=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) return;
+        publicada = (await r.json())?.arquivos?.['index.html'] || null;
+    } catch (_) { return; }
+    if (!publicada || !aberta || cmpVersao(publicada, aberta) <= 0) return;
+    mostrarFaixaVersaoNova(atualizar);
+}
+function mostrarFaixaVersaoNova(atualizar) {
+    if (document.getElementById('rz-versao-nova')) return;
+    if (!document.getElementById('rz-versao-nova-css')) {
+        const st = document.createElement('style'); st.id = 'rz-versao-nova-css';
+        st.textContent = '#rz-versao-nova{position:sticky;top:0;z-index:44;display:flex;align-items:center;gap:8px;padding:4px 8px 4px 16px;background:var(--pine);color:var(--paper);font-size:var(--fs-sec);font-weight:600}'
+            + '#rz-versao-nova span{flex:1}#rz-versao-nova button{min-height:44px;border:0;background:none;color:inherit;font:inherit;padding:0 10px;cursor:pointer}'
+            + '#rz-versao-nova [data-v="atualizar"]{text-decoration:underline;font-weight:700}';
+        document.head.appendChild(st);
+    }
+    const f = document.createElement('div');
+    f.id = 'rz-versao-nova'; f.setAttribute('role', 'status'); f.setAttribute('aria-live', 'polite');
+    f.innerHTML = '<span>Versão nova do Raiz.</span><button type="button" data-v="atualizar">Atualizar</button><button type="button" data-v="fechar" aria-label="Fechar">✕</button>';
+    f.addEventListener('click', (ev) => {
+        const v = ev.target.closest('[data-v]')?.dataset.v; if (!v) return;
+        f.remove();
+        if (v === 'atualizar') { if (typeof atualizar === 'function') atualizar(); else location.reload(); }
+    });
+    const header = document.getElementById('main-header');
+    if (header && header.parentNode) header.parentNode.insertBefore(f, header.nextSibling); else document.body.prepend(f);
+}
+
 if (typeof window !== 'undefined') {
+    window.rzVerificarVersaoNova = rzVerificarVersaoNova;
     window.rzProgressoLeitura = rzProgressoLeitura;
     window.rzTraduzirErro = rzTraduzirErro;
     window.rzEditarDivisao = rzEditarDivisao;
