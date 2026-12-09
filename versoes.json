@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-09T16:31:20",
+  "gerado_em": "2026-12-09T13:40:38",
   "arquivos": {
-    "index.html": "1.492.0",
+    "index.html": "1.492.1",
     "sw.js": "3.5",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.118.0",
@@ -75,7 +75,7 @@
     "js/investimentos-rv.js": "1.11.0",
     "js/busca-filtro.js": "1.0.1",
     "js/cobranca-aviso.js": "1.2.0",
-    "js/investimentos-print.js": "1.1.0",
+    "js/investimentos-print.js": "1.2.0",
     "js/nucleo/lista-agrupada.js": "1.1.0",
     "js/funcionarios-casa.js": "1.2.0",
     "js/investimentos-rv-relatorios.js": "1.0.0",
@@ -88,7 +88,7 @@
   },
   "detalhes": {
     "index.html": {
-      "linhas": 15473,
+      "linhas": 15475,
       "funcoes": 81
     },
     "sw.js": {
@@ -380,7 +380,7 @@
       "funcoes": 7
     },
     "js/investimentos-print.js": {
-      "linhas": 142,
+      "linhas": 194,
       "funcoes": 3
     },
     "js/nucleo/lista-agrupada.js": {

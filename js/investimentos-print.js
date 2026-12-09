@@ -1,7 +1,13 @@
 // ============================================================================
 // investimentos-print.js — Raiz Patrimônio · Ramo Investimentos · Ler print ou extrato
-// Versão: 1.1.0 · 29/11/2026
+// Versão: 1.2.0 · 09/12/2026
 //
+// v1.2.0 (09/12/2026, sessão 20261209-1330-rv-indicadores, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.19.0, ficha F73; Nicola
+//   09/12 13:26 "deixe a parte dos ativos identificados e uma forma de marcar, ajustar o que precisa e confirmar a carga em lote" e 13:35
+//   "F73 ok") — ações e FIIs lidos (ordem, nota ou posição) vêm numa lista própria, conferidos pelo código na carteira da conta: cada
+//   um com caixa de marcar e operação, quantidade, preço e data editáveis; "Marcar todos"; um botão "Confirmar N" grava em lote as
+//   operações (fn_investimentos_print_rv_gravar) e os saldos de renda fixa (fn_investimentos_print_conferir). Sai a lista "Não veio no
+//   print". Operação que parece já lançada vem desmarcada. O "Criar" fica só para renda fixa nova.
 // v1.1.0 (29/11/2026, sessão 20261129-2330-investimentos-print-galeria, demanda 885410f9; Nicola 29/11 23:27 "Tem como abrir galeria de
 //   fotos pra ver os prints?") — dois botões: "Prints da galeria" (só imagens, abre a galeria de fotos do celular, várias de uma vez)
 //   e "PDF do extrato" (só PDF, abre os arquivos). Antes um botão só, com imagem e PDF juntos, abria câmera e arquivos.
@@ -13,7 +19,7 @@
 //   aplicação), o que é novo (abre a Nova aplicação já preenchida) e o que não veio no print. Gravar registra o saldo de cada
 //   aplicação marcada pela F3 (origem Print), via fn_investimentos_print_conferir. O arquivo não fica guardado.
 // ============================================================================
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -65,23 +71,58 @@ export function abrirLerPrint(a, { aoConcluir, abrirNova } = {}) {
         // a mesma aplicação escolhida duas vezes fica com a última linha
         return [...new Map(out.map(o => [o.contrato_id, o])).values()];
     };
-    const atualizarBotao = () => { const n = marcados().length; botao(n ? `Gravar ${n} ${n === 1 ? 'saldo' : 'saldos'}` : 'Ler de novo'); };
+    const num = (v) => { const t = String(v ?? '').trim().replace(/\s/g, ''); const n = Number(/,/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t); return Number.isFinite(n) ? n : null; };
+    const marcadosRv = () => (conf?.rv || []).filter(x => document.querySelector(`[data-rv-ok="${x.n}"]`)?.checked).map(x => ({
+        codigo: x.codigo, tipo: x.tipo,
+        operacao: document.querySelector(`[data-rv-op="${x.n}"]`)?.value || x.operacao,
+        quantidade: num(document.querySelector(`[data-rv-q="${x.n}"]`)?.value),
+        preco: num(document.querySelector(`[data-rv-p="${x.n}"]`)?.value),
+        data: document.querySelector(`[data-rv-d="${x.n}"]`)?.value || x.data }));
+    const atualizarBotao = () => {
+        const n = marcados().length + marcadosRv().length;
+        botao(n ? `Confirmar ${n} ${n === 1 ? 'item' : 'itens'}` : 'Ler de novo');
+        (conf?.rv || []).forEach(x => {
+            const q = num(document.querySelector(`[data-rv-q="${x.n}"]`)?.value), p = num(document.querySelector(`[data-rv-p="${x.n}"]`)?.value);
+            const op = document.querySelector(`[data-rv-op="${x.n}"]`)?.value || x.operacao, el = document.querySelector(`[data-rv-tot="${x.n}"]`);
+            if (!el || q == null) return;
+            const depois = op === 'compra' ? Number(x.qtd_atual || 0) + q : op === 'venda' ? Number(x.qtd_atual || 0) - q : q;
+            el.textContent = `${p != null ? moeda(q * p) + ' · ' : ''}posição ${Number(x.qtd_atual || 0).toLocaleString('pt-BR')} → ${depois.toLocaleString('pt-BR')}`;
+        });
+    };
     const mostrar = () => {
         const box = document.getElementById('ip-conf'); if (!box) return;
         const it = conf.itens || [], grupo = (s) => it.filter(x => x.status === s);
-        const atu = grupo('atualiza'), duv = grupo('duvida'), nov = grupo('nova'), nv = conf.nao_vieram || [];
+        const atu = grupo('atualiza'), duv = grupo('duvida'), nov = grupo('nova'), rv = conf.rv || [];
         const dif = (x) => { const d = Number(x.saldo || 0) - Number(x.valor_atual || 0); return `${d >= 0 ? '+' : '−'}${moeda(Math.abs(d))}`; };
+        const ROT = { na_carteira: 'já na carteira', novo: 'novo na carteira', ja_lancada: 'parece já lançada', confere: 'posição confere', diverge: 'posição diferente', erro: 'não dá para gravar' };
+        const marca = (x) => ['na_carteira', 'novo'].includes(x.status);
+        const num2 = (v) => (v == null ? '' : String(v).replace('.', ','));
         box.innerHTML = `
             <div class="rz-f"><label for="ip-data">Data dos saldos</label><input type="date" id="ip-data" value="${esc(conf.data_posicao || hoje())}" max="${hoje()}"></div>
-            <p class="rz-desc">${conf.lidas} ${conf.lidas === 1 ? 'aplicação lida' : 'aplicações lidas'}: ${atu.length} para atualizar, ${duv.length} em dúvida, ${nov.length} ${nov.length === 1 ? 'nova' : 'novas'}. Confira e grave.</p>
+            <p class="rz-desc">${conf.lidas} ${conf.lidas === 1 ? 'item lido' : 'itens lidos'}${rv.length ? ` · ${rv.length} de ações e FIIs` : ''}${atu.length ? ` · ${atu.length} para atualizar` : ''}${duv.length ? ` · ${duv.length} em dúvida` : ''}${nov.length ? ` · ${nov.length} ${nov.length === 1 ? 'aplicação nova' : 'aplicações novas'}` : ''}. Marque, ajuste e confirme.</p>
+            <label class="rz-row"><input type="checkbox" id="ip-todos" style="margin-right:10px"><div class="rz-tx"><b>Marcar todos</b></div></label>
+            ${rv.length ? `<div class="rz-group">Ações e FIIs · ${rv.length}</div>` + rv.map(x => `<div class="rz-row" style="display:block">
+                <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" data-rv-ok="${x.n}" ${marca(x) ? 'checked' : ''}${x.status === 'erro' || x.status === 'confere' || (x.operacao === 'posicao' && x.status !== 'novo') ? ' disabled' : ''}>
+                    <div class="rz-tx"><b>${esc(x.codigo)}${x.nome ? ' · ' + esc(x.nome) : ''}</b><span>${esc(ROT[x.status] || x.status)}${x.mensagem ? ' · ' + esc(x.mensagem) : ''}</span></div></label>
+                <div style="display:grid;grid-template-columns:1.1fr .9fr .9fr 1.2fr;gap:6px;margin-top:8px">
+                    <select data-rv-op="${x.n}"><option value="compra"${x.operacao === 'compra' ? ' selected' : ''}>Compra</option><option value="venda"${x.operacao === 'venda' ? ' selected' : ''}>Venda</option>${x.operacao === 'posicao' ? '<option value="posicao" selected>Posição</option>' : ''}</select>
+                    <input inputmode="decimal" aria-label="Quantidade" data-rv-q="${x.n}" value="${esc(num2(x.quantidade))}">
+                    <input inputmode="decimal" aria-label="Preço" data-rv-p="${x.n}" value="${esc(num2(x.preco))}">
+                    <input type="date" aria-label="Data" data-rv-d="${x.n}" value="${esc(x.data || conf.data_posicao || hoje())}" max="${hoje()}">
+                </div>
+                <span class="rz-sub" data-rv-tot="${x.n}"></span></div>`).join('') : ''}
             ${atu.length ? `<div class="rz-group">Atualiza · ${atu.length}</div>` + atu.map(x => `<label class="rz-row"><input type="checkbox" data-ip-ok="${x.n}" ${x.saldo != null ? 'checked' : 'disabled'} style="margin-right:10px">
                 <div class="rz-tx"><b>${esc(x.descricao || 'Aplicação')}</b><span>${esc(linhaLida(x.lido))}</span></div>
                 <div class="rz-rt">${x.saldo != null ? `<b>${esc(moeda(x.saldo))}</b><span class="rz-sub">hoje ${esc(moeda(x.valor_atual))} · ${esc(dif(x))}</span>` : '<span class="rz-sub">sem saldo no print</span>'}</div></label>`).join('') : ''}
             ${duv.length ? `<div class="rz-group">Em dúvida · escolha a aplicação</div>` + duv.map(x => `<div class="rz-row"><div class="rz-tx"><b>${esc(linhaLida(x.lido))}</b><span>${x.saldo != null ? 'saldo ' + esc(moeda(x.saldo)) : 'sem saldo no print'}</span>
                 <select data-ip-esc="${x.n}" style="margin-top:6px;width:100%"${x.saldo == null ? ' disabled' : ''}><option value="">Não gravar</option>${(x.candidatos || []).map(c => `<option value="${esc(c.contrato_id)}">${esc(c.descricao || 'Aplicação')} · hoje ${esc(moeda(c.valor))}</option>`).join('')}</select></div></div>`).join('') : ''}
-            ${nov.length ? `<div class="rz-group">Nova · não está no Raiz</div>` + nov.map(x => `<div class="rz-row"><div class="rz-tx"><b>${esc(linhaLida(x.lido))}</b><span>${x.saldo != null ? 'saldo ' + esc(moeda(x.saldo)) : ''}${x.lido?.valor_aplicado ? ' · aplicado ' + esc(moeda(x.lido.valor_aplicado)) : ''}</span></div>
-                <div class="rz-rt">${abrirNova ? `<button type="button" class="rz-btn-sec" data-ip-nova="${x.n}">Criar</button>` : ''}</div></div>`).join('') : ''}
-            ${nv.length ? `<div class="rz-group">Não veio no print · ${nv.length}</div><p class="rz-desc">Pode ter vencido, sido resgatada ou estar em outra tela. Nada muda nelas.</p>` + nv.map(c => `<div class="rz-row"><div class="rz-tx"><b>${esc(c.descricao || 'Aplicação')}</b><span>${c.fim ? 'vence ' + esc(dataBR(c.fim)) : 'sem vencimento'}</span></div><div class="rz-rt"><b>${esc(moeda(c.valor))}</b></div></div>`).join('') : ''}`;
+            ${nov.length ? `<div class="rz-group">Renda fixa nova · não está no Raiz</div>` + nov.map(x => `<div class="rz-row"><div class="rz-tx"><b>${esc(linhaLida(x.lido))}</b><span>${x.saldo != null ? 'saldo ' + esc(moeda(x.saldo)) : ''}${x.lido?.valor_aplicado ? ' · aplicado ' + esc(moeda(x.lido.valor_aplicado)) : ''}</span></div>
+                <div class="rz-rt">${abrirNova ? `<button type="button" class="rz-btn-sec" data-ip-nova="${x.n}">Criar</button>` : ''}</div></div>`).join('') : ''}`;
+        const todos = document.getElementById('ip-todos');
+        const caixas = () => [...box.querySelectorAll('[data-rv-ok]:not(:disabled),[data-ip-ok]:not(:disabled)')];
+        if (todos) { todos.checked = caixas().length > 0 && caixas().every(c => c.checked); todos.addEventListener('change', () => { caixas().forEach(c => { c.checked = todos.checked; }); atualizarBotao(); }); }
+        box.querySelectorAll('[data-rv-ok],[data-rv-op],[data-rv-q],[data-rv-p],[data-rv-d]').forEach(el => el.addEventListener('input', atualizarBotao));
+        box.querySelectorAll('[data-rv-ok],[data-rv-op]').forEach(el => el.addEventListener('change', atualizarBotao));
         box.querySelectorAll('[data-ip-ok],[data-ip-esc]').forEach(el => el.addEventListener('change', atualizarBotao));
         box.querySelectorAll('[data-ip-nova]').forEach(b => b.addEventListener('click', () => {
             const x = it.find(y => String(y.n) === b.dataset.ipNova); if (!x) return;
@@ -100,11 +141,22 @@ export function abrirLerPrint(a, { aoConcluir, abrirNova } = {}) {
             <p class="rz-desc" id="ip-qtd">Nenhum arquivo escolhido</p>
             <div id="ip-prog"></div><div id="ip-conf"></div>`,
         aoSalvar: async () => {
-            const gravar = marcados();
-            if (conf && gravar.length) {
-                const { data, error } = await db().rpc('fn_investimentos_print_conferir', { p_ativo_id: a.id, p_itens: gravar, p_simular: false });
-                if (error) { toast(error.message || 'Não consegui gravar.', 'erro'); return false; }
-                toast(`${data.ok} ${data.ok === 1 ? 'saldo gravado' : 'saldos gravados'}${data.erros ? ` · ${data.erros} com erro` : ''}`, data.erros ? 'aviso' : 'sucesso');
+            const gravar = marcados(), ops = marcadosRv();
+            if (conf && (gravar.length || ops.length)) {
+                if (ops.some(o => o.quantidade == null || o.quantidade <= 0 || o.preco == null || o.preco < 0)) { toast('Confira quantidade e preço.', 'erro'); return false; }
+                let ok = 0, erros = 0; const falhas = [];
+                if (ops.length) {
+                    const { data, error } = await db().rpc('fn_investimentos_print_rv_gravar', { p_ativo_id: a.id, p_itens: ops, p_simular: false });
+                    if (error) { toast(error.message || 'Não consegui gravar.', 'erro'); return false; }
+                    ok += data.ok; erros += data.erros; (data.itens || []).filter(i => i.status === 'erro').forEach(i => falhas.push(`${i.codigo}: ${i.mensagem}`));
+                }
+                if (gravar.length) {
+                    const { data, error } = await db().rpc('fn_investimentos_print_conferir', { p_ativo_id: a.id, p_itens: gravar, p_simular: false });
+                    if (error) { toast(error.message || 'Não consegui gravar.', 'erro'); return false; }
+                    ok += data.ok; erros += data.erros;
+                }
+                if (falhas.length) console.warn('Print em lote:', falhas.join(' | '));
+                toast(`${ok} ${ok === 1 ? 'item gravado' : 'itens gravados'}${erros ? ` · ${erros} com erro` : ''}`, erros ? 'aviso' : 'sucesso');
                 aoConcluir?.(); return true;
             }
             if (!arquivos.length) { toast('Escolha ao menos um print ou o PDF.', 'erro'); return false; }

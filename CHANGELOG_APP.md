@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.490.183) — import map: saude-pet 1.1.0 e saude-vacinas 1.0.0 (Vacinas e Ler caderneta no programa Saúde da pessoa; dem 56288996).
+------------------------------------------------------------------
+Versões anteriores (v1.490.182 … v1.490.182): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.490.182) — import map: alimentacao-casa 1.5.0 ("Usar o que já tem"; dem e6e83aa1).
 ------------------------------------------------------------------
 Versões anteriores (v1.490.181 … v1.490.181): CHANGELOG_APP.md, na raiz do
