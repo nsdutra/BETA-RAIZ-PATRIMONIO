@@ -1,5 +1,5 @@
 {
-  "x_raiz_versao": "Versão: 1.2.0 · 11/10/2026 · descrição multi-ramo (marca e ramos, fase 1, demanda 680ee9f8). Versão anterior: 1.1.0.",
+  "x_raiz_versao": "Versão: 1.3.0 · 09/12/2026 · share_target: o app instalado aparece no menu Compartilhar do Android e recebe PDF e foto (demanda c415e8fd). Versão anterior: 1.2.0.",
   "name": "Raiz Patrimônio",
   "short_name": "Raiz",
   "description": "Raiz Patrimônio — o patrimônio da família em um lugar: imóveis, vidas, bens e agro.",
@@ -33,5 +33,30 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "./compartilhar",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "titulo",
+      "text": "texto",
+      "files": [
+        {
+          "name": "arquivos",
+          "accept": [
+            "application/pdf",
+            ".pdf",
+            "image/jpeg",
+            ".jpg",
+            ".jpeg",
+            "image/png",
+            ".png",
+            "image/webp",
+            ".webp"
+          ]
+        }
+      ]
+    }
+  }
 }

@@ -1,6 +1,11 @@
 // ============================================================================
 // raiz-device.js — Raiz Patrimônio · Adaptador único de dispositivo
-// Versão: 1.1.0 · 12/10/2026
+// Versão: 1.2.0 · 09/12/2026
+//
+// v1.2.0 (09/12/2026, sessão 20261208-1945-app-android, demanda c415e8fd; FICHA_COMPARTILHAR_PARA_O_RAIZ v1.3.0) — recebidos:
+// a entrada do menu Compartilhar do sistema (o sw.js 3.5 guarda, aqui se lê). existem(), listar() (vencidos em 24 h saem),
+// esquecer(chave) e limpar() — o Sair chama limpar() (LGPD). No Capacitor, o plugin de intent entrega no mesmo lugar.
+// Versão anterior: 1.1.0 · 12/10/2026
 //
 // v1.1.0 (12/10/2026, sessão 20261012-0335-raiz-ia-registra, demanda a05ad2ee; FICHA_ONDA_6_RAIZ_IA_REGISTRA v1.0.0
 // aprovada pelo Nicola 12/10 03:30, D6.3 "reconhecimento de voz do próprio aparelho") — voz.ouvir({ aoTexto, aoFim }):
@@ -28,7 +33,7 @@
 // legados).
 // ============================================================================
 
-export const VERSAO = '1.1.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.2.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
 
@@ -243,9 +248,39 @@ const biometria = {
     },
 };
 
+// ---------------------------------------------------------------------------
+// recebidos pelo menu Compartilhar do sistema (o sw.js guarda; o arquivo fica só no aparelho)
+// ---------------------------------------------------------------------------
+const RZ_COMPART = 'raiz-compartilhados';
+const VALIDADE_RECEBIDO_MS = 24 * 60 * 60 * 1000;
+const recebidos = {
+    // CAPACITOR: plugin de intent (Android) e extensão de compartilhamento (iOS) entregam os arquivos aqui
+    async existem() {
+        if (/[?&]compartilhado=/.test(location.search)) return true; // aviso de recusado/erro precisa abrir mesmo sem arquivo
+        try { if (typeof caches === 'undefined') return false; return (await (await caches.open(RZ_COMPART)).keys()).length > 0; } catch (_) { return false; }
+    },
+    async listar() {
+        try {
+            if (typeof caches === 'undefined') return [];
+            const c = await caches.open(RZ_COMPART), agora = Date.now(), lista = [];
+            for (const req of await c.keys()) {
+                const resp = await c.match(req); if (!resp) continue;
+                const quando = Number(resp.headers.get('X-Raiz-Recebido')) || 0;
+                if (!quando || agora - quando > VALIDADE_RECEBIDO_MS) { await c.delete(req); continue; }
+                const blob = await resp.blob();
+                const nome = decodeURIComponent(resp.headers.get('X-Raiz-Nome') || 'documento');
+                lista.push({ chave: req.url, quando, arquivo: new File([blob], nome, { type: resp.headers.get('Content-Type') || blob.type || '' }) });
+            }
+            return lista.sort((a, b) => (a.chave < b.chave ? -1 : 1));
+        } catch (_) { return []; }
+    },
+    async esquecer(chave) { try { await (await caches.open(RZ_COMPART)).delete(chave); } catch (_) { /* segue */ } },
+    async limpar() { try { if (typeof caches !== 'undefined') await caches.delete(RZ_COMPART); } catch (_) { /* segue */ } },
+};
+
 export const RaizDevice = Object.freeze({
     VERSAO, plataforma, haptic, abrirExterno, whatsapp, email, share, podeCompartilharArquivo,
-    escolherArquivo, scan, clipboard, localizacao, voz, notify, biometria,
+    escolherArquivo, scan, clipboard, localizacao, voz, notify, biometria, recebidos,
 });
 
 if (typeof window !== 'undefined') window.RaizDevice = RaizDevice;

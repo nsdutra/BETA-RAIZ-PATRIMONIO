@@ -1,6 +1,13 @@
 // ============================================================================
 // cofre-documentos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 2.47.0 · 06/12/2026
+// Versão: 2.48.0 · 09/12/2026
+//
+// v2.48.0 (09/12/2026, sessão 20261208-1945-app-android, demanda c415e8fd; FICHA_COMPARTILHAR_PARA_O_RAIZ v1.3.0, de acordo do Nicola
+// 08/12 20:00 e 09/12 10:16) — COMPARTILHAR PARA O RAIZ: o que chega pelo menu Compartilhar do Android (RaizDevice.recebidos) abre
+// o envio de sempre, um por vez ("Documento 1 de 3 · Vai para: <empresa>"); o arquivo sai do aparelho quando o envio dele termina.
+// ORIGEM: o envio guarda a porta por onde abriu (compartilhar, enviar, ficha_<tipo>, configuracao_inicial, cotacao_seguro,
+// retomada) e grava canal e porta no cofre.upload do log_acessos; a Ficha do Documento mostra "Origem: App · <porta>".
+// Versão anterior: 2.47.0
 //
 // v2.47.0 (06/12/2026, sessão 20261206-1525-leitura-gerencial-ajustes, demanda 885410f9) — o visualizador de PDF e imagem da Ficha do
 // Documento (v2.40.0) passou para js/nucleo/visualizador-documento.js, para os anexos do contrato abrirem do mesmo jeito; aqui só
@@ -21,18 +28,11 @@
 // "Atualizar um contrato que já existe" mostra as caixas No cadastro × No documento na própria tela de confirmação (comparação
 // pelo contratos.js 1.80.0, modo 'comparar'); "Salvar" guarda o documento e grava no contrato só o que está marcado (modo
 // 'aplicar'), sem abrir o formulário depois. Troca de locatário em contrato ativo pergunta ali mesmo: correção ou inquilino novo.
-// Versão anterior: 2.43.0.
-//
-// v2.43.0 (25/11/2026, sessão 20261125-2225-doc-atualiza-contrato, demanda 25856a66; plano de 25/11 22:20, de acordo do Nicola
-// 22:25) — contrato de locação lido pela IA ganha a 3ª opção "Atualizar um contrato que já existe", com a lista dos contratos
-// (primeiro os do ativo escolhido). Ao salvar, o documento vai para o Cofre como sempre e abre a comparação "No cadastro × No
-// documento" do contratos.js 1.79.0 (abrirNovoContratoDoDocumento com contratoId, a mesma ponte do index). Como em "Criar o
-// contrato", o documento não gera item de vencimento próprio. Versão anterior: 2.42.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.42.0 … v2.42.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.43.0 … v2.43.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.47.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '2.48.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 // v2.3.1 — import TOLERANTE: na v2.2.0 isto era um import estático. Quando o
 // cofre-imagem.js não subiu no deploy (faltava a linha no manifesto), o import
@@ -288,7 +288,7 @@ const DATAS_ESPELHADAS = { data_emissao: 'uc-data-documento', data_documento: 'u
 function podeIA() { return window.podeUsar ? window.podeUsar('cofre.analisar_ia').ok : true; }
 function podeControlar() { return window.podeUsar ? window.podeUsar('cofre.controles.criar').ok : true; }
 
-export async function abrirUploadHome() { await abrirPickerUpload(null, true); }
+export async function abrirUploadHome() { await abrirPickerUpload(null, true, 'enviar'); }
 export async function abrirUploadNoAtivoComIA(ativo) { if (ativo) await abrirPickerUpload({ entidadeTipo: 'ativo', entidadeId: ativo.id, nome: ativo.nome_exibicao, tipoAtivo: ativo.tipo_ativo }, true); }
 export async function abrirUploadNoAtivoSemIA(ativo) { if (ativo) await abrirPickerUpload({ entidadeTipo: 'ativo', entidadeId: ativo.id, nome: ativo.nome_exibicao, tipoAtivo: ativo.tipo_ativo }, false); }
 export async function abrirUploadContextualComFlag(entidadeTipo, entidadeId, nomeExibido, comIA) { await abrirPickerUpload({ entidadeTipo, entidadeId, nome: nomeExibido }, !!comIA); }
@@ -299,7 +299,7 @@ export async function abrirUploadCotacaoSeguro(itemId, nomeExibido) { await abri
 // v2.26.0 (D2) — configuração inicial: o mesmo leitor, marcado com o tipo esperado.
 const ROTULO_TIPO_CFG = { lista_ativos: 'Lista de ativos', documentos_ativos: 'Documentos dos ativos', contratos: 'Contratos de aluguel', contas_apolices: 'Contas e apólices', documentos_pessoas: 'Documentos de pessoas' };
 export async function abrirUploadConfiguracao(tipo, aoTerminar) {
-    await abrirPickerUpload(null, true);
+    await abrirPickerUpload(null, true, 'configuracao_inicial');
     if (!up) return;
     up.config = { tipo, aoTerminar };
     document.getElementById('upload-contexto-legenda').textContent = `Configuração inicial · ${ROTULO_TIPO_CFG[tipo] || 'documento'}. Um documento por vez.`;
@@ -326,9 +326,16 @@ function rotuloEntidadeTipo(t) {
     return { ativo: 'Ativo', imovel: 'Imóvel', contrato: 'Contrato', pagamento: 'Pagamento', empresa: 'Empresa', item_controle: 'Item de controle' }[t] || t;
 }
 
-async function abrirPickerUpload(contexto, comIA) {
+// porta: por onde o envio abriu — vai no cofre.upload e na linha Origem da Ficha do Documento.
+function portaDoContexto(contexto) {
+    if (!contexto) return 'enviar';
+    if (contexto.classificacaoForcada === 'seguro_cotacao') return 'cotacao_seguro';
+    return 'ficha_' + (contexto.entidadeTipo || 'outro');
+}
+async function abrirPickerUpload(contexto, comIA, porta) {
     garantirModaisUpload(); if (leitura) encerrarLeitura(); // v2.27.0
     up = {
+        porta: porta || portaDoContexto(contexto),
         contexto, tipoAtivo: contexto?.tipoAtivo || null, comIA: comIA && podeIA(), arquivo: null, hash: null, documentoId: null, storagePath: null, ia: null,
         vinculo: contexto ? { tipo: contexto.entidadeTipo, id: contexto.entidadeId, nome: contexto.nome || rotuloEntidadeTipo(contexto.entidadeTipo) } : null,
     };
@@ -348,6 +355,7 @@ async function abrirPickerUpload(contexto, comIA) {
 // v2.28.0 — "Enviar documento" como Sheet de ações do app (REGRAS §2): IA no topo, cada opção com
 // ícone, verbo e explicação; leitura e resultado no mesmo sheet (#up-progresso), travado.
 function subEnvio() {
+    if (up?.porta === 'compartilhar') return (compartTotal > 1 ? `Documento ${compartTotal - filaCompart.length} de ${compartTotal} · ` : '') + `Vai para: ${nomeEmpresaAtual()}`;
     if (up?.config) return `Configuração inicial · ${ROTULO_TIPO_CFG[up.config.tipo] || 'documento'}. Um documento por vez.`;
     if (up?.vinculo) return `Vai sair vinculado a: ${up.vinculo.nome}`;
     return 'O resto você confere na tela seguinte';
@@ -383,7 +391,9 @@ function abrirSheetEnvio() {
 }
 // Fechou o sheet de envio sem mandar nada (X, toque fora, arraste): volta para a configuração.
 function aoFecharSheetEnvio() {
-    if (!up || up._indoConfira) return;
+    if (up?._indoConfira) return;
+    encerrouEnvio();
+    if (!up) return;
     if (up.config && !up.storagePath) { const cfg = up.config; up = null; avisarConfig(cfg, { cancelado: true }); }
 }
 
@@ -457,6 +467,7 @@ export function fecharUpload() {
     if (leitura) return; // v2.27.0 — travado até o resultado (botões da própria tela)
     if (up?.modoSheet) { window.fecharSheet(); return; } // v2.28.0 — aoFecharSheetEnvio avisa a configuração
     fecharModal('modal-upload');
+    encerrouEnvio();
     // v2.26.0 (D2) — fechou o picker sem mandar nada: volta para a tela da configuração.
     if (up?.config && !up.storagePath) { const cfg = up.config; up = null; avisarConfig(cfg, { cancelado: true }); }
 }
@@ -893,7 +904,7 @@ async function etapaLeituraIA() {
 // cofre:retomar-leitura com { ...anotação, resposta } quando a pessoa escolhe continuar.
 async function retomarLeituraPendente(p) {
     if (!p?.documentoId || !p?.storagePath || leitura) return;
-    await abrirPickerUpload(p.contexto || null, true);
+    await abrirPickerUpload(p.contexto || null, true, 'retomada');
     if (!up) return;
     if (p.configTipo) up.config = { tipo: p.configTipo, aoTerminar: null };
     up.documentoId = p.documentoId; up.storagePath = p.storagePath; up.comIA = true; up.origemInput = 'up-arquivo';
@@ -1428,6 +1439,7 @@ async function descartarUploadConfiguracao(motivo) {
     fecharModal('modal-confirmar-upload');
     esquecerLeituraPendente(); // v2.28.0 (U2)
     up = null;
+    encerrouEnvio();
     mostrarToast('Documento descartado.');
     window.dispatchEvent(new CustomEvent('cofre:recarregar-documentos'));
     avisarConfig(cfg, {});
@@ -1978,6 +1990,7 @@ export async function cancelarConfirmacaoUpload() {
     fecharModal('modal-confirmar-upload');
     esquecerLeituraPendente(); // v2.28.0 (U2)
     up = null;
+    encerrouEnvio();
     avisarConfig(cfg, { cancelado: true });
 }
 
@@ -2139,7 +2152,7 @@ export async function salvarConfirmacaoUpload() {
     }
 
     await api.registrarLogAcessos(estado.clienteId, estado.pessoa.id, 'cofre.upload', {
-        documento_id: up.documentoId, nome, categoria_id: categoriaId, comIA: !!up.ia, manterArquivo: manter, itemControleId: itemCriado?.id,
+        canal: 'app', porta: up.porta || null, documento_id: up.documentoId, nome, categoria_id: categoriaId, comIA: !!up.ia, manterArquivo: manter, itemControleId: itemCriado?.id,
         ativoId: up.vinculo?.tipo === 'ativo' ? up.vinculo.id : undefined,
     });
 
@@ -2160,6 +2173,7 @@ export async function salvarConfirmacaoUpload() {
     };
     esquecerLeituraPendente(); // v2.28.0 (U2)
     up = null;
+    encerrouEnvio();
     window.dispatchEvent(new CustomEvent('cofre:recarregar-documentos'));
     if (itemCriado) window.dispatchEvent(new CustomEvent('cofre:recarregar-eventos'));
     // v2.21.0 (Fase 1 do wrapper de escrita) — evento novo pra fora do Cofre.
@@ -2322,9 +2336,10 @@ export async function abrirFichaDocumento(id) {
     document.getElementById('fd-meta').innerHTML = `
         <p><strong>Enviado em:</strong> ${formatarDataBR((d.criado_em || '').slice(0, 10))}</p>
         <p><strong>Tamanho:</strong> ${formatarBytes(d.tamanho_bytes)}${d.arquivo_mantido === false ? ' · <em>arquivo não armazenado — só os dados lidos</em>' : ''}</p>
-        <p><strong>Origem:</strong> ${d.origem === 'bot_whatsapp' ? 'WhatsApp' : 'App'}</p>
+        <p><strong>Origem:</strong> <span id="fd-origem">${d.origem === 'bot_whatsapp' ? 'WhatsApp' : 'App'}</span></p>
         ${d.descricao ? `<p><strong>Descrição:</strong> ${escapeHtml(d.descricao)}</p>` : ''}
     `;
+    if (d.origem !== 'bot_whatsapp') preencherPortaDocumento(d.id);
 
     montarPreviewDocumento(d); // v2.40.0 — miniatura / "Ver o documento"
 
@@ -2951,4 +2966,65 @@ function rzSk(tipo, n) {
     return (typeof window !== 'undefined' && typeof window.rzSkeleton === 'function')
         ? window.rzSkeleton(tipo, n)
         : '<p class="rz-desc">Carregando…</p>';
+}
+
+// ---------------------------------------------------------------------------
+// Origem na Ficha do Documento: a porta vem do registro cofre.upload daquele documento
+// (só leitura). Documento de antes da medição não tem porta e continua "App".
+// ---------------------------------------------------------------------------
+const ROTULO_PORTA = {
+    compartilhar: 'Compartilhar do celular', enviar: 'Enviar documento', ficha_ativo: 'Ficha do bem', ficha_contrato: 'Ficha do contrato',
+    ficha_item_controle: 'Item de controle', ficha_pessoa: 'Ficha da pessoa', configuracao_inicial: 'Configuração inicial',
+    cotacao_seguro: 'Comparativo do seguro', retomada: 'Leitura retomada',
+};
+async function preencherPortaDocumento(docId) {
+    try {
+        const { data } = await dbAuth.from('log_acessos').select('detalhe').eq('cliente_id', estado.clienteId).eq('acao', 'cofre.upload')
+            .contains('detalhe', { documento_id: docId }).limit(1);
+        const porta = data?.[0]?.detalhe?.porta;
+        const rotulo = ROTULO_PORTA[porta] || (String(porta || '').startsWith('ficha_') ? 'Ficha' : null);
+        const el = document.getElementById('fd-origem');
+        if (rotulo && el) el.textContent = 'App · ' + rotulo;
+    } catch (_) { /* sem a porta, fica "App" */ }
+}
+
+// ---------------------------------------------------------------------------
+// Compartilhar para o Raiz (dem c415e8fd): arquivos do menu Compartilhar do celular entram no envio de
+// sempre, um por vez. Cada um sai do aparelho quando o envio dele termina (salvo, descartado ou fechado).
+// ---------------------------------------------------------------------------
+let filaCompart = [], compartAtual = null, compartTotal = 0;
+function nomeEmpresaAtual() {
+    try { return CONFIG_CLIENTE.nomeEmpresa || 'sua empresa'; } catch (_) { return 'sua empresa'; } // global do index
+}
+export async function receberCompartilhados() {
+    const q = new URLSearchParams(location.search);
+    if (q.has('compartilhado')) {
+        if (q.get('compartilhado') === 'erro') mostrarToast('Arquivo não recebido. Envie de novo.', 'aviso');
+        else if (q.get('recusados')) mostrarToast('Por enquanto o Raiz recebe PDF e foto.', 'aviso');
+        try { history.replaceState(null, '', location.pathname + location.hash); } catch (_) { /* segue */ }
+    }
+    const rec = window.RaizDevice?.recebidos;
+    if (!rec || compartAtual) return;
+    filaCompart = await rec.listar();
+    compartTotal = filaCompart.length;
+    if (compartTotal) await proximoCompartilhado();
+}
+async function proximoCompartilhado() {
+    const item = filaCompart.shift();
+    compartAtual = item || null;
+    if (!item) return;
+    await abrirPickerUpload(null, true, 'compartilhar');
+    if (!up) return;
+    const f = item.arquivo;
+    up.origemInput = 'up-arquivo';
+    if (f.size > LIMITE_ARQUIVO) { const st = statusUpload(); if (st) { st.textContent = '⚠️ Arquivo maior que 25MB.'; st.style.color = 'var(--danger)'; } return; }
+    up.arquivo = f;
+    up.comIA = up.comIA && MIMES_IA.includes(api.mimeDoArquivo(f));
+    await processarArquivoUpload();
+}
+function encerrouEnvio() {
+    if (!compartAtual) return;
+    const feito = compartAtual; compartAtual = null;
+    window.RaizDevice?.recebidos?.esquecer(feito.chave);
+    if (filaCompart.length) setTimeout(() => proximoCompartilhado().catch(err => console.warn('compartilhado:', err?.message)), 400);
 }

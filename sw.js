@@ -1,5 +1,10 @@
 // Raiz Patrimônio — Service Worker
-// Versão: 3.4 · 21/10/2026
+// Versão: 3.5 · 09/12/2026
+//
+// v3.5 (09/12/2026, sessão 20261208-1945-app-android, demanda c415e8fd; FICHA_COMPARTILHAR_PARA_O_RAIZ v1.3.0, de acordo do Nicola
+// 08/12 20:00 e 09/12 10:16) — recebe o POST do menu Compartilhar do Android (share_target do manifest 1.3.0): guarda PDF e foto
+// no cache próprio raiz-compartilhados e abre o app em ./?compartilhado=1. Quem lê é o RaizDevice.recebidos (raiz-device 1.2.0).
+// Versão anterior: 3.4 · 21/10/2026
 //
 // v3.4 (21/10/2026, sessão 20261021-1732-icones-raiz, demanda 6b11c602; de acordo do Nicola 21/10 17:32) — guarda também o icones-raiz.js?v=<versão> na instalação
 // (os ícones do app saíram do unpkg). Servido da cópia pela URL versionada, como os módulos.
@@ -67,6 +72,9 @@
 // guardado pelo SW; se estiver offline, cai no comportamento padrão.
 
 var RZ_CACHE = 'raiz-app-v4'; // v3.1 — trocar o nome apaga o cache com a página antiga
+// Arquivos recebidos pelo Compartilhar: cache à parte, que o activate NÃO apaga — senão um SW novo some com eles.
+var RZ_COMPART = 'raiz-compartilhados';
+var RZ_TIPOS_COMPART = /^(application\/pdf|image\/(jpeg|jpg|png|webp))$/i;
 var RZ_CDN = /^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
 self.addEventListener('install', function (event) {
@@ -90,7 +98,7 @@ self.addEventListener('install', function (event) {
 self.addEventListener('activate', function (event) {
     event.waitUntil(
         caches.keys().then(function (nomes) {
-            return Promise.all(nomes.filter(function (n) { return n !== RZ_CACHE; }).map(function (n) { return caches.delete(n); }));
+            return Promise.all(nomes.filter(function (n) { return n !== RZ_CACHE && n !== RZ_COMPART; }).map(function (n) { return caches.delete(n); }));
         }).then(function () { return self.clients.claim(); })
     );
 });
@@ -130,8 +138,25 @@ function cacheEAtualiza(req) {
     });
 }
 
+// Recebe o formulário do sistema, guarda cada arquivo aceito (nada vai à rede) e abre o app.
+function receberCompartilhado(req) {
+    var destino = function (q) { return Response.redirect(new URL('./?compartilhado=' + q, self.registration.scope).href, 303); };
+    return req.formData().then(function (form) {
+        var arquivos = form.getAll('arquivos').filter(function (f) { return f && typeof f === 'object' && f.size; });
+        var agora = Date.now(), recusados = 0;
+        return caches.open(RZ_COMPART).then(function (cache) {
+            return Promise.all(arquivos.map(function (f, i) {
+                if (!RZ_TIPOS_COMPART.test(f.type || '')) { recusados++; return null; }
+                return cache.put('compartilhado/' + agora + '-' + String(i).padStart(3, '0'), new Response(f, { headers: {
+                    'Content-Type': f.type, 'X-Raiz-Nome': encodeURIComponent(f.name || 'documento'), 'X-Raiz-Recebido': String(agora) } }));
+            }));
+        }).then(function () { return destino('1' + (recusados ? '&recusados=' + recusados : '')); });
+    }).catch(function () { return destino('erro'); });
+}
+
 self.addEventListener('fetch', function (event) {
     var req = event.request;
+    if (req.method === 'POST' && /\/compartilhar$/.test(new URL(req.url).pathname)) { event.respondWith(receberCompartilhado(req)); return; }
     if (req.method !== 'GET') return; // padrão do navegador
     var url = new URL(req.url);
     if (url.origin === self.location.origin) {
