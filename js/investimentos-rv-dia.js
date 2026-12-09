@@ -1,14 +1,19 @@
 // ============================================================================
 // investimentos-rv-dia.js — Raiz Patrimônio · Ramo Investimentos · renda variável no dia
-// Versão: 1.0.0 · 08/12/2026
+// Versão: 1.1.0 · 09/12/2026
 //
+// v1.1.0 (09/12/2026, sessão 20261209-1350-rv-f72, demanda 885410f9; F72 do PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.19.0, protótipo
+//   PROTOTIPO_RV_INDICADORES_E_PRINT_LOTE_RAIZ v1.1.0, de acordo do Nicola 09/12 13:45) — período Dia · 7 dias · Mês · Ano; faixa de mercado
+//   (Ibovespa, IFIX, Nasdaq, S&P 500 e dólar); tabela por classe (Ações, FIIs, Exterior em US$ e em R$, Total) com a variação no período, o
+//   acumulado sobre o PM, a TIR e o DY de 12 meses sobre o PM e sobre o valor de mercado; a tela ativo por ativo com abas Ações · FIIs ·
+//   Exterior, a variação no período e, no Exterior, os valores em US$ e em R$. Dados: fn_rv_dia v2.
 // v1.0.0 (08/12/2026, sessão 20261208-1925-rv-dia, demanda 885410f9; F71 do PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.18.0, protótipo
 //   PROTOTIPO_CARD_RV_DIA_RAIZ v1.1.0, de acordo do Nicola 08/12 19:25 "Ótimo. Vamos fazer") — card "Renda variável hoje" no Hoje (lente
 //   Investimentos, depois do card Investimentos, com a mesma pessoa): FIIs e Ações separados (variação do dia, valor, quantos subiram e
 //   caíram), proventos em três números (recebido hoje, não recebido, a receber em 7 dias) e chips de diagnóstico. "Ver ativo por ativo"
 //   abre a tela cheia "Renda variável no dia" com abas FIIs · Ações, ordenação e o ativo que abre a ficha do contrato. Dados: fn_rv_dia.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const db = () => (typeof dbAuth !== 'undefined' ? dbAuth : window.dbAuth);
@@ -23,6 +28,11 @@ const dia = (iso) => String(iso || '').slice(0, 10).split('-').reverse().slice(0
 
 let ult = null;   // último resultado da fn_rv_dia (card e tela usam o mesmo)
 let tela = null;  // { aba, ord }
+let per = 'dia'; // período do card e da tela (dia, d7, mes, ano)
+const PER = [['dia', 'Dia'], ['d7', '7 dias'], ['mes', 'Mês'], ['ano', 'Ano']];
+const usd = (v) => (Number(v) < 0 ? '− ' : '') + 'US$ ' + br(Math.abs(Number(v) || 0));
+const sinalU = (v) => (Number(v) > 0 ? '+ ' : '') + usd(v);
+const pctOu = (v) => (v == null ? '—' : pct(v));
 
 function garantirCss() {
     if (document.getElementById('rz-rvdia-css')) return;
@@ -49,7 +59,14 @@ function garantirCss() {
 #rz-rvdia .rd-tx{flex:1;min-width:0}#rz-rvdia .rd-tx b{font-size:var(--fs-corpo)}#rz-rvdia .rd-tx span{display:block;font-size:var(--fs-min);color:var(--muted)}
 #rz-rvdia .rd-vl{text-align:right}#rz-rvdia .rd-vl b{display:block;font-size:var(--fs-corpo)}#rz-rvdia .rd-vl span{font-size:var(--fs-min)}
 #rz-rvdia .rd-tg{display:inline-block;font-size:var(--fs-min);border-radius:var(--r-pill);padding:1px 7px;margin-left:6px;background:var(--tile);color:var(--muted)}
-#rz-rvdia .rd-tg.rd-n{background:var(--danger-bg);color:var(--danger)}#rz-rvdia .rd-tg.rd-ia{background:var(--warning-bg);color:var(--warning)}`;
+#rz-rvdia .rd-tg.rd-n{background:var(--danger-bg);color:var(--danger)}#rz-rvdia .rd-tg.rd-ia{background:var(--warning-bg);color:var(--warning)}
+.rd-per{display:flex;gap:6px;margin:2px 0 8px}.rd-per button{flex:1;min-height:36px;border:1px solid var(--line);background:var(--card);border-radius:var(--r-pill);font-size:var(--fs-min);color:var(--ink)}
+.rd-per button.rz-on{background:var(--pine);border-color:var(--pine);color:var(--card)}
+.rd-mk{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px}
+.rd-mk div{flex:none;background:var(--tile);border-radius:var(--r-md,12px);padding:6px 10px;min-width:84px}.rd-mk b{display:block;font-size:var(--fs-corpo)}.rd-mk span{font-size:var(--fs-min);color:var(--muted)}
+.rd-tb{width:100%;border-collapse:collapse;font-size:var(--fs-min)}.rd-tb th{font-weight:500;color:var(--muted);text-align:right;padding:4px 2px}.rd-tb th:first-child{text-align:left}
+.rd-tb td{padding:7px 2px;border-top:1px solid var(--line);text-align:right;vertical-align:top}.rd-tb td:first-child{text-align:left;font-weight:600}
+.rd-tb td small{display:block;font-weight:400;color:var(--muted)}.rd-tb tr.rd-sub td{border-top:0;padding-top:0}.rd-tb tr.rd-sub td:first-child{font-weight:400;padding-left:10px}.rd-tb tr.rd-tot td{font-weight:700}`;
     document.head.appendChild(s);
 }
 
@@ -65,46 +82,65 @@ export async function preencherCardRVDia(titular = null) {
     const el = document.getElementById('hoje-rvdia-card'); if (!el) return; // o Hoje pode ter sido redesenhado no meio
     if (error) { console.warn('[rv-dia]', error.message); el.remove(); return; }
     ult = { ...(data || {}), titular };
-    const cl = ult.classes || {};
-    if (!(cl.fii?.n || cl.acao?.n)) { el.remove(); return; }
-    const pv = ult.proventos || {}, dg = ult.diagnostico || {};
-    const bloco = (nome, c) => {
-        if (!c?.n) return `<div class="rd-cl"><div class="rd-l1"><b>${nome}</b><span class="rd-mut">sem posição</span></div></div>`;
-        const t = (c.sobe + c.cai + c.igual) || 1, p = c.base ? c.var_rs / c.base * 100 : 0;
-        return `<div class="rd-cl"><div class="rd-l1"><b>${nome} · ${c.n}</b><span class="rd-v ${cor(c.var_rs)}">${sinal(c.var_rs)}</span></div>
-          <div class="rd-bar"><i style="width:${c.sobe / t * 100}%;background:var(--success)"></i><i style="width:${c.igual / t * 100}%;background:var(--line)"></i><i style="width:${c.cai / t * 100}%;background:var(--danger)"></i></div>
-          <div class="rd-l2"><span>${brl(c.valor)} · <span class="${cor(c.var_rs)}">${pct(p)}</span></span><span><span class="rd-up">${c.sobe} subiram</span> · <span class="rd-dn">${c.cai} caíram</span>${c.sem_cotacao ? ` · ${c.sem_cotacao} sem cotação` : ''}</span></div></div>`;
+    const rs = ult.resumo || {};
+    if (!(rs.fii?.n || rs.acao?.n || rs.exterior?.n)) { el.remove(); return; }
+    desenharCard(el);
+}
+function botoesPer() { return `<div class="rd-per">${PER.map(([k, t]) => `<button type="button" class="${per === k ? 'rz-on' : ''}" data-rd-per="${k}">${t}</button>`).join('')}</div>`; }
+function desenharCard(el) {
+    const rs = ult.resumo || {}, pv = ult.proventos || {}, dg = ult.diagnostico || {}, mk = ult.mercado || {};
+    const mercado = ['^BVSP', 'IFIX', '^IXIC', '^GSPC', 'USDBRL=X'].map(c => mk[c]).filter(m => m && m.preco != null).map(m => {
+        const p = m.periodos?.[per];
+        return `<div><b class="${cor(p)}">${pctOu(p)}</b><span>${esc(m.nome)}${m.nome === 'Dólar' ? ' · R$ ' + br(m.preco, 4) : ''}</span></div>`;
+    }).join('');
+    const linha = (nome, c, opt = {}) => {
+        if (!c?.n) return '';
+        const p = c.periodos?.[per] || {}, f = opt.usd ? sinalU : sinal;
+        return `<tr class="${opt.cls || ''}"><td>${esc(nome)}${opt.sub === false ? '' : `<small>${opt.usd ? usd(c.valor) : brl(c.valor)}${opt.n === false ? '' : ' · ' + c.n}</small>`}</td>
+          <td class="${cor(p.var)}">${pctOu(p.pct)}<small>${p.var != null ? f(p.var) : ''}</small></td>
+          <td class="${cor(c.acum_rs)}">${pctOu(c.acum_pct)}<small>${f(c.acum_rs)}</small></td>
+          <td class="${cor(c.tir)}">${c.tir != null ? br(c.tir, 1) + '%' : '—'}</td>
+          <td>${c.dy_pm != null ? br(c.dy_pm, 1) + '%' : '—'}<small>${c.dy_vm != null ? br(c.dy_vm, 1) + '%' : ''}</small></td></tr>`;
     };
     const chips = [];
     if (pv.nao_recebido_n) chips.push(`<span class="rd-chip rd-n">${pv.nao_recebido_n} ${pv.nao_recebido_n === 1 ? 'provento sem confirmar' : 'proventos sem confirmar'}</span>`);
     if ((dg.gestor_conferir || []).length) chips.push(`<span class="rd-chip">${dg.gestor_conferir.length} ${dg.gestor_conferir.length === 1 ? 'orientação do gestor a conferir' : 'orientações do gestor a conferir'}</span>`);
     if (dg.abaixo_pm) chips.push(`<span class="rd-chip">${dg.abaixo_pm} abaixo do preço médio</span>`);
-    const quando = ult.preco_data ? `cotação de ${dia(ult.preco_data)}${ult.ant_data ? ' contra ' + dia(ult.ant_data) : ''}` : 'sem cotação';
+    const semCot = Object.values(ult.classes || {}).reduce((t, c) => t + (c.sem_cotacao || 0), 0);
+    if (semCot) chips.push(`<span class="rd-chip">${semCot} sem cotação</span>`);
+    const quando = ult.preco_data ? `cotação de ${dia(ult.preco_data)}` : 'sem cotação';
     el.innerHTML = `<div class="rz-card-h"><h3>Renda variável hoje</h3><span class="rz-sub">${esc(quando)}</span></div>
-      ${bloco('FIIs', cl.fii)}${bloco('Ações', cl.acao)}
+      ${botoesPer()}
+      ${mercado ? `<div class="rd-mk">${mercado}</div>` : ''}
+      <table class="rd-tb"><thead><tr><th></th><th>No período</th><th>Acumulado<br>s/ PM</th><th>TIR a.a.</th><th>DY 12m<br>PM · VM</th></tr></thead><tbody>
+        ${linha('Ações', rs.acao)}${linha('FIIs', rs.fii)}
+        ${rs.exterior?.n ? linha('Exterior em US$', rs.exterior, { usd: true }) + linha('em R$', rs.exterior_brl, { cls: 'rd-sub', n: false }) : ''}
+        ${linha('Total', rs.total, { cls: 'rd-tot' })}</tbody></table>
       <div class="rd-g3"><div><b class="rd-up">${brl(pv.recebido_hoje)}</b><span>recebido hoje</span></div>
         <div><b class="${pv.nao_recebido ? 'rd-warn' : ''}">${brl(pv.nao_recebido)}</b><span>não recebido${pv.nao_recebido_n ? ` (${pv.nao_recebido_n})` : ''}</span></div>
         <div><b>${brl(pv.a_receber_7d)}</b><span>a receber em 7 dias</span></div></div>
       ${chips.length ? `<div class="rd-chips">${chips.join('')}</div>` : ''}
       <button type="button" class="rd-mais" data-rd-abrir>Ver ativo por ativo<svg data-lucide="chevron-right" style="width:16px;height:16px"></svg></button>`;
-    el.querySelector('[data-rd-abrir]')?.addEventListener('click', () => abrirRVDia(cl.fii?.n ? 'fii' : 'acao'));
+    el.querySelectorAll('[data-rd-per]').forEach(b => b.addEventListener('click', () => { per = b.dataset.rdPer; desenharCard(el); }));
+    el.querySelector('[data-rd-abrir]')?.addEventListener('click', () => abrirRVDia(rs.acao?.n ? 'acao' : rs.fii?.n ? 'fii' : 'exterior'));
     icones();
 }
 
 // ---------------------------------------------------------------------------------------------------- tela ativo por ativo
+const vp = (a) => a.periodos?.[per]?.var;
 const ORD = {
-    queda: ['Maior queda', (a, b) => (a.var_rs ?? 1e12) - (b.var_rs ?? 1e12)],
-    alta: ['Maior alta', (a, b) => (b.var_rs ?? -1e12) - (a.var_rs ?? -1e12)],
-    posicao: ['Maior posição', (a, b) => (b.valor || 0) - (a.valor || 0)],
+    queda: ['Maior queda', (a, b) => (vp(a) ?? 1e12) - (vp(b) ?? 1e12)],
+    alta: ['Maior alta', (a, b) => (vp(b) ?? -1e12) - (vp(a) ?? -1e12)],
+    posicao: ['Maior posição', (a, b) => (b.valor_brl || 0) - (a.valor_brl || 0)],
     az: ['A–Z', (a, b) => String(a.codigo).localeCompare(String(b.codigo))],
     provento: ['Provento próximo', (a, b) => String(a.proximo?.data || '9999') .localeCompare(String(b.proximo?.data || '9999'))],
 };
 export function fecharRVDia() { document.getElementById('rz-rvdia')?.remove(); tela = null; }
-export async function abrirRVDia(aba = 'fii') {
+export async function abrirRVDia(aba = 'acao') {
     garantirCss(); fecharRVDia();
     tela = { aba, ord: 'queda' };
     const el = document.createElement('div'); el.id = 'rz-rvdia'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-    el.innerHTML = `<div class="rd-top"><button type="button" data-rd-fechar aria-label="Voltar"><svg data-lucide="chevron-left"></svg></button><h2>Renda variável no dia</h2></div>
+    el.innerHTML = `<div class="rd-top"><button type="button" data-rd-fechar aria-label="Voltar"><svg data-lucide="chevron-left"></svg></button><h2>Renda variável</h2></div>
       <div class="rd-corpo"><div class="rz-card">${typeof rzSk === 'function' ? rzSk('linhas', 6) : ''}</div></div>`;
     document.body.appendChild(el);
     el.querySelector('[data-rd-fechar]').addEventListener('click', fecharRVDia);
@@ -120,30 +156,37 @@ export async function abrirRVDia(aba = 'fii') {
 const corpo = (html) => { const c = document.querySelector('#rz-rvdia .rd-corpo'); if (c) { c.innerHTML = html; icones(); } };
 function desenhar() {
     if (!tela || !ult) return;
-    const cl = ult.classes || {}, c = cl[tela.aba] || { n: 0 };
-    const abas = [['fii', 'FIIs', cl.fii?.n || 0], ['acao', 'Ações', cl.acao?.n || 0]]
+    const rs = ult.resumo || {}, c = rs[tela.aba] || { n: 0 }, ext = tela.aba === 'exterior';
+    const abas = [['acao', 'Ações', rs.acao?.n || 0], ['fii', 'FIIs', rs.fii?.n || 0], ['exterior', 'Exterior', rs.exterior?.n || 0]]
         .map(([k, t, n]) => `<button type="button" class="rz-chip${tela.aba === k ? ' rz-on' : ''}" data-rd-aba="${k}">${t} · ${n}</button>`).join('');
     const ords = Object.entries(ORD).map(([k, [t]]) => `<button type="button" class="rz-chip${tela.ord === k ? ' rz-on' : ''}" data-rd-ord="${k}">${t}</button>`).join('');
-    const quando = ult.preco_data ? `Cotação de ${dia(ult.preco_data)}${ult.ant_data ? ' contra ' + dia(ult.ant_data) : ''}` : 'Sem cotação';
+    const quando = ult.preco_data ? `Cotação de ${dia(ult.preco_data)}` : 'Sem cotação';
     const lista = (ult.ativos || []).filter(a => a.tipo === tela.aba).sort(ORD[tela.ord][1]);
+    const dolar = Number(ult.dolar || 0);
     const linhas = lista.map(a => {
-        const nr = (a.nao_recebido || [])[0];
+        const nr = (a.nao_recebido || [])[0], p = a.periodos?.[per] || {};
         const tags = (nr ? `<span class="rd-tg rd-n">não recebido ${dia(nr.data)}</span>` : a.proximo ? `<span class="rd-tg">paga ${dia(a.proximo.data)} · ${brl(a.proximo.valor)}</span>` : '')
             + (['confirmar', 'mudou'].includes(a.gestor) ? '<span class="rd-tg rd-ia">gestor a conferir</span>' : '');
         const q = Number(a.quantidade || 0).toLocaleString('pt-BR', { maximumFractionDigits: 4 });
+        const m = ext ? usd : brl, fs = ext ? sinalU : sinal;
+        const desc = `${q} ${a.tipo === 'fii' ? 'cotas' : 'ações'} × ${a.preco != null ? m(a.preco) + ' = ' + m(a.valor) : 'sem cotação'}`
+            + (ext && a.valor_brl != null ? `<span>${brl(a.valor_brl)} · PM ${usd(a.pm)}</span>` : `<span>PM ${m(a.pm)}</span>`);
         return `<div class="rd-at" role="button" tabindex="0" data-rd-con="${esc((a.contratos || [])[0] || '')}">
-          <div class="rd-tx"><b>${esc(a.codigo)}</b>${tags}<span>${q} ${a.tipo === 'fii' ? 'cotas' : 'ações'} × ${a.preco != null ? brl(a.preco) + ' = ' + brl(a.valor) : 'sem cotação'}</span></div>
-          <div class="rd-vl">${a.var_pct != null ? `<b class="${cor(a.var_rs)}">${pct(a.var_pct)}</b><span class="${cor(a.var_rs)}">${sinal(a.var_rs)}</span>` : '<span class="rd-mut">—</span>'}</div></div>`;
+          <div class="rd-tx"><b>${esc(a.codigo)}</b>${tags}<span>${desc}</span></div>
+          <div class="rd-vl">${p.pct != null ? `<b class="${cor(p.var)}">${pct(p.pct)}</b><span class="${cor(p.var)}">${fs(p.var)}</span>${ext && dolar ? `<span class="rd-mut">${sinal(p.var * dolar)} em R$</span>` : ''}` : '<span class="rd-mut">—</span>'}</div></div>`;
     }).join('');
-    const p = c.base ? c.var_rs / c.base * 100 : 0;
+    const p = c.periodos?.[per] || {}, cb = ext ? rs.exterior_brl : null, pb = cb?.periodos?.[per] || {};
     corpo(`<div class="rz-chips" style="margin-bottom:8px">${abas}</div>
-      <p class="rz-desc" style="margin:0 2px 8px">${esc(quando)}</p>
-      ${c.n ? `<div class="rd-res"><span class="rd-mut">${brl(c.valor)} · ${c.sobe} subiram · ${c.cai} caíram</span><b class="${cor(c.var_rs)}">${sinal(c.var_rs)} · ${pct(p)}</b></div>
+      ${botoesPer()}
+      <p class="rz-desc" style="margin:0 2px 8px">${esc(quando)}${ext && dolar ? ` · dólar R$ ${br(dolar, 4)}` : ''}</p>
+      ${c.n ? `<div class="rd-res"><span class="rd-mut">${ext ? usd(c.valor) : brl(c.valor)} · acumulado ${pctOu(c.acum_pct)}</span><b class="${cor(p.var)}">${p.var != null ? (ext ? sinalU(p.var) : sinal(p.var)) + ' · ' + pctOu(p.pct) : '—'}</b></div>
+        ${cb ? `<div class="rd-res"><span class="rd-mut">em R$ ${brl(cb.valor)} · acumulado ${pctOu(cb.acum_pct)}</span><b class="${cor(pb.var)}">${pb.var != null ? sinal(pb.var) + ' · ' + pctOu(pb.pct) : '—'}</b></div>` : ''}
         <div class="rz-chips" style="margin-bottom:8px">${ords}</div><div class="rz-card">${linhas}</div>`
-        : `<div class="rz-card"><p class="rz-desc">${tela.aba === 'acao' ? 'Nenhuma ação em aberto. Quando houver, cada ação aparece aqui com a variação do dia e o próximo dividendo ou JCP.' : 'Nenhum FII em aberto.'}</p></div>`}`);
+        : `<div class="rz-card"><p class="rz-desc">${ext ? 'Nenhum ativo no exterior. Cadastre a conta da corretora com a moeda Dólar e lance as ações nela.' : tela.aba === 'acao' ? 'Nenhuma ação em aberto.' : 'Nenhum FII em aberto.'}</p></div>`}`);
     const raiz = document.getElementById('rz-rvdia'); if (!raiz) return;
     raiz.querySelectorAll('[data-rd-aba]').forEach(b => b.addEventListener('click', () => { tela.aba = b.dataset.rdAba; desenhar(); }));
     raiz.querySelectorAll('[data-rd-ord]').forEach(b => b.addEventListener('click', () => { tela.ord = b.dataset.rdOrd; desenhar(); }));
+    raiz.querySelectorAll('[data-rd-per]').forEach(b => b.addEventListener('click', () => { per = b.dataset.rdPer; desenhar(); }));
     raiz.querySelectorAll('[data-rd-con]').forEach(r => {
         const abrir = () => { const id = r.dataset.rdCon; if (!id || typeof window.abrirFichaContrato !== 'function') return; fecharRVDia(); window.abrirFichaContrato(id); };
         r.addEventListener('click', abrir); r.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrir(); } });

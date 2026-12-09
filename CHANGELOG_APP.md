@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.490.185) — import map: resultados 2.31.0 e investimentos-rv-dia 1.0.0 (card Renda variável hoje e a tela
+ativo por ativo, FIIs e Ações; dem 885410f9).
+------------------------------------------------------------------
+Versões anteriores (v1.490.184 … v1.490.184): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.490.184) — import map: funcionarios-casa 1.2.0 (Veio, Faltou e Paguei pela regra única fn_diarias_tratar/fn_diarias_em_aberto; dem e6e83aa1).
 ------------------------------------------------------------------
 Versões anteriores (v1.490.183 … v1.490.183): CHANGELOG_APP.md, na raiz do
