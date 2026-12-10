@@ -1,8 +1,13 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.33.0 (09/12/2026 — estrela em todo card do Hoje)
+// VERSÃO: Beta v2.34.0 (09/12/2026 — Seu ano em família)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.34.0) (09/12/2026, sessão 20261209-2235-familia-retrospectiva, demanda 29ada4f1; FICHA_RETROSPECTIVA_FAMILIA_RAIZ
+//   v1.0.0, de acordo do Nicola 09/12 22:32) — na lente Família, antes do Por vida, a seção "Seu ano em família" (js/hoje-familia.js):
+//   seletor Ano · Mês · Semana e os cards ramo.familia.viagens, crescimento, saude, diarias, calendario e documentos, que também vão
+//   para "Seus favoritos". O Hoje passa a vigiar as estrelas (vigiarEstrelas): card que se redesenha sozinho, como Renda variável hoje,
+//   não perde mais a estrela. Versão anterior: 2.33.0
 // NOVIDADES (Beta v2.33.0) (09/12/2026, sessão 20261209-2225-hoje-favoritos-3, demanda a707c5b7; pedido do Nicola 22:20 "todo card
 //   deveria ter estrela; se é o mesmo card, traga já com status da estrela") — a estrela vale em toda lente: Resultado mês a mês, Por
 //   grupo, Performance, Carteira × indicadores e os de locação levam o MESMO código de Todo o patrimônio (hoje.*), então a estrela já vem
@@ -162,11 +167,12 @@
 // Versões anteriores (v2.5.0 … v2.5.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.33.0';
+export const VERSAO = '2.34.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa, montarSecaoFavoritos,
-    ramoDoCodigo, reestrelar } from './hoje-favoritos.js';
+    ramoDoCodigo, reestrelar, vigiarEstrelas } from './hoje-favoritos.js';
+import { montarSecaoFamilia } from './hoje-familia.js'; // v2.34.0 — Seu ano em família
 
 // ---------------------------------------------------------------------
 // Estado do filtro (module-scoped — sobrevive entre renders porque o
@@ -355,6 +361,7 @@ export async function renderResultados(opcoes) {
         heroi.addEventListener('click', abrir); heroi.addEventListener('keydown', abrir);
     }
     devolverArvore(); // v2.18.0
+    vigiarEstrelas(cards); // v2.34.0 — card que se redesenha sozinho não perde a estrela
     // v2.7.0 — num ramo, os cards de Resultados ficam em Todo o patrimônio (as funções ainda não recortam por ramo — F23)
     cards.innerHTML = noRamo ? '<div id="resultados-conteudo"></div>'
         : `<h3 class="rz-plain-title">Resultados · ${filtro.ano}</h3><div id="resultados-conteudo">${rzSk('cards', 3)}</div>`;
@@ -1243,6 +1250,8 @@ function montarCardsDoRamo(ramo, ind) {
         }
     }
 
+    // v2.34.0 (dem 29ada4f1) — Família: "Seu ano em família" (seletor e seis cards) antes do Por vida
+    if (ramo === 'familia') { const sec = montarSecaoFamilia(ind, hf); if (sec) cards.push(sec); }
     // Família: por vida · Outros bens: custo por bem (quanto pesa no valor) · demais: resultado por ativo
     if (porAtivo.length) {
         if (ramo === 'familia') {

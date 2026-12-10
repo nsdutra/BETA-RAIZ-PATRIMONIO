@@ -1,8 +1,11 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/hoje-favoritos.js
-// VERSÃO: Beta v1.0.0 (09/12/2026 — demandas a707c5b7 e bb8a8267)
+// VERSÃO: Beta v1.1.0 (09/12/2026 — estrela que volta sozinha)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v1.1.0) (09/12/2026, sessão 20261209-2235-familia-retrospectiva, demanda a707c5b7; achado no print do Nicola 22:30) —
+//   vigiarEstrelas(raiz): card com código que se redesenha sozinho (Renda variável hoje, trocar período ou pessoa) perdia a estrela;
+//   um MutationObserver no Hoje devolve a estrela a todo [data-rz-card] que ficar sem ela. Versão anterior: 1.0.0
 // NOVIDADES (Beta v1.0.0) (09/12/2026, sessão 20261209-2155-hoje-favoritos, demandas a707c5b7 e bb8a8267;
 //   FICHA_HOJE_FAVORITOS_E_VAZIOS_RAIZ v1.0.0, de acordo do Nicola 09/12 21:54) — favoritos do Hoje:
 //   — marcarCard(codigo, html): dá ao card o código estável (data-rz-card) e a estrela no canto; guarda o html no
@@ -12,7 +15,7 @@
 //   — montarSecaoFavoritos: "Seus favoritos" no topo de Todo o patrimônio, com "Ver todos os ramos" para abrir o
 //     Resultado por ramo. Favorito de ramo desligado ou sem dado não aparece e não é apagado.
 // -----------------------------------------------------------------
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 
 const toast = (m, t) => { if (typeof mostrarToast === 'function') mostrarToast(m, t); };
 const codOk = c => /^[a-z0-9_.]{3,60}$/.test(String(c || ''));
@@ -70,6 +73,22 @@ export function reestrelar(el) {
     if (!el || !el.dataset || !codOk(el.dataset.rzCard) || el.querySelector(':scope > .rz-hf-star')) return;
     el.insertAdjacentHTML('afterbegin', estrelaHtml(el.dataset.rzCard));
     if (typeof rzIcones === 'function') rzIcones();
+}
+
+// v1.1.0 — vigia o Hoje: todo [data-rz-card] sem estrela ganha a estrela de volta (card que se redesenha sozinho).
+const vigiados = new WeakSet();
+export function vigiarEstrelas(raiz) {
+    if (!raiz || vigiados.has(raiz) || typeof MutationObserver === 'undefined') return;
+    vigiados.add(raiz);
+    let pendente = false;
+    new MutationObserver(() => {
+        if (pendente) return;
+        pendente = true;
+        requestAnimationFrame(() => {
+            pendente = false;
+            raiz.querySelectorAll('[data-rz-card]').forEach(el => { if (!el.querySelector(':scope > .rz-hf-star')) reestrelar(el); });
+        });
+    }).observe(raiz, { childList: true, subtree: true });
 }
 
 // "Seus favoritos": cards na ordem marcada. porRamoHtml fica atrás de "Ver todos os ramos" (se não for ele mesmo favorito).

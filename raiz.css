@@ -1,6 +1,11 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.39.0 · 09/12/2026
+   Versão: 1.40.0 · 09/12/2026
+
+   v1.40.0 (09/12/2026, sessão 20261209-2235-familia-retrospectiva, demanda 29ada4f1; FICHA_RETROSPECTIVA_FAMILIA_RAIZ v1.0.0, de acordo
+   do Nicola 09/12 22:32) — "SEU ANO EM FAMÍLIA": cabeçalho com o seletor (.rz-fam-cab), manchete do card (.rz-fam-man), barras de
+   diárias (.rz-fam-barras/.rz-fam-rot), linha de evolução do crescimento (.rz-fam-sp) e etiquetas de eventos (.rz-fam-tags).
+   Versão anterior: 1.39.0
 
    v1.39.0 (09/12/2026, sessão 20261209-2155-hoje-favoritos, demandas a707c5b7 e bb8a8267; FICHA_HOJE_FAVORITOS_E_VAZIOS_RAIZ v1.0.0,
    de acordo do Nicola 09/12 21:54) — FAVORITOS DO HOJE: estrela no canto do card (.rz-hf-star, acesa em --brass), espaço para ela
@@ -2447,3 +2452,18 @@ button.rz-la-g{width:100%;background:none;border:0;cursor:pointer;text-align:lef
 .rz-hf-titulo { display: flex; align-items: center; gap: 6px; }
 .rz-hf-titulo svg { width: 14px; height: 14px; color: var(--brass, #b7791f); fill: currentColor; }
 .rz-hf-todos { width: 100%; margin: 4px 0 12px; }
+
+/* v1.40.0 (dem 29ada4f1) — Seu ano em família (js/hoje-familia.js) */
+.rz-fam-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; }
+.rz-fam-cab .rz-plain-title { margin: 0; }
+.rz-fam-man { font-size: var(--fs-titulo); font-weight: 700; color: var(--pine); margin: 2px 0 6px; line-height: 1.25; }
+.rz-fam-barras { display: flex; align-items: flex-end; gap: 4px; height: 56px; margin: 8px 0 2px; }
+.rz-fam-barras i { flex: 1; background: var(--line, #d8ddda); border-radius: 3px 3px 0 0; min-height: 3px; }
+.rz-fam-barras i.rz-on { background: var(--pine); }
+.rz-fam-rot { display: flex; gap: 4px; font-size: var(--fs-mini); color: var(--muted); }
+.rz-fam-rot span { flex: 1; text-align: center; }
+.rz-fam-sp { width: 90px; height: 28px; flex: none; margin: 0 8px; }
+.rz-fam-sp polyline { fill: none; stroke: var(--pine); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rz-fam-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rz-fam-tags span { font-size: var(--fs-sec); padding: 2px 9px; border-radius: 10px; background: var(--line, #eee); }
+.rz-fam-vazio { margin: 0 0 12px; }

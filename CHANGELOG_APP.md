@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.493.3) — import map: hoje-favoritos 1.0.0 (novo), resultados 2.32.0 e raiz.css 1.39.0 — favoritos do Hoje e card sem
+informação some (dem a707c5b7, bb8a8267).
+------------------------------------------------------------------
+Versões anteriores (v1.493.2 … v1.493.2): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.493.2) — Versões sem rede (dem 7220bf36, T-2016): sem rede, a tela lê o versoes.json guardado pelo SW e mostra os
 módulos com "sem rede" no lugar do site.
 ------------------------------------------------------------------
