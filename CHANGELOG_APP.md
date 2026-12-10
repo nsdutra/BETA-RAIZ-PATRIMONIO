@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.493.0) — tela densa, letra fase 2 e cor do ramo (dem 720492fa, ee5d71f0): font-size em px vira token --fs-* (o recibo
+em PDF e os campos de 16 px ficam); abas do Hoje "Minha gestão" e "Fique por dentro"; raiz.css 1.38.0 e raiz-ui 1.14.0 no import map.
+------------------------------------------------------------------
+Versões anteriores (v1.492.1 … v1.492.1): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.492.1) — import map: investimentos-print 1.2.0 (print em lote, F73: ações e FIIs conferidos pelo código, marcar,
 ajustar e confirmar em lote; sem a lista "Não veio no print"; dem 885410f9).
 ------------------------------------------------------------------

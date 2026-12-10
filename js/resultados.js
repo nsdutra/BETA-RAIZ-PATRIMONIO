@@ -1,8 +1,14 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.32.1 (09/12/2026 — convite no ramo vazio)
+// VERSÃO: Beta v2.33.0 (09/12/2026 — estrela em todo card do Hoje)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.33.0) (09/12/2026, sessão 20261209-2225-hoje-favoritos-3, demanda a707c5b7; pedido do Nicola 22:20 "todo card
+//   deveria ter estrela; se é o mesmo card, traga já com status da estrela") — a estrela vale em toda lente: Resultado mês a mês, Por
+//   grupo, Performance, Carteira × indicadores e os de locação levam o MESMO código de Todo o patrimônio (hoje.*), então a estrela já vem
+//   acesa onde o card é favorito; Resultado por ramo da lente de 2+ ramos é o hoje.por_ramo; Investido por mês de Obras vira
+//   ramo.obras.investido e Indicadores de mercado (Fique por dentro) vira hoje.indicadores_mercado, os dois também em "Seus favoritos".
+//   Versão anterior: 2.32.1
 // NOVIDADES (Beta v2.32.1) (09/12/2026, sessão 20261209-2220-hoje-favoritos-2, demanda bb8a8267; achado no teste do Nicola 22:16) — a nota
 //   "…entram com os registros do dia" de Agro e Pecuária só aparece junto de algum card do ramo; sozinha ela contava como card e
 //   escondia o convite de primeiro cadastro (Pecuária sem animal mostrava só a nota). Versão anterior: 2.32.0
@@ -152,23 +158,11 @@
 //     antigo "Família" de uso (nao_comercial), com o mesmo cálculo de custo.
 //   — Ramo Família: o herói mostra quantos cadastros a família tem (pessoas e pets não têm valor) e os cards
 //     de Resultados não aparecem — as funções de resultado ainda não recortam por ramo.
-// Versão anterior: Beta v2.5.0
-// -----------------------------------------------------------------
-// NOVIDADES (Beta v2.5.0) — sessão 20261003-1707-ux-base; pedido do Nicola 09/10 23:04 (itens 2 a 4):
-//   — Card novo "Contratos por índice" no Patrimônio (fn_carteira_indices_resumo, já existente): barras deitadas
-//     com a fatia do aluguel e o nº de contratos por índice de reajuste, título-conclusão, reajuste médio
-//     ponderado de 12 meses e o atalho "Indicadores e simuladores" (abrirIndicadores). Sem o código
-//     resultados.indicadores o card aparece bloqueado, com o motivo.
-//   — "Sua carteira × indicador" no modelo executivo: título-conclusão, rótulo direto no fim de cada linha,
-//     SVG sem distorcer o texto, e chips para comparar a carteira com até 2 dos 6 indicadores (começa com
-//     IPCA e IGP-M; trocarIndicadorComparacao). Indicador continua linha de referência tracejada (REGRAS §18).
-//   — Indicadores de mercado voltam aos quadrantes, agora em blocos separados (nome e mês no topo, valor,
-//     12 meses embaixo).
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.4.0 … v2.4.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.5.0 … v2.5.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.32.1';
+export const VERSAO = '2.33.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa, montarSecaoFavoritos,
@@ -321,6 +315,8 @@ let geracao = 0; // só o desenho mais novo escreve na tela
 // v2.24.0 (dem 679b2700, Onda 5c) — 2+ ramos na lente: o Resultado por ramo só com os ramos marcados e a soma deles.
 async function renderizarVariosRamos(alvo, minha) {
     const sel = filtro.ramos || [];
+    await carregarFavoritos(); // v2.33.0 — estrela com o estado da pessoa
+    if (minha !== geracao) return;
     const heroiEl = document.getElementById('hoje-heroi-mount');
     if (heroiEl) heroiEl.innerHTML = '';
     let pr = null;
@@ -333,9 +329,9 @@ async function renderizarVariosRamos(alvo, minha) {
     const ramos = pr && pr.pode_ver !== false ? (pr.ramos || []).filter(r => sel.includes(codR(r.codigo))) : [];
     const soma = k => ramos.reduce((t, r) => t + (Number(r[k]) || 0), 0);
     const nomes = ramos.map(r => r.nome).join(' + ') || sel.join(' + ');
-    const card = ramos.length ? montarResultadoPorRamo({ ...pr, ramos, geral: {}, soma_ok: true,
+    const card = ramos.length ? hf('hoje.por_ramo', montarResultadoPorRamo({ ...pr, ramos, geral: {}, soma_ok: true,
         consolidado: { resultado: soma('resultado'), receita: soma('receita'), patrimonio: ramos.filter(r => r.soma_valor !== false).reduce((t, r) => t + (Number(r.patrimonio) || 0), 0) } },
-        { rotuloTot: 'Soma de ' + nomes, nota: 'A soma é das linhas dos ramos marcados na lente. Ocupação, inadimplência, reajustes e o resultado por mês ficam em Todo o patrimônio ou num ramo só.' })
+        { rotuloTot: 'Soma de ' + nomes, nota: 'A soma é das linhas dos ramos marcados na lente. Ocupação, inadimplência, reajustes e o resultado por mês ficam em Todo o patrimônio ou num ramo só.' })) // v2.33.0 — mesmo card do Todo o patrimônio
         : `<div class="rz-card"><p class="rz-desc">${pr && pr.pode_ver === false || !podeVerPorRamo() ? 'O resultado por ramo não está liberado no seu plano ou perfil.' : 'Nenhum resultado dos ramos marcados no ano.'}</p></div>`;
     devolverArvore();
     alvo.innerHTML = card;
@@ -717,8 +713,8 @@ async function renderizarConteudo() {
         if (heroiR) heroiR.innerHTML = montarHeroiRamo(qtd == null ? null : { qtd, valor: 0, ind: indFam, mensal: mensalF.error ? [] : (mensalF.data || []) });
         const famCards = [
             montarCardsDoRamo(p_ramo, indFam), // v2.11.0
-            mensalF.error ? '' : montarGraficoMensal(mensalF.data || []),
-            grupoF.error ? '' : montarPorGrupo(grupoF.data || []),
+            mensalF.error ? '' : hf('hoje.mensal', montarGraficoMensal(mensalF.data || [])), // v2.33.0 — mesmo card, mesma estrela
+            grupoF.error ? '' : hf('hoje.por_grupo', montarPorGrupo(grupoF.data || [])),
         ];
         if (rzDesk() && famCards.some(Boolean)) montarColunasHoje(alvo, [famCards[0]], [famCards[1]], [famCards[2]]); // v2.20.0
         else alvo.innerHTML = famCards.filter(Boolean).join('') || conviteRamo(); // v2.32.0 — convite no lugar do vazio
@@ -809,7 +805,7 @@ async function renderizarConteudo() {
         // v2.11.0 (fatia 8, D8-1) — em Todo o patrimônio o Geral vira uma linha do Resultado por ramo
         // v2.32.0 (dem a707c5b7) — em Todo o patrimônio cada card ganha código e estrela (T); na lente do ramo, só os do ramo
         const consol = !p_ramo && !p_uso && filtro.abrangencia === 'carteira';
-        const T = (cod, h) => (consol ? hf(cod, h) : h);
+        const T = (cod, h) => hf(cod, h); // v2.33.0 — toda lente: o mesmo card leva o mesmo código
         let cardPorRamo = !p_ramo ? T('hoje.por_ramo', montarResultadoPorRamo(porRamo)) : '';
         // v2.9.0 (F23, opção b) — Geral: o que foi lançado sem ativo; só em Todo o patrimônio, nível carteira (agora só sem o card por ramo)
         let cardGeral = '';
@@ -831,7 +827,7 @@ async function renderizarConteudo() {
         const esq = [
             cardPorRamo, // v2.11.0 — logo abaixo do herói: "qual ramo dá resultado"
             p_ramo ? montarCardsDoRamo(p_ramo, indRamo) : '', // v2.11.0 — os números da operação do ramo
-            p_ramo === 'obras' ? montarGraficoInvestido(indRamo) : T('hoje.mensal', montarGraficoMensal(mensal)), // v2.15.0 (dem 87ff1a11) — Obras: investido por mês
+            p_ramo === 'obras' ? hf('ramo.obras.investido', montarGraficoInvestido(indRamo)) : T('hoje.mensal', montarGraficoMensal(mensal)), // v2.33.0 — investido com estrela // v2.15.0 (dem 87ff1a11) — Obras: investido por mês
             T('hoje.por_grupo', montarPorGrupo(porGrupo)), // v2.3.0
             cardGeral, // v2.9.0 (F23)
         ];
@@ -860,7 +856,13 @@ async function renderizarConteudo() {
                     if (fR && !fR.error && Array.isArray(fR.data)) ind.fgc = fR.data;
                     if (vR && !vR.error && vR.data) ind.inv = vR.data;
                     montarCardsDoRamo(ramosFav[k], ind); // só registra os cards no mapa
+                    if (ramosFav[k] === 'obras') hf('ramo.obras.investido', montarGraficoInvestido(ind)); // v2.33.0
                 });
+            }
+            if (favsLista.includes('hoje.indicadores_mercado')) { // v2.33.0 — card do Fique por dentro também vira favorito
+                const ir = await dbAuth.rpc('fn_indicadores_resumo');
+                if (minha !== geracao) return;
+                if (!ir.error) { ultimosIndicadores = ir.data || []; hf('hoje.indicadores_mercado', montarIndicadoresMercado(ultimosIndicadores)); }
             }
             const visiveis = favsLista.filter(c => cardDoMapa(c) && (!ramoDoCodigo(c) || ramosFav.includes(ramoDoCodigo(c))));
             if (visiveis.length) {
@@ -1273,6 +1275,7 @@ export async function renderIndicadoresMercado(mountId) {
     if (!mount) return;
     if (!mount.innerHTML && typeof rzSkeleton === 'function') mount.innerHTML = `<div class="rz-card">${rzSkeleton('linhas', 3)}</div>`;
     let indicadores = [];
+    await carregarFavoritos(); // v2.33.0 — estrela com o estado da pessoa
     try {
         const { data, error } = await dbAuth.rpc('fn_indicadores_resumo');
         if (error) throw error;
@@ -1283,7 +1286,7 @@ export async function renderIndicadoresMercado(mountId) {
         return;
     }
     ultimosIndicadores = indicadores; // alimenta o ⓘ
-    mount.innerHTML = montarIndicadoresMercado(indicadores);
+    mount.innerHTML = hf('hoje.indicadores_mercado', montarIndicadoresMercado(indicadores)); // v2.33.0 — com estrela
     if (typeof rzIcones === 'function') rzIcones();
 }
 
