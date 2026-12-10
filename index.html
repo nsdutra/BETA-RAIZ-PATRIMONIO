@@ -6,9 +6,11 @@
    (base derivada do RUMO v7.4.2 — histórico de versões anteriores
    preservado abaixo para referência técnica)
 
-   VERSÃO: Beta v1.496.0
-   LINHAS: 15284
+   VERSÃO: Beta v1.497.0
+   LINHAS: 15323
    DATA: 10/12/2026 (sessão 20261209-2155-performance)
+   NOVIDADES (Beta v1.497.0) — Hoje na hora (dem eaeb34b6, de acordo do Nicola 10/12 07:34): na abertura, o Hoje aparece com os
+   números da última vez (guardados no aparelho) e se atualiza sozinho quando a rede responde, uma vez, sem buscar de novo.
    NOVIDADES (Beta v1.496.0) — Hoje mais cedo (dem eaeb34b6): empresa, licença e funcionalidades juntas; leitura repetida em 2,5 s
    vai uma vez ao banco; Patrimônio pré-carrega depois do Hoje; medidor marca acesso, lista e escolha.
    NOVIDADES (Beta v1.495.0) — CSS do Tailwind sai do navegador (dem eaeb34b6, P1.3): o celular não gera mais o CSS a cada abertura;
@@ -17,10 +19,8 @@
    NOVIDADES (Beta v1.494.0) — abertura mais rápida (dem eaeb34b6, P1.0 e P1.1): as 10 cargas do login saem juntas em vez de uma
    esperando a outra; sai a espera de enfeite do splash (800 + 500 ms → 0 + 150 ms); o login grava os tempos da abertura (entrar,
    dados, tela, hoje, casca, rede) no log_acessos, quando o Hoje termina de desenhar ou em 20 s.
-   NOVIDADES (Beta v1.493.6) — import map: porta 1.11.0 (saídas, mensalidades e retiradas em páginas: nada some depois de 1.000 linhas;
-   dem eaeb34b6).
    ------------------------------------------------------------------
-   Versões anteriores (v1.493.5 … v1.493.5): CHANGELOG_APP.md, na raiz do
+   Versões anteriores (v1.493.6 … v1.493.6): CHANGELOG_APP.md, na raiz do
    repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
    das 5 versões mais recentes deste cabeçalho.
 
@@ -2776,7 +2776,7 @@
     <script>
 
         // Fonte ÚNICA da versão exibida no app (splash + Sobre); window.onload aplica nos dois.
-        const APP_VERSAO = "Beta v1.496.0"; // = cabeçalho (nota v1.178.8)
+        const APP_VERSAO = "Beta v1.497.0"; // = cabeçalho (nota v1.178.8)
 
         // ====================================================================
         // v1.105.0 — HELPERS DE SUPERFÍCIE DA GRAMÁTICA ÚNICA
@@ -3393,7 +3393,9 @@
             'fn_fiscal_pendencias_cadastro', 'fn_fiscal_checkup_historico', 'fn_fiscal_competencia', 'fn_fechamento_listar_fechadas',
             'fn_financeiro_totalizadores_por_conta', 'fn_financeiro_totalizador_fechamento', 'fn_apurar_distribuicao',
             'fn_ofertas_renovacao', 'fn_alerta_compartilhar_texto',
-            'fn_saude_patrimonio', 'fn_novidade_sortear', 'fn_funcionalidade_guia']); // v1.313.0 // v1.310.0 — STABLE, só leitura
+            'fn_saude_patrimonio', 'fn_novidade_sortear', 'fn_funcionalidade_guia',
+            'fn_hoje_por_ramo', 'fn_hoje_ramo_indicadores', 'fn_carteira_indicador_series', 'fn_carteira_indices_resumo',
+            'fn_resultado_por_grupo', 'fn_fgc_exposicao', 'fn_investimentos_hoje']); // v1.313.0 // v1.310.0 — STABLE, só leitura
         var RZ_IDB_NOME = 'raiz-cache', RZ_IDB_LOJA = 'respostas', RZ_IDB_VALIDADE = 7 * 86400000;
         var rzIdbPromessa = null, rzPersistPedido = false, rzCacheMaisAntigo = null;
         function rzIdb() {
@@ -3441,6 +3443,22 @@
             try { localStorage.setItem('raiz_dono', uid); } catch (_) { /* sem armazenamento */ }
         }
         var RZ_LEITURAS_RECENTES = new Map();
+        // HOJE NA HORA (dem eaeb34b6): na abertura, as leituras do Hoje saem da última resposta guardada no aparelho e a rede
+        // atualiza por trás; quando todas voltam, o Hoje se redesenha uma vez com os números novos (RZ_HOJE_FRESCO, sem ir de
+        // novo ao banco). Só antes do primeiro toque: depois dele, nada sai guardado, e escrita descarta o que veio da rede.
+        var RZ_HOJE_RAPIDO = new Set(['fn_resumo_resultados', 'fn_alertas_listar', 'fn_resultado_mensal', 'fn_resultado_por_grupo',
+            'fn_performance_carteira', 'fn_carteira_concentracao', 'fn_carteira_reajustes_calendario', 'fn_carteira_revisionais_calendario',
+            'fn_carteira_indicador_series', 'fn_carteira_indices_resumo', 'fn_hoje_por_ramo', 'fn_hoje_ramo_indicadores',
+            'fn_fgc_exposicao', 'fn_investimentos_hoje']);
+        var RZ_HOJE_FRESCO = new Map(), RZ_RAPIDO_EM_CURSO = new Set(), rzAberturaRapida = true, rzRapidoServidos = 0, rzRapidoPendentes = 0, rzUsuarioMexeu = false;
+        ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { rzUsuarioMexeu = true; }, true));
+        function rzHojeDaRede() {
+            if (!rzAberturaRapida || rzRapidoPendentes > 0) return;
+            rzAberturaRapida = false; rzTempo('rede');
+            if (rzRapidoServidos && CLIENTE_ID_SUPABASE && document.getElementById('tab-geral')?.classList.contains('active')
+                && typeof rzRepintarPorRamo === 'function') rzRepintarPorRamo();
+            setTimeout(() => RZ_HOJE_FRESCO.clear(), 15000);
+        }
         async function rzFetchComCache(input, init) {
             init = init || {};
             const url = typeof input === 'string' ? input : (input && input.url) || '';
@@ -3448,11 +3466,29 @@
             const m = url.match(/\/rest\/v1\/(?:rpc\/([A-Za-z0-9_]+))?/);
             const leitura = !!m && (m[1] ? (metodo === 'POST' && RZ_RPC_LEITURA.has(m[1])) : metodo === 'GET');
             const dono = leitura ? rzDonoCache() : null;
-            if (!leitura) RZ_LEITURAS_RECENTES.clear(); // qualquer escrita invalida o que foi lido há pouco
+            if (!leitura) { RZ_LEITURAS_RECENTES.clear(); if (rzUsuarioMexeu) RZ_HOJE_FRESCO.clear(); } // escrita invalida o lido
             if (!dono) return fetch(input, init);
             const chave = dono + '|' + metodo + '|' + url + '|' + (typeof init.body === 'string' ? init.body : '');
             // Leitura igual em andamento ou de menos de 2,5 s é servida pela mesma resposta (o Hoje redesenha quando os ramos
             // chegam); toda escrita limpa o mapa, então nada anterior a uma gravação é devolvido. (dem eaeb34b6)
+            const fresco = RZ_HOJE_FRESCO.get(chave);
+            if (fresco) { RZ_HOJE_FRESCO.delete(chave); return new Response(fresco.corpo, { status: fresco.status, headers: fresco.h }); }
+            if (rzAberturaRapida && !rzUsuarioMexeu && m[1] && RZ_HOJE_RAPIDO.has(m[1])) {
+                const c = await rzIdbGet(chave);
+                if (c && Date.now() - c.t < RZ_IDB_VALIDADE) {
+                    rzRapidoServidos++;
+                    if (!RZ_RAPIDO_EM_CURSO.has(chave)) { // pedido repetido na abertura: mesmo guardado, uma ida só ao banco
+                    RZ_RAPIDO_EM_CURSO.add(chave); rzRapidoPendentes++;
+                    fetch(input, init).then(async resp => {
+                        if (!resp.ok) return;
+                        const corpo = await resp.text(), ct = resp.headers.get('content-type') || 'application/json', cr = resp.headers.get('content-range') || '';
+                        rzIdbPut(chave, { t: Date.now(), status: resp.status, ct, cr, corpo });
+                        RZ_HOJE_FRESCO.set(chave, { status: resp.status, h: cr ? { 'content-type': ct, 'content-range': cr } : { 'content-type': ct }, corpo });
+                    }).catch(() => {}).finally(() => { rzRapidoPendentes--; setTimeout(rzHojeDaRede, 400); }); // 400 ms: espera a leva seguinte do Hoje
+                    }
+                    return new Response(c.corpo, { status: c.status, headers: c.cr ? { 'content-type': c.ct, 'content-range': c.cr } : { 'content-type': c.ct } });
+                }
+            }
             const recente = RZ_LEITURAS_RECENTES.get(chave);
             if (recente && Date.now() - recente.t < 2500) {
                 const r = await recente.p;
@@ -5519,6 +5555,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             perfilLogado = pessoaRow.perfil;
 
             rzTempo('escolha');
+            rzAberturaRapida = true; rzRapidoServidos = 0; rzRapidoPendentes = 0; rzUsuarioMexeu = false; RZ_HOJE_FRESCO.clear(); RZ_RAPIDO_EM_CURSO.clear();
             // Empresa, licença e funcionalidades juntas (só pedem cliente e perfil); a licença fica pronta antes do branding. (dem eaeb34b6)
             const [{ data: clienteRow, error }] = await Promise.all([
                 dbAuth.from('clientes').select('*').eq('id', CLIENTE_ID_SUPABASE).single(),
@@ -5783,7 +5820,9 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
         var rzTemposSoltar = null;
         function rzTempo(marca) {
             if (!(marca in rzTempos)) rzTempos[marca] = Math.round(performance.now());
-            if (marca === 'hoje') { window.dispatchEvent(new Event('raiz:hoje-pronto')); if (rzTemposSoltar) rzTemposSoltar(); }
+            if (marca === 'hoje') { window.dispatchEvent(new Event('raiz:hoje-pronto')); if (!rzRapidoServidos) rzAberturaRapida = false; }
+            const pronto = 'hoje' in rzTempos && (!rzRapidoServidos || 'rede' in rzTempos);
+            if ((marca === 'hoje' || marca === 'rede') && pronto && rzTemposSoltar) rzTemposSoltar();
         }
         function rzLogLoginComTempos(detalhe) {
             let enviado = false;
@@ -5791,12 +5830,12 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
                 if (enviado) return;
                 enviado = true; rzTemposSoltar = null;
                 const nav = performance.getEntriesByType('navigation')[0];
-                registrarLog('login', { ...detalhe, tempos: { ...rzTempos, casca: nav ? Math.round(nav.domContentLoadedEventEnd) : null,
+                registrarLog('login', { ...detalhe, tempos: { ...rzTempos, guardado: rzRapidoServidos, casca: nav ? Math.round(nav.domContentLoadedEventEnd) : null,
                     sw: !!navigator.serviceWorker?.controller, rede: navigator.connection?.effectiveType || null } });
             };
             setTimeout(() => rzTemposSoltar?.(), 20000);
             window.addEventListener('pagehide', () => rzTemposSoltar?.(), { once: true });
-            if ('hoje' in rzTempos) rzTemposSoltar();
+            if ('hoje' in rzTempos && (!rzRapidoServidos || 'rede' in rzTempos)) rzTemposSoltar();
         }
 
         async function entrarNoSistema() {
