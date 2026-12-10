@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.495.0) — CSS do Tailwind sai do navegador (dem eaeb34b6, P1.3): o celular não gera mais o CSS a cada abertura;
+o app carrega o tailwind-raiz.css, gerado na entrega pelo gerar_tailwind.py; o tema (@theme) mora em tailwind-raiz.fonte.css.
+------------------------------------------------------------------
+Versões anteriores (v1.494.1 … v1.494.1): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.494.1) — import map: hoje-familia 1.0.0 e resultados 2.34.0 (Seu ano em família, dem 29ada4f1).
 ------------------------------------------------------------------
 Versões anteriores (v1.494.0 … v1.494.0): CHANGELOG_APP.md, na raiz do

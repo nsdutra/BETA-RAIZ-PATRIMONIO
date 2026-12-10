@@ -1,7 +1,12 @@
 // ============================================================================
 // investimentos-rv-dia.js — Raiz Patrimônio · Ramo Investimentos · renda variável no dia
-// Versão: 1.1.0 · 09/12/2026
+// Versão: 1.2.0 · 10/12/2026
 //
+// v1.2.0 (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; pedido do Nicola 11:46 "ao invés dele atualizar sempre,
+//   ter um botão pra pedir atualização", de acordo 12:59) — o card abre com o último resultado guardado no aparelho (mesmo cache do
+//   Hoje: por login, apagado ao sair) e diz quando foi atualizado; o botão Atualizar vai ao banco (fn_rv_dia, ~1,4 s). Sem nada
+//   guardado, carrega sozinho uma vez. Trocar a pessoa busca de novo. Preenche todo card #hoje-rvdia-card que estiver na tela
+//   (Visão geral e Raio-X) e não se perde se o card entrar depois (favorito que só aparece ao rolar).
 // v1.1.0 (09/12/2026, sessão 20261209-1350-rv-f72, demanda 885410f9; F72 do PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.19.0, protótipo
 //   PROTOTIPO_RV_INDICADORES_E_PRINT_LOTE_RAIZ v1.1.0, de acordo do Nicola 09/12 13:45) — período Dia · 7 dias · Mês · Ano; faixa de mercado
 //   (Ibovespa, IFIX, Nasdaq, S&P 500 e dólar); tabela por classe (Ações, FIIs, Exterior em US$ e em R$, Total) com a variação no período, o
@@ -13,7 +18,7 @@
 //   caíram), proventos em três números (recebido hoje, não recebido, a receber em 7 dias) e chips de diagnóstico. "Ver ativo por ativo"
 //   abre a tela cheia "Renda variável no dia" com abas FIIs · Ações, ordenação e o ativo que abre a ficha do contrato. Dados: fn_rv_dia.
 // ============================================================================
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const db = () => (typeof dbAuth !== 'undefined' ? dbAuth : window.dbAuth);
@@ -28,6 +33,15 @@ const dia = (iso) => String(iso || '').slice(0, 10).split('-').reverse().slice(0
 
 let ult = null;   // último resultado da fn_rv_dia (card e tela usam o mesmo)
 let tela = null;  // { aba, ord }
+let buscando = null; // leitura do banco em andamento (uma só por vez)
+// Guardado no aparelho: o mesmo IndexedDB das respostas do Hoje (rzIdbGet/rzIdbPut do index), chave por login, empresa e pessoa.
+const chaveGuardada = (titular) => {
+    const dono = typeof rzDonoCache === 'function' ? rzDonoCache() : null;
+    return dono && typeof rzIdbGet === 'function' ? `rvdia|${dono}|${cliente()}|${titular || ''}` : null;
+};
+const VALIDADE = 7 * 86400000;
+const hora = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const diaHora = (t) => { const d = new Date(t), h = new Date(); return d.toDateString() === h.toDateString() ? 'hoje às ' + hora(t) : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + hora(t); };
 let per = 'dia'; // período do card e da tela (dia, d7, mes, ano)
 const PER = [['dia', 'Dia'], ['d7', '7 dias'], ['mes', 'Mês'], ['ano', 'Ano']];
 const usd = (v) => (Number(v) < 0 ? '− ' : '') + 'US$ ' + br(Math.abs(Number(v) || 0));
@@ -67,6 +81,9 @@ function garantirCss() {
 .rd-tb{width:100%;border-collapse:collapse;font-size:var(--fs-min)}.rd-tb th{font-weight:500;color:var(--muted);text-align:right;padding:4px 2px}.rd-tb th:first-child{text-align:left}
 .rd-tb td{padding:7px 2px;border-top:1px solid var(--line);text-align:right;vertical-align:top}.rd-tb td:first-child{text-align:left;font-weight:600}
 .rd-tb td small{display:block;font-weight:400;color:var(--muted)}.rd-tb tr.rd-sub td{border-top:0;padding-top:0}.rd-tb tr.rd-sub td:first-child{font-weight:400;padding-left:10px}.rd-tb tr.rd-tot td{font-weight:700}`;
+    s.textContent += `.rd-atu{margin-left:auto;display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);color:var(--pine);font-size:var(--fs-min);font-weight:600}
+.rd-atu svg{width:14px;height:14px}.rd-atu:disabled{opacity:.6}.rd-girando svg{animation:rd-gira 1s linear infinite}@keyframes rd-gira{to{transform:rotate(360deg)}}
+.rd-quando{margin:-4px 0 8px;font-size:var(--fs-min);color:var(--muted)}`;
     document.head.appendChild(s);
 }
 
@@ -76,15 +93,44 @@ export function cardRVDiaHtml() {
     garantirCss();
     return `<div class="rz-card" id="hoje-rvdia-card"><div class="rz-card-h"><h3>Renda variável hoje</h3></div>${typeof rzSk === 'function' ? rzSk('linhas', 3) : ''}</div>`;
 }
-export async function preencherCardRVDia(titular = null) {
+export async function preencherCardRVDia(titular = null, { forcar = false } = {}) {
     garantirCss();
-    const { data, error } = await db().rpc('fn_rv_dia', { p_cliente_id: cliente(), p_titular: titular || null });
-    const el = document.getElementById('hoje-rvdia-card'); if (!el) return; // o Hoje pode ter sido redesenhado no meio
-    if (error) { console.warn('[rv-dia]', error.message); el.remove(); return; }
-    ult = { ...(data || {}), titular };
-    const rs = ult.resumo || {};
-    if (!(rs.fii?.n || rs.acao?.n || rs.exterior?.n)) { el.remove(); return; }
-    desenharCard(el);
+    titular = titular || null;
+    if (!forcar && ult && ult.titular === titular) { desenharCards(); return; } // já lido nesta abertura: só desenha
+    const k = chaveGuardada(titular);
+    if (!forcar && k) {
+        const g = await rzIdbGet(k);
+        if (g && g.dado && Date.now() - g.t < VALIDADE) { ult = { ...g.dado, titular, em: g.t }; desenharCards(); return; }
+    }
+    await buscarRVDia(titular, k);
+}
+// A única ida ao banco do card: no primeiro uso, no botão Atualizar e ao trocar a pessoa.
+async function buscarRVDia(titular, k = chaveGuardada(titular)) {
+    if (buscando) return buscando;
+    marcarAtualizando(true);
+    buscando = (async () => {
+        const { data, error } = await db().rpc('fn_rv_dia', { p_cliente_id: cliente(), p_titular: titular });
+        if (error) {
+            console.warn('[rv-dia]', error.message);
+            if (ult) { marcarAtualizando(false); if (typeof mostrarToast === 'function') mostrarToast('Não deu para atualizar agora.', 'danger'); }
+            else document.querySelectorAll('#hoje-rvdia-card').forEach(el => el.remove());
+            return;
+        }
+        const em = Date.now();
+        ult = { ...(data || {}), titular, em };
+        if (k) rzIdbPut(k, { t: em, dado: data || {} });
+        desenharCards();
+    })().finally(() => { buscando = null; });
+    return buscando;
+}
+function marcarAtualizando(on) {
+    document.querySelectorAll('#hoje-rvdia-card [data-rd-atualizar]').forEach(b => { b.disabled = on; b.classList.toggle('rd-girando', on); });
+}
+function desenharCards() {
+    const rs = ult?.resumo || {};
+    const els = document.querySelectorAll('#hoje-rvdia-card');
+    if (!(rs.fii?.n || rs.acao?.n || rs.exterior?.n)) { els.forEach(el => el.remove()); return; }
+    els.forEach(el => desenharCard(el));
 }
 function botoesPer() { return `<div class="rd-per">${PER.map(([k, t]) => `<button type="button" class="${per === k ? 'rz-on' : ''}" data-rd-per="${k}">${t}</button>`).join('')}</div>`; }
 function desenharCard(el) {
@@ -108,8 +154,9 @@ function desenharCard(el) {
     if (dg.abaixo_pm) chips.push(`<span class="rd-chip">${dg.abaixo_pm} abaixo do preço médio</span>`);
     const semCot = Object.values(ult.classes || {}).reduce((t, c) => t + (c.sem_cotacao || 0), 0);
     if (semCot) chips.push(`<span class="rd-chip">${semCot} sem cotação</span>`);
-    const quando = ult.preco_data ? `cotação de ${dia(ult.preco_data)}` : 'sem cotação';
-    el.innerHTML = `<div class="rz-card-h"><h3>Renda variável hoje</h3><span class="rz-sub">${esc(quando)}</span></div>
+    const quando = (ult.preco_data ? `cotação de ${dia(ult.preco_data)}` : 'sem cotação') + (ult.em ? ` · atualizado ${diaHora(ult.em)}` : '');
+    el.innerHTML = `<div class="rz-card-h"><h3>Renda variável hoje</h3><button type="button" class="rd-atu" data-rd-atualizar aria-label="Atualizar a renda variável"><svg data-lucide="refresh-cw"></svg> Atualizar</button></div>
+      <p class="rd-quando">${esc(quando)}</p>
       ${botoesPer()}
       ${mercado ? `<div class="rd-mk">${mercado}</div>` : ''}
       <table class="rd-tb"><thead><tr><th></th><th>No período</th><th>Acumulado<br>s/ PM</th><th>TIR a.a.</th><th>DY 12m<br>PM · VM</th></tr></thead><tbody>
@@ -122,6 +169,7 @@ function desenharCard(el) {
       ${chips.length ? `<div class="rd-chips">${chips.join('')}</div>` : ''}
       <button type="button" class="rd-mais" data-rd-abrir>Ver ativo por ativo<svg data-lucide="chevron-right" style="width:16px;height:16px"></svg></button>`;
     el.querySelectorAll('[data-rd-per]').forEach(b => b.addEventListener('click', () => { per = b.dataset.rdPer; desenharCard(el); }));
+    el.querySelector('[data-rd-atualizar]')?.addEventListener('click', ev => { ev.stopPropagation(); buscarRVDia(ult?.titular || null); });
     el.querySelector('[data-rd-abrir]')?.addEventListener('click', () => abrirRVDia(rs.acao?.n ? 'acao' : rs.fii?.n ? 'fii' : 'exterior'));
     icones();
 }

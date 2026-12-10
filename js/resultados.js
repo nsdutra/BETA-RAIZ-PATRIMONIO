@@ -1,8 +1,12 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.36.0 (10/12/2026 — Hoje leve com Raio-X)
+// VERSÃO: Beta v2.37.0 (10/12/2026 — Renda variável sob pedido)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.37.0) (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; pedido do Nicola 11:46, de acordo 12:59) —
+//   o card Renda variável hoje só é preenchido depois de estar na tela (antes, o favorito que entrava ao rolar ficava carregando para
+//   sempre); a leitura (fn_rv_dia) deixa de sair a cada desenho do ramo Investimentos: o card usa o guardado no aparelho e o botão
+//   Atualizar (js/investimentos-rv-dia.js 1.2.0). Versão anterior: 2.36.0
 // NOVIDADES (Beta v2.36.0) (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_HOJE_LEVE_RAIOX v1.0.0 e
 //   PROTOTIPO_HOJE_LEVE_RAIZ v1.1.0, de acordo do Nicola 10/12 08:20) — (a) a Visão geral do Hoje passa a ter 4 cards genéricos
 //   (js/hoje-leve.js), que pedem cerca de 0,3 s ao banco; (b) os favoritos (até 10, de qualquer ramo) vêm logo abaixo e cada um só
@@ -176,7 +180,7 @@
 // Versões anteriores (v2.5.0 … v2.5.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.36.0';
+export const VERSAO = '2.37.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
@@ -351,6 +355,7 @@ async function renderizarVariosRamos(alvo, minha) {
     const secao = await secaoDosRamos(sel, minha); // v2.36.0 — Raio-X: os cards de cada ramo marcado
     if (minha !== geracao) return;
     alvo.innerHTML = card + secao;
+    rvNaTela(alvo); // v2.37.0
     if (typeof rzIcones === 'function') rzIcones();
 }
 
@@ -859,6 +864,7 @@ async function renderizarConteudo() {
             alvo.innerHTML = [...esq, cInvest, cIndice, cIndicador, ...fim, cPerf, secaoRamos].filter(Boolean).join('');
         }
         if (cInvest) preencherCardInvestimentos(minha, alvo.querySelector('#hoje-invest-card')).catch(e => console.warn('[resultados] investimentos:', e?.message)); // v2.23.0
+        rvNaTela(alvo); // v2.37.0
 
         if (typeof rzIcones === 'function') rzIcones();
         ligarBarrasCalendario('.rz-res-barra-mes', reajustes, abrirResultadosMesReajuste);
@@ -952,6 +958,7 @@ async function montarFavoritosLeve(minha) {
         if (cod === 'hoje.reajustes') ligarBarrasCalendario('.rz-res-barra-mes', dado || [], abrirResultadosMesReajuste);
         if (cod === 'hoje.revisionais') ligarBarrasCalendario('.rz-res-barra-revisional', dado || [], abrirResultadosMesRevisional);
         if (cod === 'hoje.investimentos') preencherCardInvestimentos(geracao, caixa.querySelector('#hoje-invest-card')).catch(e => console.warn('[resultados] investimentos:', e?.message));
+        if (cod === 'ramo.investimentos.renda_variavel') rvNaTela(caixa); // v2.37.0
         if (typeof rzIcones === 'function') rzIcones();
     };
     const els = [...caixa.querySelectorAll('[data-rz-fav]')];
@@ -1360,7 +1367,7 @@ function montarCardsDoRamo(ramo, ind) {
     // v2.28.0 (F42) — Investimentos: o card da carteira (risco e índice), antes do FGC.
     if (ramo === 'investimentos' && ind.inv && (Number(ind.inv.total) > 0 || invTitular.k)) push('carteira', montarCardInvestimentos(ind.inv));
     // v2.31.0 (F71) — Renda variável hoje: esqueleto agora, dados do módulo depois (sem FII nem ação, o card some sozinho)
-    if (ramo === 'investimentos') { push('renda_variavel', cardRVDiaEsqueleto()); preencherRVDia(); }
+    if (ramo === 'investimentos') push('renda_variavel', cardRVDiaEsqueleto()); // v2.37.0 — preenchido depois de estar na tela (rvNaTela)
 
     // v2.26.0 (I4) — Investimentos: exposição ao FGC por banco, em % do limite de R$ 250 mil (as 5 maiores). Traço = limite.
     if (ramo === 'investimentos' && Array.isArray(ind.fgc) && ind.fgc.length) {
@@ -1684,7 +1691,8 @@ window.abrirInfoInvestimentosHoje = () => {
 // Pessoas donas das contas de investimento: da empresa pelo id, externas por 'ext:<nome>' (a mesma chave do FGC).
 // v2.31.0 (F71) — card "Renda variável hoje" (js/investimentos-rv-dia.js), com a pessoa do card Investimentos
 const cardRVDiaEsqueleto = () => `<div class="rz-card" id="hoje-rvdia-card"><div class="rz-card-h"><h3>Renda variável hoje</h3></div>${typeof rzSk === 'function' ? rzSk('linhas', 3) : ''}</div>`;
-const preencherRVDia = () => import('./investimentos-rv-dia.js').then(m => m.preencherCardRVDia(invTitular.k)).catch(e => console.warn('[resultados] rv-dia:', e?.message || e));
+const preencherRVDia = (opc) => import('./investimentos-rv-dia.js').then(m => m.preencherCardRVDia(invTitular.k, opc)).catch(e => console.warn('[resultados] rv-dia:', e?.message || e));
+const rvNaTela = el => { if (el && el.querySelector('#hoje-rvdia-card')) preencherRVDia(); }; // v2.37.0
 window.escolherPessoaInvestimentos = async () => {
     const { data: ats } = await dbAuth.from('cofre_ativos').select('id').eq('cliente_id', CLIENTE_ID_SUPABASE).eq('ramo', 'investimentos').eq('status', 'ativo');
     const ids = (ats || []).map(a => a.id);

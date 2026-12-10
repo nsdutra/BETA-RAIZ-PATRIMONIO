@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-10T11:35:57",
+  "gerado_em": "2026-12-10T16:07:18",
   "arquivos": {
-    "index.html": "1.498.0",
+    "index.html": "1.498.1",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.118.1",
@@ -28,7 +28,7 @@
     "js/comum-sobre.js": "1.5.1",
     "js/comum-endereco.js": "1.2.1",
     "js/comum-partes.js": "1.0.0",
-    "js/resultados.js": "2.36.0",
+    "js/resultados.js": "2.37.0",
     "js/indicadores.js": "1.3.1",
     "js/configuracao-inicial.js": "1.2.0",
     "js/relatorios-executivos.js": "1.32.1",
@@ -84,7 +84,7 @@
     "js/alimentacao-casa.js": "1.5.0",
     "js/saude-pet.js": "1.1.0",
     "js/saude-vacinas.js": "1.0.0",
-    "js/investimentos-rv-dia.js": "1.1.0",
+    "js/investimentos-rv-dia.js": "1.2.0",
     "js/hoje-favoritos.js": "1.2.0",
     "js/hoje-familia.js": "1.0.1",
     "js/hoje-leve.js": "1.0.0",
@@ -93,7 +93,7 @@
   },
   "detalhes": {
     "index.html": {
-      "linhas": 15300,
+      "linhas": 15301,
       "funcoes": 79
     },
     "sw.js": {
@@ -197,7 +197,7 @@
       "funcoes": 6
     },
     "js/resultados.js": {
-      "linhas": 2094,
+      "linhas": 2102,
       "funcoes": 88
     },
     "js/indicadores.js": {
@@ -421,8 +421,8 @@
       "funcoes": 5
     },
     "js/investimentos-rv-dia.js": {
-      "linhas": 194,
-      "funcoes": 8
+      "linhas": 242,
+      "funcoes": 11
     },
     "js/hoje-favoritos.js": {
       "linhas": 131,
