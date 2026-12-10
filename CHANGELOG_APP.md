@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.491.0) — Compartilhar para o Raiz (dem c415e8fd): depois do login, se o menu Compartilhar do Android deixou
+arquivo (RaizDevice.recebidos), abre o envio do Cofre com ele (cofre-documentos 2.48.0); o Sair apaga o que não foi enviado.
+------------------------------------------------------------------
+Versões anteriores (v1.490.185 … v1.490.185): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.490.185) — import map: resultados 2.31.0 e investimentos-rv-dia 1.0.0 (card Renda variável hoje e a tela
 ativo por ativo, FIIs e Ações; dem 885410f9).
 ------------------------------------------------------------------

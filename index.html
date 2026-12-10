@@ -6,9 +6,11 @@
    (base derivada do RUMO v7.4.2 — histórico de versões anteriores
    preservado abaixo para referência técnica)
 
-   VERSÃO: Beta v1.493.1
-   LINHAS: 15460
-   DATA: 09/12/2026 (sessão 20261209-1350-rv-f72)
+   VERSÃO: Beta v1.493.2
+   LINHAS: 15459
+   DATA: 09/12/2026 (sessão 20261208-1945-app-android)
+   NOVIDADES (Beta v1.493.2) — Versões sem rede (dem 7220bf36, T-2016): sem rede, a tela lê o versoes.json guardado pelo SW e mostra os
+   módulos com "sem rede" no lugar do site.
    NOVIDADES (Beta v1.493.1) — import map: investimentos-rv-dia 1.1.0 (F72: período Dia · 7 dias · Mês · Ano, mercado com o dólar, por classe
    acumulado sobre o PM, TIR e DY; ativo por ativo com Ações · FIIs · Exterior em US$ e R$; dem 885410f9).
    NOVIDADES (Beta v1.493.0) — tela densa, letra fase 2 e cor do ramo (dem 720492fa, ee5d71f0): font-size em px vira token --fs-* (o recibo
@@ -17,10 +19,8 @@
    ajustar e confirmar em lote; sem a lista "Não veio no print"; dem 885410f9).
    NOVIDADES (Beta v1.492.0) — aviso de versão nova (dem 7220bf36): depois do login e ao voltar ao app, rzVerificarVersaoNova (raiz-ui 1.13.0)
    compara com o versoes.json e mostra a faixa "Versão nova do Raiz. Atualizar"; o Recarregar módulos preserva o raiz-compartilhados.
-   NOVIDADES (Beta v1.491.0) — Compartilhar para o Raiz (dem c415e8fd): depois do login, se o menu Compartilhar do Android deixou
-   arquivo (RaizDevice.recebidos), abre o envio do Cofre com ele (cofre-documentos 2.48.0); o Sair apaga o que não foi enviado.
    ------------------------------------------------------------------
-   Versões anteriores (v1.490.185 … v1.490.185): CHANGELOG_APP.md, na raiz do
+   Versões anteriores (v1.491.0 … v1.491.0): CHANGELOG_APP.md, na raiz do
    repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
    das 5 versões mais recentes deste cabeçalho.
 
@@ -2842,7 +2842,7 @@
     <script>
 
         // Fonte ÚNICA da versão exibida no app (splash + Sobre); window.onload aplica nos dois.
-        const APP_VERSAO = "Beta v1.493.1"; // = cabeçalho (nota v1.178.8)
+        const APP_VERSAO = "Beta v1.493.2"; // = cabeçalho (nota v1.178.8)
 
         // ====================================================================
         // v1.105.0 — HELPERS DE SUPERFÍCIE DA GRAMÁTICA ÚNICA
@@ -3205,12 +3205,11 @@
                 btn.setAttribute('aria-disabled', off ? 'true' : 'false');
             });
         }
-        // v1.130.0 — recarga do conjunto ao voltar pro app (mudança feita na
-        // Gestão vale em segundos, sem relogar). Uma vez por minuto no máximo.
+        // Ao voltar ao app: recarrega as funcionalidades (no máx. 1x/min) e confere versão nova.
         let _ultimaRecargaFunc = 0;
         document.addEventListener('visibilitychange', async () => {
             if (document.visibilityState !== 'visible' || !CLIENTE_ID_SUPABASE) return;
-            window.rzVerificarVersaoNova?.(APP_VERSAO, rzRecarregarModulos); // dem 7220bf36
+            window.rzVerificarVersaoNova?.(APP_VERSAO, rzRecarregarModulos);
             if (Date.now() - _ultimaRecargaFunc < 60000) return;
             _ultimaRecargaFunc = Date.now();
             await carregarFuncionalidadesLiberadas();
@@ -3224,7 +3223,7 @@
             const corpo = sheet.querySelector('#rz-versoes-corpo');
             const ts = Date.now();
             let esperado = null;
-            try { esperado = await (await fetch('versoes.json?v=' + ts, { cache: 'no-store' })).json(); } catch (e) { /* sem versoes.json ainda */ }
+            try { esperado = await (await fetch('versoes.json?v=' + ts, { cache: 'no-store' })).json(); } catch (e) { try { esperado = await (await caches.match('versoes.json', { ignoreSearch: true })).json(); } catch (_) { /* segue */ } } // dem 7220bf36
             const arquivos = esperado ? Object.keys(esperado.arquivos) : [];
             const lerVersaoNoSite = async (arq) => {
                 try {
@@ -3245,7 +3244,7 @@
                 let st = 'ok', motivo = 'em dia';
                 if (site && cmp(site, esp) < 0) { st = 'warn'; motivo = 'não publicado — no ar ' + site; }
                 else if (carregada && site && cmp(carregada, site) < 0) { st = 'warn'; motivo = 'cache segurou ' + carregada; }
-                else if (!site) { st = 'neu'; motivo = 'não consegui ler no site'; }
+                else if (!site) { st = 'neu'; motivo = navigator.onLine === false ? 'sem rede' : 'não consegui ler no site'; }
                 return { arq, esp, site, carregada, st, motivo };
             }));
             const bots = await dbAuth.from('edge_function_versoes').select('funcao, versao, ultimo_boot').order('funcao').then(r => r.data || []).catch(() => []);
