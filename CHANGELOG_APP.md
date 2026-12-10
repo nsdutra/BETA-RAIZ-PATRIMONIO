@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.493.2) — Versões sem rede (dem 7220bf36, T-2016): sem rede, a tela lê o versoes.json guardado pelo SW e mostra os
+módulos com "sem rede" no lugar do site.
+------------------------------------------------------------------
+Versões anteriores (v1.493.1 … v1.493.1): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.493.1) — import map: investimentos-rv-dia 1.1.0 (F72: período Dia · 7 dias · Mês · Ano, mercado com o dólar, por classe
 acumulado sobre o PM, TIR e DY; ativo por ativo com Ações · FIIs · Exterior em US$ e R$; dem 885410f9).
 ------------------------------------------------------------------

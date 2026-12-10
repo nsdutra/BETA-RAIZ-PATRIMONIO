@@ -6,19 +6,20 @@
    (base derivada do RUMO v7.4.2 — histórico de versões anteriores
    preservado abaixo para referência técnica)
 
-   VERSÃO: Beta v1.493.6
-   LINHAS: 15457
+   VERSÃO: Beta v1.494.0
+   LINHAS: 15393
    DATA: 09/12/2026 (sessão 20261209-2155-performance)
+   NOVIDADES (Beta v1.494.0) — abertura mais rápida (dem eaeb34b6, P1.0 e P1.1): as 10 cargas do login saem juntas em vez de uma
+   esperando a outra; sai a espera de enfeite do splash (800 + 500 ms → 0 + 150 ms); o login grava os tempos da abertura (entrar,
+   dados, tela, hoje, casca, rede) no log_acessos, quando o Hoje termina de desenhar ou em 20 s.
    NOVIDADES (Beta v1.493.6) — import map: porta 1.11.0 (saídas, mensalidades e retiradas em páginas: nada some depois de 1.000 linhas;
    dem eaeb34b6).
    NOVIDADES (Beta v1.493.5) — import map: resultados 2.33.0 (estrela em todo card do Hoje, com o estado do mesmo card; dem a707c5b7).
    NOVIDADES (Beta v1.493.4) — import map: resultados 2.32.1 (Pecuária e Agro sem dado mostram o convite de primeiro cadastro; dem bb8a8267).
    NOVIDADES (Beta v1.493.3) — import map: hoje-favoritos 1.0.0 (novo), resultados 2.32.0 e raiz.css 1.39.0 — favoritos do Hoje e card sem
    informação some (dem a707c5b7, bb8a8267).
-   NOVIDADES (Beta v1.493.2) — Versões sem rede (dem 7220bf36, T-2016): sem rede, a tela lê o versoes.json guardado pelo SW e mostra os
-   módulos com "sem rede" no lugar do site.
    ------------------------------------------------------------------
-   Versões anteriores (v1.493.1 … v1.493.1): CHANGELOG_APP.md, na raiz do
+   Versões anteriores (v1.493.2 … v1.493.2): CHANGELOG_APP.md, na raiz do
    repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
    das 5 versões mais recentes deste cabeçalho.
 
@@ -2840,7 +2841,7 @@
     <script>
 
         // Fonte ÚNICA da versão exibida no app (splash + Sobre); window.onload aplica nos dois.
-        const APP_VERSAO = "Beta v1.493.6"; // = cabeçalho (nota v1.178.8)
+        const APP_VERSAO = "Beta v1.494.0"; // = cabeçalho (nota v1.178.8)
 
         // ====================================================================
         // v1.105.0 — HELPERS DE SUPERFÍCIE DA GRAMÁTICA ÚNICA
@@ -5884,21 +5885,36 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             location.reload();
         }
 
-        async function entrarNoSistema() {
+        // Tempos da abertura em ms desde o início da navegação (dem eaeb34b6). Saem uma vez, no log de login, quando o
+        // Hoje termina de desenhar os Resultados — ou em 20 s, o que vier antes, para o login nunca deixar de ser gravado.
+        const rzTempos = {};
+        let rzTemposSoltar = null;
+        function rzTempo(marca) {
+            if (!(marca in rzTempos)) rzTempos[marca] = Math.round(performance.now());
+            if (marca === 'hoje' && rzTemposSoltar) rzTemposSoltar();
+        }
+        function rzLogLoginComTempos(detalhe) {
+            let enviado = false;
+            rzTemposSoltar = () => {
+                if (enviado) return;
+                enviado = true; rzTemposSoltar = null;
+                const nav = performance.getEntriesByType('navigation')[0];
+                registrarLog('login', { ...detalhe, tempos: { ...rzTempos, casca: nav ? Math.round(nav.domContentLoadedEventEnd) : null,
+                    sw: !!navigator.serviceWorker?.controller, rede: navigator.connection?.effectiveType || null } });
+            };
+            setTimeout(() => rzTemposSoltar?.(), 20000);
+            window.addEventListener('pagehide', () => rzTemposSoltar?.(), { once: true });
+            if ('hoje' in rzTempos) rzTemposSoltar();
+        }
 
-            // v1.62.3 (pedido explícito) — se a navegação veio de um
-            // deep-link (?ir=tab-X, usado pelo menu ⚙️ do Cofre), pula a
-            // animação de splash (setTimeout de até 800+500ms só de efeito
-            // visual, não busca de dado nenhum) — reduz a sensação de
-            // "recarregou tudo" ao entrar via link. abrirAbaPorDeepLink()
-            // (mais abaixo nesta mesma função) continua rodando igual,
-            // troca de aba de verdade só depois de todo o resto carregado.
+        async function entrarNoSistema() {
+            for (const k in rzTempos) delete rzTempos[k];
+            rzTempo('entrar');
+
+            // Deep-link (?ir=tab-X): pula a espera do splash; a troca de aba continua só no fim, com tudo carregado.
             const temDeepLinkPendente = new URLSearchParams(window.location.search).has('ir');
 
-            // ETAPA 2 (definitiva) — o Supabase já confirmou a autorização em
-            // verificarAcessoEEntrar(), antes desta função ser chamada. Não há
-            // mais checagem de "nao_autorizado" nem fluxo de aprovação por
-            // dispositivo a fazer aqui — essa etapa toda foi removida.
+            // A autorização já foi confirmada em verificarAcessoEEntrar().
             acessoAutorizado = true;
 
             // btn-entrar não existe mais (virou o formulário de login do Supabase) —
@@ -5915,48 +5931,8 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
 
             errorContainer.classList.add('hidden');
 
-            // ============================================================================
-            // ETAPA 3 (migração de dados) — IMÓVEIS já vêm do Supabase, de forma
-            // independente do Apps Script. Se isto falhar, cai para a última cópia
-            // local — mas não bloqueia o resto do carregamento.
-            // ============================================================================
-            try {
-
-                logScreen("=== Buscando imóveis (Supabase) ===");
-
-                imoveis = await carregarImoveisSupabase();
-
-                logScreen(`Imóveis carregados do Supabase: ${imoveis.length}.`);
-
-                rzCacheGravar('imoveis', imoveis);
-
-            } catch (errImoveis) {
-
-                logScreen(`Erro ao buscar imóveis no Supabase: ${errImoveis.message || String(errImoveis)}`, true);
-
-                imoveis = rzCacheLer('imoveis') || [];
-
-                errorContainer.innerText = `Falha ao buscar imóveis: ${errImoveis.message || String(errImoveis)}`;
-
-                errorContainer.classList.remove('hidden');
-
-            }
-
-            // v1.239.0 (22/09/2026 — Fase 1 do wrapper de escrita, piloto:
-            // ver js/raiz-eventos.js e cofre-ativos.js v1.59.0, changelog de
-            // ambos) — assina 1x por boot o evento padrão de escrita pra
-            // 'ativo'. Ativos (Cofre) escreve sem saber que `imoveis` (array
-            // legado, só carregado neste boot — ver bloco logo acima) ou a
-            // Visão Geral existem; este é o único lugar que sabe disso.
-            // Colocado FORA do try/catch acima (não depende de ter dado
-            // certo ou não buscar imóveis na 1ª vez). Refaz `imoveis`
-            // sempre; só REDESENHA a Visão Geral se ela estiver aberta
-            // agora — as outras abas não dependem de `imoveis` e já se
-            // resolvem sozinhas (switchTab busca de novo a cada entrada).
-            // Guard por window.* (não por `let` de escopo de função) de
-            // propósito: este bloco de boot pode rodar de novo num
-            // re-login, e um listener duplicado dispararia o refresh 2x a
-            // cada escrita — inofensivo, mas desnecessário.
+            // Uma vez por página (guarda em window: o boot roda de novo num re-login): toda escrita de ativo refaz `imoveis`
+            // e redesenha o Hoje só se ele estiver aberto; as outras abas buscam de novo ao entrar.
             if (!window.__rzListenerEscritaAtivoLigado) {
                 window.__rzListenerEscritaAtivoLigado = true;
                 import('./js/raiz-eventos.js').then(({ aoEscrever }) => {
@@ -5974,27 +5950,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
                 }).catch(err => console.warn('[raiz-eventos] Falha ao carregar módulo:', err.message));
             }
 
-            // v1.240.0 (demanda be42b19f — BUG REAL achado por mim revisando
-            // o pedido do Nicola de padronizar o componente de Parte):
-            // abrirFichaParteDoContrato() (contratos.js, 18/09/2026 — atalho
-            // "Editar locatário"/fiador no chip Partes do contrato) já
-            // despachava o evento 'cofre:abrir-ficha-parte' quando resolvia
-            // o parte_id — mas NENHUM listener pra esse evento existia em
-            // lugar nenhum do app. Clicar em "Editar locatário" não fazia
-            // NADA (nem erro), exatamente o "hoje não abre nada" que a
-            // demanda relatou.
-            // v1.244.0 (demanda 176b3145, pedido explícito do Nicola,
-            // 22/09/2026: "ao clicar no menu tres pontos deve ter a opção
-            // de adicionar e nao editar... se tiver uma parte cadastrada,
-            // ao clicar nela ja entra no form pra edição... eliminar telas
-            // intermediárias") — este listener abria a FICHA (resumo +
-            // vínculos, cofre-controles.js abrirFichaParte) como tela
-            // intermediária antes de chegar no Editar. Passa a abrir o
-            // form de edição direto (abrirFormParteSheet, mesmo formulário
-            // usado por Configurações › Partes) — cobre de uma vez todo
-            // clique que já chega aqui com um parte_id resolvido (chips
-            // "Partes" do popup Detalhes do Contrato, "Editar locatário",
-            // linhas de parte dentro de um item de controle).
+            // Uma vez por página: o pedido de abrir uma parte (chips Partes, "Editar locatário") abre direto o formulário de edição.
             if (!window.__rzListenerAbrirFichaParteLigado) {
                 window.__rzListenerAbrirFichaParteLigado = true;
                 window.addEventListener('cofre:abrir-ficha-parte', (ev) => {
@@ -6010,142 +5966,147 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
                 });
             }
 
-            // ============================================================================
-            // ETAPA 3 (migração de dados) — SERVIÇOS (síndico, manutencista,
-            // administradora) também já vêm do Supabase, de forma independente do
-            // Apps Script e independente do bloco de imóveis acima.
-            // ============================================================================
-            try {
+            // Cargas independentes saem juntas: nenhum leitor depende de outro global, e a tela só sai do splash
+            // quando todas voltam, como antes. Em fila eram ~20 idas ao servidor; juntas, a mais lenta manda. (dem eaeb34b6)
+            await Promise.all([
+                async () => {
+                    try {
 
-                logScreen("=== Buscando prestadores/serviços (Supabase) ===");
+                        logScreen("=== Buscando imóveis (Supabase) ===");
 
-                const prestadoresCarregados = await carregarPrestadoresSupabase();
+                        imoveis = await carregarImoveisSupabase();
 
-                administradoras = prestadoresCarregados.administradoras;
-                sindicos = prestadoresCarregados.sindicos;
-                manutencistas = prestadoresCarregados.manutencistas;
+                        logScreen(`Imóveis carregados do Supabase: ${imoveis.length}.`);
 
-                logScreen(`Serviços carregados do Supabase: ${administradoras.length} administradoras, ${sindicos.length} síndicos, ${manutencistas.length} manutencistas.`);
+                        rzCacheGravar('imoveis', imoveis);
 
-            } catch (errServicos) {
+                    } catch (errImoveis) {
 
-                logScreen(`Erro ao buscar serviços no Supabase: ${errServicos.message || String(errServicos)}`, true);
+                        logScreen(`Erro ao buscar imóveis no Supabase: ${errImoveis.message || String(errImoveis)}`, true);
 
-                administradoras = [];
-                sindicos = [];
-                manutencistas = [];
+                        imoveis = rzCacheLer('imoveis') || [];
 
-            }
+                        errorContainer.innerText = `Falha ao buscar imóveis: ${errImoveis.message || String(errImoveis)}`;
 
-            // ============================================================================
-            // ETAPA 3 (migração de dados) — CONTRATOS também já vêm do Supabase,
-            // independente do bloco de imóveis/serviços e do Apps Script abaixo.
-            // ============================================================================
-            try {
+                        errorContainer.classList.remove('hidden');
 
-                logScreen("=== Buscando contratos (Supabase) ===");
+                    }
+                },
+                async () => {
+                    try {
 
-                contratos = await carregarContratosSupabase();
+                        logScreen("=== Buscando prestadores/serviços (Supabase) ===");
 
-                logScreen(`Contratos carregados do Supabase: ${contratos.length}.`);
+                        const prestadoresCarregados = await carregarPrestadoresSupabase();
 
-            } catch (errContratos) {
+                        administradoras = prestadoresCarregados.administradoras;
+                        sindicos = prestadoresCarregados.sindicos;
+                        manutencistas = prestadoresCarregados.manutencistas;
 
-                logScreen(`Erro ao buscar contratos no Supabase: ${errContratos.message || String(errContratos)}`, true);
+                        logScreen(`Serviços carregados do Supabase: ${administradoras.length} administradoras, ${sindicos.length} síndicos, ${manutencistas.length} manutencistas.`);
 
-                contratos = rzCacheLer('contratos') || [];
+                    } catch (errServicos) {
 
-            }
+                        logScreen(`Erro ao buscar serviços no Supabase: ${errServicos.message || String(errServicos)}`, true);
 
-            // ============================================================================
-            // ETAPA 3 (migração de dados) — MENSALIDADES e REPASSES também já vêm
-            // do Supabase, cada um em bloco independente.
-            // ============================================================================
-            try {
-                logScreen("=== Buscando mensalidades (Supabase) ===");
-                mensalidades = await carregarMensalidadesSupabase();
-                logScreen(`Mensalidades carregadas do Supabase: ${mensalidades.length}.`);
-            } catch (errMen) {
-                logScreen(`Erro ao buscar mensalidades no Supabase: ${errMen.message || String(errMen)}`, true);
-                mensalidades = rzCacheLer('mensalidades') || [];
-            }
+                        administradoras = [];
+                        sindicos = [];
+                        manutencistas = [];
 
-            try {
-                logScreen("=== Buscando repasses (Supabase) ===");
-                repasses = await carregarRepassesSupabase();
-                logScreen(`Repasses carregados do Supabase: ${repasses.length}.`);
-            } catch (errRep) {
-                logScreen(`Erro ao buscar repasses no Supabase: ${errRep.message || String(errRep)}`, true);
-                repasses = rzCacheLer('repasses') || [];
-            }
+                    }
+                },
+                async () => {
+                    try {
 
-            // v1.97.0 (NOVO) — Saídas/despesas. Mesmo padrão de try/catch
-            // dos blocos acima; sem fallback de localStorage (tabela nova,
-            // sem histórico legado pra recuperar de cache antigo).
-            try {
-                logScreen("=== Buscando saídas/despesas (Supabase) ===");
-                lancamentos = await carregarLancamentosSupabase();
-                logScreen(`Saídas carregadas do Supabase: ${lancamentos.length}.`);
-            } catch (errLanc) {
-                logScreen(`Erro ao buscar saídas no Supabase: ${errLanc.message || String(errLanc)}`, true);
-                lancamentos = [];
-            }
+                        logScreen("=== Buscando contratos (Supabase) ===");
 
-            try {
-                logScreen("=== Buscando links de vitrine (Supabase) ===");
-                links = await carregarLinksVitrineSupabase();
-                logScreen(`Links de vitrine carregados do Supabase: ${links.length}.`);
-            } catch (errLinks) {
-                logScreen(`Erro ao buscar links de vitrine no Supabase: ${errLinks.message || String(errLinks)}`, true);
-                links = [];
-            }
+                        contratos = await carregarContratosSupabase();
 
-            try {
-                logScreen("=== Buscando pessoas (Supabase) ===");
-                pessoas = await carregarPessoasSupabase();
-                logScreen(`Pessoas carregadas do Supabase: ${pessoas.length}.`);
-            } catch (errPessoas) {
-                logScreen(`Erro ao buscar pessoas no Supabase: ${errPessoas.message || String(errPessoas)}`, true);
-                pessoas = [];
-            }
+                        logScreen(`Contratos carregados do Supabase: ${contratos.length}.`);
 
-            try {
-                logScreen("=== Buscando empreendimentos e tipos de imóvel (Supabase) ===");
-                empreendimentosCadastrados = await carregarEmpreendimentosSupabase();
-                tiposImovelCadastrados = await carregarTiposImovelSupabase();
-                popularSelectsEmpreendimentoTipo();
-                logScreen(`Empreendimentos: ${empreendimentosCadastrados.length}, Tipos: ${tiposImovelCadastrados.length}.`);
-            } catch (errParam) {
-                logScreen(`Erro ao buscar empreendimentos/tipos no Supabase: ${errParam.message || String(errParam)}`, true);
-                empreendimentosCadastrados = [];
-                tiposImovelCadastrados = [];
-            }
+                    } catch (errContratos) {
 
-            // v3_15 (12/09/2026) — carregamento de pendências de extrato
-            // removido (tabela pendencias_extrato dropada).
+                        logScreen(`Erro ao buscar contratos no Supabase: ${errContratos.message || String(errContratos)}`, true);
 
-            // v1.42.0 — Minutas de Contrato
-            try {
-                logScreen("=== Buscando minutas de contrato (Supabase) ===");
-                minutasContrato = await carregarMinutasContratoSupabase();
-                logScreen(`Minutas de contrato carregadas do Supabase: ${minutasContrato.length}.`);
-            } catch (errMinutas) {
-                logScreen(`Erro ao buscar minutas de contrato no Supabase: ${errMinutas.message || String(errMinutas)}`, true);
-                minutasContrato = [];
-            }
-            // extratoFingerprints é só um log de auditoria de escrita (nunca lido de
-            // volta para nenhuma decisão de negócio) — não precisa ser carregado no
-            // início, só acumula durante a sessão e cada linha nova já vai direto
-            // para o Supabase via gravarFingerprintsExtratoSupabase().
+                        contratos = rzCacheLer('contratos') || [];
 
-            // ============================================================================
-            // ETAPA 3 (finalizada) — REMOVIDA a última chamada ao Apps Script do fluxo
-            // de entrada. Ela só buscava recursos legados (dispositivosAprovados,
-            // emailConfiguracao, log de acessos por dispositivo) que nunca mais são
-            // lidos em nenhuma tela real desde que Pessoas/log_acessos (Supabase)
-            // assumiram esse papel. Essa era a origem da mensagem "Failed to fetch" e
-            // do "modo offline" que apareciam mesmo quando tudo o mais funcionava —
-            // não fazia mais sentido na arquitetura atual, então foi eliminada.
+                    }
+                },
+                async () => {
+                    try {
+                        logScreen("=== Buscando mensalidades (Supabase) ===");
+                        mensalidades = await carregarMensalidadesSupabase();
+                        logScreen(`Mensalidades carregadas do Supabase: ${mensalidades.length}.`);
+                    } catch (errMen) {
+                        logScreen(`Erro ao buscar mensalidades no Supabase: ${errMen.message || String(errMen)}`, true);
+                        mensalidades = rzCacheLer('mensalidades') || [];
+                    }
+                },
+                async () => {
+                    try {
+                        logScreen("=== Buscando repasses (Supabase) ===");
+                        repasses = await carregarRepassesSupabase();
+                        logScreen(`Repasses carregados do Supabase: ${repasses.length}.`);
+                    } catch (errRep) {
+                        logScreen(`Erro ao buscar repasses no Supabase: ${errRep.message || String(errRep)}`, true);
+                        repasses = rzCacheLer('repasses') || [];
+                    }
+                },
+                async () => {
+                    try {
+                        logScreen("=== Buscando saídas/despesas (Supabase) ===");
+                        lancamentos = await carregarLancamentosSupabase();
+                        logScreen(`Saídas carregadas do Supabase: ${lancamentos.length}.`);
+                    } catch (errLanc) {
+                        logScreen(`Erro ao buscar saídas no Supabase: ${errLanc.message || String(errLanc)}`, true);
+                        lancamentos = [];
+                    }
+                },
+                async () => {
+                    try {
+                        logScreen("=== Buscando links de vitrine (Supabase) ===");
+                        links = await carregarLinksVitrineSupabase();
+                        logScreen(`Links de vitrine carregados do Supabase: ${links.length}.`);
+                    } catch (errLinks) {
+                        logScreen(`Erro ao buscar links de vitrine no Supabase: ${errLinks.message || String(errLinks)}`, true);
+                        links = [];
+                    }
+                },
+                async () => {
+                    try {
+                        logScreen("=== Buscando pessoas (Supabase) ===");
+                        pessoas = await carregarPessoasSupabase();
+                        logScreen(`Pessoas carregadas do Supabase: ${pessoas.length}.`);
+                    } catch (errPessoas) {
+                        logScreen(`Erro ao buscar pessoas no Supabase: ${errPessoas.message || String(errPessoas)}`, true);
+                        pessoas = [];
+                    }
+                },
+                async () => {
+                    try {
+                        logScreen("=== Buscando empreendimentos e tipos de imóvel (Supabase) ===");
+                        [empreendimentosCadastrados, tiposImovelCadastrados] = await Promise.all([carregarEmpreendimentosSupabase(), carregarTiposImovelSupabase()]);
+                        popularSelectsEmpreendimentoTipo();
+                        logScreen(`Empreendimentos: ${empreendimentosCadastrados.length}, Tipos: ${tiposImovelCadastrados.length}.`);
+                    } catch (errParam) {
+                        logScreen(`Erro ao buscar empreendimentos/tipos no Supabase: ${errParam.message || String(errParam)}`, true);
+                        empreendimentosCadastrados = [];
+                        tiposImovelCadastrados = [];
+                    }
+                },
+                async () => {
+                    try {
+                        logScreen("=== Buscando minutas de contrato (Supabase) ===");
+                        minutasContrato = await carregarMinutasContratoSupabase();
+                        logScreen(`Minutas de contrato carregadas do Supabase: ${minutasContrato.length}.`);
+                    } catch (errMinutas) {
+                        logScreen(`Erro ao buscar minutas de contrato no Supabase: ${errMinutas.message || String(errMinutas)}`, true);
+                        minutasContrato = [];
+                    }
+                },
+            ].map(carga => carga()));
+            rzTempo('dados');
+            // Sem carga de extratoFingerprints (só log de escrita) nem do Apps Script legado: os globais abaixo ficam vazios de propósito.
             dispositivosAprovados = [];
             emailConfiguracao = [];
             acessos = [];
@@ -6170,9 +6131,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
                     document.getElementById('main-header').classList.remove('hidden');
 
                     document.getElementById('main-content').classList.remove('hidden');
-
-                    
-
+                    rzTempo('tela');
                     const hoje = new Date().toLocaleDateString('sv');
 
                     const inputDataRep = document.getElementById('rep-data-transferencia');
@@ -6192,16 +6151,8 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
 
                     try {
 
-                        // CORRIGIDO (causa provável do síndico não aparecer no
-                        // imóvel): esta chamada rodava logo no login, antes de
-                        // haver garantia de que "sindicos"/"manutencistas" já
-                        // tinham terminado de carregar (blocos independentes,
-                        // sem ordem garantida entre si) — podia sobrescrever o
-                        // vínculo correto (vindo do banco, via
-                        // carregarImoveisSupabase) com uma recálculo feito sobre
-                        // um array ainda vazio. carregarImoveisSupabase() já
-                        // resolve o vínculo certo sozinho; não precisa mais
-                        // "garantir" de novo aqui.
+                        // Não recalcular o vínculo de síndico/manutencista aqui: carregarImoveisSupabase() já traz o certo, e o recálculo
+                        // sobre um array ainda vazio apagava o vínculo.
 
                         renderSocioInputs();
 
@@ -6223,12 +6174,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
 
                         rzMinSeCarregado('renderMinutas');
 
-                        // v1.199.0 (bc9df144) — dev_carregarLogsSistema() eliminada
-                        // (ver CAN-05, linha ~3085); dev_carregarLinks() virou
-                        // carregarLinksVitrine() (só re-renderiza se a aba
-                        // tab-links-vitrine estiver de fato aberta, mesmo padrão
-                        // de auto-proteção que as demais chamadas deste bloco já
-                        // usam via rz*SeCarregado/checagem de aba ativa).
+                        // Links da vitrine só redesenham com a aba deles aberta, como as rz*SeCarregado acima.
                         if (document.querySelector('.tab-content.active')?.id === 'tab-links-vitrine') carregarLinksVitrine();
 
                         dev_renderPessoas();
@@ -6240,10 +6186,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
                         logScreen("=== COMPONENTES INICIALIZADOS COM SUCESSO ===");
 
                         // v1.43.1 — log de login já pertence ao Supabase.
-                        registrarLog('login', {
-                            origem: 'app',
-                            tipo: 'login'
-                        });
+                        rzLogLoginComTempos({ origem: 'app', tipo: 'login' });
 
                         // Design System (Sprint 1) — inicializa ícones Lucide de
                         // todo o app principal, já com imóveis/contratos renderizados.
@@ -6253,14 +6196,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
                         // garante que o ícone certo já nasce destacado.
                         mostrarBarraInferior();
 
-                        // v1.62.3 (pedido explícito) — deep-link pós-login via
-                        // ?ir=tab-X: o menu ⚙️ do Cofre precisa abrir telas do
-                        // App (Pessoas/Minha Empresa/Licença/Sobre) sem
-                        // duplicar HTML/lógica — só linka pra cá com esse
-                        // parâmetro. Roda DEPOIS do render sequence acima (a
-                        // aba de destino já tem dado pronto) e some da URL
-                        // logo em seguida (history.replaceState), pra um F5
-                        // não reabrir a mesma aba de novo à força.
+                        // Deep-link pós-login: roda depois do render acima (a aba de destino já tem dado) e limpa ?ir da URL.
                         abrirAbaPorDeepLink();
                         rzAplicarRotaHash(); // v1.299.0 (UX F1.3) — link direto para ativo, contrato ou alerta
                         setTimeout(() => rzLeituraPendenteVerificar(), 2500); // v1.314.0 (U2)
@@ -6278,9 +6214,8 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
 
                     }
 
-                }, temDeepLinkPendente ? 0 : 500);
-
-            }, isOffline ? 3000 : (temDeepLinkPendente ? 0 : 800));
+                }, temDeepLinkPendente ? 0 : 150);
+            }, isOffline ? 3000 : 0);
 
         }
 
@@ -9824,6 +9759,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             }
             carregarResultados()
                 .then(m => m.renderResultados({ contexto: geralUniversoFiltro, ramo: geralRamoFiltro, ramoInfo: rzRamoInfo(geralRamoFiltro) }))
+                .then(() => rzTempo('hoje'))
                 .catch(err => { console.warn('[hoje] Falha ao carregar Resultados:', err.message); antigos(); });
         }
 
