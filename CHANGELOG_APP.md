@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.493.1) — import map: investimentos-rv-dia 1.1.0 (F72: período Dia · 7 dias · Mês · Ano, mercado com o dólar, por classe
+acumulado sobre o PM, TIR e DY; ativo por ativo com Ações · FIIs · Exterior em US$ e R$; dem 885410f9).
+------------------------------------------------------------------
+Versões anteriores (v1.493.0 … v1.493.0): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.493.0) — tela densa, letra fase 2 e cor do ramo (dem 720492fa, ee5d71f0): font-size em px vira token --fs-* (o recibo
 em PDF e os campos de 16 px ficam); abas do Hoje "Minha gestão" e "Fique por dentro"; raiz.css 1.38.0 e raiz-ui 1.14.0 no import map.
 ------------------------------------------------------------------

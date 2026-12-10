@@ -4,7 +4,12 @@
 //                   o estado do app (ativos, contratos, mensalidades, repasses,
 //                   lançamentos, prestadores, pessoas, empreendimentos, tipos,
 //                   minutas, links da vitrine, logs e a vitrine pública)
-// Versão: 1.10.0 · 15/11/2026
+// Versão: 1.11.0 · 09/12/2026
+//
+// v1.11.0 (09/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; de acordo do Nicola 09/12 22:18 ao
+// PLANO_EXECUCAO_PERFORMANCE_CARGA v1.0.0, P1.2) — SAÍDAS, MENSALIDADES E RETIRADAS EM PÁGINAS. A API corta em 1.000 linhas sem
+// erro, e a maior empresa já tem 995 saídas: passando disso, despesas sumiam da tela. Novo lerTodasAsPaginas (ordem por id,
+// páginas de 1.000 até acabar) nos três leitores. Quem tem menos de 1.000 linhas continua com uma consulta só. Versão anterior: 1.10.0
 //
 // v1.10.0 (15/11/2026, sessão 20261115-0840-conciliacao-b, demanda 2a51055a; de acordo do Nicola 15/11 08:38) — ALUGUEL A VENCER
 // DEIXA DE VIRAR "ATRASADO" AO SALVAR. Em memória o app junta pendente e atrasado em "Inadimplente"; ao gravar, "Inadimplente"
@@ -25,18 +30,11 @@
 // v1.7.0 (19/10/2026, sessão 20261019-2217-carga-silva-arrend, demanda 9404081c item 55) — o contrato lê e grava
 // contratos.dados_modelo (campos do tipo; no arrendamento: atividade, área, pagamento anual/colheita, produto, ITR,
 // benfeitorias, VTN). Só grava quando o formulário manda (fora do arrendamento, o que já estava fica).
-// Versão anterior: 1.6.0 · 19/10/2026
-//
-// v1.6.0 (19/10/2026, sessão 20261019-1931-carga-silva-correcoes, demanda 9404081c item 52, de acordo do Nicola 19:31) — o
-// leitor de imóveis do boot (carregarImoveisSupabase) traz também as ÁREAS RURAIS que recebem contrato pelo catálogo (gleba
-// e talhão com Arrendamento rural: operacao_modelo_tipos de um modelo com acordo 'contrato'), marcadas areaRural: true. É o
-// que deixa o formulário de contrato abrir pela gleba. Quem lista ou conta imóveis (aba Imóveis, Visão geral, limite do
-// plano, alerta de finalidade) ignora as marcadas.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.5.0 … v1.5.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.6.0 … v1.6.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.10.0';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.11.0';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // ----------------------------------------------------------------------------
 // Injeção do host (index.html ou cofre.html). Os leitores abaixo usam estes
@@ -469,8 +467,22 @@ export async function carregarContratosSupabase() {
 
 }
 
+// A API devolve no máximo 1.000 linhas por consulta e corta o resto SEM erro: lista que cresce todo mês
+// (lançamentos, mensalidades, retiradas) passa a vir em páginas até acabar. A ordem por id é o que torna as
+// páginas estáveis — sem ela, uma linha pode cair em duas páginas ou em nenhuma. (dem eaeb34b6)
+const TAMANHO_PAGINA = 1000;
+async function lerTodasAsPaginas(montarConsulta) {
+    const linhas = [];
+    for (let de = 0; ; de += TAMANHO_PAGINA) {
+        const { data, error } = await montarConsulta().order('id', { ascending: true }).range(de, de + TAMANHO_PAGINA - 1);
+        if (error) return { data: null, error };
+        linhas.push(...(data || []));
+        if (!data || data.length < TAMANHO_PAGINA) return { data: linhas, error: null };
+    }
+}
+
 export async function carregarMensalidadesSupabase() {
-    const { data, error } = await dbAuth.from('mensalidades').select('*').eq('cliente_id', CLIENTE_ID_SUPABASE);
+    const { data, error } = await lerTodasAsPaginas(() => dbAuth.from('mensalidades').select('*').eq('cliente_id', CLIENTE_ID_SUPABASE));
     if (error) throw error;
     return (data || []).map(function(row) {
         return {
@@ -511,8 +523,8 @@ export async function carregarMensalidadesSupabase() {
 }
 
 export async function carregarRepassesSupabase() {
-    const { data, error } = await dbAuth.from('repasses').select('*, pessoas(nome)').eq('cliente_id', CLIENTE_ID_SUPABASE)
-        .eq('de_tipo', 'caixa').eq('para_tipo', 'pessoa').eq('natureza', 'distribuicao'); // v1.4.0 — só a retirada do fluxo (F13.7)
+    const { data, error } = await lerTodasAsPaginas(() => dbAuth.from('repasses').select('*, pessoas(nome)').eq('cliente_id', CLIENTE_ID_SUPABASE)
+        .eq('de_tipo', 'caixa').eq('para_tipo', 'pessoa').eq('natureza', 'distribuicao')); // só a retirada do fluxo (F13.7)
     if (error) throw error;
     return (data || []).map(function(row) {
         return {
@@ -533,10 +545,10 @@ export async function carregarRepassesSupabase() {
 // direcao='saida' aqui: esta tela nunca escreve/lê 'entrada' (isso
 // é sempre mensalidades, a fonte de verdade de recebimento).
 export async function carregarLancamentosSupabase() {
-    const { data, error } = await dbAuth.from('lancamentos')
+    const { data, error } = await lerTodasAsPaginas(() => dbAuth.from('lancamentos')
         .select('*, partes(nome), cofre_ativos(nome_exibicao)')
         .eq('cliente_id', CLIENTE_ID_SUPABASE)
-        .eq('direcao', 'saida');
+        .eq('direcao', 'saida'));
     if (error) throw error;
     return (data || []).map(function(row) {
         return {
