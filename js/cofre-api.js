@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-api.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.57.1 · 29/11/2026
+// Versão: 1.58.0 · 10/12/2026
+//
+// v1.58.0 (10/12/2026, sessão 20261210-2007-baixa-valor-data, demanda 4d40356d; FICHA_BAIXA_VALOR_E_DATA v1.0.0, de acordo do Nicola 10/12
+// 20:07) — tratarOcorrencia aceita o valor pago (valor_real) e a data em que aconteceu (tratado_em, meio-dia local). Valor 0 = sem custo:
+// o espelho no banco tira o previsto do Financeiro. Sem os dois, igual a antes. Versão anterior: 1.57.1
 //
 // v1.57.1 (29/11/2026, sessão 20261129-2050-correcoes, demanda d8061e47; achado do Nicola 20:49) — os itens de outro dono em que a pessoa
 // está ligada (vinculos) também trazem a viagem do item (ciclos); sem ela a lista mostrava "Viagem" sem nome e o toque falhava.
@@ -18,17 +22,11 @@
 //   insere com ON CONFLICT DO NOTHING em (item_controle_id, data_prevista_original). Editar um item com parcelas já
 //   tratadas e escolher "Salvar e regerar" recriava a parcela tratada e o lote inteiro caía em "duplicate key ...
 //   cofre_ocorrencias_controle_unica" — com o item já gravado e as abertas já apagadas. Lote vazio não chama o banco.
-// Versão anterior: 1.55.0 · 22/10/2026
-//
-// v1.55.0 (22/10/2026, sessão 20261022-1155-vinculos-compromisso, demanda 0e70b85a; FICHA_RAIZ_IA_COMPROMISSO_RAIZ v1.2.0) —
-//   itens de controle do ativo trazem também os itens em que a pessoa está LIGADA (tabela vinculos: a viagem do Nicola
-//   aparece nos Controles do Murilo), marcados com _ligado; listarPessoasDoItem e definirPessoasDoItem
-//   (fn_vinculos_item_definir) para a linha "Pessoas" da ficha do item.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.54.0 … v1.54.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.55.0 … v1.55.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.57.1'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.58.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
 const SUPABASE_URL = 'https://oduwpttbbemypiypjsux.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9kdXdwdHRiYmVteXBpeXBqc3V4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyODEyOTcsImV4cCI6MjEwMDg1NzI5N30.9-cu1CV1wPbo5UH1G2eAsWqsvS54AWNuQZOlifc9a7w';
 
@@ -1454,10 +1452,13 @@ export async function criarOcorrenciaControle(payload) {
     return data;
 }
 
-export async function tratarOcorrencia(id, pessoaId, descricao) {
+export async function tratarOcorrencia(id, pessoaId, descricao, extra = {}) {
+    const agora = new Date(), hoje = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`; // dia local
+    const quando = extra.data && extra.data !== hoje ? new Date(extra.data + 'T12:00:00').toISOString() : new Date().toISOString(); // v1.58.0
     const { error } = await dbAuth.from('cofre_ocorrencias_controle').update({
-        status_execucao: 'concluido', tratado_em: new Date().toISOString(), tratado_por: pessoaId,
+        status_execucao: 'concluido', tratado_em: quando, tratado_por: pessoaId,
         tratamento_descricao: descricao || null,
+        ...(extra.valorReal != null && !Number.isNaN(extra.valorReal) ? { valor_real: extra.valorReal } : {}), // v1.58.0
     }).eq('id', id);
     if (error) throw error;
 }
