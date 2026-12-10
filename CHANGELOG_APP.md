@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.493.4) — import map: resultados 2.32.1 (Pecuária e Agro sem dado mostram o convite de primeiro cadastro; dem bb8a8267).
+------------------------------------------------------------------
+Versões anteriores (v1.493.3 … v1.493.3): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.493.3) — import map: hoje-favoritos 1.0.0 (novo), resultados 2.32.0 e raiz.css 1.39.0 — favoritos do Hoje e card sem
 informação some (dem a707c5b7, bb8a8267).
 ------------------------------------------------------------------

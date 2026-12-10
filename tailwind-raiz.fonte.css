@@ -1,0 +1,76 @@
+/* ============================================================================
+   tailwind-raiz.fonte.css — Raiz Patrimônio · fonte do CSS do Tailwind do app
+   Versão: 1.0.0 · 09/12/2026
+
+   v1.0.0 (09/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_PERFORMANCE_CARGA v1.0.0, P1.3) — o tema
+   (@theme) sai do <style type="text/tailwindcss"> do index.html e passa a morar aqui. O gerar_tailwind.py lê este arquivo e as
+   pastas abaixo e escreve o tailwind-raiz.css; o app carrega só o resultado. Mudou o tema ou entrou classe nova no código:
+   rodar o gerar_versoes.py (que chama o gerador) e publicar o tailwind-raiz.css junto.
+   ============================================================================ */
+@import "tailwindcss" source(none);
+@source "./index.html";
+@source "./js";
+@source "./icones-raiz.js";
+
+@theme {
+  /* emerald → pine (marca primária, ancorada nos mesmos hex da landing page) */
+  --color-emerald-50: #f2f5f4;   --color-emerald-100: #e4e9e7;
+  --color-emerald-200: #c4cfcb;  --color-emerald-300: #9eb0aa;
+  --color-emerald-400: #6c877e;  --color-emerald-500: #426459;
+  --color-emerald-600: #2d5347;  --color-emerald-700: #244339;
+  --color-emerald-800: #1c362e;  --color-emerald-900: #1e3a32;
+  --color-emerald-950: #152a24;
+
+  /* slate + gray → neutro único (eram usados de forma intercambiável) */
+  --color-slate-50: #faf9f5;     --color-slate-100: #ecefee;
+  --color-slate-200: #e6e3da;    --color-slate-300: #bbc7c2;
+  --color-slate-400: #97aaa2;    --color-slate-500: #7a9187;
+  --color-slate-600: #6b857a;    --color-slate-700: #52675e;
+  --color-slate-800: #3d4e47;    --color-slate-900: #283530;
+  --color-slate-950: #1e2925;
+  --color-gray-50: #faf9f5;      --color-gray-100: #ecefee;
+  --color-gray-200: #e6e3da;     --color-gray-300: #bbc7c2;
+  --color-gray-400: #97aaa2;     --color-gray-500: #7a9187;
+  --color-gray-600: #6b857a;     --color-gray-700: #52675e;
+  --color-gray-800: #3d4e47;     --color-gray-900: #283530;
+  --color-gray-950: #1e2925;
+
+  /* red → danger (atrasado, erro, excluir) */
+  --color-red-50: #fbebe9;   --color-red-100: #f7e7e5;
+  --color-red-200: #eecbc8;  --color-red-300: #e2aaa4;
+  --color-red-400: #d47e75;  --color-red-500: #c7584e;
+  --color-red-600: #c1463a;  --color-red-700: #99382d;
+  --color-red-800: #782c22;  --color-red-900: #572018;
+  --color-red-950: #481a12;
+
+  /* amber → warning (= brass da marca) */
+  --color-amber-50: #fbf1e2;   --color-amber-100: #f8f0e6;
+  --color-amber-200: #efdec8;  --color-amber-300: #e5c9a5;
+  --color-amber-400: #d7ad76;  --color-amber-500: #c68a3b;
+  --color-amber-600: #a86f27;  --color-amber-700: #9d6d2e;
+  --color-amber-800: #7b5523;  --color-amber-900: #583d19;
+  --color-amber-950: #483213;
+
+  /* green → success (pago, ativo, confirmado) */
+  --color-green-50: #e8f5ed;   --color-green-100: #e4f0e9;
+  --color-green-200: #c5dfd0;  --color-green-300: #9fcab2;
+  --color-green-400: #6dae89;  --color-green-500: #449768;
+  --color-green-600: #2f8b57;  --color-green-700: #256f45;
+  --color-green-800: #1c5837;  --color-green-900: #144128;
+  --color-green-950: #103521;
+
+  /* yellow → accent de energia (mantém identidade própria, mais quente que o warning) */
+  --color-yellow-50: #fdfaf4;   --color-yellow-100: #faf3e6;
+  --color-yellow-200: #f4e6ca;  --color-yellow-300: #eed5a8;
+  --color-yellow-400: #e4bf7a;  --color-yellow-500: #ddad54;
+  --color-yellow-600: #d9a441;  --color-yellow-700: #aa7f32;
+  --color-yellow-800: #836126;  --color-yellow-900: #5c421a;
+  --color-yellow-950: #493414;
+
+  --font-sans: "Inter", system-ui, sans-serif;
+
+  /* v1.291.0 — F0.1 (UXR-31): corpo 15 px, secundário 13 px. text-sm e text-xs são as
+     classes de corpo e de texto secundário em todo o app; mudar o token muda tudo. */
+  --text-sm: 0.875rem;    --text-sm--line-height: 1.4;   /* v1.380.0 (UX onda 1): 15 → 14 px */
+  --text-xs: 0.78125rem;  --text-xs--line-height: 1.35;  /* v1.380.0 (UX onda 1): 13 → 12,5 px */
+}

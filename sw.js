@@ -1,5 +1,9 @@
 // Raiz Patrimônio — Service Worker
-// Versão: 3.5 · 09/12/2026
+// Versão: 3.6 · 09/12/2026
+//
+// v3.6 (09/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_PERFORMANCE_CARGA v1.0.0, P1.3) — guarda
+// também o tailwind-raiz.css?v=<versão> na instalação: o CSS do Tailwind deixou de ser gerado no navegador e virou arquivo.
+// Versão anterior: 3.5 · 09/12/2026
 //
 // v3.5 (09/12/2026, sessão 20261208-1945-app-android, demanda c415e8fd; FICHA_COMPARTILHAR_PARA_O_RAIZ v1.3.0, de acordo do Nicola
 // 08/12 20:00 e 09/12 10:16) — recebe o POST do menu Compartilhar do Android (share_target do manifest 1.3.0): guarda PDF e foto
@@ -85,7 +89,7 @@ self.addEventListener('install', function (event) {
             return fetch('versoes.json', { cache: 'reload' }).then(function (r) { return r.json(); }).then(function (v) {
                 var lista = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'versoes.json'];
                 Object.keys((v && v.arquivos) || {}).forEach(function (arq) {
-                    if (/^js\/.*\.js$/.test(arq) || arq === 'raiz.css' || arq === 'icones-raiz.js') lista.push(arq + '?v=' + v.arquivos[arq]);
+                    if (/^js\/.*\.js$/.test(arq) || arq === 'raiz.css' || arq === 'tailwind-raiz.css' || arq === 'icones-raiz.js') lista.push(arq + '?v=' + v.arquivos[arq]);
                 });
                 return Promise.all(lista.map(function (u) {
                     return fetch(u, { cache: 'reload' }).then(function (resp) { if (resp.ok) return cache.put(u, resp); }).catch(function () {});
