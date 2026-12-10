@@ -4,6 +4,16 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.494.0) — abertura mais rápida (dem eaeb34b6, P1.0 e P1.1): as 10 cargas do login saem juntas em vez de uma
+esperando a outra; sai a espera de enfeite do splash (800 + 500 ms → 0 + 150 ms); o login grava os tempos da abertura (entrar,
+dados, tela, hoje, casca, rede) no log_acessos, quando o Hoje termina de desenhar ou em 20 s.
+------------------------------------------------------------------
+Versões anteriores (v1.493.6 … v1.493.6): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.493.6) — import map: porta 1.11.0 (saídas, mensalidades e retiradas em páginas: nada some depois de 1.000 linhas;
 dem eaeb34b6).
 ------------------------------------------------------------------

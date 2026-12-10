@@ -1,15 +1,18 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/hoje-familia.js
-// VERSÃO: Beta v1.0.0 (09/12/2026 — demanda 29ada4f1)
+// VERSÃO: Beta v1.0.1 (10/12/2026 — vacina atrasada no Saúde em dia)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v1.0.1) (10/12/2026, sessão 20261210-0720-familia-vacina-atrasada, demanda 29ada4f1; achado do Nicola 07:19 "faltou
+//   vacina 09.12?") — no card Saúde em dia, a vacina prevista que passou da data sem baixa sumia (não era feita nem futura); agora
+//   aparece como "atrasada", no topo e na manchete. Versão anterior: 1.0.0
 // NOVIDADES (Beta v1.0.0) (09/12/2026, sessão 20261209-2235-familia-retrospectiva, demanda 29ada4f1;
 //   FICHA_RETROSPECTIVA_FAMILIA_RAIZ v1.0.0 e PROTOTIPO_RETROSPECTIVA_FAMILIA_RAIZ v1.0.0, de acordo do Nicola 09/12 22:32) —
 //   "Seu ano em família" na lente Família do Hoje: seletor Ano · Mês · Semana e seis cards (Viagens, Crescimento, Saúde em dia,
 //   Diárias, Calendário, Documentos), cada um com código ramo.familia.* (estrela e "Seus favoritos") e que some sem dado no período.
 //   Dados: listas datadas de fn_hoje_ramo_indicadores (migration hoje_familia_ano_v1); a tela só corta o período.
 // -----------------------------------------------------------------
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.0.1';
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const moeda = v => (typeof formatarMoedaBR === 'function' ? formatarMoedaBR(Number(v) || 0, { semCentavos: true }) : 'R$ ' + Math.round(Number(v) || 0));
@@ -91,10 +94,11 @@ function cSaude(ind, j) {
     const v = ind.vacinas || [];
     const feitas = v.filter(x => x.feito && dentro(x.data, j) && x.data <= j.hoje);
     const prev = v.filter(x => !x.feito && x.data >= j.hoje && x.data <= j.prox);
-    if (!feitas.length && !prev.length) return '';
+    const atras = v.filter(x => !x.feito && x.data < j.hoje && x.data >= j.ini); // v1.0.1 — passou da data sem baixa
+    if (!feitas.length && !prev.length && !atras.length) return '';
     const p = (n, s, pl) => `${n} ${n === 1 ? s : pl}`;
-    return card('Saúde em dia', [feitas.length ? p(feitas.length, 'vacina feita', 'vacinas feitas') : '', prev.length ? p(prev.length, 'prevista', 'previstas') : ''].filter(Boolean).join(' · '),
-        [...prev.map(x => linha(primeiroNome(x.vida), x.titulo, ddmm(x.data), 'prevista')), ...feitas.slice(-3).reverse().map(x => linha(primeiroNome(x.vida), x.titulo, ddmm(x.data), 'feita'))].join(''),
+    return card('Saúde em dia', [atras.length ? p(atras.length, 'atrasada', 'atrasadas') : '', feitas.length ? p(feitas.length, 'vacina feita', 'vacinas feitas') : '', prev.length ? p(prev.length, 'prevista', 'previstas') : ''].filter(Boolean).join(' · '),
+        [...atras.map(x => linha(primeiroNome(x.vida), x.titulo, ddmm(x.data), 'atrasada')), ...prev.map(x => linha(primeiroNome(x.vida), x.titulo, ddmm(x.data), 'prevista')), ...feitas.slice(-3).reverse().map(x => linha(primeiroNome(x.vida), x.titulo, ddmm(x.data), 'feita'))].join(''),
         'vacinas');
 }
 function cDiarias(ind, j) {
