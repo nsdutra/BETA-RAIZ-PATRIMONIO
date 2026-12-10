@@ -1,6 +1,9 @@
 // ============================================================================
 // comum-licenca.js — Raiz Patrimônio · Administração compartilhada
-// Versão: 1.16.0 · 29/11/2026
+// Versão: 1.17.0 · 10/12/2026
+//
+// v1.17.0 (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_PERFORMANCE_CARGA v1.0.0) — na entrada,
+// fn_funcionalidades_liberadas e fn_porta_mensagem saem juntas (eram uma depois da outra). Mesmo resultado. Versão anterior: 1.16.0
 //
 // v1.16.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; de acordo do Nicola 29/11 12:03) — Uso do plano: embaixo
 // da linha dos itens de controle, quantos itens ativos estão em cada programa e quantos fora ("Viagens 25 · Documentos pessoais 2 ·
@@ -22,15 +25,11 @@
 // viram linhas desse plano (nunca cards próprios nem Uso próprio). Card "Seu plano": degrau, vencimento, mensalidade total
 // (fn_preco_licenca: soma dos ramos pagos + salto) e uma linha por parte (núcleo com o salto, cada ramo com o preço; cortesia e
 // beta como R$ 0). "Adicionar ramo" abre "Conheça novos ramos" (comum-ramos-oferta). Uso: um quadro só, do core.
-// Versão anterior: 1.12.0 · 17/11/2026
-//
-// v1.12.0 (17/11/2026, sessão 20261117-2340-precos-f2, demanda 14a20035; FICHA_PRECIFICACAO_RAMOS_DEGRAUS v1.1.0 F2) — Licença:
-// nomes legíveis para o plano da empresa e para cada ramo (antes aparecia o código, ex.: "imoveis_ramo", "familia_cortesia").
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.11.0 … v1.11.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.12.0 … v1.12.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.16.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.17.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
 export const COMUM_LICENCA_VERSAO = '1.0.0';
 
 // ----------------------------------------------------------------------------
@@ -50,20 +49,15 @@ export async function carregarFuncionalidadesLiberadas(dbAuth, clienteId, perfil
     _mensagens = {};
     if (!dbAuth || !clienteId || !perfil) return _liberadas;
     _ultimaCarga = { dbAuth, clienteId, perfil };
-    try {
-        const { data, error } = await dbAuth.rpc('fn_funcionalidades_liberadas', { p_cliente_id: clienteId, p_perfil: perfil });
-        if (error) throw error;
-        (data || []).forEach(f => _liberadas.set(f.codigo, f));
-    } catch (err) {
-        console.warn('[comum-licenca] carregarFuncionalidadesLiberadas:', err.message);
-    }
-    try {
-        const { data, error } = await dbAuth.rpc('fn_porta_mensagem', { p_cliente_id: clienteId });
-        if (error) throw error;
-        _mensagens = data || {};
-    } catch (err) {
-        console.warn('[comum-licenca] fn_porta_mensagem:', err.message);
-    }
+    // As duas leituras saem juntas (uma não depende da outra); a falha de uma não apaga a outra. (dem eaeb34b6)
+    const [lib, msg] = await Promise.all([
+        dbAuth.rpc('fn_funcionalidades_liberadas', { p_cliente_id: clienteId, p_perfil: perfil }),
+        dbAuth.rpc('fn_porta_mensagem', { p_cliente_id: clienteId }),
+    ].map(p => Promise.resolve(p).catch(error => ({ data: null, error }))));
+    if (lib.error) console.warn('[comum-licenca] carregarFuncionalidadesLiberadas:', lib.error.message);
+    else (lib.data || []).forEach(f => _liberadas.set(f.codigo, f));
+    if (msg.error) console.warn('[comum-licenca] fn_porta_mensagem:', msg.error.message);
+    else _mensagens = msg.data || {};
     return _liberadas;
 }
 

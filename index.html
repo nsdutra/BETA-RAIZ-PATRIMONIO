@@ -6,9 +6,11 @@
    (base derivada do RUMO v7.4.2 — histórico de versões anteriores
    preservado abaixo para referência técnica)
 
-   VERSÃO: Beta v1.495.0
-   LINHAS: 15327
-   DATA: 09/12/2026 (sessão 20261209-2155-performance)
+   VERSÃO: Beta v1.496.0
+   LINHAS: 15284
+   DATA: 10/12/2026 (sessão 20261209-2155-performance)
+   NOVIDADES (Beta v1.496.0) — Hoje mais cedo (dem eaeb34b6): empresa, licença e funcionalidades juntas; leitura repetida em 2,5 s
+   vai uma vez ao banco; Patrimônio pré-carrega depois do Hoje; medidor marca acesso, lista e escolha.
    NOVIDADES (Beta v1.495.0) — CSS do Tailwind sai do navegador (dem eaeb34b6, P1.3): o celular não gera mais o CSS a cada abertura;
    o app carrega o tailwind-raiz.css, gerado na entrega pelo gerar_tailwind.py; o tema (@theme) mora em tailwind-raiz.fonte.css.
    NOVIDADES (Beta v1.494.1) — import map: hoje-familia 1.0.0 e resultados 2.34.0 (Seu ano em família, dem 29ada4f1).
@@ -17,9 +19,8 @@
    dados, tela, hoje, casca, rede) no log_acessos, quando o Hoje termina de desenhar ou em 20 s.
    NOVIDADES (Beta v1.493.6) — import map: porta 1.11.0 (saídas, mensalidades e retiradas em páginas: nada some depois de 1.000 linhas;
    dem eaeb34b6).
-   NOVIDADES (Beta v1.493.5) — import map: resultados 2.33.0 (estrela em todo card do Hoje, com o estado do mesmo card; dem a707c5b7).
    ------------------------------------------------------------------
-   Versões anteriores (v1.493.4 … v1.493.4): CHANGELOG_APP.md, na raiz do
+   Versões anteriores (v1.493.5 … v1.493.5): CHANGELOG_APP.md, na raiz do
    repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
    das 5 versões mais recentes deste cabeçalho.
 
@@ -47,7 +48,7 @@
          O navegador aplica o mapa também aos imports estáticos dentro dos
          módulos (cofre-app.js → ./cofre-api.js etc.). -->
     <!-- RZ-IMPORTMAP:INICIO -->
-    <script type="importmap">{"imports":{"./js/cadastros.js":"./js/cadastros.js?v=1.3.0","./js/financeiro.js":"./js/financeiro.js?v=1.118.1","./js/fechamento.js":"./js/fechamento.js?v=1.16.0","./js/contratos.js":"./js/contratos.js?v=1.87.0","./js/minutas.js":"./js/minutas.js?v=1.9.0","./js/vitrine.js":"./js/vitrine.js?v=1.8.1","./js/imoveis.js":"./js/imoveis.js?v=1.11.1","./js/cofre-api.js":"./js/cofre-api.js?v=1.57.1","./js/cofre-app.js":"./js/cofre-app.js?v=1.53.0","./js/cofre-ativos.js":"./js/cofre-ativos.js?v=1.177.1","./js/cofre-controles.js":"./js/cofre-controles.js?v=1.98.0","./js/cofre-documentos.js":"./js/cofre-documentos.js?v=2.48.1","./js/cofre-imagem.js":"./js/cofre-imagem.js?v=1.2.0","./js/cofre-estado.js":"./js/cofre-estado.js?v=1.5.2","./js/cofre-navegacao.js":"./js/cofre-navegacao.js?v=1.10.0","./js/cofre-ui.js":"./js/cofre-ui.js?v=1.7.2","./js/cofre-validacoes.js":"./js/cofre-validacoes.js?v=2.15.0","./js/comum-licenca.js":"./js/comum-licenca.js?v=1.16.0","./js/comum-renovacao.js":"./js/comum-renovacao.js?v=1.6.1","./js/comum-minha-empresa.js":"./js/comum-minha-empresa.js?v=1.25.0","./js/comum-pessoas.js":"./js/comum-pessoas.js?v=1.219.0","./js/comum-sobre.js":"./js/comum-sobre.js?v=1.5.1","./js/comum-endereco.js":"./js/comum-endereco.js?v=1.2.1","./js/comum-partes.js":"./js/comum-partes.js?v=1.0.0","./js/resultados.js":"./js/resultados.js?v=2.34.0","./js/indicadores.js":"./js/indicadores.js?v=1.3.1","./js/configuracao-inicial.js":"./js/configuracao-inicial.js?v=1.2.0","./js/relatorios-executivos.js":"./js/relatorios-executivos.js?v=1.32.1","./js/raiz-eventos.js":"./js/raiz-eventos.js?v=1.0.0","./js/raiz-device.js":"./js/raiz-device.js?v=1.2.0","./js/raiz-ui.js":"./js/raiz-ui.js?v=1.14.0","./js/fiscal.js":"./js/fiscal.js?v=1.7.0","./js/ativos/ativos-boot.js":"./js/ativos/ativos-boot.js?v=1.4.0","./js/ativos/ativos-markup.js":"./js/ativos/ativos-markup.js?v=1.69.1","./js/nucleo/porta.js":"./js/nucleo/porta.js?v=1.11.0","./js/partes.js":"./js/partes.js?v=1.3.0","./js/conta.js":"./js/conta.js?v=1.8.0","./js/grupo-visao.js":"./js/grupo-visao.js?v=1.0.0","./js/agenda.js":"./js/agenda.js?v=1.25.1","./js/cofre-membros.js":"./js/cofre-membros.js?v=1.0.0","./js/cockpit-metas.js":"./js/cockpit-metas.js?v=1.0.0","./js/nucleo/bibliotecas.js":"./js/nucleo/bibliotecas.js?v=1.0.0","./js/nucleo/calendario.js":"./js/nucleo/calendario.js?v=1.1.0","./js/agenda-form.js":"./js/agenda-form.js?v=1.3.1","./js/ativo-disponibilidade.js":"./js/ativo-disponibilidade.js?v=1.0.0","./js/ativo-interessados.js":"./js/ativo-interessados.js?v=1.7.0","./js/contrato-licenca.js":"./js/contrato-licenca.js?v=1.1.1","./js/comercial-itens.js":"./js/comercial-itens.js?v=1.3.0","./js/ativo-forma-pagamento.js":"./js/ativo-forma-pagamento.js?v=1.0.0","./js/pessoas-extrato.js":"./js/pessoas-extrato.js?v=1.5.0","./js/pessoas-revisar.js":"./js/pessoas-revisar.js?v=1.0.0","./js/comercial-tabelas.js":"./js/comercial-tabelas.js?v=1.0.1","./js/comum-ramos-oferta.js":"./js/comum-ramos-oferta.js?v=1.3.1","./js/conciliacao-pilhas.js":"./js/conciliacao-pilhas.js?v=1.2.0","./js/financeiro-resumo.js":"./js/financeiro-resumo.js?v=1.1.0","./js/comercial-pedidos.js":"./js/comercial-pedidos.js?v=1.3.0","./js/nucleo/lente.js":"./js/nucleo/lente.js?v=1.1.1","./js/cartao-descobrir.js":"./js/cartao-descobrir.js?v=1.1.0","./js/cofre-seguro-renovacao.js":"./js/cofre-seguro-renovacao.js?v=1.0.0","./js/nucleo/colunas.js":"./js/nucleo/colunas.js?v=1.0.0","./js/viagem-roteiro.js":"./js/viagem-roteiro.js?v=1.12.1","./js/viagem-compartilhar.js":"./js/viagem-compartilhar.js?v=1.2.1","./js/investimentos.js":"./js/investimentos.js?v=1.23.0","./js/contrato-catalogo.js":"./js/contrato-catalogo.js?v=1.2.0","./js/nucleo/campos.js":"./js/nucleo/campos.js?v=1.0.0","./js/investimentos-rv.js":"./js/investimentos-rv.js?v=1.11.0","./js/busca-filtro.js":"./js/busca-filtro.js?v=1.0.1","./js/cobranca-aviso.js":"./js/cobranca-aviso.js?v=1.2.1","./js/investimentos-print.js":"./js/investimentos-print.js?v=1.2.0","./js/nucleo/lista-agrupada.js":"./js/nucleo/lista-agrupada.js?v=1.1.0","./js/funcionarios-casa.js":"./js/funcionarios-casa.js?v=1.2.0","./js/investimentos-rv-relatorios.js":"./js/investimentos-rv-relatorios.js?v=1.0.0","./js/nucleo/visualizador-documento.js":"./js/nucleo/visualizador-documento.js?v=1.0.0","./js/guia-casa.js":"./js/guia-casa.js?v=1.1.0","./js/alimentacao-casa.js":"./js/alimentacao-casa.js?v=1.5.0","./js/saude-pet.js":"./js/saude-pet.js?v=1.1.0","./js/saude-vacinas.js":"./js/saude-vacinas.js?v=1.0.0","./js/investimentos-rv-dia.js":"./js/investimentos-rv-dia.js?v=1.1.0","./js/hoje-favoritos.js":"./js/hoje-favoritos.js?v=1.1.0","./js/hoje-familia.js":"./js/hoje-familia.js?v=1.0.0"}}</script>
+    <script type="importmap">{"imports":{"./js/cadastros.js":"./js/cadastros.js?v=1.3.0","./js/financeiro.js":"./js/financeiro.js?v=1.118.1","./js/fechamento.js":"./js/fechamento.js?v=1.16.0","./js/contratos.js":"./js/contratos.js?v=1.87.0","./js/minutas.js":"./js/minutas.js?v=1.9.0","./js/vitrine.js":"./js/vitrine.js?v=1.8.1","./js/imoveis.js":"./js/imoveis.js?v=1.11.1","./js/cofre-api.js":"./js/cofre-api.js?v=1.57.1","./js/cofre-app.js":"./js/cofre-app.js?v=1.53.0","./js/cofre-ativos.js":"./js/cofre-ativos.js?v=1.177.1","./js/cofre-controles.js":"./js/cofre-controles.js?v=1.98.0","./js/cofre-documentos.js":"./js/cofre-documentos.js?v=2.48.1","./js/cofre-imagem.js":"./js/cofre-imagem.js?v=1.2.0","./js/cofre-estado.js":"./js/cofre-estado.js?v=1.5.2","./js/cofre-navegacao.js":"./js/cofre-navegacao.js?v=1.10.0","./js/cofre-ui.js":"./js/cofre-ui.js?v=1.7.2","./js/cofre-validacoes.js":"./js/cofre-validacoes.js?v=2.15.0","./js/comum-licenca.js":"./js/comum-licenca.js?v=1.17.0","./js/comum-renovacao.js":"./js/comum-renovacao.js?v=1.6.1","./js/comum-minha-empresa.js":"./js/comum-minha-empresa.js?v=1.25.0","./js/comum-pessoas.js":"./js/comum-pessoas.js?v=1.219.0","./js/comum-sobre.js":"./js/comum-sobre.js?v=1.5.1","./js/comum-endereco.js":"./js/comum-endereco.js?v=1.2.1","./js/comum-partes.js":"./js/comum-partes.js?v=1.0.0","./js/resultados.js":"./js/resultados.js?v=2.35.0","./js/indicadores.js":"./js/indicadores.js?v=1.3.1","./js/configuracao-inicial.js":"./js/configuracao-inicial.js?v=1.2.0","./js/relatorios-executivos.js":"./js/relatorios-executivos.js?v=1.32.1","./js/raiz-eventos.js":"./js/raiz-eventos.js?v=1.0.0","./js/raiz-device.js":"./js/raiz-device.js?v=1.2.0","./js/raiz-ui.js":"./js/raiz-ui.js?v=1.14.0","./js/fiscal.js":"./js/fiscal.js?v=1.7.0","./js/ativos/ativos-boot.js":"./js/ativos/ativos-boot.js?v=1.4.0","./js/ativos/ativos-markup.js":"./js/ativos/ativos-markup.js?v=1.69.1","./js/nucleo/porta.js":"./js/nucleo/porta.js?v=1.11.0","./js/partes.js":"./js/partes.js?v=1.3.0","./js/conta.js":"./js/conta.js?v=1.8.0","./js/grupo-visao.js":"./js/grupo-visao.js?v=1.0.0","./js/agenda.js":"./js/agenda.js?v=1.25.1","./js/cofre-membros.js":"./js/cofre-membros.js?v=1.0.0","./js/cockpit-metas.js":"./js/cockpit-metas.js?v=1.0.0","./js/nucleo/bibliotecas.js":"./js/nucleo/bibliotecas.js?v=1.0.0","./js/nucleo/calendario.js":"./js/nucleo/calendario.js?v=1.1.0","./js/agenda-form.js":"./js/agenda-form.js?v=1.3.1","./js/ativo-disponibilidade.js":"./js/ativo-disponibilidade.js?v=1.0.0","./js/ativo-interessados.js":"./js/ativo-interessados.js?v=1.7.0","./js/contrato-licenca.js":"./js/contrato-licenca.js?v=1.1.1","./js/comercial-itens.js":"./js/comercial-itens.js?v=1.3.0","./js/ativo-forma-pagamento.js":"./js/ativo-forma-pagamento.js?v=1.0.0","./js/pessoas-extrato.js":"./js/pessoas-extrato.js?v=1.5.0","./js/pessoas-revisar.js":"./js/pessoas-revisar.js?v=1.0.0","./js/comercial-tabelas.js":"./js/comercial-tabelas.js?v=1.0.1","./js/comum-ramos-oferta.js":"./js/comum-ramos-oferta.js?v=1.3.1","./js/conciliacao-pilhas.js":"./js/conciliacao-pilhas.js?v=1.2.0","./js/financeiro-resumo.js":"./js/financeiro-resumo.js?v=1.1.0","./js/comercial-pedidos.js":"./js/comercial-pedidos.js?v=1.3.0","./js/nucleo/lente.js":"./js/nucleo/lente.js?v=1.1.1","./js/cartao-descobrir.js":"./js/cartao-descobrir.js?v=1.1.0","./js/cofre-seguro-renovacao.js":"./js/cofre-seguro-renovacao.js?v=1.0.0","./js/nucleo/colunas.js":"./js/nucleo/colunas.js?v=1.0.0","./js/viagem-roteiro.js":"./js/viagem-roteiro.js?v=1.12.1","./js/viagem-compartilhar.js":"./js/viagem-compartilhar.js?v=1.2.1","./js/investimentos.js":"./js/investimentos.js?v=1.23.0","./js/contrato-catalogo.js":"./js/contrato-catalogo.js?v=1.2.0","./js/nucleo/campos.js":"./js/nucleo/campos.js?v=1.0.0","./js/investimentos-rv.js":"./js/investimentos-rv.js?v=1.11.0","./js/busca-filtro.js":"./js/busca-filtro.js?v=1.0.1","./js/cobranca-aviso.js":"./js/cobranca-aviso.js?v=1.2.1","./js/investimentos-print.js":"./js/investimentos-print.js?v=1.2.0","./js/nucleo/lista-agrupada.js":"./js/nucleo/lista-agrupada.js?v=1.1.0","./js/funcionarios-casa.js":"./js/funcionarios-casa.js?v=1.2.0","./js/investimentos-rv-relatorios.js":"./js/investimentos-rv-relatorios.js?v=1.0.0","./js/nucleo/visualizador-documento.js":"./js/nucleo/visualizador-documento.js?v=1.0.0","./js/guia-casa.js":"./js/guia-casa.js?v=1.1.0","./js/alimentacao-casa.js":"./js/alimentacao-casa.js?v=1.5.0","./js/saude-pet.js":"./js/saude-pet.js?v=1.1.0","./js/saude-vacinas.js":"./js/saude-vacinas.js?v=1.0.0","./js/investimentos-rv-dia.js":"./js/investimentos-rv-dia.js?v=1.1.0","./js/hoje-favoritos.js":"./js/hoje-favoritos.js?v=1.1.0","./js/hoje-familia.js":"./js/hoje-familia.js?v=1.0.0"}}</script>
     <!-- RZ-IMPORTMAP:FIM -->
 
     <!-- ===== PWA: permite "instalar" o app no celular (Android e iPhone) ===== -->
@@ -2775,7 +2776,7 @@
     <script>
 
         // Fonte ÚNICA da versão exibida no app (splash + Sobre); window.onload aplica nos dois.
-        const APP_VERSAO = "Beta v1.495.0"; // = cabeçalho (nota v1.178.8)
+        const APP_VERSAO = "Beta v1.496.0"; // = cabeçalho (nota v1.178.8)
 
         // ====================================================================
         // v1.105.0 — HELPERS DE SUPERFÍCIE DA GRAMÁTICA ÚNICA
@@ -3379,14 +3380,9 @@
         let LICENCA_ATUAL = null;
 
         // =====================================================================
-        // v1.302.0 (UX F1.4b, demanda 38407410; plano aprovado pelo Nicola 04/10 15:46) — ABRIR SEM
-        // REDE, SÓ CONSULTA. Toda LEITURA ao Supabase (GET de tabela e as funções de leitura da
-        // lista abaixo) passa por rzFetchComCache: com rede, vai ao banco e guarda a resposta no
-        // IndexedDB do aparelho; sem rede, devolve a última resposta guardada (até 7 dias).
-        // Escrita (POST/PATCH/DELETE e qualquer função fora da lista) NUNCA usa cache: sem rede ela
-        // falha e o app avisa. A chave é o login (raiz_dono) + endereço + corpo; trocar de login
-        // apaga tudo, o Sair apaga tudo (LGPD). O cache é conveniência, nunca fonte de verdade.
-        // Lista de funções: STABLE no banco, ou VOLATILE conferidas sem escrita (04/10).
+        // ABRIR SEM REDE, SÓ CONSULTA (dem 38407410). Toda leitura (GET de tabela e as funções da lista) passa por
+        // rzFetchComCache: com rede, guarda a resposta no IndexedDB; sem rede, devolve a última (até 7 dias). Escrita nunca usa
+        // cache. Chave: login (raiz_dono) + endereço + corpo; trocar de login ou Sair apaga tudo (LGPD). Lista: funções STABLE.
         // =====================================================================
         var RZ_RPC_LEITURA = new Set(['fn_agenda_periodo', 'fn_alertas_listar', 'fn_alertas_do_ativo', 'fn_funcionalidades_liberadas',
             'fn_contrato_itens_controle_listar', 'fn_vinculos_da_parte', 'fn_resumo_resultados', 'fn_resultado_mensal',
@@ -3444,6 +3440,7 @@
             if (anterior && anterior !== uid) rzIdbApagarTudo(); // outro login no aparelho: nada do anterior fica
             try { localStorage.setItem('raiz_dono', uid); } catch (_) { /* sem armazenamento */ }
         }
+        var RZ_LEITURAS_RECENTES = new Map();
         async function rzFetchComCache(input, init) {
             init = init || {};
             const url = typeof input === 'string' ? input : (input && input.url) || '';
@@ -3451,10 +3448,29 @@
             const m = url.match(/\/rest\/v1\/(?:rpc\/([A-Za-z0-9_]+))?/);
             const leitura = !!m && (m[1] ? (metodo === 'POST' && RZ_RPC_LEITURA.has(m[1])) : metodo === 'GET');
             const dono = leitura ? rzDonoCache() : null;
+            if (!leitura) RZ_LEITURAS_RECENTES.clear(); // qualquer escrita invalida o que foi lido há pouco
             if (!dono) return fetch(input, init);
             const chave = dono + '|' + metodo + '|' + url + '|' + (typeof init.body === 'string' ? init.body : '');
+            // Leitura igual em andamento ou de menos de 2,5 s é servida pela mesma resposta (o Hoje redesenha quando os ramos
+            // chegam); toda escrita limpa o mapa, então nada anterior a uma gravação é devolvido. (dem eaeb34b6)
+            const recente = RZ_LEITURAS_RECENTES.get(chave);
+            if (recente && Date.now() - recente.t < 2500) {
+                const r = await recente.p;
+                if (r) return new Response(r.corpo, { status: r.status, headers: r.h });
+            }
+            const pendente = { t: Date.now(), p: null };
+            let entregar;
+            pendente.p = new Promise(res => { entregar = res; });
+            RZ_LEITURAS_RECENTES.set(chave, pendente);
             try {
                 const resp = await fetch(input, init);
+                if (resp.ok) {
+                    resp.clone().text().then(corpo => {
+                        const h = { 'content-type': resp.headers.get('content-type') || 'application/json' };
+                        const cr = resp.headers.get('content-range'); if (cr) h['content-range'] = cr;
+                        entregar({ status: resp.status, h, corpo });
+                    }).catch(() => { RZ_LEITURAS_RECENTES.delete(chave); entregar(null); });
+                } else { RZ_LEITURAS_RECENTES.delete(chave); entregar(null); }
                 if (resp.ok) {
                     resp.clone().text().then(corpo => rzIdbPut(chave, {
                         t: Date.now(), status: resp.status, ct: resp.headers.get('content-type') || 'application/json',
@@ -3463,6 +3479,7 @@
                 }
                 return resp;
             } catch (err) {
+                RZ_LEITURAS_RECENTES.delete(chave); entregar(null);
                 const c = await rzIdbGet(chave);
                 if (!c || Date.now() - c.t > RZ_IDB_VALIDADE) throw err;
                 if (!rzCacheMaisAntigo || c.t < rzCacheMaisAntigo) { rzCacheMaisAntigo = c.t; if (typeof rzAtualizarFaixaSemRede === 'function') rzAtualizarFaixaSemRede(); }
@@ -5423,6 +5440,8 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
 
             const statusEl = document.getElementById('splash-status');
             statusEl.textContent = 'Verificando acesso...';
+            for (const k in rzTempos) delete rzTempos[k];
+            rzTempo('acesso');
 
             const { data: userData } = await dbAuth.auth.getUser();
             let meuUserId = userData && userData.user ? userData.user.id : null;
@@ -5436,8 +5455,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
                 return;
             }
 
-            // ETAPA 4 — não filtra mais por um cliente_id fixo (ainda não sabemos
-            // qual é). Busca TODAS as empresas às quais este login tem acesso.
+            // Todas as empresas deste login.
             const { data: pessoaRows, error } = await dbAuth
                 .from('pessoas')
                 .select('id, nome, perfil, cliente_id, clientes(nome_empresa, logo_url)') // dem 4fa92c2c — logo na escolha
@@ -5488,9 +5506,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             'abrirCadastroContador'
         ].forEach(nome => { window[nome] = (...args) => rzPonteModulo(carregarConta, nome, args); });
 
-        // Carrega os dados da empresa escolhida (nome, logo, CNPJ, assinatura...)
-        // do banco e entra no sistema. Antes, esses dados vinham fixos no
-        // arquivo; agora um único arquivo atende várias empresas.
+        // Carrega os dados da empresa escolhida (nome, logo, CNPJ, assinatura...) e entra no sistema.
         async function entrarNaEmpresa(pessoaRow) {
 
             const statusEl = document.getElementById('splash-status');
@@ -5502,11 +5518,13 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             socioLogado = pessoaRow.nome;
             perfilLogado = pessoaRow.perfil;
 
-            const { data: clienteRow, error } = await dbAuth
-                .from('clientes')
-                .select('*')
-                .eq('id', CLIENTE_ID_SUPABASE)
-                .single();
+            rzTempo('escolha');
+            // Empresa, licença e funcionalidades juntas (só pedem cliente e perfil); a licença fica pronta antes do branding. (dem eaeb34b6)
+            const [{ data: clienteRow, error }] = await Promise.all([
+                dbAuth.from('clientes').select('*').eq('id', CLIENTE_ID_SUPABASE).single(),
+                carregarLicencaAtual(),
+                carregarFuncionalidadesLiberadas(), // v1.124 — porta única
+            ]);
 
             if (error || !clienteRow) {
                 escSairAbrindo(); // v1.378.0 — volta para a lista, com o erro
@@ -5532,20 +5550,11 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             };
             SOCIO_PADRAO = CONFIG_CLIENTE.socioPadrao;
 
-            // FASE 1A (v1.39.0) — carrega a licença ANTES do branding, porque
-            // aplicarBrandingCliente() usa LICENCA_ATUAL pra decidir se mostra
-            // a assinatura padrão de trial (empresa ainda não tem assinatura
-            // própria cadastrada). Falha aqui não bloqueia o login.
-            await carregarLicencaAtual();
-            await carregarFuncionalidadesLiberadas(); // v1.124 — porta única
             _ultimaRecargaFunc = Date.now(); aplicarBloqueiosNav(); // v1.130
 
             aplicarBrandingCliente();
 
-            // v1.89.0 — avatar com iniciais (header + sheet do menu Conta)
-            // e selo do plano atual. Roda aqui porque é o primeiro ponto em
-            // que socioLogado/perfilLogado/CONFIG_CLIENTE/LICENCA_ATUAL já
-            // estão todos preenchidos.
+            // Avatar, iniciais e selo do plano: primeiro ponto com pessoa, empresa e licença já preenchidos.
             atualizarMenuContaHeader();
 
             document.getElementById('area-login-supabase').classList.add('hidden');
@@ -5557,71 +5566,27 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
 
             registrarLog('login', { nome: socioLogado, perfil: perfilLogado, empresa: CONFIG_CLIENTE.nomeEmpresa });
 
-            // v1.95.0 (pedido explícito: "a lista de ativos está demorando
-            // pra carregar... o que podemos ajustar?") — pré-carrega o
-            // módulo do Cofre em segundo plano, ocioso, logo após o login
-            // — ver prefetchModuloAtivos() pro porquê.
+            // Pré-carrega o Patrimônio em segundo plano (ver prefetchModuloAtivos).
             prefetchModuloAtivos();
 
             entrarNoSistema();
 
         }
 
-        // v1.95.0 (pedido explícito, 01/09/2026) — causa real do delay ao
-        // abrir Ativos pela 1ª vez: o módulo inteiro do Cofre
-        // (ativos-markup.js + cofre-app.js e toda a árvore de import dela
-        // — cofre-navegacao/ativos/documentos/controles/api/ui/estado/
-        // validacoes.js) só começava a baixar no instante em que a pessoa
-        // tocava na aba — rede + parse acontecendo bem na hora que mais
-        // atrapalha.
-        //
-        // BUG REAL corrigido (01/09/2026, achado pelo Nicola via console:
-        // "Falha no bootstrap do Cofre: TypeError: Cannot read properties
-        // of null (reading 'classList') at Module.bootstrap") — a v1.95.0
-        // original usava import('./js/cofre-app.js') pra pré-carregar.
-        // import() não só BAIXA o módulo, ele EXECUTA — e a última linha
-        // de cofre-app.js chama nav.bootstrap() automaticamente, sem
-        // checar nada. No momento do prefetch (logo após o login, aba
-        // Ativos nunca foi aberta) o HTML do Cofre ainda nem existe em
-        // tela (#tela-bootstrap/#app-cofre só entram no DOM quando
-        // montarAtivosTab() roda de verdade) — bootstrap() tentava mexer
-        // em elementos que não existiam, crashava. Pior: módulo ES só
-        // avalia 1 vez — depois desse crash, quando a pessoa finalmente
-        // abria Ativos de verdade, o import() de montarAtivosTab() achava
-        // o módulo já "resolvido" no cache e NÃO rodava bootstrap() de
-        // novo — a aba ficava morta pra sempre depois do prefetch.
-        //
-        // Corrigido com a ferramenta certa pra isto: <link
-        // rel="modulepreload">, que baixa E compila o módulo (mais toda
-        // a árvore de import dela) SEM executar nem uma linha — só
-        // quando um import() de verdade acontecer depois (montarAtivosTab(),
-        // ao abrir a aba), o corpo do módulo roda, dessa vez com o HTML
-        // já injetado corretamente. Isso é literalmente pra que
-        // modulepreload existe (diferente de <link rel="preload"
-        // as="script">, que não entende módulos ES/import).
-        // v1.116.0 (pedido explícito: "ao clicar na tela Ativos, está
-        // demorando pra aparecer") — antes isto só fazia `modulepreload`
-        // (baixa os .js adiantado, mas o boot em si — 4 idas sequenciais
-        // ao banco dentro de nav.bootstrap() do Cofre, ver comentário lá
-        // — só começava no toque da aba). Virou boot de verdade em
-        // segundo plano: `#ativos-mount-point` é um `<section
-        // class="tab-content">` comum (`display:none` até ganhar
-        // `.active`, mas continua no DOM) — montar ele ocioso, logo após
-        // o login, não aparece pra ninguém e deixa a lista pronta antes
-        // do toque. `montarAtivosTab()` já se protege contra dupla
-        // chamada (ativosJaInicializado); tocar na aba depois só troca
-        // a classe .active, sem re-montar nada.
+        // Monta o Patrimônio em segundo plano (a seção fica escondida no DOM), para a lista estar pronta no toque da aba;
+        // montarAtivosTab() já se protege contra dupla chamada. Boot de verdade, não só modulepreload: o boot do Cofre faz
+        // 4 idas ao banco que antes só começavam no toque.
         function prefetchModuloAtivos() {
             const disparar = () => {
                 import('./js/ativos/ativos-boot.js').then(({ montarAtivosTab }) => {
                     montarAtivosTab(CLIENTE_ID_SUPABASE);
                 }).catch(err => console.warn('[prefetch-ativos] falhou, tentará de novo no toque da aba:', err.message));
             };
-            if ('requestIdleCallback' in window) {
-                requestIdleCallback(disparar, { timeout: 4000 });
-            } else {
-                setTimeout(disparar, 2500);
-            }
+            // Depois do Hoje pronto (ou em 8 s): antes, disputava rede e CPU com a abertura. (dem eaeb34b6)
+            let foi = false;
+            const uma = () => { if (foi) return; foi = true; disparar(); };
+            window.addEventListener('raiz:hoje-pronto', uma, { once: true });
+            setTimeout(uma, 8000);
         }
 
         // Mostra a tela de escolha — só aparece para quem tem acesso a MAIS DE
@@ -5656,11 +5621,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
                 erroCarregarLicencas = err.message;
             }
 
-            // FASE 1A (v1.39.3) — antes essa falha só ia pro console (ninguém
-            // via). Agora aparece um aviso discreto embaixo do filtro, porque
-            // o sintoma "filtro específico sempre vazio, 'todos' sempre cheio"
-            // é exatamente o que acontece quando essa busca falha e ninguém
-            // percebe.
+            // Falha nos planos aparece como aviso discreto: sem ele, o filtro por plano ficava vazio sem explicação.
             const avisoErro = document.getElementById('aviso-erro-licencas-selecao');
             if (avisoErro) {
                 if (erroCarregarLicencas) {
@@ -5675,11 +5636,8 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
 
             const area = document.getElementById('area-selecao-empresa');
             area.classList.remove('hidden');
-            // v1.203.0 — cabeçalho/foto/filtro/rodapé fixos, só a lista rola
-            // (ver CSS #splash-screen.splash-lista-ativa) — bug real achado
-            // pelo Nicola: botão de IA ficava sobreposto ao texto do
-            // cabeçalho quando a lista era longa o bastante pra rolar a
-            // splash inteira.
+            rzTempo('lista');
+            // Cabeçalho, filtro e rodapé fixos; só a lista rola (CSS #splash-screen.splash-lista-ativa).
             document.getElementById('splash-screen')?.classList.add('splash-lista-ativa');
             if (typeof rzSplashChaoAnimar === 'function') rzSplashChaoAnimar(1000); // v1.378.0 (C1)
 
@@ -5821,11 +5779,11 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
 
         // Tempos da abertura em ms desde o início da navegação (dem eaeb34b6). Saem uma vez, no log de login, quando o
         // Hoje termina de desenhar os Resultados — ou em 20 s, o que vier antes, para o login nunca deixar de ser gravado.
-        const rzTempos = {};
-        let rzTemposSoltar = null;
+        var rzTempos = {};
+        var rzTemposSoltar = null;
         function rzTempo(marca) {
             if (!(marca in rzTempos)) rzTempos[marca] = Math.round(performance.now());
-            if (marca === 'hoje' && rzTemposSoltar) rzTemposSoltar();
+            if (marca === 'hoje') { window.dispatchEvent(new Event('raiz:hoje-pronto')); if (rzTemposSoltar) rzTemposSoltar(); }
         }
         function rzLogLoginComTempos(detalhe) {
             let enviado = false;
@@ -5842,7 +5800,6 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
         }
 
         async function entrarNoSistema() {
-            for (const k in rzTempos) delete rzTempos[k];
             rzTempo('entrar');
 
             // Deep-link (?ir=tab-X): pula a espera do splash; a troca de aba continua só no fim, com tudo carregado.

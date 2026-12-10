@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.493.5) — import map: resultados 2.33.0 (estrela em todo card do Hoje, com o estado do mesmo card; dem a707c5b7).
+------------------------------------------------------------------
+Versões anteriores (v1.493.4 … v1.493.4): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.493.4) — import map: resultados 2.32.1 (Pecuária e Agro sem dado mostram o convite de primeiro cadastro; dem bb8a8267).
 ------------------------------------------------------------------
 Versões anteriores (v1.493.3 … v1.493.3): CHANGELOG_APP.md, na raiz do

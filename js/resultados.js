@@ -1,8 +1,11 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.34.0 (09/12/2026 — Seu ano em família)
+// VERSÃO: Beta v2.35.0 (10/12/2026 — Hoje: segunda leva junto da primeira)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.35.0) (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_PERFORMANCE_CARGA v1.0.0) —
+//   a segunda leva de leituras do Hoje (ano anterior, fn_hoje_por_ramo, indicadores do ramo) sai junto com a primeira, em vez de
+//   esperar ela terminar. O Resultado por ramo chega cerca de 0,5 s antes no 4G. Mesmo resultado. Versão anterior: 2.34.0
 // NOVIDADES (Beta v2.34.0) (09/12/2026, sessão 20261209-2235-familia-retrospectiva, demanda 29ada4f1; FICHA_RETROSPECTIVA_FAMILIA_RAIZ
 //   v1.0.0, de acordo do Nicola 09/12 22:32) — na lente Família, antes do Por vida, a seção "Seu ano em família" (js/hoje-familia.js):
 //   seletor Ano · Mês · Semana e os cards ramo.familia.viagens, crescimento, saude, diarias, calendario e documentos, que também vão
@@ -167,7 +170,7 @@
 // Versões anteriores (v2.5.0 … v2.5.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.34.0';
+export const VERSAO = '2.35.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa, montarSecaoFavoritos,
@@ -742,6 +745,18 @@ async function renderizarConteudo() {
         // por empreendimento/imóvel — decisão documentada no changelog
         // acima): olhar o índice de mercado contra UM imóvel só não faz
         // sentido, a leitura é sempre da carteira.
+        // A segunda leva (ano anterior, resultado por ramo, indicadores do ramo) não depende da primeira: sai junto com ela, e o
+        // fn_hoje_por_ramo, a mais lenta, deixa de esperar a primeira terminar. (dem eaeb34b6)
+        const pr = podeVerPorRamo() && filtro.abrangencia === 'carteira';
+        const segundaLeva = Promise.all([
+            filtro.abrangencia === 'carteira'
+                ? dbAuth.rpc('fn_resumo_resultados', { p_cliente_id: CLIENTE_ID_SUPABASE, p_uso, p_ano: filtro.ano - 1, p_ramo })
+                : Promise.resolve({ data: null }),
+            pr && !p_ramo && !p_uso ? dbAuth.rpc('fn_hoje_por_ramo', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ano: filtro.ano }) : Promise.resolve({ data: null }),
+            pr && p_ramo ? dbAuth.rpc('fn_hoje_ramo_indicadores', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ramo, p_ano: filtro.ano }) : Promise.resolve({ data: null }),
+            pr && p_ramo === 'investimentos' ? dbAuth.rpc('fn_fgc_exposicao', { p_cliente_id: CLIENTE_ID_SUPABASE }) : Promise.resolve({ data: null }), // v2.26.0 — I4
+            pr && p_ramo === 'investimentos' ? dbAuth.rpc('fn_investimentos_hoje', { p_cliente_id: CLIENTE_ID_SUPABASE, p_titular: invTitular.k }) : Promise.resolve({ data: null }), // v2.28.0 — F42
+        ].map(x => Promise.resolve(x).catch(error => ({ data: null, error }))));
         const [resumoR, perfR, mensalR, concR, reajR, revR, graficoIndR, grupoR, indicesR] = await Promise.all([
             filtro.abrangencia === 'carteira'
                 ? dbAuth.rpc('fn_resumo_resultados', { p_cliente_id: CLIENTE_ID_SUPABASE, p_uso, p_ano: filtro.ano, p_ramo })
@@ -770,16 +785,7 @@ async function renderizarConteudo() {
         if (minha !== geracao) return; // v2.0.0 — chegou um desenho mais novo
         // v2.11.0 (fatia 8) — o ano anterior (todo número compara), o resultado por ramo (Todo o patrimônio) e os indicadores
         // do ramo (lente). Erro aqui só tira a comparação ou o card; o resto do Hoje segue.
-        const pr = podeVerPorRamo() && filtro.abrangencia === 'carteira';
-        const [antR, porRamoR, indR, fgcR, invR] = await Promise.all([
-            filtro.abrangencia === 'carteira'
-                ? dbAuth.rpc('fn_resumo_resultados', { p_cliente_id: CLIENTE_ID_SUPABASE, p_uso, p_ano: filtro.ano - 1, p_ramo })
-                : Promise.resolve({ data: null }),
-            pr && !p_ramo && !p_uso ? dbAuth.rpc('fn_hoje_por_ramo', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ano: filtro.ano }) : Promise.resolve({ data: null }),
-            pr && p_ramo ? dbAuth.rpc('fn_hoje_ramo_indicadores', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ramo, p_ano: filtro.ano }) : Promise.resolve({ data: null }),
-            pr && p_ramo === 'investimentos' ? dbAuth.rpc('fn_fgc_exposicao', { p_cliente_id: CLIENTE_ID_SUPABASE }) : Promise.resolve({ data: null }), // v2.26.0 — I4
-            pr && p_ramo === 'investimentos' ? dbAuth.rpc('fn_investimentos_hoje', { p_cliente_id: CLIENTE_ID_SUPABASE, p_titular: invTitular.k }) : Promise.resolve({ data: null }), // v2.28.0 — F42
-        ]);
+        const [antR, porRamoR, indR, fgcR, invR] = await segundaLeva;
         if (minha !== geracao) return;
         [antR, porRamoR, indR, fgcR, invR].forEach(x => { if (x.error) console.warn('[resultados] fatia 8:', x.error.message); });
         const resumoAnt = antR.error ? null : (Array.isArray(antR.data) ? antR.data[0] : antR.data);
