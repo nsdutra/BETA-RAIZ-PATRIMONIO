@@ -23,12 +23,8 @@
 // v1.96.0 (06/12/2026, sessão 20261206-1455-selo-seguro, demanda e6e83aa1; oferecido 14:46, "Ótimo, vamos seguir implementando" 14:52)
 // — item cuja descrição diz o que o seguro residencial cobre ("Pelo seguro…", gravada pela fn_programa_aceitar no programa
 // Manutenção) ganha na linha da lista o selo "Pelo seguro", para lembrar de acionar a assistência. Versão anterior: 1.95.0
-//
-// v1.95.0 (05/12/2026, sessão 20261205-2340-grupo-novo-item, demanda e6e83aa1; plano aprovado pelo Nicola 23:38 "Pode fazer") — todo
-// grupo de categoria dos Itens de controle (Manutenção, Seguros, Tributos…) ganha ⋮ com "+ Novo item": abre o formulário de sempre já na
-// categoria do grupo, só com os tipos dela. Mesmo jeito do "+ Novo item" do programa (v1.93.0). Versão anterior: 1.94.1
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.94.1 … v1.94.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.95.0 … v1.95.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 export const VERSAO = '1.100.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
