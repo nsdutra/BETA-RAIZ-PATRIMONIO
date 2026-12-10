@@ -2,9 +2,9 @@
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
 // Versão: 1.99.0 · 10/12/2026
 //
-// v1.99.0 (10/12/2026, sessão 20261210-2007-baixa-valor-data, demanda 4d40356d; FICHA_BAIXA_VALOR_E_DATA v1.0.0, de acordo do Nicola 10/12
-// 20:07) — "Dar baixa" ganha "Data em que aconteceu" (hoje por padrão, sem futuro; a data prevista não muda) e "Valor pago" (o previsto
-// por padrão; 0 = sem custo, sai do Financeiro pelo espelho do banco). Versão anterior: 1.98.0
+// v1.99.0 (10/12/2026, sessão 20261210-1940-manutencao-ia, demanda e6e83aa1; PLANO_EXECUCAO_MANUTENCAO_PREVENTIVA_IA_RAIZ v1.2.0, de acordo do
+// Nicola 10/12 19:51 e 20:04) — programas Manutenção (manutencao_casa) e Veículo ganham "Plano com a IA" no grupo e no ⋮: abre o
+// manutencao-ia.js 1.0.0 (import sob demanda). Km e garantia gravam pelo api.atualizarAtivo de sempre. Versão anterior: 1.98.0.
 //
 // v1.98.0 (06/12/2026, sessão 20261206-1445-saude-familia; FICHA_SAUDE_PET_FASE_P v1.0.0, de acordo do Nicola 06/12 17:19 e 22:00)
 // — programa com ciclos pela idade (ciclo_config.ciclos_vida, hoje a Saúde do pet) abre a tela própria (saude-pet.js 1.0.0): ciclo de
@@ -22,11 +22,15 @@
 // v1.95.0 (05/12/2026, sessão 20261205-2340-grupo-novo-item, demanda e6e83aa1; plano aprovado pelo Nicola 23:38 "Pode fazer") — todo
 // grupo de categoria dos Itens de controle (Manutenção, Seguros, Tributos…) ganha ⋮ com "+ Novo item": abre o formulário de sempre já na
 // categoria do grupo, só com os tipos dela. Mesmo jeito do "+ Novo item" do programa (v1.93.0). Versão anterior: 1.94.1
+//
+// v1.94.1 (05/12/2026, sessão 20261205-2310-rotina-casa, demanda e6e83aa1; achado no teste do Nicola 23:28) — o grupo do programa
+// Funcionários não tinha por onde abrir a tela das diaristas (programa sem ciclo não traz botão de execução): ganha "Abrir diaristas"
+// no grupo e no ⋮ do programa. Versão anterior: 1.94.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.94.1 … v1.94.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.94.0 … v1.94.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.99.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.98.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -451,7 +455,8 @@ function programasAgrupadosHtml(lista) {
                 sub: `${cics.length} ${cics.length === 1 ? 'viagem' : 'viagens'} · ${its.length} ${its.length === 1 ? 'item' : 'itens'}` }); // v1.92.0 — conta os itens
             return;
         }
-        const exFunc = p.codigo === 'funcionarios_casa' ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="users"></i>Abrir diaristas</button>` : p.codigo === 'alimentacao_casa' ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="utensils"></i>Abrir cardápio</button>` : ''; // v1.94.1 · v1.97.0 cardápio
+        const exManut = PROG_MANUT_IA.includes(p.codigo) && p.situacao === 'ativo' ? `<button type="button" class="rz-prog-exec" data-prog-manut="${p.id}"><i data-lucide="sparkles"></i>Plano com a IA</button>` : ''; // v1.99.0
+        const exFunc = exManut ? exManut : p.codigo === 'funcionarios_casa' ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="users"></i>Abrir diaristas</button>` : p.codigo === 'alimentacao_casa' ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="utensils"></i>Abrir cardápio</button>` : ''; // v1.94.1 · v1.97.0 cardápio
         grupos.push({ k: 'p:' + p.id, nome: p.nome, itens: its, icone: p.icone || (p.codigo === 'alimentacao_casa' ? 'utensils' : exFunc ? 'users' : 'package'), prog: p, exBtn: exBtn || exFunc });
     });
     // v1.92.0 — item ligado a uma viagem de outra vida: fica numa linha por viagem, em "Viagens", e não nos avulsos
@@ -497,6 +502,7 @@ function ligarAcoesProgramas(alvo) {
         const tipo = b.dataset.catMais, nome = b.dataset.catNome;
         sheetAcoes({ titulo: nome, sub: estado.ativoEmFoco?.nome_exibicao || '', acoes: [{ icone: 'plus-circle', codigo: 'cofre.controles.criar', titulo: '+ Novo item',
             sub: `Já nasce em ${nome}`, aoTocar: () => { novoItemPrograma = null; novoItemCategoria = { tipo, nome }; abrirFormControle(); } }] }); }));
+    alvo.querySelectorAll('[data-prog-manut]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); abrirPlanoManutencaoIA(); })); // v1.99.0
     alvo.querySelectorAll('[data-prog-exec]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); abrirExecucao(b.dataset.progExec); })); // v1.61.0
     alvo.querySelectorAll('[data-ctl-ciclo]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); const [ap, ci] = b.dataset.ctlCiclo.split('|'); abrirExecucao(ap, ci); })); // v1.83.0
     // abre e fecha o grupo pelo toque no cabeçalho; o estado fica guardado enquanto o app está aberto
@@ -578,6 +584,17 @@ async function recusarPrograma(codigo, botao) {
     mostrarToast('Sugestão guardada em Programas.', 'sucesso');
     await recarregarControlesDoAtivo();
 }
+// v1.99.0 — Plano de manutenção com a IA (casa) e Consultor do carro (js/manutencao-ia.js)
+const PROG_MANUT_IA = ['manutencao_casa', 'veiculo'];
+function abrirPlanoManutencaoIA() {
+    const a = estado.ativoEmFoco || ativoControlesAtual; if (!a) return;
+    if (typeof window.fecharSheet === 'function' && document.querySelector('.rz-sheet')) window.fecharSheet();
+    import('./manutencao-ia.js').then(m => setTimeout(() => m.abrirPlanoManutencao(a, {
+        aoAprovar: recarregarControlesDoAtivo,
+        salvarDados: async (patch) => { await api.atualizarAtivo(a.id, patch); Object.assign(a, patch); emitirEscrita?.('ativo', { acao: 'editar', id: a.id }); },
+        abrirFicha: () => window.__rzAcoesDadosAtivo?.(),
+    }), 30)).catch(() => mostrarToast('Não consegui abrir o plano agora.', 'erro'));
+}
 function abrirAcoesPrograma(id) {
     const p = (programasAtual?.ativos || []).find(x => x.id === id); if (!p) return;
     const ICONE = { pausar: 'pause', retomar: 'play', concluir: 'check', reabrir: 'rotate-ccw' };
@@ -588,6 +605,7 @@ function abrirAcoesPrograma(id) {
         titulo: `${ex.aberta ? 'Ver' : 'Abrir'} a ${ex.tem_etapas ? 'obra' : (ex.ciclo_rotulo || 'ciclo').toLowerCase()}`,
         sub: ex.aberta ? `${ex.fase_atual || ''} (${ex.posicao} de ${ex.total})` : (ex.tem_etapas ? 'Etapas e custo' : 'Fases e custo'), aoTocar: () => abrirExecucao(p.id) }] : [];
     if (p.codigo === 'funcionarios_casa') exAcao.push({ icone: 'users', codigo: 'ciclos.ver', titulo: 'Abrir diaristas', sub: 'Semana, faltas e pagamentos', aoTocar: () => abrirExecucao(p.id) }); // v1.94.1
+    if (PROG_MANUT_IA.includes(p.codigo) && p.situacao === 'ativo') exAcao.push({ icone: 'sparkles', codigo: p.codigo === 'veiculo' ? 'veiculo.consultor' : 'familia.manutencao_plano', titulo: 'Plano com a IA', sub: p.codigo === 'veiculo' ? 'Revisões pelo modelo e km' : 'Plano do ano pelo seguro', aoTocar: () => abrirPlanoManutencaoIA() }); // v1.99.0
     if (p.codigo === 'alimentacao_casa') exAcao.push({ icone: 'utensils', codigo: 'ciclos.ver', titulo: 'Abrir cardápio', sub: 'Semana, base e pratos', aoTocar: () => abrirExecucao(p.id) }); // v1.97.0
     // v1.93.0 — criar dentro do programa: novo item (todos) e nova viagem/safra (programa com ciclos)
     const rotCiclo = String(ex?.ciclo_rotulo || (ex?.tem_etapas ? '' : 'ciclo')).toLowerCase();
@@ -2709,9 +2727,7 @@ export function alternarAcaoOcorrencia(ocorrenciaId, modo) {
     const sub = `${itemEmFoco?.titulo || ''} · vence ${formatarDataBR(oc.data_prevista_atual)}`;
     if (modo === 'tratar') {
         window.abrirSheetForm({ titulo: 'Dar baixa', codigo: 'cofre.ocorrencias.tratar', sub, rotuloSalvar: 'Confirmar baixa',
-            corpo: `<div class="rz-f"><label for="oc-tratar-data">Data em que aconteceu</label><input type="date" id="oc-tratar-data" value="${hojeLocalISO()}" max="${hojeLocalISO()}"></div>
-                ${Number(oc.valor_previsto) > 0 ? `<div class="rz-f"><label for="oc-tratar-valor">Valor pago</label><input type="number" id="oc-tratar-valor" step="0.01" min="0" inputmode="decimal" value="${Number(oc.valor_previsto)}"><small class="rz-hint">Sem custo (convênio)? Deixe 0: sai do Financeiro.</small></div>` : ''}
-                <div class="rz-f"><label>Descrição da baixa</label><textarea id="oc-tratar-descricao" rows="3" placeholder="Opcional — o que foi feito, com quem"></textarea></div>`,
+            corpo: `<div class="rz-f"><label>Descrição da baixa</label><textarea id="oc-tratar-descricao" rows="3" placeholder="Opcional — o que foi feito, com quem, valor"></textarea></div>`,
             aoSalvar: async () => { await confirmarTratarOcorrencia(ocorrenciaId); } });
     } else if (modo === 'reagendar') {
         window.abrirSheetForm({ titulo: 'Reagendar', codigo: 'cofre.ocorrencias.reagendar', sub, rotuloSalvar: 'Confirmar novo prazo',
@@ -2751,16 +2767,11 @@ async function registrarHistoricoOcorrenciaLocal(ocorrenciaId, acao, antes, depo
 
 export async function confirmarTratarOcorrencia(ocorrenciaId) {
     const descricao = document.getElementById('oc-tratar-descricao')?.value.trim() || null;
-    const data = document.getElementById('oc-tratar-data')?.value || null;
-    const vTxt = document.getElementById('oc-tratar-valor')?.value;
-    const valorReal = vTxt === undefined || vTxt === '' ? null : Number(String(vTxt).replace(',', '.'));
-    if (data && data > hojeLocalISO()) { mostrarToast('A data não pode ser no futuro.', 'erro'); return; }
-    if (valorReal != null && (Number.isNaN(valorReal) || valorReal < 0)) { mostrarToast('Valor inválido.', 'erro'); return; }
     try {
-        await api.tratarOcorrencia(ocorrenciaId, estado.pessoa.id, descricao, { data, valorReal });
-        await registrarHistoricoOcorrenciaLocal(ocorrenciaId, 'tratar', { status_execucao: 'aberto' }, { status_execucao: 'concluido', tratamento_descricao: descricao, data, valor_real: valorReal });
+        await api.tratarOcorrencia(ocorrenciaId, estado.pessoa.id, descricao);
+        await registrarHistoricoOcorrenciaLocal(ocorrenciaId, 'tratar', { status_execucao: 'aberto' }, { status_execucao: 'concluido', tratamento_descricao: descricao });
         await api.registrarLogAcessos(estado.clienteId, estado.pessoa.id, 'cofre.ocorrencias.tratar', { ativoId: estado.ativoEmFoco?.id, ocorrenciaId });
-        mostrarToast(valorReal === 0 ? 'Baixa sem custo ✅ · saiu do Financeiro' : 'Ocorrência tratada ✅');
+        mostrarToast('Ocorrência tratada ✅');
         ocorrenciaEmAcao = null;
         const itemId = itemEmFoco?.id; // capturado antes de recarregarFichaItemControle() reatribuir itemEmFoco
         await recarregarFichaItemControle();
