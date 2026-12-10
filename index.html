@@ -6,9 +6,12 @@
    (base derivada do RUMO v7.4.2 — histórico de versões anteriores
    preservado abaixo para referência técnica)
 
-   VERSÃO: Beta v1.497.1
-   LINHAS: 15321
+   VERSÃO: Beta v1.498.0
+   LINHAS: 15299
    DATA: 10/12/2026 (sessão 20261209-2155-performance)
+   NOVIDADES (Beta v1.498.0) — Hoje leve com Raio-X (dem eaeb34b6, de acordo do Nicola 10/12 08:20): a Visão geral mostra 4 cards
+   genéricos e os favoritos; o chip Fique por dentro vira Raio-X (análise completa sob demanda, js/resultados.js) e o conteúdo dele
+   vai para o fim da Minha gestão.
    NOVIDADES (Beta v1.497.1) — import map: hoje-familia 1.0.1 (vacina atrasada no Saúde em dia; dem 29ada4f1).
    NOVIDADES (Beta v1.497.0) — Hoje na hora (dem eaeb34b6, de acordo do Nicola 10/12 07:34): na abertura, o Hoje aparece com os
    números da última vez (guardados no aparelho) e se atualiza sozinho quando a rede responde, uma vez, sem buscar de novo.
@@ -16,9 +19,8 @@
    vai uma vez ao banco; Patrimônio pré-carrega depois do Hoje; medidor marca acesso, lista e escolha.
    NOVIDADES (Beta v1.495.0) — CSS do Tailwind sai do navegador (dem eaeb34b6, P1.3): o celular não gera mais o CSS a cada abertura;
    o app carrega o tailwind-raiz.css, gerado na entrega pelo gerar_tailwind.py; o tema (@theme) mora em tailwind-raiz.fonte.css.
-   NOVIDADES (Beta v1.494.1) — import map: hoje-familia 1.0.0 e resultados 2.34.0 (Seu ano em família, dem 29ada4f1).
    ------------------------------------------------------------------
-   Versões anteriores (v1.494.0 … v1.494.0): CHANGELOG_APP.md, na raiz do
+   Versões anteriores (v1.494.1 … v1.494.1): CHANGELOG_APP.md, na raiz do
    repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
    das 5 versões mais recentes deste cabeçalho.
 
@@ -46,7 +48,7 @@
          O navegador aplica o mapa também aos imports estáticos dentro dos
          módulos (cofre-app.js → ./cofre-api.js etc.). -->
     <!-- RZ-IMPORTMAP:INICIO -->
-    <script type="importmap">{"imports":{"./js/cadastros.js":"./js/cadastros.js?v=1.3.0","./js/financeiro.js":"./js/financeiro.js?v=1.118.1","./js/fechamento.js":"./js/fechamento.js?v=1.16.0","./js/contratos.js":"./js/contratos.js?v=1.87.0","./js/minutas.js":"./js/minutas.js?v=1.9.0","./js/vitrine.js":"./js/vitrine.js?v=1.8.1","./js/imoveis.js":"./js/imoveis.js?v=1.11.1","./js/cofre-api.js":"./js/cofre-api.js?v=1.57.1","./js/cofre-app.js":"./js/cofre-app.js?v=1.53.0","./js/cofre-ativos.js":"./js/cofre-ativos.js?v=1.177.1","./js/cofre-controles.js":"./js/cofre-controles.js?v=1.98.0","./js/cofre-documentos.js":"./js/cofre-documentos.js?v=2.48.1","./js/cofre-imagem.js":"./js/cofre-imagem.js?v=1.2.0","./js/cofre-estado.js":"./js/cofre-estado.js?v=1.5.2","./js/cofre-navegacao.js":"./js/cofre-navegacao.js?v=1.10.0","./js/cofre-ui.js":"./js/cofre-ui.js?v=1.7.2","./js/cofre-validacoes.js":"./js/cofre-validacoes.js?v=2.15.0","./js/comum-licenca.js":"./js/comum-licenca.js?v=1.17.0","./js/comum-renovacao.js":"./js/comum-renovacao.js?v=1.6.1","./js/comum-minha-empresa.js":"./js/comum-minha-empresa.js?v=1.25.0","./js/comum-pessoas.js":"./js/comum-pessoas.js?v=1.219.0","./js/comum-sobre.js":"./js/comum-sobre.js?v=1.5.1","./js/comum-endereco.js":"./js/comum-endereco.js?v=1.2.1","./js/comum-partes.js":"./js/comum-partes.js?v=1.0.0","./js/resultados.js":"./js/resultados.js?v=2.35.0","./js/indicadores.js":"./js/indicadores.js?v=1.3.1","./js/configuracao-inicial.js":"./js/configuracao-inicial.js?v=1.2.0","./js/relatorios-executivos.js":"./js/relatorios-executivos.js?v=1.32.1","./js/raiz-eventos.js":"./js/raiz-eventos.js?v=1.0.0","./js/raiz-device.js":"./js/raiz-device.js?v=1.2.0","./js/raiz-ui.js":"./js/raiz-ui.js?v=1.14.0","./js/fiscal.js":"./js/fiscal.js?v=1.7.0","./js/ativos/ativos-boot.js":"./js/ativos/ativos-boot.js?v=1.4.0","./js/ativos/ativos-markup.js":"./js/ativos/ativos-markup.js?v=1.69.1","./js/nucleo/porta.js":"./js/nucleo/porta.js?v=1.11.0","./js/partes.js":"./js/partes.js?v=1.3.0","./js/conta.js":"./js/conta.js?v=1.8.0","./js/grupo-visao.js":"./js/grupo-visao.js?v=1.0.0","./js/agenda.js":"./js/agenda.js?v=1.25.1","./js/cofre-membros.js":"./js/cofre-membros.js?v=1.0.0","./js/cockpit-metas.js":"./js/cockpit-metas.js?v=1.0.0","./js/nucleo/bibliotecas.js":"./js/nucleo/bibliotecas.js?v=1.0.0","./js/nucleo/calendario.js":"./js/nucleo/calendario.js?v=1.1.0","./js/agenda-form.js":"./js/agenda-form.js?v=1.3.1","./js/ativo-disponibilidade.js":"./js/ativo-disponibilidade.js?v=1.0.0","./js/ativo-interessados.js":"./js/ativo-interessados.js?v=1.7.0","./js/contrato-licenca.js":"./js/contrato-licenca.js?v=1.1.1","./js/comercial-itens.js":"./js/comercial-itens.js?v=1.3.0","./js/ativo-forma-pagamento.js":"./js/ativo-forma-pagamento.js?v=1.0.0","./js/pessoas-extrato.js":"./js/pessoas-extrato.js?v=1.5.0","./js/pessoas-revisar.js":"./js/pessoas-revisar.js?v=1.0.0","./js/comercial-tabelas.js":"./js/comercial-tabelas.js?v=1.0.1","./js/comum-ramos-oferta.js":"./js/comum-ramos-oferta.js?v=1.3.1","./js/conciliacao-pilhas.js":"./js/conciliacao-pilhas.js?v=1.2.0","./js/financeiro-resumo.js":"./js/financeiro-resumo.js?v=1.1.0","./js/comercial-pedidos.js":"./js/comercial-pedidos.js?v=1.3.0","./js/nucleo/lente.js":"./js/nucleo/lente.js?v=1.1.1","./js/cartao-descobrir.js":"./js/cartao-descobrir.js?v=1.1.0","./js/cofre-seguro-renovacao.js":"./js/cofre-seguro-renovacao.js?v=1.0.0","./js/nucleo/colunas.js":"./js/nucleo/colunas.js?v=1.0.0","./js/viagem-roteiro.js":"./js/viagem-roteiro.js?v=1.12.1","./js/viagem-compartilhar.js":"./js/viagem-compartilhar.js?v=1.2.1","./js/investimentos.js":"./js/investimentos.js?v=1.23.0","./js/contrato-catalogo.js":"./js/contrato-catalogo.js?v=1.2.0","./js/nucleo/campos.js":"./js/nucleo/campos.js?v=1.0.0","./js/investimentos-rv.js":"./js/investimentos-rv.js?v=1.11.0","./js/busca-filtro.js":"./js/busca-filtro.js?v=1.0.1","./js/cobranca-aviso.js":"./js/cobranca-aviso.js?v=1.2.1","./js/investimentos-print.js":"./js/investimentos-print.js?v=1.2.0","./js/nucleo/lista-agrupada.js":"./js/nucleo/lista-agrupada.js?v=1.1.0","./js/funcionarios-casa.js":"./js/funcionarios-casa.js?v=1.2.0","./js/investimentos-rv-relatorios.js":"./js/investimentos-rv-relatorios.js?v=1.0.0","./js/nucleo/visualizador-documento.js":"./js/nucleo/visualizador-documento.js?v=1.0.0","./js/guia-casa.js":"./js/guia-casa.js?v=1.1.0","./js/alimentacao-casa.js":"./js/alimentacao-casa.js?v=1.5.0","./js/saude-pet.js":"./js/saude-pet.js?v=1.1.0","./js/saude-vacinas.js":"./js/saude-vacinas.js?v=1.0.0","./js/investimentos-rv-dia.js":"./js/investimentos-rv-dia.js?v=1.1.0","./js/hoje-favoritos.js":"./js/hoje-favoritos.js?v=1.1.0","./js/hoje-familia.js":"./js/hoje-familia.js?v=1.0.1"}}</script>
+    <script type="importmap">{"imports":{"./js/cadastros.js":"./js/cadastros.js?v=1.3.0","./js/financeiro.js":"./js/financeiro.js?v=1.118.1","./js/fechamento.js":"./js/fechamento.js?v=1.16.0","./js/contratos.js":"./js/contratos.js?v=1.87.0","./js/minutas.js":"./js/minutas.js?v=1.9.0","./js/vitrine.js":"./js/vitrine.js?v=1.8.1","./js/imoveis.js":"./js/imoveis.js?v=1.11.1","./js/cofre-api.js":"./js/cofre-api.js?v=1.57.1","./js/cofre-app.js":"./js/cofre-app.js?v=1.53.0","./js/cofre-ativos.js":"./js/cofre-ativos.js?v=1.177.1","./js/cofre-controles.js":"./js/cofre-controles.js?v=1.98.0","./js/cofre-documentos.js":"./js/cofre-documentos.js?v=2.48.1","./js/cofre-imagem.js":"./js/cofre-imagem.js?v=1.2.0","./js/cofre-estado.js":"./js/cofre-estado.js?v=1.5.2","./js/cofre-navegacao.js":"./js/cofre-navegacao.js?v=1.10.0","./js/cofre-ui.js":"./js/cofre-ui.js?v=1.7.2","./js/cofre-validacoes.js":"./js/cofre-validacoes.js?v=2.15.0","./js/comum-licenca.js":"./js/comum-licenca.js?v=1.17.0","./js/comum-renovacao.js":"./js/comum-renovacao.js?v=1.6.1","./js/comum-minha-empresa.js":"./js/comum-minha-empresa.js?v=1.25.0","./js/comum-pessoas.js":"./js/comum-pessoas.js?v=1.219.0","./js/comum-sobre.js":"./js/comum-sobre.js?v=1.5.1","./js/comum-endereco.js":"./js/comum-endereco.js?v=1.2.1","./js/comum-partes.js":"./js/comum-partes.js?v=1.0.0","./js/resultados.js":"./js/resultados.js?v=2.36.0","./js/indicadores.js":"./js/indicadores.js?v=1.3.1","./js/configuracao-inicial.js":"./js/configuracao-inicial.js?v=1.2.0","./js/relatorios-executivos.js":"./js/relatorios-executivos.js?v=1.32.1","./js/raiz-eventos.js":"./js/raiz-eventos.js?v=1.0.0","./js/raiz-device.js":"./js/raiz-device.js?v=1.2.0","./js/raiz-ui.js":"./js/raiz-ui.js?v=1.14.0","./js/fiscal.js":"./js/fiscal.js?v=1.7.0","./js/ativos/ativos-boot.js":"./js/ativos/ativos-boot.js?v=1.4.0","./js/ativos/ativos-markup.js":"./js/ativos/ativos-markup.js?v=1.69.1","./js/nucleo/porta.js":"./js/nucleo/porta.js?v=1.11.0","./js/partes.js":"./js/partes.js?v=1.3.0","./js/conta.js":"./js/conta.js?v=1.8.0","./js/grupo-visao.js":"./js/grupo-visao.js?v=1.0.0","./js/agenda.js":"./js/agenda.js?v=1.25.1","./js/cofre-membros.js":"./js/cofre-membros.js?v=1.0.0","./js/cockpit-metas.js":"./js/cockpit-metas.js?v=1.0.0","./js/nucleo/bibliotecas.js":"./js/nucleo/bibliotecas.js?v=1.0.0","./js/nucleo/calendario.js":"./js/nucleo/calendario.js?v=1.1.0","./js/agenda-form.js":"./js/agenda-form.js?v=1.3.1","./js/ativo-disponibilidade.js":"./js/ativo-disponibilidade.js?v=1.0.0","./js/ativo-interessados.js":"./js/ativo-interessados.js?v=1.7.0","./js/contrato-licenca.js":"./js/contrato-licenca.js?v=1.1.1","./js/comercial-itens.js":"./js/comercial-itens.js?v=1.3.0","./js/ativo-forma-pagamento.js":"./js/ativo-forma-pagamento.js?v=1.0.0","./js/pessoas-extrato.js":"./js/pessoas-extrato.js?v=1.5.0","./js/pessoas-revisar.js":"./js/pessoas-revisar.js?v=1.0.0","./js/comercial-tabelas.js":"./js/comercial-tabelas.js?v=1.0.1","./js/comum-ramos-oferta.js":"./js/comum-ramos-oferta.js?v=1.3.1","./js/conciliacao-pilhas.js":"./js/conciliacao-pilhas.js?v=1.2.0","./js/financeiro-resumo.js":"./js/financeiro-resumo.js?v=1.1.0","./js/comercial-pedidos.js":"./js/comercial-pedidos.js?v=1.3.0","./js/nucleo/lente.js":"./js/nucleo/lente.js?v=1.1.1","./js/cartao-descobrir.js":"./js/cartao-descobrir.js?v=1.1.0","./js/cofre-seguro-renovacao.js":"./js/cofre-seguro-renovacao.js?v=1.0.0","./js/nucleo/colunas.js":"./js/nucleo/colunas.js?v=1.0.0","./js/viagem-roteiro.js":"./js/viagem-roteiro.js?v=1.12.1","./js/viagem-compartilhar.js":"./js/viagem-compartilhar.js?v=1.2.1","./js/investimentos.js":"./js/investimentos.js?v=1.23.0","./js/contrato-catalogo.js":"./js/contrato-catalogo.js?v=1.2.0","./js/nucleo/campos.js":"./js/nucleo/campos.js?v=1.0.0","./js/investimentos-rv.js":"./js/investimentos-rv.js?v=1.11.0","./js/busca-filtro.js":"./js/busca-filtro.js?v=1.0.1","./js/cobranca-aviso.js":"./js/cobranca-aviso.js?v=1.2.1","./js/investimentos-print.js":"./js/investimentos-print.js?v=1.2.0","./js/nucleo/lista-agrupada.js":"./js/nucleo/lista-agrupada.js?v=1.1.0","./js/funcionarios-casa.js":"./js/funcionarios-casa.js?v=1.2.0","./js/investimentos-rv-relatorios.js":"./js/investimentos-rv-relatorios.js?v=1.0.0","./js/nucleo/visualizador-documento.js":"./js/nucleo/visualizador-documento.js?v=1.0.0","./js/guia-casa.js":"./js/guia-casa.js?v=1.1.0","./js/alimentacao-casa.js":"./js/alimentacao-casa.js?v=1.5.0","./js/saude-pet.js":"./js/saude-pet.js?v=1.1.0","./js/saude-vacinas.js":"./js/saude-vacinas.js?v=1.0.0","./js/investimentos-rv-dia.js":"./js/investimentos-rv-dia.js?v=1.1.0","./js/hoje-favoritos.js":"./js/hoje-favoritos.js?v=1.2.0","./js/hoje-familia.js":"./js/hoje-familia.js?v=1.0.1","./js/hoje-leve.js":"./js/hoje-leve.js?v=1.0.0"}}</script>
     <!-- RZ-IMPORTMAP:FIM -->
 
     <!-- ===== PWA: permite "instalar" o app no celular (Android e iPhone) ===== -->
@@ -98,7 +100,7 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="raiz.css?v=1.40.0">
+    <link rel="stylesheet" href="raiz.css?v=1.41.0">
 
 </head>
 
@@ -992,26 +994,7 @@
 
         <section id="tab-geral" class="tab-content active">
 
-            <!-- v1.93.0 (pedido explícito, 31/08/2026) — hero redesenhado
-                 no padrão do protótipo: "Patrimônio sob gestão" (valor
-                 total de mercado) como número grande, 3 KPIs embaixo
-                 (Recebido do mês / Ocupação / Em atraso). Preenchido por
-                 carregarKpisVisaoGeral() — reaproveita a MESMA RPC já
-                 usada em Resultados (fn_resumo_resultados, existe desde
-                 v1.85.0), sem duplicar lógica nem inventar outra fonte
-                 de número financeiro.
-                 Diferença honesta do protótipo: o mockup mostra
-                 "Inadimplência" como PORCENTAGEM (ex. "3,2%") — a RPC
-                 devolve valor em R$ e quantidade de mensalidades, não
-                 uma taxa pronta, e eu não tenho uma base clara (% de
-                 quê?) pra calcular uma sem arriscar mostrar um número
-                 que pareça preciso mas não seja. Mantive contagem
-                 ("Em atraso"), que já era o dado real mostrado aqui
-                 antes desta versão. -->
-            <!-- v1.114.0 (fatia 6, REGRAS §13): KPI herói em --pine (único da
-                 tela) + 3 KPIs no catálogo; ids mantidos (renderVisaoGeral
-                 continua escrevendo neles). -->
-            <!-- Hoje: herói e cards de Resultados montados por js/resultados.js (#hoje-heroi-mount, #hoje-resultados-mount);
+            <!-- Hoje: Visão geral montada por js/resultados.js e js/hoje-leve.js (#hoje-heroi-mount, #hoje-resultados-mount);
                  busca digitável com resultados em #hoje-busca-res (rzLigarBuscaHoje); contextos em chips na linha 2. -->
             <div class="rz-topo">
                 <label class="rz-search rz-search-in" id="hoje-busca-btn"><svg data-lucide="search"></svg><input type="search" id="hoje-busca-q" class="rz-raw" placeholder="Buscar ativo, contrato, pessoa ou documento" enterkeyhint="search" autocomplete="off" aria-label="Buscar no patrimônio" onfocus="rzLigarBuscaHoje()"></label>
@@ -1020,7 +1003,7 @@
             <div class="rz-chips" id="hoje-chips" role="tablist" aria-label="Hoje">
                 <button type="button" class="rz-chip rz-on" id="hoje-chip-patrimonio" role="tab" aria-selected="true" onclick="rzHojeContexto('patrimonio')">Visão geral</button>
                 <button type="button" class="rz-chip" id="hoje-chip-jornal" role="tab" aria-selected="false" onclick="rzHojeContexto('jornal')">Minha gestão<span class="rz-pt hidden" id="hoje-jornal-pt" aria-hidden="true"></span></button>
-                <button type="button" class="rz-chip" id="hoje-chip-fique" role="tab" aria-selected="false" onclick="rzHojeContexto('fique')">Fique por dentro</button>
+                <button type="button" class="rz-chip" id="hoje-chip-raiox" role="tab" aria-selected="false" onclick="rzHojeContexto('raiox')">Raio-X</button>
             </div>
             <div id="hoje-patrimonio">
             <div id="hoje-comece-mount"></div>
@@ -1106,22 +1089,14 @@
                 <div id="geral-atencao-lista"></div>
             </div>
                 <div id="jornal-para-voce"></div>
-            </div>
-
-            <!-- dem 43bc3cab (Nicola 09/10): o Jornal do dia virou "Minha gestão" (mesmo conteúdo, sem as Novidades) e o
-                 3º chip "Fique por dentro" junta o que é do mercado e do Raiz: Indicadores de mercado (resultados.js,
-                 renderIndicadoresMercado) e Novidades do Raiz. Notícias (IPTU, IPVA) entram depois (dem 9f9bd38e). -->
-            <div id="hoje-fique" class="hidden">
                 <div id="fique-indicadores"></div>
                 <div id="jornal-novidades"></div>
             </div>
 
-            <!-- Onda 12 (pedido explícito, 16/09/2026: "retirar o link
-                 para relatórios da tela visão geral") — o card/link
-                 "Relatórios" removido; "Resultados" já é um dos 5 ícones
-                 da barra inferior (btn-tab-relatorios → tab-relatorios-
-                 catalogo), então não isola a tela — só era uma 2ª porta
-                 de entrada redundante. -->
+            <!-- v1.498.0 (dem eaeb34b6) — Raio-X: os cards de Resultados, calculados só ao tocar "Fazer a análise" (js/resultados.js, abrirRaioX).
+                 O que era o Fique por dentro (indicadores de mercado e novidades) fica no fim da Minha gestão. -->
+            <div id="hoje-raiox" class="hidden"><div id="hoje-raiox-mount"></div></div>
+
 
         </section>
 
@@ -2774,7 +2749,7 @@
     <script>
 
         // Fonte ÚNICA da versão exibida no app (splash + Sobre); window.onload aplica nos dois.
-        const APP_VERSAO = "Beta v1.497.1"; // = cabeçalho (nota v1.178.8)
+        const APP_VERSAO = "Beta v1.498.0"; // = cabeçalho (nota v1.178.8)
 
         // ====================================================================
         // v1.105.0 — HELPERS DE SUPERFÍCIE DA GRAMÁTICA ÚNICA
@@ -3382,7 +3357,7 @@
         // rzFetchComCache: com rede, guarda a resposta no IndexedDB; sem rede, devolve a última (até 7 dias). Escrita nunca usa
         // cache. Chave: login (raiz_dono) + endereço + corpo; trocar de login ou Sair apaga tudo (LGPD). Lista: funções STABLE.
         // =====================================================================
-        var RZ_RPC_LEITURA = new Set(['fn_agenda_periodo', 'fn_alertas_listar', 'fn_alertas_do_ativo', 'fn_funcionalidades_liberadas',
+        var RZ_RPC_LEITURA = new Set(['fn_agenda_periodo', 'fn_agenda_periodo_v2', 'fn_contas_fluxo_caixa', 'fn_alertas_listar', 'fn_alertas_do_ativo', 'fn_funcionalidades_liberadas',
             'fn_contrato_itens_controle_listar', 'fn_vinculos_da_parte', 'fn_resumo_resultados', 'fn_resultado_mensal',
             'fn_rotinas_empresa_listar', 'fn_contas_listar', 'fn_contadores_empresa', 'fn_propriedade_do_ativo',
             'fn_partes_do_item_controle', 'fn_performance_empreendimento', 'fn_performance_carteira', 'fn_performance_ativo',
@@ -3447,7 +3422,7 @@
         var RZ_HOJE_RAPIDO = new Set(['fn_resumo_resultados', 'fn_alertas_listar', 'fn_resultado_mensal', 'fn_resultado_por_grupo',
             'fn_performance_carteira', 'fn_carteira_concentracao', 'fn_carteira_reajustes_calendario', 'fn_carteira_revisionais_calendario',
             'fn_carteira_indicador_series', 'fn_carteira_indices_resumo', 'fn_hoje_por_ramo', 'fn_hoje_ramo_indicadores',
-            'fn_fgc_exposicao', 'fn_investimentos_hoje']);
+            'fn_fgc_exposicao', 'fn_investimentos_hoje', 'fn_agenda_periodo_v2', 'fn_contas_fluxo_caixa']);
         var RZ_HOJE_FRESCO = new Map(), RZ_RAPIDO_EM_CURSO = new Set(), rzAberturaRapida = true, rzRapidoServidos = 0, rzRapidoPendentes = 0, rzUsuarioMexeu = false;
         ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { rzUsuarioMexeu = true; }, true));
         function rzHojeDaRede() {
@@ -9397,22 +9372,24 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
 
         // v1.310.0 (UX F2.1b, UXR-16) — Hoje tem dois contextos: Patrimônio (padrão) e Jornal do dia.
         var rzHojeAtual = 'patrimonio';
-        // 3 contextos (dem 43bc3cab): Patrimônio · Minha gestão (id interno 'jornal') · Fique por dentro ('fique').
+        // 3 contextos: Visão geral · Minha gestão ('jornal', com o antigo Fique por dentro no fim) · Raio-X ('raiox', v1.498.0).
         function rzHojeContexto(qual) {
-            rzHojeAtual = qual === 'jornal' || qual === 'fique' ? qual : 'patrimonio';
-            const jornal = rzHojeAtual === 'jornal', fique = rzHojeAtual === 'fique';
-            document.getElementById('hoje-patrimonio')?.classList.toggle('hidden', jornal || fique);
+            if (qual === 'fique') qual = 'jornal'; // v1.498.0 — o Fique por dentro mora na Minha gestão
+            rzHojeAtual = qual === 'jornal' || qual === 'raiox' ? qual : 'patrimonio';
+            const jornal = rzHojeAtual === 'jornal', raiox = rzHojeAtual === 'raiox';
+            document.getElementById('hoje-patrimonio')?.classList.toggle('hidden', jornal || raiox);
             document.getElementById('hoje-jornal')?.classList.toggle('hidden', !jornal);
-            document.getElementById('hoje-fique')?.classList.toggle('hidden', !fique);
-            [['hoje-chip-patrimonio', !jornal && !fique], ['hoje-chip-jornal', jornal], ['hoje-chip-fique', fique]].forEach(([id, on]) => {
+            document.getElementById('hoje-raiox')?.classList.toggle('hidden', !raiox);
+            [['hoje-chip-patrimonio', !jornal && !raiox], ['hoje-chip-jornal', jornal], ['hoje-chip-raiox', raiox]].forEach(([id, on]) => {
                 const b = document.getElementById(id); if (!b) return;
                 b.classList.toggle('rz-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
             });
             if (jornal) { rzRenderJornal(); rzMarcarJornalVisto(); }
-            if (fique) rzRenderFique();
+            if (raiox) rzRaioXAtual();
             rzAtualizarPontoJornal();
         }
 
+        function rzRaioXAtual() { carregarResultados().then(m => m.abrirRaioX()).catch(e => console.warn('[raio-x]', e?.message)); } // v1.498.0
         // Fique por dentro (dem 43bc3cab): Indicadores de mercado + Novidades do Raiz. As Novidades saíram da
         // Minha gestão e vêm da mesma fonte (fn_novidade_sortear), com o mesmo toque (guia da funcionalidade).
         var rzFiqueGeracao = 0;
@@ -9461,6 +9438,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
         async function rzRenderJornal() {
             if (!CLIENTE_ID_SUPABASE) return;
             const minha = ++rzJornalGeracao;
+            rzRenderFique(); // v1.498.0 — indicadores e novidades no fim da Minha gestão
             const agora = new Date();
             const data = document.getElementById('jornal-data');
             if (data) {
@@ -10414,7 +10392,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             if (CLIENTE_ID_SUPABASE) {
                 carregarDadosAssincronosVisaoGeral(); rzRenderResultadosHoje();
                 if (rzHojeAtual === 'jornal') rzRenderJornal();
-                if (rzHojeAtual === 'fique') rzRenderFique();
+                if (rzHojeAtual === 'raiox') rzRaioXAtual();
             }
             window.dispatchEvent(new CustomEvent('raiz:ramo', { detail: { ramo: geralRamoFiltro } }));
         }
@@ -10447,8 +10425,8 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             aplicarRotulosGeralUniverso(geralUniversoFiltro === 'familia');
             if (CLIENTE_ID_SUPABASE) {
                 carregarDadosAssincronosVisaoGeral(); rzRenderResultadosHoje();
-                if (rzHojeAtual === 'jornal') rzRenderJornal(); // v1.347.0 — Minha Gestão e Fique por dentro seguem a lente
-                if (rzHojeAtual === 'fique') rzRenderFique();
+                if (rzHojeAtual === 'jornal') rzRenderJornal(); // v1.347.0 — Minha gestão e Raio-X seguem a lente
+                if (rzHojeAtual === 'raiox') rzRaioXAtual();
             }
             window.dispatchEvent(new CustomEvent('raiz:ramo', { detail: { ramo: r, ramos: lista } }));
             // v1.450.0 (d9a2c8d5) — na Agenda, trocar de ramo recarrega alertas e calendário

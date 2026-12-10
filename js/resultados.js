@@ -1,8 +1,14 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.35.0 (10/12/2026 — Hoje: segunda leva junto da primeira)
+// VERSÃO: Beta v2.36.0 (10/12/2026 — Hoje leve com Raio-X)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.36.0) (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_HOJE_LEVE_RAIOX v1.0.0 e
+//   PROTOTIPO_HOJE_LEVE_RAIZ v1.1.0, de acordo do Nicola 10/12 08:20) — (a) a Visão geral do Hoje passa a ter 4 cards genéricos
+//   (js/hoje-leve.js), que pedem cerca de 0,3 s ao banco; (b) os favoritos (até 10, de qualquer ramo) vêm logo abaixo e cada um só
+//   lê o banco quando aparece na tela; (c) o conteúdo de antes de Resultados vai para o Raio-X (#hoje-raiox-mount), calculado só
+//   ao tocar "Fazer a análise", com barra de progresso, o contador de favoritos e, em Todo o patrimônio, os cards de cada ramo
+//   contratado; (d) com ramo na lente, tudo segue o ramo. Versão anterior: 2.35.0
 // NOVIDADES (Beta v2.35.0) (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_PERFORMANCE_CARGA v1.0.0) —
 //   a segunda leva de leituras do Hoje (ano anterior, fn_hoje_por_ramo, indicadores do ramo) sai junto com a primeira, em vez de
 //   esperar ela terminar. O Resultado por ramo chega cerca de 0,5 s antes no 4G. Mesmo resultado. Versão anterior: 2.34.0
@@ -170,11 +176,11 @@
 // Versões anteriores (v2.5.0 … v2.5.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.35.0';
+export const VERSAO = '2.36.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
-import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa, montarSecaoFavoritos,
-    ramoDoCodigo, reestrelar, vigiarEstrelas } from './hoje-favoritos.js';
+import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
+    ramoDoCodigo, reestrelar, vigiarEstrelas, LIMITE as LIMITE_FAV } from './hoje-favoritos.js';
 import { montarSecaoFamilia } from './hoje-familia.js'; // v2.34.0 — Seu ano em família
 
 // ---------------------------------------------------------------------
@@ -192,7 +198,7 @@ const CONTEXTO_ROTULO = { tudo: 'Todos', comercial: 'Renda', familia: 'Uso próp
 // v2.7.0 (F21) — o ramo vem da lente do cabeçalho (index.html), com o cadastro dele (ativo_ramos)
 let ramoInfo = null; // { codigo, nome, unidade_singular, unidade_plural, soma_valor, tem_uso }
 let ultimoPorRamo = null; // v2.12.0 — última leitura de fn_hoje_por_ramo (escolha do ramo em Metas)
-definirAoMudar(() => { if (filtro.ramo === 'tudo' && !filtro.ramos && filtro.contexto === 'tudo') renderizarConteudo(); }); // v2.32.0
+definirAoMudar(() => { montarFavoritosLeve(++geracaoFav); atualizarContadorFav(); }); // v2.36.0 — estrela: lista da Visão geral e contador do Raio-X
 const ABRANGENCIA_ROTULO = { carteira: 'Carteira', empreendimento: 'Empreendimento', imovel: 'Imóvel' };
 const NOMES_MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 // v2.15.0 — '2027-12-01' → 'dez/27'
@@ -326,7 +332,7 @@ async function renderizarVariosRamos(alvo, minha) {
     const sel = filtro.ramos || [];
     await carregarFavoritos(); // v2.33.0 — estrela com o estado da pessoa
     if (minha !== geracao) return;
-    const heroiEl = document.getElementById('hoje-heroi-mount');
+    const heroiEl = elHeroi();
     if (heroiEl) heroiEl.innerHTML = '';
     let pr = null;
     if (podeVerPorRamo()) {
@@ -342,8 +348,9 @@ async function renderizarVariosRamos(alvo, minha) {
         consolidado: { resultado: soma('resultado'), receita: soma('receita'), patrimonio: ramos.filter(r => r.soma_valor !== false).reduce((t, r) => t + (Number(r.patrimonio) || 0), 0) } },
         { rotuloTot: 'Soma de ' + nomes, nota: 'A soma é das linhas dos ramos marcados na lente. Ocupação, inadimplência, reajustes e o resultado por mês ficam em Todo o patrimônio ou num ramo só.' })) // v2.33.0 — mesmo card do Todo o patrimônio
         : `<div class="rz-card"><p class="rz-desc">${pr && pr.pode_ver === false || !podeVerPorRamo() ? 'O resultado por ramo não está liberado no seu plano ou perfil.' : 'Nenhum resultado dos ramos marcados no ano.'}</p></div>`;
-    devolverArvore();
-    alvo.innerHTML = card;
+    const secao = await secaoDosRamos(sel, minha); // v2.36.0 — Raio-X: os cards de cada ramo marcado
+    if (minha !== geracao) return;
+    alvo.innerHTML = card + secao;
     if (typeof rzIcones === 'function') rzIcones();
 }
 
@@ -357,19 +364,13 @@ export async function renderResultados(opcoes) {
     filtro.abrangencia = 'carteira'; filtro.alvoId = null; filtro.alvoNome = null;
     const noRamo = filtro.ramo !== 'tudo';
     filtro.ramos = !noRamo && Array.isArray(window.RZ_RAMOS_LENTE) && window.RZ_RAMOS_LENTE.length > 1 ? window.RZ_RAMOS_LENTE.slice() : null; // v2.24.0
-    heroi.innerHTML = filtro.ramos ? '' : noRamo ? montarHeroiRamo(null, true) : montarHeroi(null, null, true);
-    if (!heroi._rzCompo) { // v2.13.0 (cockpit C2) — tocar no resultado do herói abre a composição
-        heroi._rzCompo = true;
-        const abrir = ev => { if (ev.target.closest('[data-rz-compo]') && (ev.type === 'click' || ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); abrirComposicaoHoje(); } };
-        heroi.addEventListener('click', abrir); heroi.addEventListener('keydown', abrir);
-    }
+    // v2.36.0 — Visão geral leve (js/hoje-leve.js): 4 cards e os favoritos; os cards de antes ficam no Raio-X (abrirRaioX)
+    [heroi, cards].forEach(el => { if (!el._rzCompo) { el._rzCompo = true; ligarComposicao(el); } }); // v2.13.0 — composição
     devolverArvore(); // v2.18.0
     vigiarEstrelas(cards); // v2.34.0 — card que se redesenha sozinho não perde a estrela
-    // v2.7.0 — num ramo, os cards de Resultados ficam em Todo o patrimônio (as funções ainda não recortam por ramo — F23)
-    cards.innerHTML = noRamo ? '<div id="resultados-conteudo"></div>'
-        : `<h3 class="rz-plain-title">Resultados · ${filtro.ano}</h3><div id="resultados-conteudo">${rzSk('cards', 3)}</div>`;
-    if (typeof rzIcones === 'function') rzIcones();
-    await renderizarConteudo();
+    cards.innerHTML = `<div id="resultados-conteudo">${rzSk('cards', 3)}</div><div id="hoje-favoritos-leve"></div>`;
+    raioXChave = null; // o Raio-X feito em outro recorte fica velho
+    await renderizarVisaoLeve();
 }
 
 // Ano do herói: ‹ › entre os 2 anos anteriores e o corrente (os mesmos 3 do antigo filtro).
@@ -378,6 +379,7 @@ export function escolherResultadosAno(delta) {
     if (novo < ANO_ATUAL - 2 || novo > ANO_ATUAL) return;
     filtro.ano = novo;
     renderResultados();
+    if (raioXVisivel()) abrirRaioX(); // v2.36.0
 }
 
 // v1.4.0 (demanda 60284322) — tocar em Hoje na barra volta ao ano corrente. O contexto é
@@ -637,8 +639,8 @@ const COD_INV = 'relatorios.investimentos';
 function cardInvestimentosHtml() {
     return `<div class="rz-card rz-link" id="hoje-invest-card" role="button" tabindex="0"><h3 class="rz-plain-title">Investimentos no patrimônio · ${filtro.ano}</h3><p class="rz-desc">Somando o que voltou para o patrimônio…</p></div>`;
 }
-async function preencherCardInvestimentos(minha) {
-    const el = document.getElementById('hoje-invest-card'); if (!el) return;
+async function preencherCardInvestimentos(minha, el = document.getElementById('hoje-invest-card')) {
+    if (!el) return;
     const abrir = () => { if (typeof rzMostrarBloqueio === 'function' && rzMostrarBloqueio(COD_INV)) return; if (typeof abrirRelatorioExecutivo === 'function') abrirRelatorioExecutivo('investimentos', { ano: filtro.ano }); };
     el.addEventListener('click', abrir);
     el.addEventListener('keydown', ev => { if (ev.key === 'Enter') abrir(); });
@@ -687,21 +689,20 @@ function devolverArvore() {
     return arvore;
 }
 // v2.20.0 — Hoje no computador: 3 colunas; a 3ª começa pelo anel por segmento e pela Sua árvore
-function montarColunasHoje(alvo, c1, c2, c3) {
+function montarColunasHoje(alvo, c1, c2, c3, moverArvore = false) { // v2.36.0 — árvore só na Visão geral
     const col = (classe, itens) => { const h = itens.filter(Boolean).join(''); return h ? `<div class="${classe}">${h}</div>` : ''; };
     alvo.innerHTML = `<div class="rz-hoje-cols">${col('rz-hoje-c1', c1)}<div class="rz-hoje-c23">${col('rz-hoje-c2', c2)}` +
         `<div class="rz-hoje-c3"><div class="rz-hoje-arv"></div>${c3.filter(Boolean).join('')}</div></div></div>`;
     const slot = alvo.querySelector('.rz-hoje-arv');
-    HOJE_MOVEIS.forEach(id => {
+    if (moverArvore) HOJE_MOVEIS.forEach(id => {
         const el = document.getElementById(id); if (!el || !slot) return;
         if (!document.querySelector(`[data-rz-casa="${id}"]`)) { const c = document.createElement('i'); c.hidden = true; c.dataset.rzCasa = id; el.before(c); }
         slot.appendChild(el);
     });
 }
 async function renderizarConteudo() {
-    const alvo = document.getElementById('resultados-conteudo');
+    const alvo = document.getElementById('raiox-conteudo'); // v2.36.0 — desenha no Raio-X
     if (!alvo) return;
-    devolverArvore();
     const minha = ++geracao; // v2.0.0
     const p_ramo = filtro.ramo === 'tudo' ? null : filtro.ramo; // v2.9.0 (F23)
     if (!p_ramo && filtro.ramos) return renderizarVariosRamos(alvo, minha); // v2.24.0 — 2+ ramos na lente
@@ -719,7 +720,7 @@ async function renderizarConteudo() {
         const indFam = indF.error ? null : indF.data;
         const ramoDe = typeof rzRamoDoAtivo === 'function' ? rzRamoDoAtivo : (x => x?.tipo_detalhe?.ramo || 'outros');
         const qtd = ativosR.error ? null : (ativosR.data || []).filter(x => ramoDe(x) === p_ramo).length;
-        const heroiR = document.getElementById('hoje-heroi-mount');
+        const heroiR = elHeroi();
         if (heroiR) heroiR.innerHTML = montarHeroiRamo(qtd == null ? null : { qtd, valor: 0, ind: indFam, mensal: mensalF.error ? [] : (mensalF.data || []) });
         const famCards = [
             montarCardsDoRamo(p_ramo, indFam), // v2.11.0
@@ -813,7 +814,7 @@ async function renderizarConteudo() {
         const porGrupo = grupoR.error ? [] : (grupoR.data || []);
 
         // v2.0.0 (UXR-17) — os números de cima vão para o herói de Hoje; os cards ficam abaixo
-        const heroiEl = document.getElementById('hoje-heroi-mount');
+        const heroiEl = elHeroi();
         if (heroiEl) heroiEl.innerHTML = montarHeroi(resumo, perf, false, { ant: resumoAnt, mensal, ind: indRamo, meta: p_ramo ? indRamo?.meta : (p_uso ? null : porRamo?.consolidado?.meta) }); // v2.12.0 — meta
         // v2.11.0 (fatia 8, D8-1) — em Todo o patrimônio o Geral vira uma linha do Resultado por ramo
         // v2.32.0 (dem a707c5b7) — em Todo o patrimônio cada card ganha código e estrela (T); na lente do ramo, só os do ramo
@@ -826,11 +827,7 @@ async function renderizarConteudo() {
             const g = await dbAuth.rpc('fn_resumo_resultados', { p_cliente_id: CLIENTE_ID_SUPABASE, p_uso, p_ano: filtro.ano, p_ramo: 'geral' });
             if (minha !== geracao) return;
             const gr = !g.error ? (Array.isArray(g.data) ? g.data[0] : g.data) : null;
-            if (gr && (Number(gr.saidas_ano) || Number(gr.resultado_liquido_ano))) {
-                const desp = Number(gr.saidas_ano) || 0, rec = (Number(gr.resultado_liquido_ano) || 0) + desp;
-                const fmt = v => formatarMoedaBR(v || 0, { semCentavos: true });
-                cardGeral = `<div class="rz-card"><h3 class="rz-plain-title">Geral · sem ativo · ${filtro.ano}</h3><p class="rz-desc">Lançamentos que não estão ligados a um ativo: contam em Todo o patrimônio e em ramo nenhum. Receitas ${fmt(rec)} · despesas ${fmt(desp)}.</p></div>`;
-            }
+            cardGeral = cardGeralHtml(gr);
         }
         cardGeral = T('hoje.geral', cardGeral); // v2.32.0
         let cIndice = cardsLocacao ? T('hoje.contratos_indice', montarContratosPorIndice(indicesR)) : ''; // v2.5.0
@@ -849,55 +846,19 @@ async function renderizarConteudo() {
             cardsLocacao ? T('hoje.reajustes', montarReajustesCalendario(reajustes)) : '',
             cardsLocacao ? T('hoje.revisionais', montarRevisionaisCalendario(revisionais)) : '',
         ];
-        // v2.32.0 (dem a707c5b7) — "Seus favoritos": cards dos ramos favoritados lidos agora; o favorito sai da lista de baixo e
-        // o Resultado por ramo fica atrás de "Ver todos os ramos". Ramo desligado ou card sem dado: não aparece, não é apagado.
-        let secaoFav = '';
-        const favsLista = consol ? favoritosHoje() : [];
-        if (favsLista.length) {
-            const ramosFav = [...new Set(favsLista.map(ramoDoCodigo).filter(Boolean))]
-                .filter(r => typeof rzRamoLiberado !== 'function' || rzRamoLiberado(r));
-            if (ramosFav.length && podeVerPorRamo()) {
-                const lidos = await Promise.all(ramosFav.map(r => Promise.all([
-                    dbAuth.rpc('fn_hoje_ramo_indicadores', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ramo: r, p_ano: filtro.ano }),
-                    r === 'investimentos' ? dbAuth.rpc('fn_fgc_exposicao', { p_cliente_id: CLIENTE_ID_SUPABASE }) : Promise.resolve(null),
-                    r === 'investimentos' ? dbAuth.rpc('fn_investimentos_hoje', { p_cliente_id: CLIENTE_ID_SUPABASE, p_titular: invTitular.k }) : Promise.resolve(null),
-                ])));
-                if (minha !== geracao) return;
-                lidos.forEach(([iR, fR, vR], k) => {
-                    if (!iR || iR.error || !iR.data || iR.data.pode_ver === false) return;
-                    const ind = iR.data;
-                    if (fR && !fR.error && Array.isArray(fR.data)) ind.fgc = fR.data;
-                    if (vR && !vR.error && vR.data) ind.inv = vR.data;
-                    montarCardsDoRamo(ramosFav[k], ind); // só registra os cards no mapa
-                    if (ramosFav[k] === 'obras') hf('ramo.obras.investido', montarGraficoInvestido(ind)); // v2.33.0
-                });
-            }
-            if (favsLista.includes('hoje.indicadores_mercado')) { // v2.33.0 — card do Fique por dentro também vira favorito
-                const ir = await dbAuth.rpc('fn_indicadores_resumo');
-                if (minha !== geracao) return;
-                if (!ir.error) { ultimosIndicadores = ir.data || []; hf('hoje.indicadores_mercado', montarIndicadoresMercado(ultimosIndicadores)); }
-            }
-            const visiveis = favsLista.filter(c => cardDoMapa(c) && (!ramoDoCodigo(c) || ramosFav.includes(ramoDoCodigo(c))));
-            if (visiveis.length) {
-                secaoFav = montarSecaoFavoritos(visiveis, visiveis.includes('hoje.por_ramo') ? '' : cardPorRamo);
-                const tira = h => (h && visiveis.some(c => cardDoMapa(c) === h) ? '' : h);
-                esq[0] = '';
-                for (let i = 1; i < esq.length; i++) esq[i] = tira(esq[i]);
-                for (let i = 0; i < fim.length; i++) fim[i] = tira(fim[i]);
-                cIndice = tira(cIndice); cIndicador = tira(cIndicador); cPerf = tira(cPerf); cInvest = tira(cInvest); cardGeral = tira(cardGeral);
-            }
-        }
+        // v2.36.0 — Raio-X em Todo o patrimônio: depois dos cards de sempre, os de cada ramo contratado (um bloco por ramo)
+        const secaoRamos = consol ? await secaoDosRamos(null, minha) : '';
+        if (minha !== geracao) return;
         // v2.32.0 (dem bb8a8267) — lente de ramo sem nenhum card: convite
         if (p_ramo && ![...esq, cInvest, cIndice, cIndicador, ...fim, cPerf].some(Boolean)) esq[1] = conviteRamo();
-        // v2.18.0 — a Sua árvore volta ao lugar de origem antes do redesenho (senão o innerHTML a apagaria)
-        devolverArvore();
         if (rzDesk()) {
             // v2.18.0 — 3 colunas: Como vai · O que vem · O contexto (PROTOTIPO_COMPUTADOR v1.1.0 §3)
-            montarColunasHoje(alvo, [secaoFav, esq[0], esq[1], esq[2], esq[3], cPerf], [fim[1], fim[2], cIndice, fim[0]], [cInvest, cIndicador, cardGeral]); // v2.32.0 — favoritos no topo da 1ª coluna
+            montarColunasHoje(alvo, [esq[0], esq[1], esq[2], esq[3], cPerf], [fim[1], fim[2], cIndice, fim[0]], [cInvest, cIndicador, cardGeral]);
+            if (secaoRamos) alvo.insertAdjacentHTML('beforeend', secaoRamos);
         } else {
-            alvo.innerHTML = [secaoFav, ...esq, cInvest, cIndice, cIndicador, ...fim, cPerf].filter(Boolean).join('');
+            alvo.innerHTML = [...esq, cInvest, cIndice, cIndicador, ...fim, cPerf, secaoRamos].filter(Boolean).join('');
         }
-        if (cInvest) preencherCardInvestimentos(minha).catch(e => console.warn('[resultados] investimentos:', e?.message)); // v2.23.0
+        if (cInvest) preencherCardInvestimentos(minha, alvo.querySelector('#hoje-invest-card')).catch(e => console.warn('[resultados] investimentos:', e?.message)); // v2.23.0
 
         if (typeof rzIcones === 'function') rzIcones();
         ligarBarrasCalendario('.rz-res-barra-mes', reajustes, abrirResultadosMesReajuste);
@@ -905,11 +866,208 @@ async function renderizarConteudo() {
     } catch (err) {
         if (minha !== geracao) return;
         console.warn('[resultados] Falha ao carregar conteúdo:', err.message);
-        const heroiErr = document.getElementById('hoje-heroi-mount');
+        const heroiErr = elHeroi();
         if (heroiErr) heroiErr.innerHTML = montarHeroi(null, null);
         alvo.innerHTML = `<div class="rz-card"><p class="rz-desc">Não deu para carregar os resultados agora.</p><button type="button" class="rz-btn rz-btn-2" id="rz-res-tentar" style="margin-top:10px">Tentar de novo</button></div>`;
         alvo.querySelector('#rz-res-tentar')?.addEventListener('click', () => renderizarConteudo());
     }
+}
+
+// ---------------------------------------------------------------------
+// v2.36.0 (dem eaeb34b6; PLANO_EXECUCAO_HOJE_LEVE_RAIOX v1.0.0) — Hoje leve com Raio-X.
+// Visão geral: os 4 cards de js/hoje-leve.js e os favoritos, cada um lido só quando aparece na tela.
+// Raio-X: o renderizarConteudo de sempre, desenhado em #raiox-conteudo só depois de "Fazer a análise".
+// ---------------------------------------------------------------------
+let geracaoLeve = 0, geracaoFav = 0, raioXChave = null;
+const elHeroi = () => document.getElementById('raiox-heroi');
+function ligarComposicao(el) { // v2.13.0 (cockpit C2) — tocar no resultado abre a composição
+    const abrir = ev => { if (ev.target.closest('[data-rz-compo]') && (ev.type === 'click' || ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); abrirComposicaoHoje(); } };
+    el.addEventListener('click', abrir); el.addEventListener('keydown', abrir);
+}
+const lenteAtual = () => filtro.ramos || (filtro.ramo !== 'tudo' ? [filtro.ramo] : null);
+const nomeRamo = r => (typeof rzNomeRamo === 'function' ? rzNomeRamo(r) : r);
+function kitLeve() {
+    const varios = !!filtro.ramos;
+    const colunas = v => { const max = Math.max(...v); return colunasExecutivasSvg(v, { destaque: max > 0 ? v.indexOf(max) : -1, unidade: unidadeColunas(v), rotuloAria: 'Resultado por mês' }); };
+    return { ano: filtro.ano, anoAtual: ANO_ATUAL, ramoInfo: filtro.ramo !== 'tudo' ? ramoInfo : null, varios,
+        nomeRecorte: varios ? filtro.ramos.map(nomeRamo).join(' + ') : filtro.ramo === 'tudo' ? 'Todo o patrimônio' : String(ramoInfo?.nome || nomeRamo(filtro.ramo)),
+        comparar, colunas, compacto: formatarPatrimonioCompacto, moeda: moedaInteira, esc: escR };
+}
+
+async function renderizarVisaoLeve() {
+    const alvo = document.getElementById('resultados-conteudo');
+    if (!alvo) return;
+    const minha = ++geracaoLeve;
+    const leve = await import('./hoje-leve.js');
+    const kit = kitLeve(), heroi = document.getElementById('hoje-heroi-mount');
+    if (minha !== geracaoLeve) return;
+    if (heroi) heroi.innerHTML = leve.heroiLeve(null, kit);
+    if (typeof rzIcones === 'function') rzIcones();
+    let d = null;
+    try { d = await leve.lerVisaoLeve({ cliente: CLIENTE_ID_SUPABASE, ano: filtro.ano, ramos: lenteAtual() }); }
+    catch (e) { console.warn('[hoje] visão geral:', e?.message); }
+    if (minha !== geracaoLeve) return;
+    if (!d) {
+        alvo.innerHTML = `<div class="rz-card"><p class="rz-desc">Não deu para carregar o resumo agora.</p><button type="button" class="rz-btn rz-btn-2" id="rz-res-tentar" style="margin-top:10px">Tentar de novo</button></div>`;
+        alvo.querySelector('#rz-res-tentar')?.addEventListener('click', () => renderizarVisaoLeve());
+        return;
+    }
+    if (heroi) heroi.innerHTML = leve.heroiLeve(d, kit);
+    const cs = leve.cardsLeves(d, kit);
+    devolverArvore();
+    if (rzDesk() && cs.length) montarColunasHoje(alvo, [cs[0]], cs.slice(1), [], true);
+    else alvo.innerHTML = cs.join('');
+    if (typeof rzIcones === 'function') rzIcones();
+    montarFavoritosLeve(++geracaoFav);
+}
+
+// Favoritos da Visão geral: até 10; com ramo na lente, só os do ramo.
+function favoritosDoRecorte(lente) {
+    const liberado = r => typeof rzRamoLiberado !== 'function' || rzRamoLiberado(r);
+    return favoritosHoje().slice(0, LIMITE_FAV).filter(c => { const r = ramoDoCodigo(c); return lente ? !!r && lente.includes(r) : (!r || liberado(r)); });
+}
+async function montarFavoritosLeve(minha) {
+    const caixa = document.getElementById('hoje-favoritos-leve');
+    if (!caixa) return;
+    await carregarFavoritos();
+    if (minha !== geracaoFav) return;
+    const lente = lenteAtual(), cods = favoritosDoRecorte(lente);
+    if (!cods.length) {
+        caixa.innerHTML = `<div class="rz-card rz-hl-convite"><b>Monte o seu Hoje</b><p class="rz-desc">${lente
+            ? `Escolha no Raio-X as análises de ${escR(kitLeve().nomeRecorte)} que quer ver aqui.`
+            : `Escolha no Raio-X de 3 a ${LIMITE_FAV} análises, de qualquer ramo, para ver aqui.`}</p><button type="button" class="rz-btn rz-btn-2" onclick="rzHojeContexto('raiox')">Ir para o Raio-X</button></div>`;
+        return;
+    }
+    caixa.innerHTML = `<h3 class="rz-plain-title rz-hf-titulo"><svg data-lucide="star"></svg> Seus favoritos</h3><div class="rz-hl-favs">${cods.map(c => `<div data-rz-fav="${c}">${rzSk('cards', 1)}</div>`).join('')}</div>`;
+    if (typeof rzIcones === 'function') rzIcones();
+    const fontes = new Map(); // fonte → leitura (cards do mesmo ramo leem uma vez só)
+    const encher = async el => {
+        const cod = el.dataset.rzFav, f = ramoDoCodigo(cod) ? 'ramo:' + ramoDoCodigo(cod) : cod;
+        if (!fontes.has(f)) fontes.set(f, lerFonteFavorito(f).catch(e => { console.warn('[hoje] favorito', cod, e?.message); return null; }));
+        const dado = await fontes.get(f);
+        if (minha !== geracaoFav || !el.isConnected) return;
+        const html = cardDoMapa(cod);
+        if (!html) { el.remove(); return; } // card sem dado não aparece
+        el.outerHTML = html;
+        if (cod === 'hoje.reajustes') ligarBarrasCalendario('.rz-res-barra-mes', dado || [], abrirResultadosMesReajuste);
+        if (cod === 'hoje.revisionais') ligarBarrasCalendario('.rz-res-barra-revisional', dado || [], abrirResultadosMesRevisional);
+        if (cod === 'hoje.investimentos') preencherCardInvestimentos(geracao, caixa.querySelector('#hoje-invest-card')).catch(e => console.warn('[resultados] investimentos:', e?.message));
+        if (typeof rzIcones === 'function') rzIcones();
+    };
+    const els = [...caixa.querySelectorAll('[data-rz-fav]')];
+    if (typeof IntersectionObserver === 'undefined') { els.forEach(encher); return; }
+    const obs = new IntersectionObserver(ents => ents.forEach(e => { if (e.isIntersecting) { obs.unobserve(e.target); encher(e.target); } }), { rootMargin: '200px 0px' });
+    els.forEach(el => obs.observe(el));
+}
+// Uma fonte = uma leitura do banco, que registra no mapa (hf) os cards que dependem dela. Devolve o dado lido.
+async function lerFonteFavorito(f) {
+    const c = CLIENTE_ID_SUPABASE, ano = filtro.ano, base = { p_cliente_id: c, p_ano: ano };
+    const rpc = async (fn, args) => { const { data, error } = await dbAuth.rpc(fn, args); if (error) throw error; return data; };
+    const nivel = { ...base, p_nivel: 'carteira', p_id: null, p_uso: null, p_ramo: null };
+    const m = /^ramo:([a-z0-9_]+)$/.exec(f);
+    if (m) {
+        const r = m[1], opc = p => p.catch(() => null);
+        const [ind, fgc, inv] = await Promise.all([rpc('fn_hoje_ramo_indicadores', { p_cliente_id: c, p_ramo: r, p_ano: ano }),
+            r === 'investimentos' ? opc(rpc('fn_fgc_exposicao', { p_cliente_id: c })) : null,
+            r === 'investimentos' ? opc(rpc('fn_investimentos_hoje', { p_cliente_id: c, p_titular: invTitular.k })) : null]);
+        if (!ind || ind.pode_ver === false) return null;
+        if (Array.isArray(fgc)) ind.fgc = fgc;
+        if (inv) ind.inv = inv;
+        montarCardsDoRamo(r, ind); // só registra os cards no mapa
+        if (r === 'obras') hf('ramo.obras.investido', montarGraficoInvestido(ind));
+        return ind;
+    }
+    switch (f) {
+        case 'hoje.por_ramo': { const pr = await rpc('fn_hoje_por_ramo', base); if (pr) ultimoPorRamo = pr; hf(f, montarResultadoPorRamo(pr)); return pr; }
+        case 'hoje.mensal': hf(f, montarGraficoMensal(await rpc('fn_resultado_mensal', nivel) || [])); return null;
+        case 'hoje.por_grupo': hf(f, montarPorGrupo(await rpc('fn_resultado_por_grupo', nivel) || [])); return null;
+        case 'hoje.concentracao': hf(f, montarConcentracao(await rpc('fn_carteira_concentracao', base) || [])); return null;
+        case 'hoje.reajustes': { const d = await rpc('fn_carteira_reajustes_calendario', { ...base, p_uso: null, p_ramo: null }) || []; hf(f, montarReajustesCalendario(d)); return d; }
+        case 'hoje.revisionais': { const d = await rpc('fn_carteira_revisionais_calendario', { ...base, p_uso: null, p_ramo: null }) || []; hf(f, montarRevisionaisCalendario(d)); return d; }
+        case 'hoje.contratos_indice': hf(f, montarContratosPorIndice(await dbAuth.rpc('fn_carteira_indices_resumo', { p_cliente_id: c }))); return null;
+        case 'hoje.carteira_indicador': { const r = await lerSeriesComparacao(); hf(f, montarGraficoIndicador(r?.data || {})); return null; }
+        case 'hoje.performance': { const p = await rpc('fn_performance_carteira', { ...base, p_uso: null, p_ramo: null }); hf(f, montarPerformanceGrid(Array.isArray(p) ? p[0] : p)); return null; }
+        case 'hoje.investimentos': hf(f, cardInvestimentosHtml()); return null;
+        case 'hoje.indicadores_mercado': { ultimosIndicadores = await rpc('fn_indicadores_resumo') || []; hf(f, montarIndicadoresMercado(ultimosIndicadores)); return null; }
+        case 'hoje.geral': { const g = await rpc('fn_resumo_resultados', { p_cliente_id: c, p_uso: null, p_ano: ano, p_ramo: 'geral' }); hf(f, cardGeralHtml(Array.isArray(g) ? g[0] : g)); return null; }
+        default: return null;
+    }
+}
+// v2.9.0 (F23) — Geral: o que foi lançado sem ativo (Raio-X e favorito)
+function cardGeralHtml(gr) {
+    if (!gr || !(Number(gr.saidas_ano) || Number(gr.resultado_liquido_ano))) return '';
+    const desp = Number(gr.saidas_ano) || 0, rec = (Number(gr.resultado_liquido_ano) || 0) + desp;
+    return `<div class="rz-card"><h3 class="rz-plain-title">Geral · sem ativo · ${filtro.ano}</h3><p class="rz-desc">Lançamentos que não estão ligados a um ativo: contam em Todo o patrimônio e em ramo nenhum. Receitas ${moedaInteira(rec)} · despesas ${moedaInteira(desp)}.</p></div>`;
+}
+
+// Raio-X: convite, análise com barra de progresso e contador de favoritos. O recorte analisado fica até mudar ano ou lente.
+const chaveRecorte = () => [filtro.ano, filtro.ramo, String(filtro.ramos || ''), filtro.contexto].join('|');
+const raioXVisivel = () => { const s = document.getElementById('hoje-raiox'); return !!s && !s.classList.contains('hidden'); };
+export function abrirRaioX() {
+    const m = document.getElementById('hoje-raiox-mount');
+    if (!m || !CLIENTE_ID_SUPABASE) return;
+    if (raioXChave === chaveRecorte() && m.querySelector('#raiox-conteudo')) { atualizarContadorFav(); return; }
+    raioXChave = null;
+    const todo = !lenteAtual();
+    m.innerHTML = `<div class="rz-card rz-rx-intro"><h3 class="rz-plain-title">Raio-X ${todo ? 'do patrimônio' : 'de ' + escR(kitLeve().nomeRecorte)}</h3>
+        <p class="rz-desc">${todo ? 'Uma leitura completa, ramo por ramo: o resultado de cada ramo, a carteira contra os índices, reajustes, revisionais e os números de cada ramo contratado.'
+            : 'Uma leitura completa: os números da operação, o resultado por mês e por grupo e os indicadores.'}</p>
+        <p class="rz-desc">Toque na estrela das análises que quer ver na Visão geral, logo abaixo do resumo: de 3 a ${LIMITE_FAV}.</p>
+        <button type="button" class="rz-btn" onclick="rzFazerRaioX()">Fazer a análise</button></div>`;
+}
+async function fazerRaioX() {
+    const m = document.getElementById('hoje-raiox-mount');
+    if (!m) return;
+    const todo = !lenteAtual();
+    const etapas = todo
+        ? ['Somando o resultado de cada ramo', 'Lendo a performance dos ativos', 'Comparando a carteira com os índices', 'Conferindo reajustes e revisionais', 'Juntando os números de cada ramo']
+        : ['Lendo os números da operação', 'Montando o resultado por mês', 'Conferindo contratos e índices', 'Juntando as análises'];
+    m.innerHTML = `<div class="rz-card rz-rx-prog" aria-live="polite"><b>Analisando ${todo ? 'o seu patrimônio' : escR(kitLeve().nomeRecorte)}…</b><div class="rz-rx-barra"><i></i></div>
+        <ul class="rz-rx-etapas">${etapas.map(t => `<li>${escR(t)}</li>`).join('')}</ul></div><div id="raiox-contador"></div><div id="raiox-heroi"></div><div id="raiox-conteudo"></div>`;
+    if (!m._rzCompo) { m._rzCompo = true; ligarComposicao(m); }
+    const prog = m.querySelector('.rz-rx-prog'), barra = prog.querySelector('i'), lis = prog.querySelectorAll('li');
+    let i = 0;
+    const passo = () => { lis.forEach((li, k) => { li.className = k < i ? 'rz-ok' : k === i ? 'rz-vai' : ''; }); barra.style.width = Math.min(100, (i + 1) / lis.length * 90) + '%'; };
+    passo();
+    const relogio = setInterval(() => { if (i < lis.length - 1) { i++; passo(); } }, 500); // as etapas andam enquanto o banco responde
+    const chave = chaveRecorte();
+    vigiarEstrelas(m);
+    try { await renderizarConteudo(); } finally { clearInterval(relogio); }
+    if (!prog.isConnected) return;
+    i = lis.length; passo(); barra.style.width = '100%';
+    raioXChave = chave;
+    atualizarContadorFav();
+    setTimeout(() => prog.remove(), 450);
+}
+if (typeof window !== 'undefined') window.rzFazerRaioX = () => fazerRaioX().catch(e => console.warn('[raio-x]', e?.message));
+function atualizarContadorFav() {
+    const el = document.getElementById('raiox-contador');
+    if (!el) return;
+    const n = favoritosHoje().length;
+    el.innerHTML = `<div class="rz-rx-contador"><span>Favoritos na Visão geral: <b>${Math.min(n, LIMITE_FAV)} de ${LIMITE_FAV}</b></span><span>${n >= LIMITE_FAV ? 'limite atingido' : n < 3 ? 'sugestão: escolha ao menos 3' : 'aparecem na Visão geral'}</span></div>`;
+}
+// Raio-X: os cards de cada ramo (sel = ramos marcados; null = todos os contratados). Imóveis já está nos cards de sempre.
+async function secaoDosRamos(sel, minha) {
+    if (!podeVerPorRamo()) return '';
+    const cat = typeof RZ_RAMOS !== 'undefined' && Array.isArray(RZ_RAMOS) ? RZ_RAMOS : [];
+    const ramos = (sel || cat.filter(r => r.status === 'ativo').map(r => r.codigo))
+        .filter(r => r !== 'imoveis' && (typeof rzRamoLiberado !== 'function' || rzRamoLiberado(r)));
+    if (!ramos.length) return '';
+    const ok = p => Promise.resolve(p).then(r => (r && !r.error ? r.data : null), () => null);
+    const lidos = await Promise.all(ramos.map(r => Promise.all([
+        ok(dbAuth.rpc('fn_hoje_ramo_indicadores', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ramo: r, p_ano: filtro.ano })),
+        r === 'investimentos' ? ok(dbAuth.rpc('fn_fgc_exposicao', { p_cliente_id: CLIENTE_ID_SUPABASE })) : null,
+        r === 'investimentos' ? ok(dbAuth.rpc('fn_investimentos_hoje', { p_cliente_id: CLIENTE_ID_SUPABASE, p_titular: invTitular.k })) : null,
+    ])));
+    if (minha !== geracao) return '';
+    return lidos.map(([ind, fgc, inv], k) => {
+        if (!ind || ind.pode_ver === false) return '';
+        if (Array.isArray(fgc)) ind.fgc = fgc;
+        if (inv) ind.inv = inv;
+        const r = ramos[k];
+        const h = montarCardsDoRamo(r, ind) + (r === 'obras' ? hf('ramo.obras.investido', montarGraficoInvestido(ind)) : '');
+        return h ? `<h3 class="rz-plain-title rz-rx-ramo">${escR(nomeRamo(r))}</h3>${h}` : '';
+    }).join('');
 }
 
 // ---------------------------------------------------------------------

@@ -1,6 +1,12 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.40.0 · 09/12/2026
+   Versão: 1.41.0 · 10/12/2026
+
+   v1.41.0 (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_HOJE_LEVE_RAIOX v1.0.0, de acordo do Nicola
+   10/12 08:20) — HOJE LEVE COM RAIO-X: pílulas de ramo no herói (.rz-hl-pilulas), grades de 2 e 3 números (.rz-hl-2, .rz-hl-3),
+   linhas e eventos dos cards leves (.rz-hl-linha, .rz-hl-ev), favoritos em grade no computador (.rz-hl-favs) e, no Raio-X, a
+   barra de progresso com as etapas (.rz-rx-prog), o contador de favoritos (.rz-rx-contador) e o título de cada ramo (.rz-rx-ramo).
+   Versão anterior: 1.40.0
 
    v1.40.0 (09/12/2026, sessão 20261209-2235-familia-retrospectiva, demanda 29ada4f1; FICHA_RETROSPECTIVA_FAMILIA_RAIZ v1.0.0, de acordo
    do Nicola 09/12 22:32) — "SEU ANO EM FAMÍLIA": cabeçalho com o seletor (.rz-fam-cab), manchete do card (.rz-fam-man), barras de
@@ -2467,3 +2473,36 @@ button.rz-la-g{width:100%;background:none;border:0;cursor:pointer;text-align:lef
 .rz-fam-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .rz-fam-tags span { font-size: var(--fs-sec); padding: 2px 9px; border-radius: 10px; background: var(--line, #eee); }
 .rz-fam-vazio { margin: 0 0 12px; }
+
+/* v1.41.0 — Hoje leve com Raio-X */
+.rz-hl-pilulas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rz-hl-pilulas span { font-size: var(--fs-sec); background: rgba(255,255,255,.12); border-radius: var(--r-pill); padding: 3px 10px; }
+.rz-hl-2, .rz-hl-3 { display: grid; gap: 8px; margin: 4px 0 8px; }
+.rz-hl-2 { grid-template-columns: 1fr 1fr; }
+.rz-hl-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rz-hl-2 > div, .rz-hl-3 > div { min-width: 0; }
+.rz-hl-2 small, .rz-hl-3 small { display: block; font-size: var(--fs-sec); color: var(--muted); }
+.rz-hl-2 b, .rz-hl-3 b { font-size: var(--fs-titulo); font-weight: 600; }
+.rz-hl-2 > div, .rz-hl-caixas > div { background: var(--tile); border-radius: var(--r-ctl); padding: 8px 10px; }
+.rz-hl-caixas > div { text-align: center; }
+.rz-hl-caixas b { display: block; font-family: var(--font-title); font-size: var(--fs-titulo); }
+.rz-hl-pos { color: var(--success); }
+.rz-hl-card .rz-neg { color: var(--danger); }
+.rz-hl-etq { font-size: var(--fs-sec); font-weight: 500; color: var(--muted); margin-left: 4px; }
+.rz-hl-linha { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: var(--fs-corpo); }
+.rz-hl-linha small, .rz-hl-ev small { display: block; font-size: var(--fs-sec); color: var(--muted); }
+.rz-hl-linha b { white-space: nowrap; }
+.rz-hl-ev { display: flex; gap: 10px; align-items: center; padding: 5px 0; font-size: var(--fs-corpo); }
+.rz-hl-dia { min-width: 46px; text-align: center; font-size: var(--fs-sec); font-weight: 600; background: var(--brass-bg); color: var(--brass-deep); border-radius: 6px; padding: 3px 0; }
+.rz-hl-convite .rz-btn { margin-top: 10px; }
+.rz-rx-prog b { font-size: var(--fs-card); }
+.rz-rx-barra { height: 8px; border-radius: var(--r-pill); background: var(--line); overflow: hidden; margin: 10px 0 6px; }
+.rz-rx-barra i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .4s var(--m-ease, ease); }
+.rz-rx-etapas { list-style: none; margin: 0; padding: 0; font-size: var(--fs-sec); line-height: 1.9; color: var(--muted); }
+.rz-rx-etapas li.rz-ok { color: var(--ink); }
+.rz-rx-etapas li.rz-ok::before { content: "✓ "; color: var(--success); font-weight: 700; }
+.rz-rx-etapas li.rz-vai::before { content: "… "; color: var(--brass); font-weight: 700; }
+.rz-rx-contador { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; gap: 8px; background: var(--pine); color: #fff; border-radius: var(--r-ctl); padding: 8px 12px; margin-bottom: 10px; font-size: var(--fs-sec); }
+.rz-rx-contador b { color: var(--brass-light); }
+.rz-rx-ramo { margin-top: 18px; }
+@media (min-width:1024px) { .rz-hl-favs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; align-items: start; } }

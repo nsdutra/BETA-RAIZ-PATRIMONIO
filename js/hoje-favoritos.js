@@ -1,8 +1,11 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/hoje-favoritos.js
-// VERSÃO: Beta v1.1.0 (09/12/2026 — estrela que volta sozinha)
+// VERSÃO: Beta v1.2.0 (10/12/2026 — até 10 favoritos, escolhidos no Raio-X)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v1.2.0) (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_HOJE_LEVE_RAIOX v1.0.0, de
+//   acordo do Nicola 10/12 08:20) — os favoritos são escolhidos no Raio-X e aparecem na Visão geral, abaixo do resumo: o app trava
+//   em 10 (LIMITE) antes de ir ao banco, e a mensagem diz onde o card vai aparecer. A função do banco não mudou. Versão anterior: 1.1.0
 // NOVIDADES (Beta v1.1.0) (09/12/2026, sessão 20261209-2235-familia-retrospectiva, demanda a707c5b7; achado no print do Nicola 22:30) —
 //   vigiarEstrelas(raiz): card com código que se redesenha sozinho (Renda variável hoje, trocar período ou pessoa) perdia a estrela;
 //   um MutationObserver no Hoje devolve a estrela a todo [data-rz-card] que ficar sem ela. Versão anterior: 1.0.0
@@ -15,7 +18,8 @@
 //   — montarSecaoFavoritos: "Seus favoritos" no topo de Todo o patrimônio, com "Ver todos os ramos" para abrir o
 //     Resultado por ramo. Favorito de ramo desligado ou sem dado não aparece e não é apagado.
 // -----------------------------------------------------------------
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
+export const LIMITE = 10; // favoritos na Visão geral do Hoje (v1.2.0)
 
 const toast = (m, t) => { if (typeof mostrarToast === 'function') mostrarToast(m, t); };
 const codOk = c => /^[a-z0-9_.]{3,60}$/.test(String(c || ''));
@@ -109,6 +113,7 @@ if (typeof window !== 'undefined') {
         if (!codOk(cod)) return;
         const c = empresaAtual();
         if (!c) return;
+        if (!favs.includes(cod) && favs.length >= LIMITE) { toast(`Você já tem ${LIMITE} favoritos. Tire um para marcar outro.`, 'danger'); return; }
         const { data, error } = await dbAuth.rpc('fn_hoje_favorito_alternar', { p_cliente_id: c, p_card: cod });
         if (error || !data) { toast('Não deu para salvar o favorito agora.', 'danger'); return; }
         if (!data.ok) { toast(data.mensagem || 'Não deu para salvar o favorito.', 'danger'); return; }
@@ -120,7 +125,7 @@ if (typeof window !== 'undefined') {
             b.setAttribute('aria-label', on ? 'Tirar dos favoritos' : 'Favoritar');
             b.title = on ? 'Tirar dos favoritos' : 'Favoritar';
         });
-        toast(on ? 'Nos seus favoritos, no topo de Todo o patrimônio.' : 'Saiu dos seus favoritos.');
+        toast(on ? 'Nos seus favoritos: aparece na Visão geral, abaixo do resumo.' : 'Saiu dos seus favoritos.');
         if (aoMudar) aoMudar(cod, on);
     };
 }
