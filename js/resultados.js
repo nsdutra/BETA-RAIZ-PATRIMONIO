@@ -1,8 +1,11 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.32.0 (09/12/2026 — favoritos do Hoje e cards sem informação)
+// VERSÃO: Beta v2.32.1 (09/12/2026 — convite no ramo vazio)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.32.1) (09/12/2026, sessão 20261209-2220-hoje-favoritos-2, demanda bb8a8267; achado no teste do Nicola 22:16) — a nota
+//   "…entram com os registros do dia" de Agro e Pecuária só aparece junto de algum card do ramo; sozinha ela contava como card e
+//   escondia o convite de primeiro cadastro (Pecuária sem animal mostrava só a nota). Versão anterior: 2.32.0
 // NOVIDADES (Beta v2.32.0) (09/12/2026, sessão 20261209-2155-hoje-favoritos, demandas a707c5b7 e bb8a8267; FICHA_HOJE_FAVORITOS_E_VAZIOS_RAIZ
 //   v1.0.0, de acordo do Nicola 09/12 21:54) — (a) cada card do Hoje ganha código estável e estrela (js/hoje-favoritos.js): em Todo o
 //   patrimônio "hoje.*" e, na lente de um ramo, os cards do ramo "ramo.<ramo>.*"; (b) com favoritos, Todo o patrimônio abre com "Seus
@@ -165,7 +168,7 @@
 // Versões anteriores (v2.4.0 … v2.4.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.32.0';
+export const VERSAO = '2.32.1';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa, montarSecaoFavoritos,
@@ -1256,7 +1259,7 @@ function montarCardsDoRamo(ramo, ind) {
             }).join('')));
         }
     }
-    if (ramo === 'agro' || ramo === 'pecuaria') {
+    if ((ramo === 'agro' || ramo === 'pecuaria') && cards.length) { // v2.32.1 — nota só junto de card do ramo
         cards.push(`<p class="rz-desc rz-ck-depois">${ramo === 'agro' ? 'Chuva e produtividade em tempo real' : 'Litros por vaca, ganho de peso e DEL'} entram com os registros do dia (medições).</p>`);
     }
     return cards.join('');

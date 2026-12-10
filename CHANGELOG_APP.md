@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.492.1) — import map: investimentos-print 1.2.0 (print em lote, F73: ações e FIIs conferidos pelo código, marcar,
+ajustar e confirmar em lote; sem a lista "Não veio no print"; dem 885410f9).
+------------------------------------------------------------------
+Versões anteriores (v1.492.0 … v1.492.0): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.492.0) — aviso de versão nova (dem 7220bf36): depois do login e ao voltar ao app, rzVerificarVersaoNova (raiz-ui 1.13.0)
 compara com o versoes.json e mostra a faixa "Versão nova do Raiz. Atualizar"; o Recarregar módulos preserva o raiz-compartilhados.
 ------------------------------------------------------------------
