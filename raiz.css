@@ -1,6 +1,11 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.38.0 · 09/12/2026
+   Versão: 1.39.0 · 09/12/2026
+
+   v1.39.0 (09/12/2026, sessão 20261209-2155-hoje-favoritos, demandas a707c5b7 e bb8a8267; FICHA_HOJE_FAVORITOS_E_VAZIOS_RAIZ v1.0.0,
+   de acordo do Nicola 09/12 21:54) — FAVORITOS DO HOJE: estrela no canto do card (.rz-hf-star, acesa em --brass), espaço para ela
+   no cabeçalho do card, título "Seus favoritos" (.rz-hf-titulo) e o botão "Ver todos os ramos" (.rz-hf-todos).
+   Versão anterior: 1.38.0
 
    v1.38.0 (09/12/2026, sessão 20261208-1945-app-android, demandas 720492fa e ee5d71f0; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0,
    de acordo do Nicola 09/12 13:39) — TELA DENSA, LETRA FASE 2 E COR DO RAMO: (a) atalho font: com px passa a usar o token --fs-* da
@@ -2429,3 +2434,16 @@ button.rz-la-g{width:100%;background:none;border:0;cursor:pointer;text-align:lef
 .rz-mc-id{background:var(--ramo-hdr)}
 .rz-mc-av{color:var(--ramo-hdr)}
 .rz-heroi-resl small{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+
+/* v1.39.0 (dem a707c5b7) — favoritos do Hoje (js/hoje-favoritos.js) */
+.rz-card[data-rz-card] { position: relative; }
+.rz-card[data-rz-card] > .rz-hf-star + * { padding-right: 30px; }
+.rz-hf-star { position: absolute; top: 8px; right: 8px; z-index: 1; width: 28px; height: 28px; display: inline-flex; align-items: center;
+  justify-content: center; border: 0; background: transparent; border-radius: 50%; color: var(--muted, #94a3b8); line-height: 0; cursor: pointer; }
+.rz-hf-star svg { width: 16px; height: 16px; }
+.rz-hf-star:hover, .rz-hf-star:focus-visible { background: var(--line, rgba(0,0,0,.06)); }
+.rz-hf-star.rz-on { color: var(--brass, #b7791f); }
+.rz-hf-star.rz-on svg { fill: currentColor; }
+.rz-hf-titulo { display: flex; align-items: center; gap: 6px; }
+.rz-hf-titulo svg { width: 14px; height: 14px; color: var(--brass, #b7791f); fill: currentColor; }
+.rz-hf-todos { width: 100%; margin: 4px 0 12px; }

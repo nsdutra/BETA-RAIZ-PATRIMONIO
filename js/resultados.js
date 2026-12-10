@@ -1,8 +1,15 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.31.1 (09/12/2026 — escala de letras, fase 2)
+// VERSÃO: Beta v2.32.0 (09/12/2026 — favoritos do Hoje e cards sem informação)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.32.0) (09/12/2026, sessão 20261209-2155-hoje-favoritos, demandas a707c5b7 e bb8a8267; FICHA_HOJE_FAVORITOS_E_VAZIOS_RAIZ
+//   v1.0.0, de acordo do Nicola 09/12 21:54) — (a) cada card do Hoje ganha código estável e estrela (js/hoje-favoritos.js): em Todo o
+//   patrimônio "hoje.*" e, na lente de um ramo, os cards do ramo "ramo.<ramo>.*"; (b) com favoritos, Todo o patrimônio abre com "Seus
+//   favoritos" no lugar do Resultado por ramo ("Ver todos os ramos" abre), sem repetir o card abaixo; favorito de ramo desligado ou sem
+//   dado não aparece; (c) card sem informação não aparece: Resultado mês a mês, Investido por mês, Carteira × indicadores, Reajustes,
+//   Revisional, Performance, Indicadores de mercado, Obras em andamento e Investimentos no patrimônio deixam de mostrar o estado vazio;
+//   (d) lente de ramo sem nenhum card mostra o convite de primeiro cadastro. Versão anterior: 2.31.1
 // NOVIDADES (Beta v2.31.1) (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
 // NOVIDADES (Beta v2.31.0) (08/12/2026, sessão 20261208-1925-rv-dia, demanda 885410f9; F71 do PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.18.0,
 //   de acordo do Nicola 08/12 19:25) — na lente Investimentos, depois do card Investimentos, o card "Renda variável hoje"
@@ -158,8 +165,11 @@
 // Versões anteriores (v2.4.0 … v2.4.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.31.1';
+export const VERSAO = '2.32.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
+// v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
+import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa, montarSecaoFavoritos,
+    ramoDoCodigo, reestrelar } from './hoje-favoritos.js';
 
 // ---------------------------------------------------------------------
 // Estado do filtro (module-scoped — sobrevive entre renders porque o
@@ -176,6 +186,7 @@ const CONTEXTO_ROTULO = { tudo: 'Todos', comercial: 'Renda', familia: 'Uso próp
 // v2.7.0 (F21) — o ramo vem da lente do cabeçalho (index.html), com o cadastro dele (ativo_ramos)
 let ramoInfo = null; // { codigo, nome, unidade_singular, unidade_plural, soma_valor, tem_uso }
 let ultimoPorRamo = null; // v2.12.0 — última leitura de fn_hoje_por_ramo (escolha do ramo em Metas)
+definirAoMudar(() => { if (filtro.ramo === 'tudo' && !filtro.ramos && filtro.contexto === 'tudo') renderizarConteudo(); }); // v2.32.0
 const ABRANGENCIA_ROTULO = { carteira: 'Carteira', empreendimento: 'Empreendimento', imovel: 'Imóvel' };
 const NOMES_MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 // v2.15.0 — '2027-12-01' → 'dez/27'
@@ -624,6 +635,7 @@ async function preencherCardInvestimentos(minha) {
     el.addEventListener('keydown', ev => { if (ev.key === 'Enter') abrir(); });
     if (typeof podeUsar === 'function' && ehBloqueado(podeUsar(COD_INV))) {
         el.innerHTML = `<h3 class="rz-plain-title"><svg data-lucide="lock" style="width:14px;height:14px;vertical-align:-2px"></svg> Investimentos no patrimônio</h3><p class="rz-desc">Quanto do que o patrimônio gera volta para ele, por ramo e por bem. Disponível no Premium.</p>`;
+        reestrelar(el); // v2.32.0
         if (typeof rzIcones === 'function') rzIcones();
         return;
     }
@@ -633,11 +645,18 @@ async function preencherCardInvestimentos(minha) {
     if (minha !== geracao || !document.body.contains(el)) return;
     if (error || !data?.ok) { el.remove(); return; }
     const k = data.kpis || {};
-    if (!Number(k.reinvestido) && !Number(k.reinvestido_anterior)) { el.querySelector('.rz-desc').textContent = 'Nenhum investimento no patrimônio no ano.'; return; }
+    if (!Number(k.reinvestido) && !Number(k.reinvestido_anterior)) { el.remove(); return; } // v2.32.0 (dem bb8a8267) — sem investimento, sem card
     el.innerHTML = `<h3 class="rz-plain-title">Investimentos no patrimônio · ${filtro.ano}</h3>
         <div class="rz-kv"><div><small>Reinvestido</small><b>${escR(moedaCurta(k.reinvestido))}</b><small>${Number(k.reinvestido_anterior) ? escR((filtro.ano - 1) + ': ' + moedaCurta(k.reinvestido_anterior)) : ''}</small></div>
         <div><small>Taxa de reinvestimento</small><b>${k.taxa_pct != null ? escR(fmtNum(k.taxa_pct) + '%') : '—'}</b><small>do gerado na operação</small></div></div>
         ${data.leitura?.manchete ? `<p class="rz-desc">${escR(data.leitura.manchete)}</p>` : ''}`;
+    reestrelar(el); // v2.32.0
+}
+
+// v2.32.0 (dem bb8a8267) — lente de ramo sem nenhum card: convite de primeiro cadastro no lugar do vazio
+function conviteRamo() {
+    const nome = ramoInfo?.nome || 'este ramo', un = ramoInfo?.unidade_singular || 'item';
+    return `<div class="rz-card"><p class="rz-desc">Nada para mostrar em ${escR(nome)} ainda. Comece cadastrando o primeiro ${escR(un)} em Patrimônio.</p></div>`;
 }
 
 // ---------------------------------------------------------------------
@@ -677,6 +696,8 @@ async function renderizarConteudo() {
     const minha = ++geracao; // v2.0.0
     const p_ramo = filtro.ramo === 'tudo' ? null : filtro.ramo; // v2.9.0 (F23)
     if (!p_ramo && filtro.ramos) return renderizarVariosRamos(alvo, minha); // v2.24.0 — 2+ ramos na lente
+    limparMapa(); await carregarFavoritos(); // v2.32.0 — estrelas com o estado da pessoa
+    if (minha !== geracao) return;
     if (p_ramo && ramoInfo && ramoInfo.soma_valor === false) { // v2.9.0 — ramo de contagem (Família): vidas + despesas do ramo
         const [ativosR, mensalF, grupoF, indF] = await Promise.all([
             dbAuth.from('cofre_ativos').select('tipo_ativo, tipo_detalhe:ativo_tipos(ramo)').eq('cliente_id', CLIENTE_ID_SUPABASE).eq('status', 'ativo'),
@@ -697,7 +718,7 @@ async function renderizarConteudo() {
             grupoF.error ? '' : montarPorGrupo(grupoF.data || []),
         ];
         if (rzDesk() && famCards.some(Boolean)) montarColunasHoje(alvo, [famCards[0]], [famCards[1]], [famCards[2]]); // v2.20.0
-        else alvo.innerHTML = famCards.filter(Boolean).join('') || '<p class="rz-desc">Nenhuma despesa deste ramo no ano.</p>';
+        else alvo.innerHTML = famCards.filter(Boolean).join('') || conviteRamo(); // v2.32.0 — convite no lugar do vazio
         if (typeof rzIcones === 'function') rzIcones();
         return;
     }
@@ -783,7 +804,10 @@ async function renderizarConteudo() {
         const heroiEl = document.getElementById('hoje-heroi-mount');
         if (heroiEl) heroiEl.innerHTML = montarHeroi(resumo, perf, false, { ant: resumoAnt, mensal, ind: indRamo, meta: p_ramo ? indRamo?.meta : (p_uso ? null : porRamo?.consolidado?.meta) }); // v2.12.0 — meta
         // v2.11.0 (fatia 8, D8-1) — em Todo o patrimônio o Geral vira uma linha do Resultado por ramo
-        const cardPorRamo = !p_ramo ? montarResultadoPorRamo(porRamo) : '';
+        // v2.32.0 (dem a707c5b7) — em Todo o patrimônio cada card ganha código e estrela (T); na lente do ramo, só os do ramo
+        const consol = !p_ramo && !p_uso && filtro.abrangencia === 'carteira';
+        const T = (cod, h) => (consol ? hf(cod, h) : h);
+        let cardPorRamo = !p_ramo ? T('hoje.por_ramo', montarResultadoPorRamo(porRamo)) : '';
         // v2.9.0 (F23, opção b) — Geral: o que foi lançado sem ativo; só em Todo o patrimônio, nível carteira (agora só sem o card por ramo)
         let cardGeral = '';
         if (!p_ramo && filtro.abrangencia === 'carteira' && !cardPorRamo) {
@@ -796,29 +820,64 @@ async function renderizarConteudo() {
                 cardGeral = `<div class="rz-card"><h3 class="rz-plain-title">Geral · sem ativo · ${filtro.ano}</h3><p class="rz-desc">Lançamentos que não estão ligados a um ativo: contam em Todo o patrimônio e em ramo nenhum. Receitas ${fmt(rec)} · despesas ${fmt(desp)}.</p></div>`;
             }
         }
-        const cIndice = cardsLocacao ? montarContratosPorIndice(indicesR) : ''; // v2.5.0
-        const cIndicador = p_ramo === 'obras' ? '' : montarGraficoIndicador(graficoIndicador); // v2.15.0 — não serve para obra
-        const cPerf = filtro.contexto !== 'familia' && p_ramo !== 'obras' ? montarPerformanceGrid(perf) : ''; // v1.8.0 · v2.15.0
-        const cInvest = !p_ramo && !p_uso && filtro.abrangencia === 'carteira' && filtro.contexto !== 'familia' ? cardInvestimentosHtml() : ''; // v2.23.0 (dem fd3898f7)
+        cardGeral = T('hoje.geral', cardGeral); // v2.32.0
+        let cIndice = cardsLocacao ? T('hoje.contratos_indice', montarContratosPorIndice(indicesR)) : ''; // v2.5.0
+        let cIndicador = p_ramo === 'obras' ? '' : T('hoje.carteira_indicador', montarGraficoIndicador(graficoIndicador)); // v2.15.0 — não serve para obra
+        let cPerf = filtro.contexto !== 'familia' && p_ramo !== 'obras' ? T('hoje.performance', montarPerformanceGrid(perf)) : ''; // v1.8.0 · v2.15.0
+        let cInvest = !p_ramo && !p_uso && filtro.abrangencia === 'carteira' && filtro.contexto !== 'familia' ? T('hoje.investimentos', cardInvestimentosHtml()) : ''; // v2.23.0 (dem fd3898f7)
         const esq = [
             cardPorRamo, // v2.11.0 — logo abaixo do herói: "qual ramo dá resultado"
             p_ramo ? montarCardsDoRamo(p_ramo, indRamo) : '', // v2.11.0 — os números da operação do ramo
-            p_ramo === 'obras' ? montarGraficoInvestido(indRamo) : montarGraficoMensal(mensal), // v2.15.0 (dem 87ff1a11) — Obras: investido por mês
-            montarPorGrupo(porGrupo), // v2.3.0
+            p_ramo === 'obras' ? montarGraficoInvestido(indRamo) : T('hoje.mensal', montarGraficoMensal(mensal)), // v2.15.0 (dem 87ff1a11) — Obras: investido por mês
+            T('hoje.por_grupo', montarPorGrupo(porGrupo)), // v2.3.0
             cardGeral, // v2.9.0 (F23)
         ];
         const fim = [
-            cardsLocacao ? montarConcentracao(concentracao) : '',
-            cardsLocacao ? montarReajustesCalendario(reajustes) : '',
-            cardsLocacao ? montarRevisionaisCalendario(revisionais) : '',
+            cardsLocacao ? T('hoje.concentracao', montarConcentracao(concentracao)) : '',
+            cardsLocacao ? T('hoje.reajustes', montarReajustesCalendario(reajustes)) : '',
+            cardsLocacao ? T('hoje.revisionais', montarRevisionaisCalendario(revisionais)) : '',
         ];
+        // v2.32.0 (dem a707c5b7) — "Seus favoritos": cards dos ramos favoritados lidos agora; o favorito sai da lista de baixo e
+        // o Resultado por ramo fica atrás de "Ver todos os ramos". Ramo desligado ou card sem dado: não aparece, não é apagado.
+        let secaoFav = '';
+        const favsLista = consol ? favoritosHoje() : [];
+        if (favsLista.length) {
+            const ramosFav = [...new Set(favsLista.map(ramoDoCodigo).filter(Boolean))]
+                .filter(r => typeof rzRamoLiberado !== 'function' || rzRamoLiberado(r));
+            if (ramosFav.length && podeVerPorRamo()) {
+                const lidos = await Promise.all(ramosFav.map(r => Promise.all([
+                    dbAuth.rpc('fn_hoje_ramo_indicadores', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ramo: r, p_ano: filtro.ano }),
+                    r === 'investimentos' ? dbAuth.rpc('fn_fgc_exposicao', { p_cliente_id: CLIENTE_ID_SUPABASE }) : Promise.resolve(null),
+                    r === 'investimentos' ? dbAuth.rpc('fn_investimentos_hoje', { p_cliente_id: CLIENTE_ID_SUPABASE, p_titular: invTitular.k }) : Promise.resolve(null),
+                ])));
+                if (minha !== geracao) return;
+                lidos.forEach(([iR, fR, vR], k) => {
+                    if (!iR || iR.error || !iR.data || iR.data.pode_ver === false) return;
+                    const ind = iR.data;
+                    if (fR && !fR.error && Array.isArray(fR.data)) ind.fgc = fR.data;
+                    if (vR && !vR.error && vR.data) ind.inv = vR.data;
+                    montarCardsDoRamo(ramosFav[k], ind); // só registra os cards no mapa
+                });
+            }
+            const visiveis = favsLista.filter(c => cardDoMapa(c) && (!ramoDoCodigo(c) || ramosFav.includes(ramoDoCodigo(c))));
+            if (visiveis.length) {
+                secaoFav = montarSecaoFavoritos(visiveis, visiveis.includes('hoje.por_ramo') ? '' : cardPorRamo);
+                const tira = h => (h && visiveis.some(c => cardDoMapa(c) === h) ? '' : h);
+                esq[0] = '';
+                for (let i = 1; i < esq.length; i++) esq[i] = tira(esq[i]);
+                for (let i = 0; i < fim.length; i++) fim[i] = tira(fim[i]);
+                cIndice = tira(cIndice); cIndicador = tira(cIndicador); cPerf = tira(cPerf); cInvest = tira(cInvest); cardGeral = tira(cardGeral);
+            }
+        }
+        // v2.32.0 (dem bb8a8267) — lente de ramo sem nenhum card: convite
+        if (p_ramo && ![...esq, cInvest, cIndice, cIndicador, ...fim, cPerf].some(Boolean)) esq[1] = conviteRamo();
         // v2.18.0 — a Sua árvore volta ao lugar de origem antes do redesenho (senão o innerHTML a apagaria)
         devolverArvore();
         if (rzDesk()) {
             // v2.18.0 — 3 colunas: Como vai · O que vem · O contexto (PROTOTIPO_COMPUTADOR v1.1.0 §3)
-            montarColunasHoje(alvo, [esq[0], esq[1], esq[2], esq[3], cPerf], [fim[1], fim[2], cIndice, fim[0]], [cInvest, cIndicador, cardGeral]);
+            montarColunasHoje(alvo, [secaoFav, esq[0], esq[1], esq[2], esq[3], cPerf], [fim[1], fim[2], cIndice, fim[0]], [cInvest, cIndicador, cardGeral]); // v2.32.0 — favoritos no topo da 1ª coluna
         } else {
-            alvo.innerHTML = [...esq, cInvest, cIndice, cIndicador, ...fim, cPerf].filter(Boolean).join('');
+            alvo.innerHTML = [secaoFav, ...esq, cInvest, cIndice, cIndicador, ...fim, cPerf].filter(Boolean).join('');
         }
         if (cInvest) preencherCardInvestimentos(minha).catch(e => console.warn('[resultados] investimentos:', e?.message)); // v2.23.0
 
@@ -1055,6 +1114,7 @@ function montarResultadoPorRamo(pr, opc = {}) { // v2.24.0 — opc: { rotuloTot,
 function montarCardsDoRamo(ramo, ind) {
     if (!ind || ind.pode_ver === false || ramo === 'imoveis') return '';
     const cards = [];
+    const push = (cod, html) => cards.push(hf(`ramo.${ramo}.${cod}`, html)); // v2.32.0 — código estável de cada card do ramo
     const linha = ({ ic, tit, sub, rt, rtSub, rtCls, toque, extra = '' }) => {
         const tag = toque ? 'button' : 'div';
         return `<${tag}${toque ? ` type="button" onclick="${toque}"` : ''} class="rz-row rz-ck-li">
@@ -1078,7 +1138,7 @@ function montarCardsDoRamo(ramo, ind) {
                     esquerda: `pago ${moedaCurta(c.pago)}${Number(c.a_pagar) ? ` · a pagar ${moedaCurta(c.a_pagar)}` : ''}${Number(c.recebido) ? ` · recebido ${moedaCurta(c.recebido)} · resultado ${moedaCurta(Number(c.recebido) - Number(c.pago || 0))}` : ''}`, // v2.21.0
                     direita: prev ? `previsto ${moedaCurta(prev)}` : 'sem previsto' }) });
         }).join('');
-        cards.push(card(ramo === 'agro' ? 'Safras abertas' : 'Ciclos abertos', '', corpo, 'Fase atual e o custo até agora. Traço = onde a fase está.'));
+        push('ciclos', card(ramo === 'agro' ? 'Safras abertas' : 'Ciclos abertos', '', corpo, 'Fase atual e o custo até agora. Traço = onde a fase está.'));
     }
     if (ramo === 'agro' && Array.isArray(ind.ciclos_fechados) && ind.ciclos_fechados.length) {
         const corpo = ind.ciclos_fechados.map(c => {
@@ -1093,7 +1153,7 @@ function montarCardsDoRamo(ramo, ind) {
             const partesRec = rec ? [partes, `Receita: ${moedaInteira(rec)}`, r.custo != null ? `Resultado: ${moedaInteira(rec - Number(r.custo))}` : ''].filter(Boolean).join(' · ') : partes;
             return linha({ ic: 'wheat', tit: `${c.ativo} · ${c.nome || ''}`, sub: partesRec || 'Fechada sem resultado informado', rt: r.custo != null ? moedaCurta(r.custo) : null, rtSub: 'custo' });
         }).join('');
-        cards.push(card('Última safra fechada', '', corpo));
+        push('ultima_safra', card('Última safra fechada', '', corpo));
     }
 
     // Obras: avanço físico (traço) × financeiro (barra); gasto mais de 5 p.p. à frente do físico fica vermelho
@@ -1117,14 +1177,14 @@ function montarCardsDoRamo(ramo, ind) {
                 extra: barraBala({ pago: pg, previsto: tot, alerta: o.entrega && o.entrega.situacao === 'atrasada',
                     esquerda: `pago ${moedaCurta(pg)}${fin != null ? ` (${fmtNum(fin, 0)}%)` : ''}`, direita: tot ? `total ${moedaCurta(tot)}` : '' }) });
         }).join('');
-        cards.push(card('Obras em andamento', '', (corpo + corpoPl) || '<p class="rz-desc">Nenhuma obra em andamento.</p>',
+        if (corpo + corpoPl) push('obras', card('Obras em andamento', '', corpo + corpoPl, // v2.32.0 — sem obra, sem card
             obras.length ? 'Barra escura = pago; traço = avanço físico. Gasto passando do físico pede atenção.' : (planos.length ? 'Barra escura = pago do plano de pagamento.' : '')));
     }
 
     // v2.28.0 (F42) — Investimentos: o card da carteira (risco e índice), antes do FGC.
-    if (ramo === 'investimentos' && ind.inv && (Number(ind.inv.total) > 0 || invTitular.k)) cards.push(montarCardInvestimentos(ind.inv));
+    if (ramo === 'investimentos' && ind.inv && (Number(ind.inv.total) > 0 || invTitular.k)) push('carteira', montarCardInvestimentos(ind.inv));
     // v2.31.0 (F71) — Renda variável hoje: esqueleto agora, dados do módulo depois (sem FII nem ação, o card some sozinho)
-    if (ramo === 'investimentos') { cards.push(cardRVDiaEsqueleto()); preencherRVDia(); }
+    if (ramo === 'investimentos') { push('renda_variavel', cardRVDiaEsqueleto()); preencherRVDia(); }
 
     // v2.26.0 (I4) — Investimentos: exposição ao FGC por banco, em % do limite de R$ 250 mil (as 5 maiores). Traço = limite.
     if (ramo === 'investimentos' && Array.isArray(ind.fgc) && ind.fgc.length) {
@@ -1139,7 +1199,7 @@ function montarCardsDoRamo(ramo, ind) {
                 extra: barraBala({ pago: tot, previsto: LIM, alerta: exc > 0, marcador: tot > LIM ? LIM / tot * 100 : null,
                     esquerda: moedaCurta(tot), direita: 'limite R$ 250 mil' }) });
         }).join('') + linha({ ic: 'file-text', tit: 'Exposição ao FGC', sub: 'Por banco e vencimento', toque: abrirR3 });
-        cards.push(card('Exposição ao FGC', ind.fgc.length > 5 ? `5 de ${ind.fgc.length} bancos` : '', corpo,
+        push('fgc', card('Exposição ao FGC', ind.fgc.length > 5 ? `5 de ${ind.fgc.length} bancos` : '', corpo,
             'CDB, LCI, LCA e poupança do mesmo banco, em todas as contas. Traço = limite de R$ 250 mil por CPF.'));
     }
 
@@ -1155,7 +1215,7 @@ function montarCardsDoRamo(ramo, ind) {
             const arcos = cats.map((c, k) => { const len = C * (Number(c.qtd) || 0) / total; const s = `<circle cx="21" cy="21" r="15.9" style="stroke:${tons[k % tons.length]};stroke-dasharray:${len.toFixed(1)} ${(C - len).toFixed(1)};stroke-dashoffset:${(-acc).toFixed(1)}" transform="rotate(-90 21 21)"/>`; acc += len; return s; }).join('');
             const leg = cats.map((c, k) => `<div><span class="rz-ck-dot" style="background:${tons[k % tons.length]}"></span>${escR(c.nome)}<b>${Number(c.qtd) || 0}</b></div>`).join('');
             const chips = fases.map(f => `<span class="rz-ck-cnt"><b>${Number(f.qtd) || 0}</b> ${escR(String(f.fase || '').toLowerCase())}</span>`).join('');
-            cards.push(card('Rebanho', `${total} ${total === 1 ? 'animal' : 'animais'}`, `<div class="rz-ck-ring"><svg viewBox="0 0 42 42" role="img" aria-label="Animais por categoria"><circle cx="21" cy="21" r="15.9" class="rz-ck-ring-bg"/>${arcos}<text x="21" y="22" text-anchor="middle" class="rz-ck-ring-n">${total}</text><text x="21" y="27.5" text-anchor="middle" class="rz-ck-ring-u">${total === 1 ? 'animal' : 'animais'}</text></svg><div class="rz-ck-ring-leg">${leg}</div></div>`
+            push('rebanho', card('Rebanho', `${total} ${total === 1 ? 'animal' : 'animais'}`, `<div class="rz-ck-ring"><svg viewBox="0 0 42 42" role="img" aria-label="Animais por categoria"><circle cx="21" cy="21" r="15.9" class="rz-ck-ring-bg"/>${arcos}<text x="21" y="22" text-anchor="middle" class="rz-ck-ring-n">${total}</text><text x="21" y="27.5" text-anchor="middle" class="rz-ck-ring-u">${total === 1 ? 'animal' : 'animais'}</text></svg><div class="rz-ck-ring-leg">${leg}</div></div>`
                 + `${chips ? `<div class="rz-ck-cnts">${chips}</div>` : ''}<p class="rz-desc rz-ck-nota">${Number(ind.em_ciclo) || 0} em ciclo · ${Number(ind.prenhes) || 0} prenhes${Number(ind.lotes) ? ` · ${ind.lotes} ${Number(ind.lotes) === 1 ? 'lote' : 'lotes'}` : ''}</p>`));
         }
         const avisos = Array.isArray(ind.avisos) ? ind.avisos : [];
@@ -1169,27 +1229,27 @@ function montarCardsDoRamo(ramo, ind) {
                     <span class="rz-ck-tag ${atras ? 'rz-ruim' : a.automatica ? 'rz-info' : 'rz-aten'}">${atras ? 'atrasado' : escR(quando)}</span>
                 </button>`;
             }).join('');
-            cards.push(card('Próximos 30 dias no rebanho', '', corpo));
+            push('proximos', card('Próximos 30 dias no rebanho', '', corpo));
         }
         const v = ind.vendas || {};
         const cab = Number(v.cabecas) || 0, val = Number(v.valor) || 0;
         if (cab || val) {
-            cards.push(card('Vendas de animais', String(filtro.ano), `<div class="rz-ck-kpis"><div><small>Cabeças vendidas</small><b>${cab}</b></div><div><small>Receita</small><b>${moedaCurta(val)}</b>${cab && val ? `<em class="rz-vs">${moedaCurta(val / cab)} por cabeça</em>` : ''}</div></div>`));
+            push('vendas', card('Vendas de animais', String(filtro.ano), `<div class="rz-ck-kpis"><div><small>Cabeças vendidas</small><b>${cab}</b></div><div><small>Receita</small><b>${moedaCurta(val)}</b>${cab && val ? `<em class="rz-vs">${moedaCurta(val / cab)} por cabeça</em>` : ''}</div></div>`));
         }
     }
 
     // Família: por vida · Outros bens: custo por bem (quanto pesa no valor) · demais: resultado por ativo
     if (porAtivo.length) {
         if (ramo === 'familia') {
-            cards.push(card('Por vida', String(filtro.ano), porAtivo.map(a => linha({ ic: 'user', tit: a.nome, sub: a.principal || '', rt: moedaInteira(a.despesa), rtSub: 'custo no ano', toque: idAtivo(a.id) })).join('')));
+            push('por_vida', card('Por vida', String(filtro.ano), porAtivo.map(a => linha({ ic: 'user', tit: a.nome, sub: a.principal || '', rt: moedaInteira(a.despesa), rtSub: 'custo no ano', toque: idAtivo(a.id) })).join('')));
         } else if (ramo === 'outros') {
             const L = [...porAtivo].sort((x, y) => (Number(y.despesa) || 0) - (Number(x.despesa) || 0));
-            cards.push(card('Custo por bem', String(filtro.ano), L.map(a => linha({ ic: 'gem', tit: a.nome,
+            push('custo_por_bem', card('Custo por bem', String(filtro.ano), L.map(a => linha({ ic: 'gem', tit: a.nome,
                 sub: a.custo_pct_valor != null ? `${fmtNum(a.custo_pct_valor)}% do valor` : 'sem valor cadastrado', rt: moedaInteira(a.despesa), rtSub: Number(a.receita) ? `receita ${moedaCurta(a.receita)}` : '', toque: idAtivo(a.id) })).join(''),
                 'Quanto cada bem custa no ano e quanto isso pesa no valor dele.'));
         } else {
             const tit = ramo === 'pecuaria' ? 'Resultado por lote' : ramo === 'agro' ? 'Resultado por talhão e ativo' : 'Resultado por ativo';
-            cards.push(card(tit, String(filtro.ano), porAtivo.map(a => {
+            push('por_ativo', card(tit, String(filtro.ano), porAtivo.map(a => {
                 const res = Number(a.resultado) || 0;
                 const sub = [a.principal, `receita ${moedaCurta(a.receita)} · custo ${moedaCurta(a.despesa)}`, a.custo_ha != null ? `${moedaInteira(a.custo_ha)}/ha` : ''].filter(Boolean).join(' · ');
                 return linha({ tit: a.nome, sub, rt: (res > 0 ? '+' : '') + moedaCurta(res), rtCls: res < 0 ? 'rz-neg' : res > 0 ? 'rz-in' : '', toque: idAtivo(a.id) });
@@ -1229,7 +1289,7 @@ export async function renderIndicadoresMercado(mountId) {
 function montarIndicadoresMercado(indicadores) {
     const cab = `<div class="rz-card-h"><h3>Indicadores de mercado</h3>${botaoInfoCard('abrirInfoIndicadores()')}</div>`;
     if (!indicadores || !indicadores.length) {
-        return `<div class="rz-card">${cab}<div class="rz-empty"><div class="rz-ic"><svg data-lucide="trending-up"></svg></div><p>Índice de mercado indisponível.</p></div></div>`;
+        return ''; // v2.32.0 (dem bb8a8267) — sem índice, sem card
     }
     const blocos = indicadores.map(ind => {
         const mes = ind.valor_mes_pct == null ? null : Number(ind.valor_mes_pct);
@@ -1263,9 +1323,10 @@ function cabecalhoGrafico(titulo, sub, infoOnclick) {
 }
 
 function montarGraficoMensal(mensal) {
-    if (!mensal || !mensal.length) return `<div class="rz-card"><div class="rz-card-h" style="justify-content:space-between"><b>Resultado mês a mês</b>${botaoInfoCard('abrirInfoResultadoMensal()')}</div><p class="rz-desc" style="margin-top:8px">Sem lançamentos no período.</p></div>`;
+    if (!mensal || !mensal.length) return ''; // v2.32.0 (dem bb8a8267) — sem lançamento, sem card
     // v2.4.0 (dem f0ab422d) — padrão executivo: título-conclusão, valor em cima, zero na base, destaque no melhor mês.
     const valores = Array.from({ length: 12 }, (_, i) => Number((mensal.find(m => Number(m.mes) === i + 1) || {}).resultado) || 0);
+    if (!valores.some(Boolean)) return ''; // v2.32.0 — doze meses zerados
     const total = valores.reduce((s, v) => s + v, 0);
     const max = Math.max(...valores);
     const melhor = max > 0 ? valores.indexOf(max) : -1;
@@ -1291,7 +1352,8 @@ function montarGraficoInvestido(ind) {
     const total = valores.reduce((s, v) => s + v, 0);
     const ate = mesesFechadosNoAno();
     const corte = filtro.ano === ANO_ATUAL && ate >= 1 ? ` até ${NOMES_MES_LONGO[ate - 1]}` : '';
-    const titulo = total > 0 ? `Investido em ${filtro.ano}: ${formatarPatrimonioCompacto(total)}${corte}` : `Nada investido em ${filtro.ano}`;
+    if (!total) return ''; // v2.32.0 (dem bb8a8267) — nada investido, sem card
+    const titulo = `Investido em ${filtro.ano}: ${formatarPatrimonioCompacto(total)}${corte}`;
     const unidade = unidadeColunas(valores);
     return `<div class="rz-card">
         ${cabecalhoGrafico(titulo, `Investido por mês · ${unidade.rotulo} · ${filtro.ano}`, 'abrirInfoResultadoMensal()')}
@@ -1326,7 +1388,7 @@ export async function trocarIndicadorComparacao(codigo) {
     el.querySelectorAll('[data-ind-cmp]').forEach(b => b.classList.toggle('rz-on', indicadoresComparar.includes(b.dataset.indCmp)));
     const r = await lerSeriesComparacao();
     if (r.error) { if (typeof mostrarToast === 'function') mostrarToast('Não deu para trocar o indicador agora.', 'danger'); return; }
-    el.outerHTML = montarGraficoIndicador(r.data);
+    el.outerHTML = hf(el.dataset.rzCard, montarGraficoIndicador(r.data)); // v2.32.0 — mantém código e estrela
     if (typeof rzIcones === 'function') rzIcones();
 }
 
@@ -1340,11 +1402,7 @@ function montarGraficoIndicador(series) {
     const chips = `<div class="rz-chips rz-res-cmp" role="group" aria-label="Comparar com">${INDICADORES_COMPARAVEIS.map(c =>
         `<button type="button" class="rz-chip${indicadoresComparar.includes(c) ? ' rz-on' : ''}" data-ind-cmp="${c}" onclick="trocarIndicadorComparacao('${c}')">${rzEsc(NOME_CURTO_INDICADOR[c])}</button>`).join('')}</div>`;
     const base = series && series[indicadoresComparar[0]];
-    if (!base || base.length < 2) {
-        return `<div class="rz-card" id="res-card-carteira-ind">
-            ${cabecalhoGrafico('Sua carteira × indicadores', `Base 100 em jan · ${filtro.ano}`, 'abrirInfoGraficoIndicador()')}
-            ${chips}<p class="rz-desc rz-res-nota">Dados insuficientes no período.</p></div>`;
-    }
+    if (!base || base.length < 2) return ''; // v2.32.0 (dem bb8a8267) — dados insuficientes, sem card
     const ate = Math.max(1, Math.min(mesesFechadosNoAno() || 12, base.length));
     const carteira = base.slice(0, ate).map(p => Number(p.carteira_indice));
     const linhasInd = indicadoresComparar.map((cod, k) => {
@@ -1462,7 +1520,7 @@ window.escolherPessoaInvestimentos = async () => {
         const { data, error } = await dbAuth.rpc('fn_investimentos_hoje', { p_cliente_id: CLIENTE_ID_SUPABASE, p_titular: k });
         const el = document.getElementById('rz-card-inv');
         if (error || !el) { if (error) console.warn('[resultados] pessoa:', error.message); return; }
-        el.outerHTML = montarCardInvestimentos(data || {});
+        el.outerHTML = hf(el.dataset.rzCard, montarCardInvestimentos(data || {})); // v2.32.0
         if (typeof rzIcones === 'function') rzIcones();
         if (document.getElementById('hoje-rvdia-card')) preencherRVDia(); // v2.31.0
     };
@@ -1634,18 +1692,12 @@ function montarCalendario12Meses(meses, { titulo, classeBarra, infoOnclick, umCo
 }
 
 function montarReajustesCalendario(meses) {
+    if (!meses || !meses.some(m => Number(m.valor_total) > 0)) return ''; // v2.32.0 (dem bb8a8267) — nada reajusta no ano
     return montarCalendario12Meses(meses, { titulo: 'Reajustes', classeBarra: 'rz-res-barra-mes', infoOnclick: 'abrirInfoReajustes()', umContrato: 'contrato reajusta', varios: 'contratos reajustam', fatia: 'do aluguel que reajusta no ano', medida: 'Aluguel que reajusta por mês' });
 }
 
 function montarRevisionaisCalendario(meses) {
-    if (!meses.length || !meses.some(m => Number(m.valor_total) > 0)) {
-        // ainda mostra o card (nunca fica menos informativo que Reajustes),
-        // mas com estado vazio honesto — não tem contrato terminando no ano.
-        return `<div class="rz-card">
-            <div class="rz-card-h" style="justify-content:space-between"><b>Revisional / Renovação</b>${botaoInfoCard('abrirInfoRevisionais()')}</div>
-            <p class="rz-desc" style="margin-top:8px">Nenhum contrato termina em ${filtro.ano}.</p>
-        </div>`;
-    }
+    if (!meses.length || !meses.some(m => Number(m.valor_total) > 0)) return ''; // v2.32.0 (dem bb8a8267) — nenhum contrato termina no ano
     return montarCalendario12Meses(meses, { titulo: 'Revisional / Renovação', classeBarra: 'rz-res-barra-revisional', infoOnclick: 'abrirInfoRevisionais()', umContrato: 'contrato termina', varios: 'contratos terminam', fatia: 'do aluguel dos contratos que terminam no ano', medida: 'Aluguel dos contratos que terminam por mês' });
 }
 
@@ -1834,6 +1886,7 @@ export function abrirInfoPerformanceGrid() {
 
 function montarPerformanceGrid(perf) {
     if (!perf) return '';
+    if (![perf.resultado_liquido, perf.receita_ano, perf.patrimonio, perf.tributos, perf.manutencao, perf.seguros, perf.inadimplencia_valor].some(v => Number(v))) return ''; // v2.32.0
     const kv = (r, v) => `<div><small>${r}</small><b>${v}</b></div>`;
     const familia = filtro.contexto === 'familia';
     const linhas = [
