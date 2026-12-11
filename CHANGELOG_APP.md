@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.498.1) — import map: resultados 2.37.0, investimentos-rv-dia 1.2.0 (dem eaeb34b6).
+------------------------------------------------------------------
+Versões anteriores (v1.498.0 … v1.498.0): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.498.0) — Hoje leve com Raio-X (dem eaeb34b6, de acordo do Nicola 10/12 08:20): a Visão geral mostra 4 cards
 genéricos e os favoritos; o chip Fique por dentro vira Raio-X (análise completa sob demanda, js/resultados.js) e o conteúdo dele
 vai para o fim da Minha gestão.

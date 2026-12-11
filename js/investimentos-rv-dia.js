@@ -1,7 +1,13 @@
 // ============================================================================
 // investimentos-rv-dia.js — Raiz Patrimônio · Ramo Investimentos · renda variável no dia
-// Versão: 1.2.0 · 10/12/2026
+// Versão: 1.3.0 · 11/12/2026
 //
+// v1.3.0 (11/12/2026, sessão 20261211-1830-rv-cotacao-agora, demanda 885410f9; relato do Nicola 11/12 18:20 "o card diz que o dia está
+//   negativo e a planilha diz positivo", de acordo 18:22 "Pode corrigir e implementar conforme sugerido") — o botão Atualizar busca antes o
+//   preço da bolsa de agora (cotacoes-captura, fonte brapi, só os códigos da empresa; o mesmo "Atualizar agora" da ficha) e só então
+//   recalcula o card. Sem permissão de editar, ou se a bolsa não responder, recalcula com o último preço guardado e avisa. O card e a tela
+//   dizem quais dias estão sendo comparados ("pregão de 11/12 contra 10/12"; nos outros períodos, "11/12 contra 30/11"). Antes, o Dia
+//   mostrava a variação do último pregão guardado sem dizer qual era: até a rotina das 18:30, a de ontem.
 // v1.2.0 (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; pedido do Nicola 11:46 "ao invés dele atualizar sempre,
 //   ter um botão pra pedir atualização", de acordo 12:59) — o card abre com o último resultado guardado no aparelho (mesmo cache do
 //   Hoje: por login, apagado ao sair) e diz quando foi atualizado; o botão Atualizar vai ao banco (fn_rv_dia, ~1,4 s). Sem nada
@@ -18,7 +24,7 @@
 //   caíram), proventos em três números (recebido hoje, não recebido, a receber em 7 dias) e chips de diagnóstico. "Ver ativo por ativo"
 //   abre a tela cheia "Renda variável no dia" com abas FIIs · Ações, ordenação e o ativo que abre a ficha do contrato. Dados: fn_rv_dia.
 // ============================================================================
-export const VERSAO = '1.2.0';
+export const VERSAO = '1.3.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const db = () => (typeof dbAuth !== 'undefined' ? dbAuth : window.dbAuth);
@@ -47,6 +53,15 @@ const PER = [['dia', 'Dia'], ['d7', '7 dias'], ['mes', 'Mês'], ['ano', 'Ano']];
 const usd = (v) => (Number(v) < 0 ? '− ' : '') + 'US$ ' + br(Math.abs(Number(v) || 0));
 const sinalU = (v) => (Number(v) > 0 ? '+ ' : '') + usd(v);
 const pctOu = (v) => (v == null ? '—' : pct(v));
+// v1.3.0 — quais dias estão sendo comparados no período escolhido
+const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function comparacao() {
+    if (!ult?.preco_data) return 'sem cotação';
+    const ref = per === 'dia' ? ult.ant_data : ult.referencias?.[per];
+    const base = per === 'dia' ? `pregão de ${dia(ult.preco_data)}` : dia(ult.preco_data);
+    const atras = per === 'dia' && String(ult.preco_data).slice(0, 10) < hojeISO() && ![0, 6].includes(new Date().getDay()) ? ' · hoje ainda sem preço' : '';
+    return base + (ref ? ` contra ${dia(ref)}` : '') + atras;
+}
 
 function garantirCss() {
     if (document.getElementById('rz-rvdia-css')) return;
@@ -105,10 +120,11 @@ export async function preencherCardRVDia(titular = null, { forcar = false } = {}
     await buscarRVDia(titular, k);
 }
 // A única ida ao banco do card: no primeiro uso, no botão Atualizar e ao trocar a pessoa.
-async function buscarRVDia(titular, k = chaveGuardada(titular)) {
+async function buscarRVDia(titular, k = chaveGuardada(titular), { precoAgora = false } = {}) {
     if (buscando) return buscando;
     marcarAtualizando(true);
     buscando = (async () => {
+        if (precoAgora) await buscarPrecoAgora();   // v1.3.0
         const { data, error } = await db().rpc('fn_rv_dia', { p_cliente_id: cliente(), p_titular: titular });
         if (error) {
             console.warn('[rv-dia]', error.message);
@@ -122,6 +138,16 @@ async function buscarRVDia(titular, k = chaveGuardada(titular)) {
         desenharCards();
     })().finally(() => { buscando = null; });
     return buscando;
+}
+// v1.3.0 — preço da bolsa de agora para os códigos da empresa (grava a cotação do dia); falhar não impede o recálculo
+async function buscarPrecoAgora() {
+    const aviso = (m, t) => { if (typeof mostrarToast === 'function') mostrarToast(m, t); };
+    if (typeof podeUsar === 'function' && podeUsar('cofre.editar')?.ok === false) { aviso('Sem permissão: último preço guardado.', 'info'); return; }
+    aviso('Buscando os preços da bolsa…', 'info');
+    try {
+        const { data, error } = await db().functions.invoke('cotacoes-captura', { body: { fonte: 'brapi', cliente_id: cliente() } });
+        if (error || !data?.brapi?.ok) { console.warn('[rv-dia] preço de agora', error?.message || data?.erro || data?.brapi?.erro); aviso('Bolsa sem resposta: último preço.', 'info'); }
+    } catch (e) { console.warn('[rv-dia] preço de agora', e); aviso('Bolsa sem resposta: último preço.', 'info'); }
 }
 function marcarAtualizando(on) {
     document.querySelectorAll('#hoje-rvdia-card [data-rd-atualizar]').forEach(b => { b.disabled = on; b.classList.toggle('rd-girando', on); });
@@ -154,7 +180,7 @@ function desenharCard(el) {
     if (dg.abaixo_pm) chips.push(`<span class="rd-chip">${dg.abaixo_pm} abaixo do preço médio</span>`);
     const semCot = Object.values(ult.classes || {}).reduce((t, c) => t + (c.sem_cotacao || 0), 0);
     if (semCot) chips.push(`<span class="rd-chip">${semCot} sem cotação</span>`);
-    const quando = (ult.preco_data ? `cotação de ${dia(ult.preco_data)}` : 'sem cotação') + (ult.em ? ` · atualizado ${diaHora(ult.em)}` : '');
+    const quando = comparacao() + (ult.em ? ` · atualizado ${diaHora(ult.em)}` : '');   // v1.3.0
     el.innerHTML = `<div class="rz-card-h"><h3>Renda variável hoje</h3><button type="button" class="rd-atu" data-rd-atualizar aria-label="Atualizar a renda variável"><svg data-lucide="refresh-cw"></svg> Atualizar</button></div>
       <p class="rd-quando">${esc(quando)}</p>
       ${botoesPer()}
@@ -169,7 +195,7 @@ function desenharCard(el) {
       ${chips.length ? `<div class="rd-chips">${chips.join('')}</div>` : ''}
       <button type="button" class="rd-mais" data-rd-abrir>Ver ativo por ativo<svg data-lucide="chevron-right" style="width:16px;height:16px"></svg></button>`;
     el.querySelectorAll('[data-rd-per]').forEach(b => b.addEventListener('click', () => { per = b.dataset.rdPer; desenharCard(el); }));
-    el.querySelector('[data-rd-atualizar]')?.addEventListener('click', ev => { ev.stopPropagation(); buscarRVDia(ult?.titular || null); });
+    el.querySelector('[data-rd-atualizar]')?.addEventListener('click', ev => { ev.stopPropagation(); buscarRVDia(ult?.titular || null, undefined, { precoAgora: true }); });
     el.querySelector('[data-rd-abrir]')?.addEventListener('click', () => abrirRVDia(rs.acao?.n ? 'acao' : rs.fii?.n ? 'fii' : 'exterior'));
     icones();
 }
@@ -208,7 +234,7 @@ function desenhar() {
     const abas = [['acao', 'Ações', rs.acao?.n || 0], ['fii', 'FIIs', rs.fii?.n || 0], ['exterior', 'Exterior', rs.exterior?.n || 0]]
         .map(([k, t, n]) => `<button type="button" class="rz-chip${tela.aba === k ? ' rz-on' : ''}" data-rd-aba="${k}">${t} · ${n}</button>`).join('');
     const ords = Object.entries(ORD).map(([k, [t]]) => `<button type="button" class="rz-chip${tela.ord === k ? ' rz-on' : ''}" data-rd-ord="${k}">${t}</button>`).join('');
-    const quando = ult.preco_data ? `Cotação de ${dia(ult.preco_data)}` : 'Sem cotação';
+    const quando = (c => c[0].toUpperCase() + c.slice(1))(comparacao());   // v1.3.0
     const lista = (ult.ativos || []).filter(a => a.tipo === tela.aba).sort(ORD[tela.ord][1]);
     const dolar = Number(ult.dolar || 0);
     const linhas = lista.map(a => {
