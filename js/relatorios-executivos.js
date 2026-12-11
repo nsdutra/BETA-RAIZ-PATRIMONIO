@@ -1,6 +1,11 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.32.1 · 09/12/2026
+// Versão: 1.33.0 · 11/12/2026
+//
+// v1.33.0 (11/12/2026, sessão 20261211-1530-fgc-valor, demanda 885410f9; pedido do Nicola 11/12 15:30 "pode incluir próximo às barras o
+//   valor do investimento em cada banco?") — Exposição ao FGC: cada barra de "Quanto de cada banco está coberto" mostra o valor aplicado no
+//   banco (compacto, ex.: R$ 280 mil) antes do % do limite.
+//   Versão anterior: 1.32.1
 //
 // v1.32.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px. Linha do sumário com var(--line) no lugar do hex solto (dem ee1ccc20).
 //   Versão anterior: 1.32.0
@@ -22,20 +27,15 @@
 //   (tipo inv_indices, relatorios.investimentos): distribuição da carteira por índice com taxa média e equivalente ao ano, liquidez
 //   por ano de vencimento com o acumulado, o realizado de 12 meses e a projeção de 12 meses e 5 anos contra CDI e IPCA (premissas do
 //   Focus, do Banco Central). Situação de hoje, filtro de conta; tela, PDF e planilha. Dados de fn_relatorio_investimentos_indices.
-//   Versão anterior: 1.29.0
-//
-// v1.29.0 (29/11/2026, sessão 20261129-2040-investimentos-relatorios, demanda 885410f9; FICHA_I3A_RELATORIOS_R2_R5_R7 v1.0.0, F31) —
-//   Investimentos: Evolução da carteira (R2), Proventos e rendimentos (R5) e Custos dos investimentos (R7), de fn_relatorio_investimentos,
-//   com filtro de ano e de conta de investimento; tela, PDF e planilha com os mesmos números (REL-02). Versão anterior: 1.28.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.28.0 … v1.28.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.29.0 … v1.29.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.32.1';
+export const VERSAO = '1.33.0';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -1231,11 +1231,11 @@ function montarFgc(d) {
         ? `${qtdTxt(acima.length, 'banco passa', 'bancos passam')} do limite de R$ 250 mil: ${brl(exc)} sem garantia do FGC hoje.`
         : (ls.length ? 'Nenhum banco passa do limite de R$ 250 mil por titular.' : 'Nenhuma aplicação coberta pelo FGC (CDB, LCI, LCA ou poupança).');
     const kpis = `<div class="kpis">${kpi('Coberto pelo FGC', compacto(ls.reduce((t, x) => t + num(x.total), 0)), qtdTxt(ls.length, 'banco', 'bancos'))}${kpi('Acima do limite', compacto(exc), qtdTxt(acima.length, 'banco', 'bancos'), acima.length ? 'neg' : 'mut')}${kpi('Maior exposição', ls.length ? nf(ls[0].pct, 0) + '%' : '—', ls.length ? ls[0].emissor_nome : '')}${kpi('Titulares', String(titulares.length), 'teto de R$ 1 milhão em 4 anos')}</div>`;
-    const barras = ls.map(x => `<div class="hbar"><span style="width:170px">${esc(x.emissor_nome)}${titulares.length > 1 ? ' · ' + esc(x.titular_nome) : ''}</span><div class="trk2"><i style="width:${Math.max(0.6, Math.min(100, num(x.total) / LIM * 100)).toFixed(1)}%${num(x.excesso) > 0 ? ';background:var(--danger)' : ''}"></i></div><b>${nf(x.pct, 0)}%</b></div>`).join('') || '<p class="mut">Nenhuma aplicação coberta.</p>';
+    const barras = ls.map(x => `<div class="hbar"><span style="width:170px">${esc(x.emissor_nome)}${titulares.length > 1 ? ' · ' + esc(x.titular_nome) : ''}</span><div class="trk2"><i style="width:${Math.max(0.6, Math.min(100, num(x.total) / LIM * 100)).toFixed(1)}%${num(x.excesso) > 0 ? ';background:var(--danger)' : ''}"></i></div><b><small>${compacto(x.total)} · </small>${nf(x.pct, 0)}%</b></div>`).join('') || '<p class="mut">Nenhuma aplicação coberta.</p>';
     const fonte = 'Raiz · fn_fgc_exposicao · ' + dma(d.situacao_em);
     const capa = `
       <div class="acao-sub rx-resumo">${esc(linha)}</div>${kpis}
-      ${figura('Quanto de cada banco está coberto', '% do limite de R$ 250 mil por titular · barra cheia = no limite', '', fonte, barras)}
+      ${figura('Quanto de cada banco está coberto', 'valor aplicado e % do limite de R$ 250 mil por titular · barra cheia = no limite', '', fonte, barras)}
       ${secao('Por banco', 'R$ · soma das aplicações cobertas do titular no mesmo CNPJ raiz, em todas as contas')}
       <table><thead><tr><th>Banco</th>${titulares.length > 1 ? '<th>Titular</th>' : ''}<th class="n">Coberto</th><th class="n">% do limite</th><th class="n">Acima</th><th>Até</th></tr></thead><tbody>${
         ls.map(x => `<tr><td>${esc(x.emissor_nome)}${x.sem_cnpj ? ' <span class="mut">(sem CNPJ)</span>' : x.emissor_cnpj ? `<br><small class="mut">${esc(x.emissor_cnpj)}</small>` : ''}</td>${titulares.length > 1 ? `<td>${esc(x.titular_nome)}</td>` : ''}<td class="n">${tab(x.total)}</td><td class="n">${nf(x.pct, 0)}%</td><td class="n ${num(x.excesso) > 0 ? 'neg' : ''}">${num(x.excesso) > 0 ? tab(x.excesso) : '—'}</td><td>${x.excesso_ate ? dma(x.excesso_ate) : num(x.excesso) > 0 ? 'sem vencimento' : ''}</td></tr>`).join('') || `<tr><td colspan="${titulares.length > 1 ? 6 : 5}" class="mut">Nenhuma aplicação coberta.</td></tr>`
