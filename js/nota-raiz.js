@@ -1,8 +1,9 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/nota-raiz.js
-// VERSÃO: Beta v1.0.0 (10/12/2026 — Nota da gestão por ramo, O que fazer e Uso do plano)
+// VERSÃO: Beta v1.0.1 (10/12/2026 — Nota da gestão por ramo, O que fazer e Uso do plano)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v1.0.1) (10/12/2026, mesma sessão) — ação que não muda a nota não mostra "+0".
 // NOVIDADES (Beta v1.0.0) (10/12/2026, sessão 20261210-2010-nota-raiz, demanda 8e626ec7; FICHA_NOTA_RAIZ_RAMOS_RAIZ v1.1.0 e
 //   PROTOTIPO_NOTA_RAIZ_RAMOS_RAIZ v1.0.0, de acordo do Nicola 10/12 20:43, D5–D8 até 22:21) — o card Norte da Minha gestão
 //   sai do index.html e passa a mostrar a nota geral (média dos ramos com peso pelos ativos), a nota de cada ramo, as 3 ações
@@ -10,7 +11,7 @@
 //   cada ramo), O que fazer (até 5 ações por ramo, com o caminho) e Uso do plano (cotas, uso das funcionalidades em 90 dias e
 //   o que está no plano e ainda não foi usado). Tudo vem de uma chamada só: fn_saude_patrimonio v2.
 // -----------------------------------------------------------------
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.0.1';
 
 const g = n => (typeof window[n] === 'function' ? window[n] : null);
 const esc = v => (g('rzEsc') ? window.rzEsc(v) : String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
@@ -57,7 +58,7 @@ function linhaAcao(a, sd, comRamo) {
     return `<div class="rz-row rz-link" role="button" tabindex="0" data-nra-acao="${esc(a.ramo)}|${esc(a.tipo_alerta)}">
         <div class="rz-ic ${ic}"><svg data-lucide="${icone}"></svg></div>
         <div class="rz-tx"><b>${esc(a.titulo)} · ${a.n}</b><span>${esc(a.acao)}</span>${a.ganho ? `<span>Ganha: ${esc(a.ganho)}</span>` : ''}${comRamo && r ? `<span>${esc(r.nome)}</span>` : ''}</div>
-        <span class="rz-st rz-ok">+${a.pontos_ramo}</span>
+        ${a.pontos_ramo > 0 ? `<span class="rz-st rz-ok">+${a.pontos_ramo}</span>` : ''}
         <svg data-lucide="chevron-right" class="rz-chev"></svg>
     </div>`;
 }
