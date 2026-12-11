@@ -1,8 +1,12 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.37.0 (10/12/2026 — Renda variável sob pedido)
+// VERSÃO: Beta v2.38.0 (11/12/2026 — Família: card Casa fora do Por vida)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.38.0) (11/12/2026, sessão 20261211-1825-bem-dois-ramos, demanda 451197ba; FICHA_BEM_EM_DOIS_RAMOS_RAIZ v1.0.0,
+//   de acordo do Nicola 10/12 08:18) — na lente Família, o "Por vida" fica só com vidas e o bem de moradia (Casa RSVP) vai para o card
+//   "Casa" (ramo.familia.casa), com o custo de morar; o valor do imóvel conta em Imóveis (fn_ramo_do_ativo visão 'bem').
+//   Versão anterior: 2.37.0
 // NOVIDADES (Beta v2.37.0) (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; pedido do Nicola 11:46, de acordo 12:59) —
 //   o card Renda variável hoje só é preenchido depois de estar na tela (antes, o favorito que entrava ao rolar ficava carregando para
 //   sempre); a leitura (fn_rv_dia) deixa de sair a cada desenho do ramo Investimentos: o card usa o guardado no aparelho e o botão
@@ -167,20 +171,11 @@
 //   — Num ramo, o herói mostra o valor e a quantidade do ramo (ou só a quantidade, quando o ramo não soma valor,
 //     como as vidas da Família) e, se o ramo tem uso, Todos · Comercial · Uso próprio. Os cards de Resultados
 //     ficam em Todo o patrimônio: as funções de resultado ainda não recortam por ramo (F23).
-// Versão anterior: Beta v2.6.0
-// -----------------------------------------------------------------
-// NOVIDADES (Beta v2.6.0) — sessão 20261008-1231-pessoas-ativos; ficha F20 e protótipo PROTOTIPO_HOJE_ANEL_RAMO_RAIZ
-//   v1.2.0 aprovados pelo Nicola 10/10 ("De acordo"):
-//   — O herói troca o "Tudo · Comercial · Família" pelo RAMO: Tudo · Patrimônio · Família · Agro (em breve,
-//     travado). O uso (Todos · Comercial · Uso próprio) aparece só dentro de Patrimônio; "Uso próprio" é o
-//     antigo "Família" de uso (nao_comercial), com o mesmo cálculo de custo.
-//   — Ramo Família: o herói mostra quantos cadastros a família tem (pessoas e pets não têm valor) e os cards
-//     de Resultados não aparecem — as funções de resultado ainda não recortam por ramo.
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.5.0 … v2.5.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.6.0 … v2.6.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.37.0';
+export const VERSAO = '2.38.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
@@ -1426,7 +1421,11 @@ function montarCardsDoRamo(ramo, ind) {
     // Família: por vida · Outros bens: custo por bem (quanto pesa no valor) · demais: resultado por ativo
     if (porAtivo.length) {
         if (ramo === 'familia') {
-            push('por_vida', card('Por vida', String(filtro.ano), porAtivo.map(a => linha({ ic: 'user', tit: a.nome, sub: a.principal || '', rt: moedaInteira(a.despesa), rtSub: 'custo no ano', toque: idAtivo(a.id) })).join('')));
+            // v2.38.0 (dem 451197ba) — Por vida só com vidas; o bem de moradia vai para o card Casa
+            const vidasL = porAtivo.filter(a => a.vida !== false), casasL = porAtivo.filter(a => a.vida === false);
+            if (vidasL.length) push('por_vida', card('Por vida', String(filtro.ano), vidasL.map(a => linha({ ic: 'user', tit: a.nome, sub: a.principal || '', rt: moedaInteira(a.despesa), rtSub: 'custo no ano', toque: idAtivo(a.id) })).join('')));
+            if (casasL.length) push('casa', card(casasL.length === 1 ? 'Casa' : 'Casas', String(filtro.ano), casasL.map(a => linha({ ic: 'home', tit: a.nome, sub: 'custo de morar', rt: moedaInteira(a.despesa), rtSub: 'custo no ano', toque: idAtivo(a.id) })).join(''),
+                'As despesas da casa contam aqui; o valor do imóvel conta em Imóveis.'));
         } else if (ramo === 'outros') {
             const L = [...porAtivo].sort((x, y) => (Number(y.despesa) || 0) - (Number(x.despesa) || 0));
             push('custo_por_bem', card('Custo por bem', String(filtro.ano), L.map(a => linha({ ic: 'gem', tit: a.nome,
