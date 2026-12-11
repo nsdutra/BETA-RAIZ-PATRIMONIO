@@ -6,19 +6,19 @@
    (base derivada do RUMO v7.4.2 — histórico de versões anteriores
    preservado abaixo para referência técnica)
 
-   VERSÃO: Beta v1.498.2
-   LINHAS: 15297
-   DATA: 10/12/2026 (sessão 20261210-2007-baixa-valor-data)
+   VERSÃO: Beta v1.499.0
+   LINHAS: 15270
+   DATA: 10/12/2026 (sessão 20261210-2010-nota-raiz)
+   NOVIDADES (Beta v1.499.0) — Nota da gestão por ramo (dem 8e626ec7, de acordo do Nicola 10/12 20:43): o Norte da Minha gestão
+   sai do index e passa a ser desenhado pelo js/nota-raiz.js, com nota geral, notas por ramo, o que fazer e uso do plano.
    NOVIDADES (Beta v1.498.2) — Dar baixa com valor e data (dem 4d40356d).
    NOVIDADES (Beta v1.498.1) — import map: resultados 2.37.0, investimentos-rv-dia 1.2.0 (dem eaeb34b6).
    NOVIDADES (Beta v1.498.0) — Hoje leve com Raio-X (dem eaeb34b6, de acordo do Nicola 10/12 08:20): a Visão geral mostra 4 cards
    genéricos e os favoritos; o chip Fique por dentro vira Raio-X (análise completa sob demanda, js/resultados.js) e o conteúdo dele
    vai para o fim da Minha gestão.
    NOVIDADES (Beta v1.497.1) — import map: hoje-familia 1.0.1 (vacina atrasada no Saúde em dia; dem 29ada4f1).
-   NOVIDADES (Beta v1.497.0) — Hoje na hora (dem eaeb34b6, de acordo do Nicola 10/12 07:34): na abertura, o Hoje aparece com os
-   números da última vez (guardados no aparelho) e se atualiza sozinho quando a rede responde, uma vez, sem buscar de novo.
    ------------------------------------------------------------------
-   Versões anteriores (v1.496.0 … v1.496.0): CHANGELOG_APP.md, na raiz do
+   Versões anteriores (v1.497.0 … v1.497.0): CHANGELOG_APP.md, na raiz do
    repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
    das 5 versões mais recentes deste cabeçalho.
 
@@ -46,7 +46,7 @@
          O navegador aplica o mapa também aos imports estáticos dentro dos
          módulos (cofre-app.js → ./cofre-api.js etc.). -->
     <!-- RZ-IMPORTMAP:INICIO -->
-    <script type="importmap">{"imports":{"./js/cadastros.js":"./js/cadastros.js?v=1.3.0","./js/financeiro.js":"./js/financeiro.js?v=1.118.1","./js/fechamento.js":"./js/fechamento.js?v=1.16.0","./js/contratos.js":"./js/contratos.js?v=1.87.0","./js/minutas.js":"./js/minutas.js?v=1.9.0","./js/vitrine.js":"./js/vitrine.js?v=1.8.1","./js/imoveis.js":"./js/imoveis.js?v=1.11.1","./js/cofre-api.js":"./js/cofre-api.js?v=1.58.0","./js/cofre-app.js":"./js/cofre-app.js?v=1.53.0","./js/cofre-ativos.js":"./js/cofre-ativos.js?v=1.177.1","./js/cofre-controles.js":"./js/cofre-controles.js?v=1.100.0","./js/cofre-documentos.js":"./js/cofre-documentos.js?v=2.48.1","./js/cofre-imagem.js":"./js/cofre-imagem.js?v=1.2.0","./js/cofre-estado.js":"./js/cofre-estado.js?v=1.5.2","./js/cofre-navegacao.js":"./js/cofre-navegacao.js?v=1.10.0","./js/cofre-ui.js":"./js/cofre-ui.js?v=1.7.2","./js/cofre-validacoes.js":"./js/cofre-validacoes.js?v=2.15.0","./js/comum-licenca.js":"./js/comum-licenca.js?v=1.17.0","./js/comum-renovacao.js":"./js/comum-renovacao.js?v=1.6.1","./js/comum-minha-empresa.js":"./js/comum-minha-empresa.js?v=1.25.0","./js/comum-pessoas.js":"./js/comum-pessoas.js?v=1.219.0","./js/comum-sobre.js":"./js/comum-sobre.js?v=1.5.1","./js/comum-endereco.js":"./js/comum-endereco.js?v=1.2.1","./js/comum-partes.js":"./js/comum-partes.js?v=1.0.0","./js/resultados.js":"./js/resultados.js?v=2.37.0","./js/indicadores.js":"./js/indicadores.js?v=1.3.1","./js/configuracao-inicial.js":"./js/configuracao-inicial.js?v=1.2.0","./js/relatorios-executivos.js":"./js/relatorios-executivos.js?v=1.32.1","./js/raiz-eventos.js":"./js/raiz-eventos.js?v=1.0.0","./js/raiz-device.js":"./js/raiz-device.js?v=1.2.0","./js/raiz-ui.js":"./js/raiz-ui.js?v=1.14.0","./js/fiscal.js":"./js/fiscal.js?v=1.7.0","./js/ativos/ativos-boot.js":"./js/ativos/ativos-boot.js?v=1.4.0","./js/ativos/ativos-markup.js":"./js/ativos/ativos-markup.js?v=1.69.1","./js/nucleo/porta.js":"./js/nucleo/porta.js?v=1.11.0","./js/partes.js":"./js/partes.js?v=1.3.0","./js/conta.js":"./js/conta.js?v=1.8.0","./js/grupo-visao.js":"./js/grupo-visao.js?v=1.0.0","./js/agenda.js":"./js/agenda.js?v=1.25.1","./js/cofre-membros.js":"./js/cofre-membros.js?v=1.0.0","./js/cockpit-metas.js":"./js/cockpit-metas.js?v=1.0.0","./js/nucleo/bibliotecas.js":"./js/nucleo/bibliotecas.js?v=1.0.0","./js/nucleo/calendario.js":"./js/nucleo/calendario.js?v=1.1.0","./js/agenda-form.js":"./js/agenda-form.js?v=1.3.1","./js/ativo-disponibilidade.js":"./js/ativo-disponibilidade.js?v=1.0.0","./js/ativo-interessados.js":"./js/ativo-interessados.js?v=1.7.0","./js/contrato-licenca.js":"./js/contrato-licenca.js?v=1.1.1","./js/comercial-itens.js":"./js/comercial-itens.js?v=1.3.0","./js/ativo-forma-pagamento.js":"./js/ativo-forma-pagamento.js?v=1.0.0","./js/pessoas-extrato.js":"./js/pessoas-extrato.js?v=1.5.0","./js/pessoas-revisar.js":"./js/pessoas-revisar.js?v=1.0.0","./js/comercial-tabelas.js":"./js/comercial-tabelas.js?v=1.0.1","./js/comum-ramos-oferta.js":"./js/comum-ramos-oferta.js?v=1.3.1","./js/conciliacao-pilhas.js":"./js/conciliacao-pilhas.js?v=1.2.0","./js/financeiro-resumo.js":"./js/financeiro-resumo.js?v=1.1.0","./js/comercial-pedidos.js":"./js/comercial-pedidos.js?v=1.3.0","./js/nucleo/lente.js":"./js/nucleo/lente.js?v=1.1.1","./js/cartao-descobrir.js":"./js/cartao-descobrir.js?v=1.1.0","./js/cofre-seguro-renovacao.js":"./js/cofre-seguro-renovacao.js?v=1.0.0","./js/nucleo/colunas.js":"./js/nucleo/colunas.js?v=1.0.0","./js/viagem-roteiro.js":"./js/viagem-roteiro.js?v=1.12.1","./js/viagem-compartilhar.js":"./js/viagem-compartilhar.js?v=1.2.1","./js/investimentos.js":"./js/investimentos.js?v=1.23.0","./js/contrato-catalogo.js":"./js/contrato-catalogo.js?v=1.2.0","./js/nucleo/campos.js":"./js/nucleo/campos.js?v=1.0.0","./js/investimentos-rv.js":"./js/investimentos-rv.js?v=1.11.0","./js/busca-filtro.js":"./js/busca-filtro.js?v=1.0.1","./js/cobranca-aviso.js":"./js/cobranca-aviso.js?v=1.2.1","./js/investimentos-print.js":"./js/investimentos-print.js?v=1.2.0","./js/nucleo/lista-agrupada.js":"./js/nucleo/lista-agrupada.js?v=1.1.0","./js/funcionarios-casa.js":"./js/funcionarios-casa.js?v=1.2.0","./js/investimentos-rv-relatorios.js":"./js/investimentos-rv-relatorios.js?v=1.0.0","./js/nucleo/visualizador-documento.js":"./js/nucleo/visualizador-documento.js?v=1.0.0","./js/guia-casa.js":"./js/guia-casa.js?v=1.1.0","./js/alimentacao-casa.js":"./js/alimentacao-casa.js?v=1.5.0","./js/saude-pet.js":"./js/saude-pet.js?v=1.1.0","./js/saude-vacinas.js":"./js/saude-vacinas.js?v=1.0.0","./js/investimentos-rv-dia.js":"./js/investimentos-rv-dia.js?v=1.2.0","./js/hoje-favoritos.js":"./js/hoje-favoritos.js?v=1.2.0","./js/hoje-familia.js":"./js/hoje-familia.js?v=1.0.1","./js/hoje-leve.js":"./js/hoje-leve.js?v=1.0.0","./js/manutencao-ia.js":"./js/manutencao-ia.js?v=1.0.0"}}</script>
+    <script type="importmap">{"imports":{"./js/cadastros.js":"./js/cadastros.js?v=1.3.0","./js/financeiro.js":"./js/financeiro.js?v=1.118.1","./js/fechamento.js":"./js/fechamento.js?v=1.16.0","./js/contratos.js":"./js/contratos.js?v=1.87.0","./js/minutas.js":"./js/minutas.js?v=1.9.0","./js/vitrine.js":"./js/vitrine.js?v=1.8.1","./js/imoveis.js":"./js/imoveis.js?v=1.11.1","./js/cofre-api.js":"./js/cofre-api.js?v=1.58.0","./js/cofre-app.js":"./js/cofre-app.js?v=1.53.0","./js/cofre-ativos.js":"./js/cofre-ativos.js?v=1.177.1","./js/cofre-controles.js":"./js/cofre-controles.js?v=1.100.0","./js/cofre-documentos.js":"./js/cofre-documentos.js?v=2.48.1","./js/cofre-imagem.js":"./js/cofre-imagem.js?v=1.2.0","./js/cofre-estado.js":"./js/cofre-estado.js?v=1.5.2","./js/cofre-navegacao.js":"./js/cofre-navegacao.js?v=1.10.0","./js/cofre-ui.js":"./js/cofre-ui.js?v=1.7.2","./js/cofre-validacoes.js":"./js/cofre-validacoes.js?v=2.15.0","./js/comum-licenca.js":"./js/comum-licenca.js?v=1.17.0","./js/comum-renovacao.js":"./js/comum-renovacao.js?v=1.6.1","./js/comum-minha-empresa.js":"./js/comum-minha-empresa.js?v=1.25.0","./js/comum-pessoas.js":"./js/comum-pessoas.js?v=1.219.0","./js/comum-sobre.js":"./js/comum-sobre.js?v=1.5.1","./js/comum-endereco.js":"./js/comum-endereco.js?v=1.2.1","./js/comum-partes.js":"./js/comum-partes.js?v=1.0.0","./js/resultados.js":"./js/resultados.js?v=2.37.0","./js/indicadores.js":"./js/indicadores.js?v=1.3.1","./js/configuracao-inicial.js":"./js/configuracao-inicial.js?v=1.2.0","./js/relatorios-executivos.js":"./js/relatorios-executivos.js?v=1.32.1","./js/raiz-eventos.js":"./js/raiz-eventos.js?v=1.0.0","./js/raiz-device.js":"./js/raiz-device.js?v=1.2.0","./js/raiz-ui.js":"./js/raiz-ui.js?v=1.14.0","./js/fiscal.js":"./js/fiscal.js?v=1.7.0","./js/ativos/ativos-boot.js":"./js/ativos/ativos-boot.js?v=1.4.0","./js/ativos/ativos-markup.js":"./js/ativos/ativos-markup.js?v=1.69.1","./js/nucleo/porta.js":"./js/nucleo/porta.js?v=1.11.0","./js/partes.js":"./js/partes.js?v=1.3.0","./js/conta.js":"./js/conta.js?v=1.8.0","./js/grupo-visao.js":"./js/grupo-visao.js?v=1.0.0","./js/agenda.js":"./js/agenda.js?v=1.25.1","./js/cofre-membros.js":"./js/cofre-membros.js?v=1.0.0","./js/cockpit-metas.js":"./js/cockpit-metas.js?v=1.0.0","./js/nucleo/bibliotecas.js":"./js/nucleo/bibliotecas.js?v=1.0.0","./js/nucleo/calendario.js":"./js/nucleo/calendario.js?v=1.1.0","./js/agenda-form.js":"./js/agenda-form.js?v=1.3.1","./js/ativo-disponibilidade.js":"./js/ativo-disponibilidade.js?v=1.0.0","./js/ativo-interessados.js":"./js/ativo-interessados.js?v=1.7.0","./js/contrato-licenca.js":"./js/contrato-licenca.js?v=1.1.1","./js/comercial-itens.js":"./js/comercial-itens.js?v=1.3.0","./js/ativo-forma-pagamento.js":"./js/ativo-forma-pagamento.js?v=1.0.0","./js/pessoas-extrato.js":"./js/pessoas-extrato.js?v=1.5.0","./js/pessoas-revisar.js":"./js/pessoas-revisar.js?v=1.0.0","./js/comercial-tabelas.js":"./js/comercial-tabelas.js?v=1.0.1","./js/comum-ramos-oferta.js":"./js/comum-ramos-oferta.js?v=1.3.1","./js/conciliacao-pilhas.js":"./js/conciliacao-pilhas.js?v=1.2.0","./js/financeiro-resumo.js":"./js/financeiro-resumo.js?v=1.1.0","./js/comercial-pedidos.js":"./js/comercial-pedidos.js?v=1.3.0","./js/nucleo/lente.js":"./js/nucleo/lente.js?v=1.1.1","./js/cartao-descobrir.js":"./js/cartao-descobrir.js?v=1.1.0","./js/cofre-seguro-renovacao.js":"./js/cofre-seguro-renovacao.js?v=1.0.0","./js/nucleo/colunas.js":"./js/nucleo/colunas.js?v=1.0.0","./js/viagem-roteiro.js":"./js/viagem-roteiro.js?v=1.12.1","./js/viagem-compartilhar.js":"./js/viagem-compartilhar.js?v=1.2.1","./js/investimentos.js":"./js/investimentos.js?v=1.23.0","./js/contrato-catalogo.js":"./js/contrato-catalogo.js?v=1.2.0","./js/nucleo/campos.js":"./js/nucleo/campos.js?v=1.0.0","./js/investimentos-rv.js":"./js/investimentos-rv.js?v=1.11.0","./js/busca-filtro.js":"./js/busca-filtro.js?v=1.0.1","./js/cobranca-aviso.js":"./js/cobranca-aviso.js?v=1.2.1","./js/investimentos-print.js":"./js/investimentos-print.js?v=1.2.0","./js/nucleo/lista-agrupada.js":"./js/nucleo/lista-agrupada.js?v=1.1.0","./js/funcionarios-casa.js":"./js/funcionarios-casa.js?v=1.2.0","./js/investimentos-rv-relatorios.js":"./js/investimentos-rv-relatorios.js?v=1.0.0","./js/nucleo/visualizador-documento.js":"./js/nucleo/visualizador-documento.js?v=1.0.0","./js/guia-casa.js":"./js/guia-casa.js?v=1.1.0","./js/alimentacao-casa.js":"./js/alimentacao-casa.js?v=1.5.0","./js/saude-pet.js":"./js/saude-pet.js?v=1.1.0","./js/saude-vacinas.js":"./js/saude-vacinas.js?v=1.0.0","./js/investimentos-rv-dia.js":"./js/investimentos-rv-dia.js?v=1.2.0","./js/hoje-favoritos.js":"./js/hoje-favoritos.js?v=1.2.0","./js/hoje-familia.js":"./js/hoje-familia.js?v=1.0.1","./js/hoje-leve.js":"./js/hoje-leve.js?v=1.0.0","./js/manutencao-ia.js":"./js/manutencao-ia.js?v=1.0.0","./js/nota-raiz.js":"./js/nota-raiz.js?v=1.0.0"}}</script>
     <!-- RZ-IMPORTMAP:FIM -->
 
     <!-- ===== PWA: permite "instalar" o app no celular (Android e iPhone) ===== -->
@@ -2747,7 +2747,7 @@
     <script>
 
         // Fonte ÚNICA da versão exibida no app (splash + Sobre); window.onload aplica nos dois.
-        const APP_VERSAO = "Beta v1.498.2"; // = cabeçalho (nota v1.178.8)
+        const APP_VERSAO = "Beta v1.499.0"; // = cabeçalho (nota v1.178.8)
 
         // ====================================================================
         // v1.105.0 — HELPERS DE SUPERFÍCIE DA GRAMÁTICA ÚNICA
@@ -9452,13 +9452,12 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             ]); // dem 43bc3cab — as Novidades do Raiz foram para o Fique por dentro (rzRenderFique)
             if (minha !== rzJornalGeracao) return;
             const ok = r => r.status === 'fulfilled' && r.value && !r.value.error;
-            if (norte) norte.innerHTML = ok(saude) && saude.value.data ? rzNorteHtml(saude.value.data) : `<div class="rz-card"><p class="rz-desc">Não deu para calcular a nota agora.</p></div>`;
+            if (norte && ok(saude) && saude.value.data) import('./js/nota-raiz.js').then(m => m.desenharNota(norte, saude.value.data, { ramo: geralRamoFiltro })).catch(e => console.warn('[nota] módulo:', e?.message)); // dem 8e626ec7
+            else if (norte) norte.innerHTML = `<div class="rz-card"><p class="rz-desc">Não deu para calcular a nota agora.</p></div>`;
             const c = ok(comunic) && Array.isArray(comunic.value.data) ? comunic.value.data[0] : null;
             rzJornalComunicacao = c;
             const pvEl = document.getElementById('jornal-para-voce');
-            // v1.347.0 — pela lente: a nota de organização vale para ramo com valor; "Para você" só em Todo o patrimônio
-            const ramoInfoJ = rzRamoInfo(geralRamoFiltro);
-            if (norte && geralRamoFiltro !== 'tudo' && ramoInfoJ && ramoInfoJ.soma_valor === false) norte.innerHTML = '';
+            // "Para você" só em Todo o patrimônio; a nota por ramo da lente é do js/nota-raiz.js
             if (pvEl) pvEl.innerHTML = geralRamoFiltro === 'tudo' ? rzParaVoceHtml(c) : '';
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
@@ -9590,32 +9589,6 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
         }
 
         function rzSkeletonSeguro(tipo, n) { return typeof window.rzSkeleton === 'function' ? window.rzSkeleton(tipo, n) : '<p class="rz-desc">Carregando…</p>'; }
-
-        // Norte (UXR-21): nota de ORGANIZAÇÃO, não de desempenho financeiro. Marcos ✓/○, sem confete.
-        function rzNorteHtml(sd) {
-            const nota = sd.nota == null ? null : Number(sd.nota);
-            const cor = { 'Boa': 'var(--success)', 'Atenção': 'var(--warning)', 'Crítica': 'var(--danger)' }[sd.palavra] || 'var(--sage)';
-            const C = 2 * Math.PI * 34;
-            const off = nota == null ? C : C * (1 - Math.max(0, Math.min(100, nota)) / 100);
-            const anel = `<svg class="rz-anel" viewBox="0 0 84 84" role="img" aria-label="${nota == null ? 'Sem nota ainda' : 'Nota ' + nota + ' de 100'}">
-                <circle class="rz-anel-f" cx="42" cy="42" r="34"></circle>
-                <circle class="rz-anel-v" cx="42" cy="42" r="34" style="stroke:${cor};stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${off.toFixed(1)}"></circle>
-                <text x="42" y="49" text-anchor="middle">${nota == null ? '—' : nota}</text></svg>`;
-            const fatores = Array.isArray(sd.fatores) ? sd.fatores : [];
-            const pesa = nota == null
-                ? 'Cadastre o primeiro ativo para ver a nota.'
-                : (fatores.length ? 'O que pesa: ' + fatores.map(f => rzEsc(f.rotulo)).join(' · ') : 'Nada pesando agora.');
-            const marcos = (Array.isArray(sd.marcos) ? sd.marcos : []).map(m =>
-                `<div class="${m.feito ? 'rz-feito' : ''}"><svg data-lucide="${m.feito ? 'check-circle-2' : 'circle'}"></svg><span>${rzEsc(m.rotulo)}</span></div>`).join('');
-            const link = fatores.length ? ` rz-link" onclick="irParaAbaRodape('tab-alertas')` : '';
-            return `<h3 class="rz-plain-title">Norte · gestão da carteira</h3>
-                <div class="rz-card">
-                    <div class="rz-norte${link}">${anel}
-                        <div class="rz-norte-tx"><b style="color:${cor}">${rzEsc(sd.palavra || '—')}${nota == null ? '' : ` · ${nota} de 100`}</b><small>${pesa}</small></div>
-                    </div>
-                    ${marcos ? `<div class="rz-marcos">${marcos}</div>` : ''}
-                </div>`;
-        }
 
         // Para você (UXR-20): a comunicação que a Central escolheria agora (mesma regra do login). O termo
         // obrigatório fica de fora (é do login). "Ver" abre pela própria Central; "Agora não" registra e some

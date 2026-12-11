@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.497.0) — Hoje na hora (dem eaeb34b6, de acordo do Nicola 10/12 07:34): na abertura, o Hoje aparece com os
+números da última vez (guardados no aparelho) e se atualiza sozinho quando a rede responde, uma vez, sem buscar de novo.
+------------------------------------------------------------------
+Versões anteriores (v1.496.0 … v1.496.0): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.496.0) — Hoje mais cedo (dem eaeb34b6): empresa, licença e funcionalidades juntas; leitura repetida em 2,5 s
 vai uma vez ao banco; Patrimônio pré-carrega depois do Hoje; medidor marca acesso, lista e escolha.
 ------------------------------------------------------------------
