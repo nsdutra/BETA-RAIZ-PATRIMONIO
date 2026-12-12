@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.498.2) — Dar baixa com valor e data (dem 4d40356d).
+------------------------------------------------------------------
+Versões anteriores (v1.498.1 … v1.498.1): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.498.1) — import map: resultados 2.37.0, investimentos-rv-dia 1.2.0 (dem eaeb34b6).
 ------------------------------------------------------------------
 Versões anteriores (v1.498.0 … v1.498.0): CHANGELOG_APP.md, na raiz do

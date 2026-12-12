@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.100.0 · 10/12/2026
+// Versão: 1.100.1 · 12/12/2026
+//
+// v1.100.1 (12/12/2026, sessão 20261212-1530-correcoes-viagem, demanda d8061e47; achado do Nicola 12/12 14:48) — "Nova viagem": o nome do
+// trecho ocupa a linha inteira (ficava espremido ao lado das datas). Versão anterior: 1.100.0
 //
 // v1.100.0 (10/12/2026, sessão 20261210-1940-manutencao-ia, demanda e6e83aa1; PLANO_EXECUCAO_MANUTENCAO_PREVENTIVA_IA_RAIZ v1.2.0, de acordo
 // do Nicola 10/12 19:51 e 20:04) — programas Manutenção (manutencao_casa) e Veículo ganham "Plano com a IA" no grupo e no ⋮: abre o
@@ -19,15 +22,11 @@
 // v1.97.0 (06/12/2026, sessão 20261206-1523-rotina-casa, demanda e6e83aa1; PROPOSTA_ROTINA_DA_CASA_RAIZ v1.2.0, de acordo do Nicola
 // 06/12 15:23) — o programa Alimentação da casa (alimentacao_casa) abre a tela própria (alimentacao-casa.js 1.0.0): semana montada
 // por regra, base, etapas e pratos. Botão "Abrir cardápio" no grupo e no ⋮, como "Abrir diaristas". Versão anterior: 1.96.0.
-//
-// v1.96.0 (06/12/2026, sessão 20261206-1455-selo-seguro, demanda e6e83aa1; oferecido 14:46, "Ótimo, vamos seguir implementando" 14:52)
-// — item cuja descrição diz o que o seguro residencial cobre ("Pelo seguro…", gravada pela fn_programa_aceitar no programa
-// Manutenção) ganha na linha da lista o selo "Pelo seguro", para lembrar de acionar a assistência. Versão anterior: 1.95.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.95.0 … v1.95.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.96.0 … v1.96.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.100.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.100.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -1132,8 +1131,8 @@ function moverFase(d, f, acao) {
 function abrirFolhaNovoCicloVariante(d) {
     const R = execRot(d);
     const vars = [...(d.programa.ciclo_config?.variantes || [])].sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
-    const linhaTrecho = () => `<div class="rz-row rz-trecho" style="gap:6px;align-items:flex-end">
-        <div class="rz-f" style="flex:2;margin:0"><label>Trecho</label><input type="text" data-t-nome maxlength="60" placeholder="Ex.: Orlando"></div>
+    const linhaTrecho = () => `<div class="rz-row rz-trecho" style="gap:6px;align-items:flex-end;flex-wrap:wrap">
+        <div class="rz-f" style="flex:1 1 100%;margin:0"><label>Trecho</label><input type="text" data-t-nome maxlength="60" placeholder="Ex.: Orlando"></div>
         <div class="rz-f" style="flex:1;margin:0"><label>De</label><input type="date" data-t-ini></div>
         <div class="rz-f" style="flex:1;margin:0"><label>Até</label><input type="date" data-t-fim></div></div>`;
     const sheet = window.abrirSheetForm({

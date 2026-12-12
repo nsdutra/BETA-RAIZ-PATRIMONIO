@@ -1,6 +1,10 @@
 // ============================================================================
 // viagem-roteiro.js — Raiz Patrimônio · Roteiro da viagem (programa com tipos de ciclo)
-// Versão: 1.12.1 · 09/12/2026
+// Versão: 1.12.2 · 12/12/2026
+//
+// v1.12.2 (12/12/2026, sessão 20261212-1530-correcoes-viagem, demanda d8061e47; achado do Nicola 12/12 14:48, print dos Trechos) — na folha
+// Trechos o nome do trecho ficava espremido (2 letras) ao lado das duas datas: o nome passa a ocupar a linha inteira e as datas (De, Até)
+// e o ✕ vão na linha de baixo. Versão anterior: 1.12.1
 //
 // v1.12.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
 //   Versão anterior: 1.12.0
@@ -15,14 +19,11 @@
 //
 // v1.10.0 (28/11/2026, sessão 20261128-0035-viagem-relatorio-2, demanda d8061e47; pedido do Nicola 28/11 00:32) — totais da viagem
 // numa linha só (Cotado · Reservado · Pago), sem a nota do cartão. Versão anterior: 1.9.0
-//
-// v1.9.0 (28/11/2026, sessão 20261128-0005-viagem-relatorio, demanda d8061e47; FICHA_RELATORIO_DE_VIAGEM v1.1.0, de acordo do Nicola
-// 28/11 00:00) — Mais › "Relatório de viagem" abre o relatório da viagem (relatorios-executivos, tipo viagem). Versão anterior: 1.8.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.8.0 … v1.8.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.9.0 … v1.9.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.12.1';
+export const VERSAO = '1.12.2';
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 
@@ -303,8 +304,8 @@ export async function abrirEditarTrechos(c) {
     if (!ctx || ctx.cicloId !== c.cicloId) ctx = { ...(ctx || {}), cicloId: c.cicloId };
     const r = c.roteiro || await ler(); if (!r) return;
     const C = r.ciclo;
-    const linha = (t = {}) => `<div class="rz-row rz-rt-trecho" data-id="${esc(t.id || '')}" style="gap:6px;align-items:flex-end">
-        <div class="rz-f" style="flex:2;margin:0"><label>Trecho</label><input type="text" data-t-nome maxlength="60" value="${esc(t.nome || '')}" placeholder="Ex.: Araxá"></div>
+    const linha = (t = {}) => `<div class="rz-row rz-rt-trecho" data-id="${esc(t.id || '')}" style="gap:6px;align-items:flex-end;flex-wrap:wrap">
+        <div class="rz-f" style="flex:1 1 100%;margin:0"><label>Trecho</label><input type="text" data-t-nome maxlength="60" value="${esc(t.nome || '')}" placeholder="Ex.: Araxá"></div>
         <div class="rz-f" style="flex:1.2;margin:0"><label>De</label><input type="date" data-t-ini value="${esc(t.inicio || '')}" min="${esc(C.inicio)}" max="${esc(C.fim)}"></div>
         <div class="rz-f" style="flex:1.2;margin:0"><label>Até</label><input type="date" data-t-fim value="${esc(t.fim || '')}" min="${esc(C.inicio)}" max="${esc(C.fim)}"></div>
         <button type="button" class="rz-more" data-t-tirar aria-label="Tirar trecho"><i data-lucide="x"></i></button></div>`;
