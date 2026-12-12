@@ -1,6 +1,10 @@
 // ============================================================================
 // saude-pet.js — Raiz Patrimônio · Saúde da vida por ciclos de idade (ramo Família; piloto: Saúde do pet)
-// Versão: 1.1.0 · 06/12/2026
+// Versão: 1.2.0 · 12/12/2026
+//
+// v1.2.0 (12/12/2026, sessão 20261212-1110-compras, demanda e6e83aa1; de acordo do Nicola 12/12 10:33) — a curva deixa de desenhar a próxima
+// medida prevista (bolinha vazia no pé do gráfico, que parecia um valor baixo) e de esticar o eixo até ela; o rodapé mostra a data da
+// primeira e da última medida. A próxima data continua na linha do item (ex.: Pesagem · 19/12). Versão anterior: 1.1.0.
 //
 // v1.1.0 (06/12/2026, sessão 20261206-2256-saude-crianca; FICHA_SAUDE_CRIANCA_C1 v1.0.0, F-SAU-C6, de acordo do Nicola 06/12 22:56)
 // — a tela serve também ao programa Saúde da pessoa: quando o programa é "saude", entra o bloco Vacinas (tomadas, atrasadas e
@@ -17,7 +21,7 @@
 // vêm, e o Adestramento como ciclo opcional em paralelo. "Registrar" monta o formulário pelo catálogo único de campos
 // (ativo_tipos_campos, entidade ocorrencia) e grava por fn_registro_lancar — a medida sempre cai num item do ciclo.
 // ============================================================================
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 import * as api from './cofre-api.js';
 import { blocoVacinas, ligarVacinas, abrirLerCaderneta, ehVacina } from './saude-vacinas.js'; // v1.1.0
 
@@ -89,7 +93,7 @@ function serie(r) {
 function curvaSvg(pts, futuros, unidade) {
     if (!pts.length) return '<p class="rz-hint">Nenhuma medida ainda. Toque em Registrar.</p>';
     const W = 340, H = 170, L = 34, R = 10, T = 16, B = 24;
-    const xs = [...pts.map(p => p.d), ...futuros], x0 = Math.min(...xs), x1 = Math.max(...xs, x0 + 7);
+    const xs = pts.map(p => p.d), x0 // v1.2.0 — sem as previstas no eixo = Math.min(...xs), x1 = Math.max(...xs, x0 + 7);
     const vs = pts.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs), pad = Math.max((hi - lo) * 0.25, hi * 0.08, 0.1);
     const y0 = Math.max(0, lo - pad), y1 = hi + pad;
     const x = (d) => L + (d - x0) / (x1 - x0) * (W - L - R), y = (v) => H - B - (v - y0) / (y1 - y0) * (H - T - B);
@@ -99,8 +103,8 @@ function curvaSvg(pts, futuros, unidade) {
     s += pts.map(p => `<circle cx="${x(p.d)}" cy="${y(p.v)}" r="4" fill="#4f3b5c"/>`).join('');
     const ult = pts[pts.length - 1];
     s += `<text x="${x(ult.d)}" y="${y(ult.v) - 8}" font-size="11" text-anchor="middle" fill="#4f3b5c" font-weight="700">${num(ult.v)}</text>`;
-    s += futuros.map(d => `<circle cx="${x(d)}" cy="${H - B - 4}" r="4" fill="#fff" stroke="#4f3b5c"/>`).join('');
-    s += `<text x="${L}" y="${H - 6}" font-size="9" fill="#6b726e">${esc(pts[0].rot)}</text><text x="${W - R}" y="${H - 6}" font-size="9" text-anchor="end" fill="#6b726e">${esc(unidade || '')}</text>`;
+    void futuros; // v1.2.0 — a próxima medida prevista não entra na curva
+    s += `<text x="${L}" y="${H - 6}" font-size="9" fill="#6b726e">${esc(pts[0].rot)}</text><text x="${W - R}" y="${H - 6}" font-size="9" text-anchor="end" fill="#6b726e">${pts.length > 1 ? esc(ult.rot) + ' · ' : ''}${esc(unidade || '')}</text>`;
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Curva das medidas">${s}</svg>`;
 }
 

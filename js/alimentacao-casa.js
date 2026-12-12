@@ -1,6 +1,12 @@
 // ============================================================================
 // alimentacao-casa.js — Raiz Patrimônio · Programa Alimentação da casa (ramo Família)
-// Versão: 1.5.0 · 06/12/2026
+// Versão: 1.6.0 · 12/12/2026
+//
+// v1.6.0 (12/12/2026, sessão 20261212-1110-compras, demanda e6e83aa1; PLANO_EXECUCAO_LISTA_COMPRAS_RAIZ v1.0.0, de acordo do Nicola 12/12 11:06)
+// — a lista da casa usa as seções da própria lista (a folha do Nicola: Hortifrúti, Carnes, Bebidas… — antes eram fixas); item desativado
+// ou fora da época (sazonal, ex.: panetone só no Natal) sai da lista, e os desativados ficam embaixo para tocar e voltar; item com
+// fornecedor próprio (um ou mais, gravado pelo robô) vai para ele no pedido; na regra por palavra vence a palavra mais longa
+// ("pão de queijo" antes de "queijo"). Espelho: fn_compras_ler. Versão anterior: 1.5.0.
 //
 // v1.5.0 (06/12/2026, sessão 20261206-2300-alimentacao-usar, demanda e6e83aa1; pedido do Nicola 22:54) — "Sobras (esquentar)" e
 // "Esquentar o que tem" passam a se chamar "Usar o que já tem" (na tela, na mensagem e no robô; os códigos internos continuam
@@ -24,19 +30,11 @@
 // (1) Do cardápio: ingredientes dos pratos da semana, com quantas porções levam, e "já tenho"; (2) Lista padrão da casa
 // (mercearia, limpeza, higiene…) com "acabou"; (3) Pedidos por fornecedor: cada fornecedor atende seções (açougue, hortifrúti…)
 // e recebe a lista pelo WhatsApp dele; o que não tem fornecedor vira lista para copiar. Prato ganha o campo "ingredientes".
-// Versão anterior: 1.1.0.
-//
-// v1.1.0 (06/12/2026, mesma sessão; pedido do Nicola 16:39) — (1) duas bases: Rotina e Férias (cada uma com pessoas por refeição e
-// quem cozinha em que dias); a semana escolhe a base ao montar. (2) Visitas: pessoas a mais em dias escolhidos (pais, sogros,
-// amigos) somam em todas as refeições daquele dia. (3) Refeição suspensa: "Comer fora" ou "Sobras" (esquentar o que tem), ao
-// montar ou tocando na refeição. (4) Etapa nova "Prato completo ou pedido" (ex.: churrasco da Confraria da Carne): vale pela
-// refeição inteira, tem frequência como os outros e, quando marcado como pedido, a mensagem avisa que não precisa cozinhar.
-// A mensagem para quem cozinha continua opcional: o foco é garantir variedade. Versão anterior: 1.0.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.1.0 … v1.1.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.5.0';
+export const VERSAO = '1.6.0';
 import * as api from './cofre-api.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -74,6 +72,11 @@ const PISTAS = [
     ['Limpeza', /detergente|desinfetante|sab[aã]o|esponja|amaciante|[aá]gua sanit|multiuso|saco de lixo/],
     ['Higiene', /papel higi|sabonete|pasta de dente|escova|shampoo|desodorante/],
 ];
+// v1.6.0 — seções da lista (as gravadas + as que os itens trazem), época e visibilidade (mesma regra da fn_compras_ler)
+const secoesDaLista = (c) => [...(c?.secoes || []), ...[...new Set((c?.padrao || []).map(i => i.secao || 'Outros'))].filter(x => !(c?.secoes || []).includes(x))];
+const hojeMD = () => { const d = new Date(); return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const naEpoca = (i) => { const z = i?.sazonal; if (!z || !z.de || !z.ate) return true; const h = hojeMD(); return z.de <= z.ate ? (h >= z.de && h <= z.ate) : (h >= z.de || h <= z.ate); };
+const visivel = (i) => i.ativo !== false && naEpoca(i);
 const secaoDe = (nome) => (PISTAS.find(([, re]) => re.test(String(nome).toLowerCase())) || ['Outros'])[0];
 const LISTA_PADRAO = ['arroz', 'feijão', 'açúcar', 'café', 'óleo', 'azeite', 'sal', 'leite', 'manteiga', 'queijo', 'pão', 'ovos',
     'detergente', 'desinfetante', 'sabão em pó', 'esponja', 'saco de lixo', 'papel higiênico', 'sabonete', 'pasta de dente'];
@@ -488,14 +491,17 @@ function listaDeCompras() {
     const doCardapio = ingredientesDaSemana(ctx.al.semanas?.[ctx.semana]).filter(i => !tenho.has(i.nome))
         .map(i => ({ nome: i.nome, secao: i.secao, det: `${i.porcoes} porções` }));
     const nomes = new Set(doCardapio.map(i => i.nome));
-    const faltando = c.padrao.filter(i => (c.faltando || []).includes(i.id) && !nomes.has(normaliza(i.nome))).map(i => ({ nome: i.nome, secao: i.secao, det: '' }));
+    const faltando = c.padrao.filter(i => visivel(i) && (c.faltando || []).includes(i.id) && !nomes.has(normaliza(i.nome)))
+        .map(i => ({ nome: i.nome, secao: i.secao, det: '', fornecedores: Array.isArray(i.fornecedores) ? i.fornecedores : [] })); // v1.6.0
     return [...doCardapio, ...faltando];
 }
 
 /** Quem fornece o item: palavra específica vence a seção; quem é "o resto" fica com o que sobrar. */
 function fornecedorDe(i) {
     const fs = ctx.al.compras?.fornecedores || [], n = normaliza(i.nome);
-    return fs.find(f => (f.palavras || []).some(w => w && n.includes(normaliza(w))))
+    if (i.fornecedores?.length) { const f = fs.find(x => i.fornecedores.includes(x.id)); if (f) return f; } // v1.6.0 — fornecedor do item
+    const maior = (f) => Math.max(0, ...(f.palavras || []).filter(w => w && n.includes(normaliza(w))).map(w => w.length));
+    return [...fs].filter(f => maior(f) > 0).sort((a, b) => maior(b) - maior(a))[0] // v1.6.0 — a palavra mais longa vence
         || fs.find(f => (f.secoes || []).includes(i.secao))
         || fs.find(f => f.resto) || null;
 }
@@ -514,11 +520,12 @@ function htmlCompras() {
         : ings.map(i => `<label class="rz-row" style="width:100%;cursor:pointer"><div class="rz-tx"><b style="${tenho.has(i.nome) ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(i.nome)}</b>
             <span>${esc(i.secao)} · ${i.porcoes} porções</span></div><input type="checkbox" data-al-tenho="${esc(i.nome)}" ${tenho.has(i.nome) ? 'checked' : ''} aria-label="Já tenho"></label>`).join('');
     const falt = new Set(c.faltando || []);
-    const padrao = SECOES.map(sec => {
-        const its = c.padrao.filter(i => i.secao === sec); if (!its.length) return '';
+    const padrao = secoesDaLista(c).map(sec => { // v1.6.0 — seções da lista; desativado e fora da época não aparecem
+        const its = c.padrao.filter(i => (i.secao || 'Outros') === sec && visivel(i)); if (!its.length) return '';
         return `<p class="rz-hint" style="margin:8px 0 4px"><b>${esc(sec)}</b></p><div class="rz-chips" style="flex-wrap:wrap">${its.map(i =>
-            `<button type="button" class="rz-chip ${falt.has(i.id) ? 'rz-on' : ''}" data-al-falta="${i.id}">${esc(i.nome)}</button>`).join('')}</div>`;
-    }).join('');
+            `<button type="button" class="rz-chip ${falt.has(i.id) ? 'rz-on' : ''}" data-al-falta="${i.id}">${i.sazonal ? '🎄 ' : ''}${esc(i.nome)}</button>`).join('')}</div>`;
+    }).join('') + ((d) => !d.length ? '' : `<p class="rz-hint" style="margin:12px 0 4px">Desativados · toque para voltar à lista</p><div class="rz-chips" style="flex-wrap:wrap">${
+        d.map(i => `<button type="button" class="rz-chip" style="opacity:.6" data-al-ativar="${i.id}">${esc(i.nome)}</button>`).join('')}</div>`)(c.padrao.filter(i => i.ativo === false));
     const lista = listaDeCompras();
     const porForn = new Map(), semForn = [];
     for (const i of lista) {
@@ -556,11 +563,15 @@ function htmlCompras() {
                 const itens = listaDeCompras().filter(i => (fornecedorDe(i)?.id || '') === (f?.id || ''));
                 folhaPedido(f, itens);
             }));
+            sheet.querySelectorAll('[data-al-ativar]').forEach(b => b.addEventListener('click', async () => { // v1.6.0
+                const it = c.padrao.find(x => x.id === b.dataset.alAtivar); if (!it) return;
+                it.ativo = true; if (await salvar()) desenhar();
+            }));
             sheet.querySelectorAll('[data-al-forn]').forEach(b => b.addEventListener('click', () => editarFornecedor(b.dataset.alForn)));
             sheet.querySelector('[data-al-forn-novo]')?.addEventListener('click', () => editarFornecedor(null));
             sheet.querySelector('[data-al-item]')?.addEventListener('click', () => g('abrirSheetForm')?.({ titulo: 'Item da lista da casa', sub: ctx.nomeCasa, empilhar: true, rotuloSalvar: 'Salvar',
                 corpo: `<div class="rz-f"><label for="al-it-n">Item</label><input type="text" id="al-it-n" maxlength="40"></div>
-                    <div class="rz-f"><label for="al-it-s">Seção</label><select id="al-it-s"><option value="">Pelo nome</option>${SECOES.map(x => `<option>${x}</option>`).join('')}</select></div>`,
+                    <div class="rz-f"><label for="al-it-s">Seção</label><select id="al-it-s"><option value="">Pelo nome</option>${secoesDaLista(c).map(x => `<option>${esc(x)}</option>`).join('')}</select></div>`,
                 aoSalvar: async (el) => {
                     const nome = el.querySelector('#al-it-n').value.trim(); if (!nome) { aviso('Informe o item.', 'erro'); return false; }
                     c.padrao.push({ id: novoId(), nome, secao: el.querySelector('#al-it-s').value || secaoDe(nome) });
