@@ -1,7 +1,11 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.42.0 · 13/12/2026
+   Versão: 1.42.1 · 13/12/2026
 
+   v1.42.1 (13/12/2026, sessão 20261213-1845-performance, demanda eaeb34b6; prints do Nicola 18:52 e 18:53) — (a) linha em botão
+   (button.rz-row, ex.: "Próximos 7 dias" da Agenda) ocupa a largura toda e alinha à esquerda (o botão encolhia e centralizava o texto);
+   (b) Resumo do Financeiro: colunas de % e valor mais largas no computador e % sem invadir o valor quando é muito grande.
+   Versão anterior: 1.42.0
    v1.42.0 (13/12/2026, sessão 20261213-1845-performance, demanda eaeb34b6; pedido do Nicola 18:42) — HOJE: a Visão geral e os favoritos
    em colunas que se encaixam (.rz-hl-grade, .rz-hl-favs: CSS columns, 1 no celular e até 3 no computador, sem buracos); favorito longo
    recolhido (.rz-hl-longo) com o botão "Mostrar tudo" (.rz-hl-mais). Sai a grade de 2 colunas dos favoritos da v1.41.0.
@@ -854,6 +858,7 @@
         /* 9. lista — item padrão, agrupador, vazio */
         .rz-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
         .rz-row:first-of-type{border-top:0}
+        button.rz-row{width:100%;text-align:left;background:none;font:inherit;color:inherit} /* v1.42.1 — linha em botão não encolhe nem centraliza */
         .rz-row .rz-ic{width:42px;height:42px;border-radius:12px;background:var(--tile);color:var(--pine);display:flex;align-items:center;justify-content:center;flex:none}
         .rz-row .rz-ic.rz-bad{background:var(--danger-bg);color:var(--danger)}
         .rz-row .rz-ic.rz-warn{background:var(--warning-bg);color:var(--warning)}
@@ -2394,10 +2399,11 @@ html.rz-plat-web body:not(.rz-split-con) #ficha-contrato-conteudo > .rz-entity:f
 @media (max-width:389px){.rz-seg.rz-fin-abas{gap:12px}}
 .rz-res-visao{margin-bottom:10px}
 .rz-res .rz-card-h{padding:10px 14px 0;margin-bottom:2px}
-.rz-res-l{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 46px 108px 14px;align-items:center;gap:6px;width:100%;padding:8px 14px;border:0;background:none;font:inherit;font-size:var(--fs-corpo);color:var(--ink);text-align:left}
+.rz-res-l{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 58px 112px 14px;align-items:center;gap:6px;width:100%;padding:8px 14px;border:0;background:none;font:inherit;font-size:var(--fs-corpo);color:var(--ink);text-align:left}
 button.rz-res-l{cursor:pointer}
 .rz-res-l>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rz-res-l>em{font-style:normal;text-align:right;font-size:var(--fs-sec);color:var(--muted);font-variant-numeric:tabular-nums}
+.rz-res-l>em{font-style:normal;text-align:right;font-size:var(--fs-sec);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:600px){.rz-res-l{grid-template-columns:minmax(0,1fr) 88px 150px 14px;gap:10px}} /* v1.42.1 */
 .rz-res-l>b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .rz-res-l>svg{width:14px;height:14px;color:var(--muted);transition:transform .15s}
 .rz-res-l.rz-on>svg{transform:rotate(90deg)}

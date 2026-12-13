@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.1) — import map: relatorios-executivos 1.33.0 (Exposição ao FGC: o valor aplicado em cada banco ao lado da
+barra; dem 885410f9).
+------------------------------------------------------------------
+Versões anteriores (v1.499.0 … v1.499.0): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.0) — Nota da gestão por ramo (dem 8e626ec7, de acordo do Nicola 10/12 20:43): o Norte da Minha gestão
 sai do index e passa a ser desenhado pelo js/nota-raiz.js, com nota geral, notas por ramo, o que fazer e uso do plano.
 ------------------------------------------------------------------
