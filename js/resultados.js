@@ -1,8 +1,14 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.38.0 (11/12/2026 — Família: card Casa fora do Por vida)
+// VERSÃO: Beta v2.39.0 (13/12/2026 — Hoje: uma carga só e cards que se encaixam)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.39.0) (13/12/2026, sessão 20261213-1845-performance, demanda eaeb34b6; pedido do Nicola 18:42 "a diagramação dos
+//   cards no note está ruim, pedaços sem card, cards longos... 1ª vez que abre a tela ela parece carregar 2 vezes") — (a) quando a rede
+//   responde depois do guardado no aparelho, a Visão geral se atualiza no lugar: sem esqueleto, só troca o que mudou, e os favoritos já
+//   na tela são relidos sem sumir; (b) os cards da Visão geral e os favoritos vão para colunas que se encaixam (CSS columns: 1 no
+//   celular, até 3 no computador), sem buracos; no computador a Sua árvore entra na mesma grade; (c) favorito muito longo (Por grupo,
+//   FGC, Por vida) fica recolhido com "Mostrar tudo". Versão anterior: 2.38.0
 // NOVIDADES (Beta v2.38.0) (11/12/2026, sessão 20261211-1825-bem-dois-ramos, demanda 451197ba; FICHA_BEM_EM_DOIS_RAMOS_RAIZ v1.0.0,
 //   de acordo do Nicola 10/12 08:18) — na lente Família, o "Por vida" fica só com vidas e o bem de moradia (Casa RSVP) vai para o card
 //   "Casa" (ramo.familia.casa), com o custo de morar; o valor do imóvel conta em Imóveis (fn_ramo_do_ativo visão 'bem').
@@ -175,7 +181,7 @@
 // Versões anteriores (v2.6.0 … v2.6.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.38.0';
+export const VERSAO = '2.39.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
@@ -366,11 +372,22 @@ export async function renderResultados(opcoes) {
     filtro.ramos = !noRamo && Array.isArray(window.RZ_RAMOS_LENTE) && window.RZ_RAMOS_LENTE.length > 1 ? window.RZ_RAMOS_LENTE.slice() : null; // v2.24.0
     // v2.36.0 — Visão geral leve (js/hoje-leve.js): 4 cards e os favoritos; os cards de antes ficam no Raio-X (abrirRaioX)
     [heroi, cards].forEach(el => { if (!el._rzCompo) { el._rzCompo = true; ligarComposicao(el); } }); // v2.13.0 — composição
-    devolverArvore(); // v2.18.0
     vigiarEstrelas(cards); // v2.34.0 — card que se redesenha sozinho não perde a estrela
-    cards.innerHTML = `<div id="resultados-conteudo">${rzSk('cards', 3)}</div><div id="hoje-favoritos-leve"></div>`;
-    raioXChave = null; // o Raio-X feito em outro recorte fica velho
-    await renderizarVisaoLeve();
+    // v2.39.0 — pedido repetido do mesmo recorte enquanto o primeiro desenha (abertura): espera o mesmo desenho, não recomeça
+    if (visaoEmCurso && visaoEmCurso.chave === chaveVisao()) { visaoEmCurso.repetir = true; return visaoEmCurso.p; } // ao terminar, atualiza no lugar
+    // v2.39.0 — mesmo recorte já na tela (a rede respondeu depois do guardado): atualiza no lugar, sem esqueleto
+    const noLugar = !!(visaoAtual && visaoAtual.chave === chaveVisao() && cards.querySelector('#resultados-conteudo .rz-hl-grade'));
+    if (!noLugar) {
+        devolverArvore(); // v2.18.0
+        cards.innerHTML = `<div id="resultados-conteudo">${rzSk('cards', 3)}</div><div id="hoje-favoritos-leve"></div>`;
+        visaoAtual = null;
+        raioXChave = null; // o Raio-X feito em outro recorte fica velho
+    }
+    const p = renderizarVisaoLeve(noLugar);
+    visaoEmCurso = { chave: chaveVisao(), p };
+    let repetir = false;
+    try { await p; } finally { if (visaoEmCurso && visaoEmCurso.p === p) { repetir = !!visaoEmCurso.repetir; visaoEmCurso = null; } }
+    if (repetir) await renderResultados(); // mesmo recorte: no lugar, sem esqueleto (pega o que a rede trouxe)
 }
 
 // Ano do herói: ‹ › entre os 2 anos anteriores e o corrente (os mesmos 3 do antigo filtro).
@@ -693,9 +710,11 @@ function montarColunasHoje(alvo, c1, c2, c3, moverArvore = false) { // v2.36.0 �
     const col = (classe, itens) => { const h = itens.filter(Boolean).join(''); return h ? `<div class="${classe}">${h}</div>` : ''; };
     alvo.innerHTML = `<div class="rz-hoje-cols">${col('rz-hoje-c1', c1)}<div class="rz-hoje-c23">${col('rz-hoje-c2', c2)}` +
         `<div class="rz-hoje-c3"><div class="rz-hoje-arv"></div>${c3.filter(Boolean).join('')}</div></div></div>`;
-    const slot = alvo.querySelector('.rz-hoje-arv');
-    if (moverArvore) HOJE_MOVEIS.forEach(id => {
-        const el = document.getElementById(id); if (!el || !slot) return;
+    if (moverArvore) levarArvore(alvo.querySelector('.rz-hoje-arv'));
+}
+function levarArvore(slot) { // a Sua árvore (e o anel por segmento) vai para o slot; devolverArvore() traz de volta
+    if (slot) HOJE_MOVEIS.forEach(id => {
+        const el = document.getElementById(id); if (!el) return;
         if (!document.querySelector(`[data-rz-casa="${id}"]`)) { const c = document.createElement('i'); c.hidden = true; c.dataset.rzCasa = id; el.before(c); }
         slot.appendChild(el);
     });
@@ -895,31 +914,96 @@ function kitLeve() {
         comparar, colunas, compacto: formatarPatrimonioCompacto, moeda: moedaInteira, esc: escR };
 }
 
-async function renderizarVisaoLeve() {
+async function renderizarVisaoLeve(noLugar = false) {
     const alvo = document.getElementById('resultados-conteudo');
     if (!alvo) return;
     const minha = ++geracaoLeve;
     const leve = await import('./hoje-leve.js');
     const kit = kitLeve(), heroi = document.getElementById('hoje-heroi-mount');
     if (minha !== geracaoLeve) return;
-    if (heroi) heroi.innerHTML = leve.heroiLeve(null, kit);
+    if (heroi && !noLugar) heroi.innerHTML = leve.heroiLeve(null, kit);
     if (typeof rzIcones === 'function') rzIcones();
     let d = null;
     try { d = await leve.lerVisaoLeve({ cliente: CLIENTE_ID_SUPABASE, ano: filtro.ano, ramos: lenteAtual() }); }
     catch (e) { console.warn('[hoje] visão geral:', e?.message); }
     if (minha !== geracaoLeve) return;
+    if (!d && noLugar) return; // fica o que já estava na tela
     if (!d) {
         alvo.innerHTML = `<div class="rz-card"><p class="rz-desc">Não deu para carregar o resumo agora.</p><button type="button" class="rz-btn rz-btn-2" id="rz-res-tentar" style="margin-top:10px">Tentar de novo</button></div>`;
         alvo.querySelector('#rz-res-tentar')?.addEventListener('click', () => renderizarVisaoLeve());
         return;
     }
-    if (heroi) heroi.innerHTML = leve.heroiLeve(d, kit);
-    const cs = leve.cardsLeves(d, kit);
-    devolverArvore();
-    if (rzDesk() && cs.length) montarColunasHoje(alvo, [cs[0]], cs.slice(1), [], true);
-    else alvo.innerHTML = cs.join('');
+    const hHeroi = leve.heroiLeve(d, kit), cs = leve.cardsLeves(d, kit), hCards = cs.join('');
+    if (heroi && (!noLugar || visaoAtual?.heroi !== hHeroi)) heroi.innerHTML = hHeroi; // v2.39.0 — só troca o que mudou
+    if (!noLugar || visaoAtual?.cards !== hCards) { devolverArvore(); montarGradeLeve(alvo, cs); }
+    visaoAtual = { chave: chaveVisao(), heroi: hHeroi, cards: hCards };
     if (typeof rzIcones === 'function') rzIcones();
-    montarFavoritosLeve(++geracaoFav);
+    if (noLugar) atualizarFavoritosNoLugar(); else montarFavoritosLeve(++geracaoFav);
+}
+// v2.39.0 — os cards em colunas que se encaixam (CSS columns: 1 no celular, até 3 no computador); no computador a árvore entra na grade
+function montarGradeLeve(alvo, cs) {
+    alvo.innerHTML = `<div class="rz-hl-grade">${cs.join('')}${rzDesk() ? '<div class="rz-hoje-arv"></div>' : ''}</div>`;
+    levarArvore(alvo.querySelector('.rz-hoje-arv'));
+}
+let visaoAtual = null; // { chave, heroi, cards } do último desenho da Visão geral
+let visaoEmCurso = null; // { chave, p } do desenho em andamento
+const chaveVisao = () => [CLIENTE_ID_SUPABASE, filtro.ano, filtro.ramo, String(filtro.ramos || '')].join('|');
+// Favoritos já na tela: relê as fontes e troca só o card que mudou. Lista diferente: desenha de novo.
+async function atualizarFavoritosNoLugar() {
+    const caixa = document.getElementById('hoje-favoritos-leve');
+    if (!caixa) return;
+    await carregarFavoritos();
+    const cods = favoritosDoRecorte(lenteAtual());
+    if (String(caixa._rzCods || '') !== String(cods)) { montarFavoritosLeve(++geracaoFav); return; }
+    const minha = geracaoFav;
+    const prontos = [...caixa.querySelectorAll('.rz-hl-favs > [data-rz-card]')].filter(el => el.dataset.rzCard !== 'ramo.investimentos.renda_variavel'); // RV: botão Atualizar
+    const fontes = new Map();
+    prontos.forEach(el => { const f = fonteFav(el.dataset.rzCard); if (!fontes.has(f)) fontes.set(f, lerFonteFavorito(f).catch(() => null)); });
+    await Promise.all(fontes.values());
+    if (minha !== geracaoFav) return;
+    prontos.forEach(el => {
+        const html = cardDoMapa(el.dataset.rzCard);
+        if (!html || html === el._rzHtml || !el.isConnected) return;
+        el.outerHTML = html;
+        prepararFavorito(caixa, el.dataset.rzCard, html);
+    });
+    if (typeof rzIcones === 'function') rzIcones();
+}
+const fonteFav = cod => (ramoDoCodigo(cod) ? 'ramo:' + ramoDoCodigo(cod) : cod);
+function prepararFavorito(caixa, cod, html) { // guarda o html desenhado e recolhe o card longo
+    const el = caixa.querySelector(`.rz-hl-favs > [data-rz-card="${cod}"]`);
+    if (!el) return;
+    el._rzHtml = html;
+    limitarAltura(el);
+}
+// v2.39.0 — favorito muito longo fica recolhido, com "Mostrar tudo" (vale também para o card que se redesenha sozinho)
+const ALTURA_MAX = 560;
+let obsAltura = null;
+function limitarAltura(card) {
+    if (!card || card._rzLimite) return;
+    card._rzLimite = true;
+    const botao = () => {
+        if (card.querySelector(':scope > .rz-hl-mais')) return;
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'rz-hl-mais'; b.textContent = 'Mostrar tudo';
+        b.addEventListener('click', ev => { ev.stopPropagation(); card._rzAberto = true; card.classList.remove('rz-hl-longo'); b.remove(); });
+        card.appendChild(b);
+    };
+    const checar = () => requestAnimationFrame(() => { // mede depois do layout (colunas)
+        if (card._rzAberto || !card.isConnected) return;
+        const longo = card.scrollHeight > ALTURA_MAX + 80;
+        if (card.classList.contains('rz-hl-longo')) {
+            if (!longo) { card.classList.remove('rz-hl-longo'); card.querySelector(':scope > .rz-hl-mais')?.remove(); return; }
+            botao(); return;
+        }
+        if (longo) { card.classList.add('rz-hl-longo'); botao(); }
+    });
+    checar();
+    if (typeof MutationObserver !== 'undefined') new MutationObserver(checar).observe(card, { childList: true });
+    if (typeof ResizeObserver !== 'undefined') {
+        obsAltura = obsAltura || new ResizeObserver(es => es.forEach(e => e.target._rzChecar && e.target._rzChecar()));
+        card._rzChecar = checar; obsAltura.observe(card);
+    }
 }
 
 // Favoritos da Visão geral: até 10; com ramo na lente, só os do ramo.
@@ -934,12 +1018,14 @@ async function montarFavoritosLeve(minha) {
     if (minha !== geracaoFav) return;
     const lente = lenteAtual(), cods = favoritosDoRecorte(lente);
     if (!cods.length) {
+        caixa._rzCods = [];
         caixa.innerHTML = `<div class="rz-card rz-hl-convite"><b>Monte o seu Hoje</b><p class="rz-desc">${lente
             ? `Escolha no Raio-X as análises de ${escR(kitLeve().nomeRecorte)} que quer ver aqui.`
             : `Escolha no Raio-X de 3 a ${LIMITE_FAV} análises, de qualquer ramo, para ver aqui.`}</p><button type="button" class="rz-btn rz-btn-2" onclick="rzHojeContexto('raiox')">Ir para o Raio-X</button></div>`;
         return;
     }
     caixa.innerHTML = `<h3 class="rz-plain-title rz-hf-titulo"><svg data-lucide="star"></svg> Seus favoritos</h3><div class="rz-hl-favs">${cods.map(c => `<div data-rz-fav="${c}">${rzSk('cards', 1)}</div>`).join('')}</div>`;
+    caixa._rzCods = cods.slice(); // v2.39.0 — a atualização no lugar compara com esta lista
     if (typeof rzIcones === 'function') rzIcones();
     const fontes = new Map(); // fonte → leitura (cards do mesmo ramo leem uma vez só)
     const encher = async el => {
@@ -950,6 +1036,7 @@ async function montarFavoritosLeve(minha) {
         const html = cardDoMapa(cod);
         if (!html) { el.remove(); return; } // card sem dado não aparece
         el.outerHTML = html;
+        prepararFavorito(caixa, cod, html); // v2.39.0
         if (cod === 'hoje.reajustes') ligarBarrasCalendario('.rz-res-barra-mes', dado || [], abrirResultadosMesReajuste);
         if (cod === 'hoje.revisionais') ligarBarrasCalendario('.rz-res-barra-revisional', dado || [], abrirResultadosMesRevisional);
         if (cod === 'hoje.investimentos') preencherCardInvestimentos(geracao, caixa.querySelector('#hoje-invest-card')).catch(e => console.warn('[resultados] investimentos:', e?.message));

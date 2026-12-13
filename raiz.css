@@ -1,7 +1,11 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.41.0 · 10/12/2026
+   Versão: 1.42.0 · 13/12/2026
 
+   v1.42.0 (13/12/2026, sessão 20261213-1845-performance, demanda eaeb34b6; pedido do Nicola 18:42) — HOJE: a Visão geral e os favoritos
+   em colunas que se encaixam (.rz-hl-grade, .rz-hl-favs: CSS columns, 1 no celular e até 3 no computador, sem buracos); favorito longo
+   recolhido (.rz-hl-longo) com o botão "Mostrar tudo" (.rz-hl-mais). Sai a grade de 2 colunas dos favoritos da v1.41.0.
+   Versão anterior: 1.41.0
    v1.41.0 (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_HOJE_LEVE_RAIOX v1.0.0, de acordo do Nicola
    10/12 08:20) — HOJE LEVE COM RAIO-X: pílulas de ramo no herói (.rz-hl-pilulas), grades de 2 e 3 números (.rz-hl-2, .rz-hl-3),
    linhas e eventos dos cards leves (.rz-hl-linha, .rz-hl-ev), favoritos em grade no computador (.rz-hl-favs) e, no Raio-X, a
@@ -2505,4 +2509,9 @@ button.rz-la-g{width:100%;background:none;border:0;cursor:pointer;text-align:lef
 .rz-rx-contador { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; gap: 8px; background: var(--pine); color: #fff; border-radius: var(--r-ctl); padding: 8px 12px; margin-bottom: 10px; font-size: var(--fs-sec); }
 .rz-rx-contador b { color: var(--brass-light); }
 .rz-rx-ramo { margin-top: 18px; }
-@media (min-width:1024px) { .rz-hl-favs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; align-items: start; } }
+.rz-hl-grade, .rz-hl-favs { columns: 3 320px; column-gap: 16px; }
+.rz-hl-grade > *, .rz-hl-favs > * { display: block; box-sizing: border-box; width: 100%; break-inside: avoid; page-break-inside: avoid; margin: 0 0 12px; }
+.rz-hl-grade > .rz-hoje-arv > * { margin-top: 0; }
+.rz-hl-longo { max-height: 560px; overflow: hidden; }
+.rz-hl-longo::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 96px; pointer-events: none; background: linear-gradient(rgba(255,255,255,0), var(--card)); border-radius: 0 0 var(--r-card) var(--r-card); }
+.rz-hl-mais { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 2; min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--card); color: var(--pine); font-weight: 600; font-size: var(--fs-sec); box-shadow: var(--sh-card); }

@@ -4,56 +4,12 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
-NOVIDADES (Beta v1.498.2) — Dar baixa com valor e data (dem 4d40356d).
+NOVIDADES (Beta v1.499.0) — Nota da gestão por ramo (dem 8e626ec7, de acordo do Nicola 10/12 20:43): o Norte da Minha gestão
+sai do index e passa a ser desenhado pelo js/nota-raiz.js, com nota geral, notas por ramo, o que fazer e uso do plano.
 ------------------------------------------------------------------
-Versões anteriores (v1.498.1 … v1.498.1): CHANGELOG_APP.md, na raiz do
+Versões anteriores (v1.498.2 … v1.498.2): CHANGELOG_APP.md, na raiz do
 repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
 das 5 versões mais recentes deste cabeçalho.
-
----
-
-NOVIDADES (Beta v1.498.1) — import map: resultados 2.37.0, investimentos-rv-dia 1.2.0 (dem eaeb34b6).
-------------------------------------------------------------------
-Versões anteriores (v1.498.0 … v1.498.0): CHANGELOG_APP.md, na raiz do
-repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
-das 5 versões mais recentes deste cabeçalho.
-
----
-
-NOVIDADES (Beta v1.498.0) — Hoje leve com Raio-X (dem eaeb34b6, de acordo do Nicola 10/12 08:20): a Visão geral mostra 4 cards
-genéricos e os favoritos; o chip Fique por dentro vira Raio-X (análise completa sob demanda, js/resultados.js) e o conteúdo dele
-vai para o fim da Minha gestão.
-------------------------------------------------------------------
-Versões anteriores (v1.497.1 … v1.497.1): CHANGELOG_APP.md, na raiz do
-repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
-das 5 versões mais recentes deste cabeçalho.
-
----
-
-NOVIDADES (Beta v1.497.1) — import map: hoje-familia 1.0.1 (vacina atrasada no Saúde em dia; dem 29ada4f1).
-------------------------------------------------------------------
-Versões anteriores (v1.497.0 … v1.497.0): CHANGELOG_APP.md, na raiz do
-repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
-das 5 versões mais recentes deste cabeçalho.
-
----
-
-NOVIDADES (Beta v1.497.0) — Hoje na hora (dem eaeb34b6, de acordo do Nicola 10/12 07:34): na abertura, o Hoje aparece com os
-números da última vez (guardados no aparelho) e se atualiza sozinho quando a rede responde, uma vez, sem buscar de novo.
-------------------------------------------------------------------
-Versões anteriores (v1.496.0 … v1.496.0): CHANGELOG_APP.md, na raiz do
-repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
-das 5 versões mais recentes deste cabeçalho.
-
----
-
-NOVIDADES (Beta v1.496.0) — Hoje mais cedo (dem eaeb34b6): empresa, licença e funcionalidades juntas; leitura repetida em 2,5 s
-vai uma vez ao banco; Patrimônio pré-carrega depois do Hoje; medidor marca acesso, lista e escolha.
-------------------------------------------------------------------
-Versões anteriores (v1.495.0 … v1.495.0): CHANGELOG_APP.md, na raiz do
-repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
-das 5 versões mais recentes deste cabeçalho.
-
 
 ---
 
