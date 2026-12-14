@@ -1,7 +1,12 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.23.0 · 06/12/2026
+// Versão: 1.24.0 · 14/12/2026
 //
+// v1.24.0 (14/12/2026, sessão 20261214-1930-rv-ganho-mes, demanda 885410f9; relato do Nicola 14/12 19:16 "o que seriam os 43 mil de dezembro?"
+//   na ALOS3, de acordo 19:29) — no gráfico Ganho por mês e nos Indicadores, ação e FII (inv_rv_*) passam a valer em cada mês a quantidade
+//   daquele fim de mês (eventos da renda variável, mesma conta da fn_rv_calcular_interno) × o fechamento do mês (investimento_cotacoes, até
+//   10 dias antes do fim do mês); sem cotação, vale o valor guardado do mês ou, sem ele, o custo. Antes, o mês sem valor guardado contava
+//   zero: a posição "nascia" no mês da primeira cotação gravada (ALOS3: dezembro com R$ 43 mil de ganho). Só cálculo, nada é gravado.
 // v1.23.0 (06/12/2026, sessão 20261206-1625-cnpj-bancos, demanda 885410f9; F47 v2 do PLANO_EXECUCAO_INVESTIMENTOS_I5, de acordo do Nicola
 // 06/12 14:36 com a F70 v2, e a regra de 16:16 "uma etapa só") — tela Bancos (menu › Cadastros e regras › Bancos): os bancos da empresa com o
 // CNPJ de hoje e o CNPJ da lista oficial do Banco Central (BrasilAPI, pela edge cotacoes-captura 1.8.0, modo bancos_lista). Proposta única vem
@@ -29,7 +34,7 @@
 // Versões anteriores (v1.19.0 … v1.19.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.23.0';
+export const VERSAO = '1.24.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -971,7 +976,7 @@ const INFO_IND = {
 async function dadosIndicadores(ids) {
     if (!ids.length) return { meses: [] };
     const [{ data: rows, error: e1 }, hist, { data: lanc, error: e2 }] = await Promise.all([
-        db().from('contratos').select('id, inicio, fim, status').in('id', ids),
+        db().from('contratos').select('id, inicio, fim, status, tipo_contrato, dados_modelo').in('id', ids),
         historicoValores(ids),
         db().from('lancamentos').select('contrato_id, categoria, valor, data_pagamento, vencimento, competencia, status').in('contrato_id', ids).eq('status', 'realizado'),
     ]);
@@ -997,11 +1002,13 @@ async function dadosIndicadores(ids) {
     const ini = apl.map(c => String(c.inicio || hoje()).slice(0, 7)).sort()[0] || ymDe(hoje());
     const meses = [];
     for (let [y, m] = ini.split('-').map(Number); `${y}-${String(m).padStart(2, '0')}` <= ymDe(hoje()); m === 12 ? (y++, m = 1) : m++) meses.push(`${y}-${String(m).padStart(2, '0')}`);
+    const rv = await rvPorMes(apl);   // v1.24.0
     const valorEm = (c, ym) => {
         const fim = fimDoMes(ym);
         if (String(c.inicio || '') > fim) return 0;
         if ((c.st === 'encerrado' || c.st === 'finalizado') && c.fim && String(c.fim).slice(0, 10) <= fim) return 0;
         const ult = hist.filter(h => h.contrato_id === c.id && h.data_base <= fim).sort((a, b) => a.data_base.localeCompare(b.data_base)).pop();
+        if (rv[c.id]) return rv[c.id](fim, ult);   // v1.24.0 — ação e FII: quantidade do mês × fechamento do mês
         return ult ? ult.valor : 0;
     };
     const fluxos = (lanc || []).map(l => ({ c: l.contrato_id, cat: l.categoria, v: Number(l.valor || 0), d: String(l.data_pagamento || l.vencimento || l.competencia).slice(0, 10) })).concat(posIni);
@@ -1023,6 +1030,52 @@ async function dadosIndicadores(ids) {
         return { k, V0, V1, A, R, P, T, ganho, liq, cap, r: cap > 0 ? ganho / cap : 0, rl: cap > 0 ? liq / cap : 0 };
     });
     return { meses: mm, idx, fluxos, apl, valorEm }; // v1.13.0 — fluxos e valorEm para a TIR
+}
+// v1.24.0 — renda variável mês a mês: posição (quantidade e custo) em cada data pelos eventos, na mesma ordem e conta da
+// fn_rv_calcular_interno, e o fechamento do mês pela investimento_cotacoes. Devolve, por contrato, (fim, valorGuardado) => valor.
+async function rvPorMes(apl) {
+    const rvs = apl.filter(c => String(c.tipo_contrato || '').startsWith('inv_rv_') && c.dados_modelo?.ticker);
+    if (!rvs.length) return {};
+    try {
+        const ids = rvs.map(c => c.id), cods = [...new Set(rvs.map(c => String(c.dados_modelo.ticker).toUpperCase().trim()))];
+        const grupos = []; for (let i = 0; i < cods.length; i += 3) grupos.push(cods.slice(i, i + 3));   // o banco devolve até 1000 linhas por leitura (≈ 300 por código por ano)
+        const [{ data: ev, error: e1 }, ...cs] = await Promise.all([
+            db().from('investimento_eventos').select('contrato_id, tipo, data, quantidade, preco_unitario, fator, taxas, valor, criado_em, id')
+                .in('contrato_id', ids).eq('situacao', 'realizado'),
+            ...grupos.map(g => db().from('investimento_cotacoes').select('codigo, data, preco').in('codigo', g).order('data', { ascending: true })),
+        ]);
+        if (e1) throw e1;
+        const cot = cs.flatMap(r => { if (r.error) throw r.error; return r.data || []; });
+        const precos = {}; (cot || []).forEach(x => { (precos[x.codigo] = precos[x.codigo] || []).push([String(x.data).slice(0, 10), Number(x.preco)]); });
+        const out = {};
+        rvs.forEach(c => {
+            const lista = (ev || []).filter(e => e.contrato_id === c.id).sort((a, b) => String(a.data).localeCompare(String(b.data))
+                || ((b.tipo === 'posicao_inicial') - (a.tipo === 'posicao_inicial')) || String(a.criado_em).localeCompare(String(b.criado_em)) || String(a.id).localeCompare(String(b.id)));
+            let q = 0, custo = 0; const pos = [];   // [data, q, custo] depois de cada evento
+            lista.forEach(e => {
+                const qt = Number(e.quantidade || 0), pr = Number(e.preco_unitario || 0), tx = Number(e.taxas || 0), pm = q > 0 ? custo / q : 0;
+                if (e.tipo === 'posicao_inicial') { q = qt; custo = qt * pr + tx; }
+                else if (e.tipo === 'compra' || e.tipo === 'subscricao') { custo += qt * pr + tx; q += qt; }
+                else if (e.tipo === 'venda') { if (qt > q) { q = 0; custo = 0; } else { custo -= qt * pm; q -= qt; if (q === 0) custo = 0; } }
+                else if (e.tipo === 'bonificacao') { const add = e.quantidade != null ? qt : (e.fator != null ? Math.trunc(q * Number(e.fator) / 100) : 0); custo += add * pr; q += add; }
+                else if (e.tipo === 'desdobramento') q = q * Number(e.fator || 1);
+                else if (e.tipo === 'grupamento') q = q / Number(e.fator || 1);
+                else if (e.tipo === 'amortizacao') custo = Math.max(custo - Number(e.valor || 0), 0);
+                else if (e.tipo === 'ajuste_pm') custo = q * (e.preco_unitario != null ? pr : pm);
+                pos.push([String(e.data).slice(0, 10), q, custo]);
+            });
+            const p = precos[String(c.dados_modelo.ticker).toUpperCase().trim()] || [];
+            out[c.id] = (fim, guardado) => {
+                const at = pos.filter(x => x[0] <= fim).pop(); if (!at || !(at[1] > 0)) return 0;
+                const lim = new Date(Date.parse(fim + 'T12:00:00Z') - 10 * 864e5).toISOString().slice(0, 10), ate = fim < hoje() ? fim : hoje();
+                const px = p.filter(x => x[0] <= ate && x[0] >= lim).pop();
+                if (px) return at[1] * px[1];
+                if (guardado && guardado.data_base.slice(0, 7) === fim.slice(0, 7)) return guardado.valor;
+                return at[2];   // sem cotação no mês: vale o custo (sem salto)
+            };
+        });
+        return out;
+    } catch (e) { console.warn('[investimentos] renda variável por mês:', e?.message || e); return {}; }
 }
 // v1.13.0 — TIR (taxa interna de retorno) ao ano, pelos dias corridos; null quando não há saída e entrada
 function tirAnual(fl) {
