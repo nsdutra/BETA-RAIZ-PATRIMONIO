@@ -6,16 +6,16 @@
    (base derivada do RUMO v7.4.2 — histórico de versões anteriores
    preservado abaixo para referência técnica)
 
-   VERSÃO: Beta v1.499.6
+   VERSÃO: Beta v1.499.7
    LINHAS: 15267
    DATA: 12/12/2026 (sessão 20261212-1530-correcoes-viagem)
+   NOVIDADES (Beta v1.499.7) — Agenda: grupo dos Pendentes abre e fecha no computador.
    NOVIDADES (Beta v1.499.6) — raiz.css 1.42.1: Agenda e Resumo do Financeiro alinhados (dem eaeb34b6).
    NOVIDADES (Beta v1.499.5) — import map: resultados 2.39.0 (Hoje carrega uma vez e os cards se encaixam em colunas; dem eaeb34b6).
    NOVIDADES (Beta v1.499.4) — trecho da viagem com nome em linha inteira (dem d8061e47).
    NOVIDADES (Beta v1.499.3) — import map: investimentos-rv-dia 1.3.0 (dem 885410f9).
-   NOVIDADES (Beta v1.499.2) — import map: resultados 2.38.0 (Família: card Casa; dem 451197ba).
    ------------------------------------------------------------------
-   Versões anteriores (v1.499.1 … v1.499.1): CHANGELOG_APP.md, na raiz do
+   Versões anteriores (v1.499.2 … v1.499.2): CHANGELOG_APP.md, na raiz do
    repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
    das 5 versões mais recentes deste cabeçalho.
 
@@ -2744,7 +2744,7 @@
     <script>
 
         // Fonte ÚNICA da versão exibida no app (splash + Sobre); window.onload aplica nos dois.
-        const APP_VERSAO = "Beta v1.499.6"; // = cabeçalho (nota v1.178.8)
+        const APP_VERSAO = "Beta v1.499.7"; // = cabeçalho (nota v1.178.8)
 
         // ====================================================================
         // v1.105.0 — HELPERS DE SUPERFÍCIE DA GRAMÁTICA ÚNICA
@@ -11919,8 +11919,8 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             // redesenha só a tela onde a linha está
             // v1.417.0 (Nicola 14/10 22:12: "os itens que abrem pra baixo só funcionam se clicar e movimentar o período")
             // — dentro da Agenda (js/agenda.js) quem redesenha é a própria Agenda, não a lista antiga (oculta).
-            if (sw && sw.closest('#agenda-cal') && typeof window.rzAgendaRedesenhar === 'function') window.rzAgendaRedesenhar();
-            else if (sw && sw.closest('#alertas-patrimonio-mount')) renderListaAlertas();
+            if (sw && sw.closest('#alertas-patrimonio-mount')) renderListaAlertas();
+            else if (sw && sw.closest('#agenda-cal') && typeof window.rzAgendaRedesenhar === 'function') window.rzAgendaRedesenhar();
             else if (sw && sw.closest('#geral-atencao-fundidos')) renderizarPontosAtencaoGeral();
             else { if (typeof renderListaAlertas === 'function') renderListaAlertas(); }
         }

@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.2) — import map: resultados 2.38.0 (Família: card Casa; dem 451197ba).
+------------------------------------------------------------------
+Versões anteriores (v1.499.1 … v1.499.1): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.1) — import map: relatorios-executivos 1.33.0 (Exposição ao FGC: o valor aplicado em cada banco ao lado da
 barra; dem 885410f9).
 ------------------------------------------------------------------
