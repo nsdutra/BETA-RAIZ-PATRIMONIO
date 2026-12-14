@@ -1,6 +1,11 @@
 // ============================================================================
 // saude-pet.js — Raiz Patrimônio · Saúde da vida por ciclos de idade (ramo Família; piloto: Saúde do pet)
-// Versão: 1.2.0 · 12/12/2026
+// Versão: 1.3.0 · 14/12/2026
+//
+// v1.3.0 (14/12/2026, sessão 20261214-2013-saude-c2; FICHA_SAUDE_C2 v1.2.0, F-C2-4b, de acordo do Nicola 14/12 20:13) — na Saúde da
+// pessoa, a curva e os números do topo passam a vir do módulo saude-curva.js (curva da OMS com percentil na criança; faixas do IMC
+// e da gordura no adulto e no idoso, com a fonte). O pet segue com a curva de antes. CORRIGIDO: na v1.2.0 um comentário engoliu o
+// início do x0 da curva (erro de sintaxe) e a tela de Saúde não abria desde 12/12. Versão anterior: 1.2.0.
 //
 // v1.2.0 (12/12/2026, sessão 20261212-1110-compras, demanda e6e83aa1; de acordo do Nicola 12/12 10:33) — a curva deixa de desenhar a próxima
 // medida prevista (bolinha vazia no pé do gráfico, que parecia um valor baixo) e de esticar o eixo até ela; o rodapé mostra a data da
@@ -21,9 +26,10 @@
 // vêm, e o Adestramento como ciclo opcional em paralelo. "Registrar" monta o formulário pelo catálogo único de campos
 // (ativo_tipos_campos, entidade ocorrencia) e grava por fn_registro_lancar — a medida sempre cai num item do ciclo.
 // ============================================================================
-export const VERSAO = '1.2.0';
+export const VERSAO = '1.3.0';
 import * as api from './cofre-api.js';
 import { blocoVacinas, ligarVacinas, abrirLerCaderneta, ehVacina } from './saude-vacinas.js'; // v1.1.0
+import { montarCurva } from './saude-curva.js'; // v1.3.0
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const g = (nome) => (typeof window !== 'undefined' && typeof window[nome] === 'function') ? window[nome] : null;
@@ -93,7 +99,7 @@ function serie(r) {
 function curvaSvg(pts, futuros, unidade) {
     if (!pts.length) return '<p class="rz-hint">Nenhuma medida ainda. Toque em Registrar.</p>';
     const W = 340, H = 170, L = 34, R = 10, T = 16, B = 24;
-    const xs = pts.map(p => p.d), x0 // v1.2.0 — sem as previstas no eixo = Math.min(...xs), x1 = Math.max(...xs, x0 + 7);
+    const xs = pts.map(p => p.d), x0 = Math.min(...xs), x1 = Math.max(...xs, x0 + 7); // v1.2.0 — sem as previstas no eixo · v1.3.0 — comentário que engolia o x0 corrigido
     const vs = pts.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs), pad = Math.max((hi - lo) * 0.25, hi * 0.08, 0.1);
     const y0 = Math.max(0, lo - pad), y1 = hi + pad;
     const x = (d) => L + (d - x0) / (x1 - x0) * (W - L - R), y = (v) => H - B - (v - y0) / (y1 - y0) * (H - T - B);
@@ -180,8 +186,8 @@ export async function abrirSaudePet(o) {
     }
 
     const variantes = (ctx.cfg.variantes || []).filter(v => !r.paralelos.some(c => c.variante === v.codigo));
-    const corpo = `<div class="rz-sh-b">${kpis}
-        <div style="padding:8px 0 12px">${curva}</div>
+    const corpo = `<div class="rz-sh-b">${ctx.pessoa ? '' : kpis}
+        <div style="padding:8px 0 12px" data-sp-curva>${ctx.pessoa ? '' : curva}</div>
         ${cicloAtual}${paralelos}${ctx.pessoa ? blocoVacinas(r) : ''}
         <div class="rz-group rz-group-t"><span>Ciclos</span></div><div class="rz-list" style="padding:0">${linhasCiclos.join('')}</div></div>`;
     const sheet = abrirSheet(cab(ctx.nomePrograma, ctx.nome) + corpo
@@ -192,6 +198,7 @@ export async function abrirSaudePet(o) {
         + (ctx.podeGerir ? variantes.map(v => `<button type="button" class="rz-btn rz-btn-2" data-sp-var="${esc(v.codigo)}">Iniciar ${esc(v.nome.toLowerCase())}</button>`).join('') : '')
         + '<button type="button" class="rz-btn rz-btn-3" data-sp-mais>Mais</button></div>');
     icones();
+    if (ctx.pessoa) montarCurva(sheet.querySelector('[data-sp-curva]'), ctx); // v1.3.0
     if (ctx.pessoa) { ligarVacinas(sheet, r, ctx); sheet.querySelector('[data-sp-caderneta]')?.addEventListener('click', () => abrirLerCaderneta(ctx)); } // v1.1.0
 
     sheet.querySelectorAll('[data-sp-item]').forEach(b => b.addEventListener('click', () => {
