@@ -1,8 +1,12 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.39.0 (13/12/2026 — Hoje: uma carga só e cards que se encaixam)
+// VERSÃO: Beta v2.40.0 (14/12/2026 — card Saúde com as medições no Raio-X da Família)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.40.0) (14/12/2026, sessão 20261214-2110-saude-c3a; FICHA_SAUDE_C3A_RESUMO_E_CARD_RAIZ v1.0.0, de acordo do Nicola
+//   14/12 21:09) — na lente Família, o card Saúde (ramo.familia.medicoes, js/card-saude.js): vidas com programa de saúde e Medição,
+//   variação da última medida, média de 7 dias, faixa para a idade, histórico e Registrar. A leitura da Família traz também
+//   fn_saude_resumo (Raio-X e favorito). Versão anterior: 2.39.0
 // NOVIDADES (Beta v2.39.0) (13/12/2026, sessão 20261213-1845-performance, demanda eaeb34b6; pedido do Nicola 18:42 "a diagramação dos
 //   cards no note está ruim, pedaços sem card, cards longos... 1ª vez que abre a tela ela parece carregar 2 vezes") — (a) quando a rede
 //   responde depois do guardado no aparelho, a Visão geral se atualiza no lugar: sem esqueleto, só troca o que mudou, e os favoritos já
@@ -181,12 +185,13 @@
 // Versões anteriores (v2.6.0 … v2.6.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.39.0';
+export const VERSAO = '2.40.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
     ramoDoCodigo, reestrelar, vigiarEstrelas, LIMITE as LIMITE_FAV } from './hoje-favoritos.js';
 import { montarSecaoFamilia } from './hoje-familia.js'; // v2.34.0 — Seu ano em família
+import { montarCardSaude } from './card-saude.js'; // v2.40.0 — card Saúde (medições)
 
 // ---------------------------------------------------------------------
 // Estado do filtro (module-scoped — sobrevive entre renders porque o
@@ -1056,12 +1061,14 @@ async function lerFonteFavorito(f) {
     const m = /^ramo:([a-z0-9_]+)$/.exec(f);
     if (m) {
         const r = m[1], opc = p => p.catch(() => null);
-        const [ind, fgc, inv] = await Promise.all([rpc('fn_hoje_ramo_indicadores', { p_cliente_id: c, p_ramo: r, p_ano: ano }),
+        const [ind, fgc, inv, sau] = await Promise.all([rpc('fn_hoje_ramo_indicadores', { p_cliente_id: c, p_ramo: r, p_ano: ano }),
             r === 'investimentos' ? opc(rpc('fn_fgc_exposicao', { p_cliente_id: c })) : null,
-            r === 'investimentos' ? opc(rpc('fn_investimentos_hoje', { p_cliente_id: c, p_titular: invTitular.k })) : null]);
+            r === 'investimentos' ? opc(rpc('fn_investimentos_hoje', { p_cliente_id: c, p_titular: invTitular.k })) : null,
+            r === 'familia' ? opc(rpc('fn_saude_resumo', { p_cliente_id: c })) : null]); // v2.40.0
         if (!ind || ind.pode_ver === false) return null;
         if (Array.isArray(fgc)) ind.fgc = fgc;
         if (inv) ind.inv = inv;
+        if (sau) ind.saude_resumo = sau; // v2.40.0
         montarCardsDoRamo(r, ind); // só registra os cards no mapa
         if (r === 'obras') hf('ramo.obras.investido', montarGraficoInvestido(ind));
         return ind;
@@ -1147,12 +1154,14 @@ async function secaoDosRamos(sel, minha) {
         ok(dbAuth.rpc('fn_hoje_ramo_indicadores', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ramo: r, p_ano: filtro.ano })),
         r === 'investimentos' ? ok(dbAuth.rpc('fn_fgc_exposicao', { p_cliente_id: CLIENTE_ID_SUPABASE })) : null,
         r === 'investimentos' ? ok(dbAuth.rpc('fn_investimentos_hoje', { p_cliente_id: CLIENTE_ID_SUPABASE, p_titular: invTitular.k })) : null,
+        r === 'familia' ? ok(dbAuth.rpc('fn_saude_resumo', { p_cliente_id: CLIENTE_ID_SUPABASE })) : null, // v2.40.0
     ])));
     if (minha !== geracao) return '';
-    return lidos.map(([ind, fgc, inv], k) => {
+    return lidos.map(([ind, fgc, inv, sau], k) => {
         if (!ind || ind.pode_ver === false) return '';
         if (Array.isArray(fgc)) ind.fgc = fgc;
         if (inv) ind.inv = inv;
+        if (sau) ind.saude_resumo = sau; // v2.40.0
         const r = ramos[k];
         const h = montarCardsDoRamo(r, ind) + (r === 'obras' ? hf('ramo.obras.investido', montarGraficoInvestido(ind)) : '');
         return h ? `<h3 class="rz-plain-title rz-rx-ramo">${escR(nomeRamo(r))}</h3>${h}` : '';
@@ -1505,6 +1514,7 @@ function montarCardsDoRamo(ramo, ind) {
 
     // v2.34.0 (dem 29ada4f1) — Família: "Seu ano em família" (seletor e seis cards) antes do Por vida
     if (ramo === 'familia') { const sec = montarSecaoFamilia(ind, hf); if (sec) cards.push(sec); }
+    if (ramo === 'familia' && ind.saude_resumo) push('medicoes', montarCardSaude(ind.saude_resumo)); // v2.40.0 — card Saúde (medições)
     // Família: por vida · Outros bens: custo por bem (quanto pesa no valor) · demais: resultado por ativo
     if (porAtivo.length) {
         if (ramo === 'familia') {
