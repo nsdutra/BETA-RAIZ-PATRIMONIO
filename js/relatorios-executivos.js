@@ -1,7 +1,14 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.33.0 · 11/12/2026
+// Versão: 1.34.0 · 16/12/2026
 //
+// v1.34.0 (16/12/2026, sessão 20261216-2010-rel-proventos, demanda 885410f9; pedido do Nicola 16/12 19:58–20:05, protótipos
+//   PROTOTIPO_RELATORIO_PROVENTOS_MES_A_MES_RAIZ v1.2.0 e PROTOTIPO_RELATORIOS_POR_RAMO_RAIZ v1.0.0, de acordo 20:06 "pode fazer") —
+//   (1) "Proventos e rendimentos" (R5) evolui: dados da fn_relatorio_proventos (nova, só leitura); recebido e a receber (já anunciado)
+//   mês a mês por grupo (Ações, FIIs, Exterior, Renda fixa e outros), % do ano já recebido, quanto rende do que você pagou e do valor de
+//   hoje (custo e valor médios do ano, mês a mês), ativo por ativo com ordenação, os 12 meses ao tocar e filtro pelo mês, e ano a ano.
+//   (2) O catálogo da tela Relatórios sai do index e mora aqui (renderCatalogoRelatorios): botões Geral · Imóveis · Investimentos ·
+//   Comercial · Família no topo, só os ramos ligados na empresa, escolha guardada no aparelho; dentro, os grupos de sempre.
 // v1.33.0 (11/12/2026, sessão 20261211-1530-fgc-valor, demanda 885410f9; pedido do Nicola 11/12 15:30 "pode incluir próximo às barras o
 //   valor do investimento em cada banco?") — Exposição ao FGC: cada barra de "Quanto de cada banco está coberto" mostra o valor aplicado no
 //   banco (compacto, ex.: R$ 280 mil) antes do % do limite.
@@ -35,7 +42,7 @@ import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.33.0';
+export const VERSAO = '1.34.0';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -611,6 +618,20 @@ const CSS = `
 .rzrel.m svg text{fill:var(--ink,#17211e)}.rzrel.m svg text.mu{fill:var(--muted,#6f7a76)}.rzrel.m svg .zl{stroke:var(--muted,#6f7a76)}
 .rzrel .page .hbar .trk2{flex:1;position:relative;height:9px;min-width:40px}.rzrel .page .hbar .trk2 i{position:absolute;left:0;top:0}.rzrel .page .hbar .trk2 .exp{position:absolute;top:-3px;width:2px;height:15px;margin-left:-1px;background:#17211e}.rzrel .page .hbar small{color:#6f7a76;font-size:inherit}
 .rzrel.m .page .hbar .trk2 .exp{background:var(--ink,#17211e)}
+.rzrel .page .pv-ch{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.rzrel .page .pv-ch button{border:1px solid #e6e3da;background:#fff;color:#17211e;border-radius:99px;padding:5px 11px;font:500 8.5pt Inter,system-ui,sans-serif;cursor:pointer}
+.rzrel .page .pv-ch button.on{background:#1e3a32;border-color:#1e3a32;color:#fff}
+.rzrel .page .pv-bar{display:flex;height:7px;border-radius:7px;overflow:hidden;background:#eef0ec;margin:2px 0 4px}.rzrel .page .pv-bar i{display:block}
+.rzrel .page .pv-p{color:#b7791f;font-style:italic}.rzrel .page tr.pv-m{cursor:pointer}.rzrel .page tr.pv-m.on td{background:#e6efe8}
+.rzrel .page .pv-tag{display:inline-block;font-size:7pt;background:#fbf1dc;color:#b7791f;border-radius:99px;padding:0 7px;margin-left:5px;font-style:normal}
+.rzrel .page .pv-at{border-top:1px solid #eeece6;padding:7px 0;cursor:pointer;break-inside:avoid}.rzrel .page .pv-at:first-of-type{border-top:0}
+.rzrel .page .pv-at .a1{display:flex;justify-content:space-between;gap:8px;font-weight:700}.rzrel .page .pv-at .a1 small{font-weight:400;color:#6f7a76}
+.rzrel .page .pv-at .a2,.rzrel .page .pv-at .a3{font-size:8pt;color:#6f7a76}.rzrel .page .pv-at .a3 b{color:#17211e}
+.rzrel .page .pv-mini{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:6px}.rzrel .page .pv-mini div{background:#eef0ec;border-radius:6px;padding:3px 2px;text-align:center;font-size:7pt;min-width:0;overflow:hidden}
+.rzrel .page .pv-mini b{display:block;font-size:8pt;color:#2e7d4f}.rzrel .page .pv-mini div.p b{color:#b7791f}
+.rzrel .page .pv-filtro{display:inline-block;background:#fbf1dc;color:#b7791f;border-radius:99px;padding:2px 10px;font-size:8pt;font-weight:600;cursor:pointer;margin-left:6px}
+.rzrel.m .page .pv-ch button{font-size:var(--fs-min);min-height:34px}.rzrel.m .page .pv-at .a1{font-size:var(--fs-corpo)}.rzrel.m .page .pv-at .a2,.rzrel.m .page .pv-at .a3{font-size:var(--fs-min)}
+.rzrel.m .page .pv-mini div{font-size:10px}.rzrel.m .page .pv-mini b{font-size:11px}
+@media print{.rzrel .page .pv-ch{display:none}}
 @media print{
   body.rz-imprimindo-rel>*:not(#rz-relexec){display:none!important}
   body.rz-imprimindo-rel #rz-relexec{position:static;background:#fff}
@@ -1411,49 +1432,116 @@ function montarInvEvolucao(d) {
                 ['Rentabilidade', 'Ganho do mês ÷ capital médio do mês; o ano encadeia os meses.']] } };
 }
 
+// v1.34.0 — R5 evoluído (PROTOTIPO_RELATORIO_PROVENTOS_MES_A_MES_RAIZ v1.2.0). Dados: fn_relatorio_proventos.
+// Recebido = líquido de IR (realizado); a receber = lançamento previsto (já anunciado). "Rende do que você pagou" = proventos do ano
+// (recebidos + a receber) ÷ custo médio do ano (posição de cada fim de mês); "do valor de hoje" = ÷ valor de mercado médio do ano.
+const PV_GRUPO = { acao: 'Ações', fii: 'FIIs', exterior: 'Exterior', rf: 'Renda fixa e outros' };
+const PV_ORD = [['total', 'Maior valor'], ['rende', 'Rende mais'], ['receber', 'A receber'], ['az', 'A–Z']];
+function pvDados(d) {
+    const f = estado?.filtro || {}, ano = num(d.ano), mesesAno = ano === new Date().getFullYear() ? num(d.mes_ate) || 12 : 12;
+    const its = (d.itens || []).filter(x => !f.pvGrupo || x.grupo === f.pvGrupo);
+    const liq = x => num(x.bruto) - num(x.ir);
+    const grupos = Object.keys(PV_GRUPO).filter(g => (d.itens || []).some(x => x.grupo === g));
+    const gVis = f.pvGrupo ? [f.pvGrupo] : grupos;
+    const mes = Array.from({ length: 12 }, (_, i) => { const o = { m: i + 1, r: 0, p: 0, g: {} }; gVis.forEach(g => { o.g[g] = { r: 0, p: 0 }; }); return o; });
+    its.forEach(x => { const o = mes[num(x.m) - 1]; if (!o) return; const k = x.status === 'previsto' ? 'p' : 'r', v = x.status === 'previsto' ? num(x.bruto) : liq(x); o[k] += v; if (o.g[x.grupo]) o.g[x.grupo][k] += v; });
+    const base = (d.base || []).filter(b => (!f.pvGrupo || b.grupo === f.pvGrupo));
+    const baseAno = a => base.filter(b => num(b.ano) === a);
+    const porAt = new Map();
+    its.forEach(x => { const a = porAt.get(x.contrato_id) || { id: x.contrato_id, codigo: x.codigo, conta: x.conta, grupo: x.grupo, r: Array(12).fill(0), p: Array(12).fill(0), cats: new Set() };
+        a[x.status === 'previsto' ? 'p' : 'r'][num(x.m) - 1] += x.status === 'previsto' ? num(x.bruto) : liq(x); a.cats.add(INV_PROV[x.categoria] || x.categoria); porAt.set(x.contrato_id, a); });
+    const ativos = [...porAt.values()].map(a => { const b = baseAno(ano).find(z => z.contrato_id === a.id); const t = a.r.reduce((s, v) => s + v, 0) + a.p.reduce((s, v) => s + v, 0);
+        const cm = b && num(b.meses) ? num(b.custo_soma) / num(b.meses) : null, vm = b && num(b.meses) ? num(b.valor_soma) / num(b.meses) : null;
+        return { ...a, tr: a.r.reduce((s, v) => s + v, 0), tp: a.p.reduce((s, v) => s + v, 0), t, rende: cm ? t / cm * 100 : null, rendeV: vm ? t / vm * 100 : null }; });
+    const rendeGrupo = (a, filtroG) => { const bs = baseAno(a).filter(b => !filtroG || filtroG.includes(b.grupo)); const n = a === new Date().getFullYear() ? mesesAno : 12;
+        const cm = bs.reduce((s, b) => s + num(b.custo_soma), 0) / n, vm = bs.reduce((s, b) => s + num(b.valor_soma), 0) / n;
+        const tot = (d.anos || []).filter(x => num(x.ano) === a && (!filtroG || filtroG.includes(x.grupo)) && (!f.pvGrupo || x.grupo === f.pvGrupo)).reduce((s, x) => s + num(x.recebido) + num(x.previsto), 0);
+        return { custo: cm > 0 ? tot / cm * 100 : null, valor: vm > 0 ? tot / vm * 100 : null }; };
+    const anos = [...new Set((d.anos || []).map(x => num(x.ano)))].filter(a => a <= new Date().getFullYear()).sort((x, y) => y - x).slice(0, 6).map(a => {
+        const ls = (d.anos || []).filter(x => num(x.ano) === a && (!f.pvGrupo || x.grupo === f.pvGrupo));
+        return { ano: a, r: ls.reduce((s, x) => s + num(x.recebido), 0), p: ls.reduce((s, x) => s + num(x.previsto), 0), ...rendeGrupo(a, ['acao', 'fii', 'exterior']) }; });
+    return { ano, grupos, gVis, mes, ativos, anos, tr: mes.reduce((s, o) => s + o.r, 0), tp: mes.reduce((s, o) => s + o.p, 0), rv: rendeGrupo(ano, ['acao', 'fii', 'exterior']) };
+}
+function svgEmpilhadas(ms, o = {}) {
+    const W = o.w || 360, H = 170, top = 22, bot = 20, max = Math.max(1, ...ms.map(m => m.r + m.p)), sc = (H - top - bot) / max, band = (W - 8) / ms.length, bw = Math.min(24, band * 0.6);
+    let s = `<defs><pattern id="rzrel-pv" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#f1e3b8"/><line x1="0" y1="0" x2="0" y2="5" stroke="#c9a74f" stroke-width="2.4"/></pattern></defs>`;
+    ms.forEach((m, i) => { const x = 4 + band * i + (band - bw) / 2, hr = m.r * sc, hp = m.p * sc, y0 = H - bot;
+        s += `<g><title>${esc(MESES[i])}: recebido ${esc(compacto(m.r))}${m.p ? ' · a receber ' + esc(compacto(m.p)) : ''}</title>`;
+        if (hr) s += `<rect x="${x}" y="${y0 - hr}" width="${bw}" height="${hr}" rx="2" fill="${C.sprout}"/>`;
+        if (hp) s += `<rect x="${x}" y="${y0 - hr - hp}" width="${bw}" height="${hp}" rx="2" fill="url(#rzrel-pv)"/>`;
+        if (m.r + m.p) s += txt(x + bw / 2, y0 - hr - hp - 4, mil(m.r + m.p), { fs: 8 });
+        s += txt(x + bw / 2, H - 6, MESES[i], { f: C.mut, c: 'mu', fs: 8.5 }) + '</g>'; });
+    s += `<line class="zl" x1="0" x2="${W}" y1="${H - bot}" y2="${H - bot}" stroke="${C.ink}" stroke-width=".8"/>`;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Proventos recebidos e a receber por mês">${s}</svg>`;
+}
+function pvAtivosHtml(x, ano) {
+    const f = estado?.filtro || {}, mesF = f.pvMes || null, ord = f.pvOrd || 'total';
+    let L = x.ativos.map(a => ({ ...a, vr: mesF ? a.r[mesF - 1] : a.tr, vp: mesF ? a.p[mesF - 1] : a.tp })).filter(a => a.vr + a.vp > 0);
+    const S = { total: (p, q) => (q.vr + q.vp) - (p.vr + p.vp), rende: (p, q) => (q.rende ?? -1) - (p.rende ?? -1), receber: (p, q) => q.vp - p.vp || (q.vr + q.vp) - (p.vr + p.vp), az: (p, q) => String(p.codigo).localeCompare(String(q.codigo)) };
+    L.sort(S[ord] || S.total);
+    const k = v => (v >= 1000 ? nf(v / 1000, 1) + 'k' : nf(v, 0));
+    return `<div class="pv-ch" data-pv-sec="ord">${PV_ORD.map(([c, t]) => `<button type="button" class="${c === ord ? 'on' : ''}" data-pv-ord="${c}">${t}</button>`).join('')}</div>
+      ${L.length ? L.map(a => `<div class="pv-at" data-pv-at="${esc(a.id)}"><div class="a1"><span>${esc(a.codigo)} <small>${esc(PV_GRUPO[a.grupo] || '')}${new Set(x.ativos.map(z => z.conta)).size > 1 ? ' · ' + esc(a.conta) : ''}</small></span><span>${brl(a.vr + a.vp)}</span></div>
+        <div class="a2">recebido ${brl(a.vr)}${a.vp ? ` · <span class="pv-p">a receber ${brl(a.vp)}</span>` : ''}${!mesF && a.cats.size ? ' · ' + esc([...a.cats].join(' + ')) : ''}</div>
+        ${a.rende != null ? `<div class="a3">rende <b>${nf(a.rende, 1)}%</b> do que você pagou · <b>${a.rendeV != null ? nf(a.rendeV, 1) + '%' : '—'}</b> do valor de hoje</div>` : ''}
+        ${f.pvAberto === a.id ? `<div class="pv-mini">${a.r.map((v, i) => { const p = a.p[i]; return `<div class="${p ? 'p' : ''}">${MESES[i]}<b>${v + p ? k(v + p) : '—'}</b></div>`; }).join('')}</div>` : ''}</div>`).join('')
+        : `<p class="acao-sub">Nenhum provento ${mesF ? `em ${MESES[mesF - 1]}/${ano}` : `em ${ano}`} neste recorte.</p>`}`;
+}
 function montarInvProventos(d) {
-    const ls = d.proventos || [], cfg = invCfg(d, 'Proventos e rendimentos', 'Proventos e rendimentos em R$');
-    const meses = num(d.mes_ate) || 12;
-    const cls = x => (x.tipo_contrato === 'inv_rv_fii' ? 'fii' : x.grupo === 'renda_variavel' ? 'acoes' : 'rf');
-    const bruto = ls.reduce((t, x) => t + num(x.bruto), 0), ir = ls.reduce((t, x) => t + num(x.ir), 0), liq = bruto - ir;
-    if (!ls.length) return invVazio(cfg, d, `Nenhum provento ou rendimento recebido em ${d.ano}${d.conta_nome ? ' nesta conta' : ''}.`);
-    const porCod = new Map();
-    ls.forEach(x => { const k = x.contrato_id; const c = porCod.get(k) || { codigo: x.codigo, conta: x.conta, cls: cls(x), cats: new Set(), bruto: 0, ir: 0, cap: num(x.capital_medio) };
-        c.cats.add(INV_PROV[x.categoria] || x.categoria); c.bruto += num(x.bruto); c.ir += num(x.ir); porCod.set(k, c); });
-    const cods = [...porCod.values()].sort((a, b) => b.bruto - a.bruto);
-    const porMes = Array.from({ length: meses }, (_, i) => { const l = ls.filter(x => num(x.m) === i + 1); const s = k => l.filter(x => cls(x) === k).reduce((t, x) => t + num(x.bruto) - num(x.ir), 0);
-        return { m: i + 1, fii: s('fii'), acoes: s('acoes'), rf: s('rf') }; });
-    const fii = porMes.reduce((t, m) => t + m.fii, 0);
-    const contas = [...new Set(ls.map(x => x.conta))];
-    const linha = `${brl(liq)} recebidos em ${d.ano}, média de ${brl(liq / meses)} por mês.${liq > 0 && fii > 0 ? ` Fundos imobiliários pagaram ${nf(fii / liq * 100, 0)}% do total.` : ''}`;
-    const kpis = `<div class="kpis">${kpi('Recebido no ano', compacto(liq), 'líquido de IR')}${kpi('Média por mês', compacto(liq / meses), qtdTxt(meses, 'mês', 'meses'))}${kpi('IR retido', compacto(ir), 'JCP, juros e cupons', ir ? 'neg' : 'mut')}${kpi('Maior pagador', cods[0].codigo, brl(cods[0].bruto))}</div>`;
-    const svg = svgColunas(porMes.map(m => ({ l: MESES[m.m - 1], v: (m.fii + m.acoes + m.rf) / 1000, titulo: `${MESES[m.m - 1]}/${d.ano}` })), { w: 360, aria: 'Proventos recebidos por mês' });
-    const capa = `
-      <div class="acao-sub rx-resumo">${esc(linha)}</div>${kpis}
-      ${figura('Recebido por mês', 'R$ mil · líquido de IR', svg, invFonte(d))}
-      ${secao('Por mês', 'R$ · líquido de IR, por tipo de aplicação')}
-      <table><thead><tr><th>Mês</th><th class="n">Fundos imobiliários</th><th class="n">Ações</th><th class="n">Renda fixa e outros</th><th class="n">Total</th></tr></thead><tbody>${
-        porMes.map(m => `<tr><td>${MESES[m.m - 1]}/${d.ano}</td><td class="n">${m.fii ? tab(m.fii) : '—'}</td><td class="n">${m.acoes ? tab(m.acoes) : '—'}</td><td class="n">${m.rf ? tab(m.rf) : '—'}</td><td class="n">${m.fii + m.acoes + m.rf ? tab(m.fii + m.acoes + m.rf) : '—'}</td></tr>`).join('')}
-        <tr><td><b>No ano</b></td><td class="n"><b>${tab(fii)}</b></td><td class="n"><b>${tab(porMes.reduce((t, m) => t + m.acoes, 0))}</b></td><td class="n"><b>${tab(porMes.reduce((t, m) => t + m.rf, 0))}</b></td><td class="n"><b>${tab(liq)}</b></td></tr></tbody></table>`;
-    const pag2 = `
-      ${secao('Por código', `R$ · no ano${contas.length > 1 ? ' · todas as contas' : ''}`)}
-      <table><thead><tr><th>Código</th><th>Tipo</th><th class="n">Bruto</th><th class="n">IR</th><th class="n">Líquido</th><th class="n">Sobre o capital</th></tr></thead><tbody>${
-        cods.map(c => `<tr><td>${esc(c.codigo)}${contas.length > 1 ? `<br><small class="mut">${esc(c.conta)}</small>` : ''}</td><td>${esc([...c.cats].join(' + '))}</td><td class="n">${tab(c.bruto)}</td><td class="n">${c.ir ? tab(c.ir) : '—'}</td><td class="n">${tab(c.bruto - c.ir)}</td><td class="n">${c.cap > 0 ? nf(c.bruto / c.cap * 100, 1) + '%' : '—'}</td></tr>`).join('')}</tbody></table>
+    const cfg = invCfg(d, 'Proventos e rendimentos', 'Proventos e rendimentos em R$');
+    if (!(d.itens || []).length) return invVazio(cfg, d, `Nenhum provento ou rendimento em ${d.ano}${d.conta_nome ? ' nesta conta' : ''}.`);
+    const f = estado?.filtro || {}, x = pvDados(d), tt = x.tr + x.tp, pctR = tt ? x.tr / tt * 100 : 0, mesF = f.pvMes || null;
+    const chipsG = x.grupos.length > 1 ? `<div class="pv-ch">${[['', 'Todos']].concat(x.grupos.map(g => [g, PV_GRUPO[g]])).map(([g, t]) => `<button type="button" class="${(f.pvGrupo || '') === g ? 'on' : ''}" data-pv-grupo="${g}">${t}</button>`).join('')}</div>` : '';
+    const linha = `${brl(x.tr)} recebidos em ${d.ano}${x.tp ? ` e ${brl(x.tp)} a receber, já anunciados` : ''}: ${nf(pctR, 0)}% do ano já caiu na conta.${x.rv.custo != null ? ` A renda variável rende ${nf(x.rv.custo, 1)}% do que você pagou.` : ''}`;
+    const kpis = `<div class="kpis">${kpi('Recebido no ano', compacto(x.tr), 'líquido de IR', 'pos')}${kpi('A receber', compacto(x.tp), 'já anunciado')}${kpi('Total do ano', compacto(tt), `${nf(pctR, 0)}% já recebido`)}${kpi('Rende do que pagou', x.rv.custo != null ? nf(x.rv.custo, 1) + '%' : '—', x.rv.valor != null ? `${nf(x.rv.valor, 1)}% do valor de hoje` : 'renda variável')}</div>`;
+    const barra = `<div class="pv-bar"><i style="width:${pctR}%;background:${C.sprout}"></i><i style="width:${100 - pctR}%;background:#c9a74f"></i></div>`;
+    const tabMes = `<table><thead><tr><th>Mês</th>${x.gVis.map(g => `<th class="n">${esc(PV_GRUPO[g])}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>${
+        x.mes.map(o => { const tot = o.r + o.p; if (!tot && o.m > num(d.mes_ate) && !o.p) return '';
+            return `<tr class="pv-m${mesF === o.m ? ' on' : ''}" data-pv-mes="${o.m}"><td>${MESES[o.m - 1]}/${d.ano}${o.p ? '<span class="pv-tag">a receber</span>' : ''}</td>${x.gVis.map(g => { const c = o.g[g]; return `<td class="n">${c.r + c.p ? tab(c.r + c.p) : '—'}${c.p ? `<br><small class="pv-p">${tab(c.p)} a receber</small>` : ''}</td>`; }).join('')}<td class="n">${tot ? tab(tot) : '—'}</td></tr>`; }).join('')}
+        <tr class="tot"><td><b>${d.ano}</b></td>${x.gVis.map(g => `<td class="n"><b>${tab(x.mes.reduce((s, o) => s + o.g[g].r + o.g[g].p, 0))}</b></td>`).join('')}<td class="n"><b>${tab(tt)}</b></td></tr></tbody></table>`;
+    const capa = `<div class="acao-sub rx-resumo">${esc(linha)}</div>${chipsG}${kpis}${barra}
+      ${figura('Por mês', 'R$ mil · recebido (verde) e a receber (amarelo)', svgEmpilhadas(x.mes), `Raiz · fn_relatorio_proventos · ${d.ano}`)}
+      ${secao('Mês a mês', 'R$ · líquido de IR · toque num mês para ver os ativos dele')}${tabMes}`;
+    const pag2 = `${secao('Ativo por ativo', `R$ · ${mesF ? MESES[mesF - 1] + '/' + d.ano : 'no ano'}${x.gVis.length === 1 ? ' · ' + PV_GRUPO[x.gVis[0]] : ''}`)}${mesF ? `<span class="pv-filtro" data-pv-limpar>${MESES[mesF - 1]}/${d.ano} ✕</span>` : ''}
+      <div data-pv-lista>${pvAtivosHtml(x, d.ano)}</div>`;
+    const pag3 = `${secao('Ano a ano', 'R$ · quanto os proventos de cada ano rendem sobre o que você pagou e sobre o valor de mercado (renda variável)')}
+      <table><thead><tr><th>Ano</th><th class="n">Recebido</th><th class="n">A receber</th><th class="n">Do que pagou</th><th class="n">Do valor</th><th class="n">vs ano ant.</th></tr></thead><tbody>${
+        x.anos.map((a, i) => { const ant = x.anos[i + 1], t = a.r + a.p, ta = ant ? ant.r + ant.p : 0;
+            return `<tr><td>${a.ano}</td><td class="n">${tab(a.r)}</td><td class="n${a.p ? ' pv-p' : ''}">${a.p ? tab(a.p) : '—'}</td><td class="n">${a.custo != null ? nf(a.custo, 1) + '%' : '—'}</td><td class="n">${a.valor != null ? nf(a.valor, 1) + '%' : '—'}</td><td class="n">${ta ? pct((t / ta - 1) * 100, true) : '—'}</td></tr>`; }).join('')}</tbody></table>
       <div class="notes">
-        <p><b>O que entra</b>: rendimentos de fundos imobiliários, dividendos, JCP, juros e cupons lançados nas aplicações (Financeiro), pela data do pagamento. O IR é o retido na fonte, lançado junto com o provento.</p>
-        <p><b>Sobre o capital</b>: proventos brutos do ano ÷ capital médio da aplicação nos meses em que esteve aplicada. Rendimento de FII é isento de IR para pessoa física.</p>
-        <p><b>Origem</b>: fn_relatorio_investimentos v${d.versao || 1} · ${invRecorte(d)}.</p></div>`;
-    const plan = ls.map(x => ({ mes: `${MESES[num(x.m) - 1]}/${d.ano}`, conta: x.conta, codigo: x.codigo, tipo: INV_PROV[x.categoria] || x.categoria, grupo: INV_GRUPO[x.grupo] || x.grupo,
-        bruto: num(x.bruto), ir: num(x.ir), liq: num(x.bruto) - num(x.ir) }));
-    return { cfg, linhas3: [`${cfg.nome} · ${d.ano}`, `${brl(liq)} no ano · ${brl(liq / meses)} por mês`, linha],
-        paginas: [[capa, ['Resumo', 'Evolução']], [pag2, ['Detalhe', 'Notas']]],
-        planilha: { aba: 'Proventos', recorte: invRecorte(d), sufixo: String(d.ano), fonte: 'fn_relatorio_investimentos', colunas: [
+        <p><b>Recebido</b>: proventos lançados como pagos (rendimentos de FII, dividendos, JCP, juros e cupons), pela data do pagamento, líquidos do IR retido. <b>A receber</b>: os já anunciados e ainda não pagos (previstos no Financeiro).</p>
+        <p><b>Do que você pagou</b>: proventos do ano (recebidos + a receber) ÷ custo médio da posição no ano, mês a mês. <b>Do valor de hoje</b>: ÷ valor de mercado médio no ano (fechamento de cada mês; sem cotação, vale o custo). Só renda variável; renda fixa entra nos valores, sem percentual.</p>
+        <p><b>Origem</b>: fn_relatorio_proventos v${d.versao || 1} · ${invRecorte(d)}.</p></div>`;
+    const plan = (d.itens || []).map(i => ({ mes: `${MESES[num(i.m) - 1]}/${d.ano}`, conta: i.conta, codigo: i.codigo, grupo: PV_GRUPO[i.grupo] || i.grupo, tipo: INV_PROV[i.categoria] || i.categoria,
+        situacao: i.status === 'previsto' ? 'A receber' : 'Recebido', bruto: num(i.bruto), ir: num(i.ir), liq: num(i.bruto) - num(i.ir) }));
+    return { cfg, linhas3: [`${cfg.nome} · ${d.ano}`, `${brl(x.tr)} recebidos · ${brl(x.tp)} a receber`, linha],
+        paginas: [[capa, ['Resumo', 'Evolução']], [pag2, ['Detalhe']], [pag3, ['Composição', 'Notas']]],
+        ligar: ligarInvProventos,
+        planilha: { aba: 'Proventos', recorte: invRecorte(d), sufixo: String(d.ano), fonte: 'fn_relatorio_proventos', colunas: [
             { cab: 'Mês', larg: 10, ler: r => r.mes }, { cab: 'Conta', larg: 22, ler: r => r.conta }, { cab: 'Código', larg: 24, ler: r => r.codigo },
-            { cab: 'Tipo', larg: 16, ler: r => r.tipo }, { cab: 'Aplicação', larg: 16, ler: r => r.grupo },
+            { cab: 'Grupo', larg: 16, ler: r => r.grupo }, { cab: 'Tipo', larg: 16, ler: r => r.tipo }, { cab: 'Situação', larg: 12, ler: r => r.situacao },
             { cab: 'Bruto (R$)', larg: 14, fmt: 'moeda', ler: r => r.bruto, total: true }, { cab: 'IR (R$)', larg: 12, fmt: 'moeda', ler: r => r.ir, total: true },
             { cab: 'Líquido (R$)', larg: 14, fmt: 'moeda', ler: r => r.liq, total: true }],
-            linhas: plan, kpis: [{ rot: 'Pagamentos', formula: f => `COUNTA(${f('Código')})`, fmt: 'int' }, { rot: 'Líquido (R$)', formula: f => `SUM(${f('Líquido (R$)')})` }],
-            sobre: [['Linha', 'Os proventos de uma aplicação num mês, de um tipo (rendimento, dividendo, JCP, juros).'], ['IR', 'Retido na fonte, lançado junto com o provento.']] } };
+            linhas: plan, kpis: [{ rot: 'Pagamentos', formula: f2 => `COUNTA(${f2('Código')})`, fmt: 'int' }, { rot: 'Líquido (R$)', formula: f2 => `SUM(${f2('Líquido (R$)')})` }],
+            sobre: [['Linha', 'Os proventos de uma aplicação num mês, de um tipo, recebidos ou a receber.'], ['A receber', 'Já anunciado e ainda não pago (previsto no Financeiro).'], ['IR', 'Retido na fonte, lançado junto com o provento.']] } };
+}
+// telas do R5 sem nova leitura do banco: grupo, mês, ordenação e o ativo aberto só redesenham o que já veio
+function remontarInvProventos() {
+    const corpo = document.querySelector('#rz-relexec .rx-corpo'); if (!corpo || !estado?.dados) return;
+    const m = RELATORIOS[estado.tipo].montar(estado.dados); estado.montado = m;
+    const total = m.paginas.length, y = corpo.scrollTop;
+    corpo.innerHTML = `<div class="rzrel">${m.paginas.map(([html, secs], i) => pagina(estado.dados, m.cfg, i + 1, total, html, secs)).join('')}</div>`;
+    corpo.querySelector('.rzrel').style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:20px;width:100%';
+    aplicarVista(); corpo.scrollTop = y; m.ligar(corpo);
+}
+function ligarInvProventos(corpo) {
+    const f = estado.filtro;
+    corpo.querySelectorAll('[data-pv-grupo]').forEach(b => b.addEventListener('click', () => { f.pvGrupo = b.dataset.pvGrupo || null; f.pvMes = null; f.pvAberto = null; remontarInvProventos(); }));
+    corpo.querySelectorAll('[data-pv-ord]').forEach(b => b.addEventListener('click', () => { f.pvOrd = b.dataset.pvOrd; remontarInvProventos(); }));
+    corpo.querySelectorAll('[data-pv-at]').forEach(b => b.addEventListener('click', () => { f.pvAberto = f.pvAberto === b.dataset.pvAt ? null : b.dataset.pvAt; remontarInvProventos(); }));
+    corpo.querySelector('[data-pv-limpar]')?.addEventListener('click', () => { f.pvMes = null; remontarInvProventos(); });
+    corpo.querySelectorAll('[data-pv-mes]').forEach(tr => tr.addEventListener('click', () => { const m = Number(tr.dataset.pvMes); f.pvMes = f.pvMes === m ? null : m; remontarInvProventos();
+        corpo.querySelector('[data-pv-lista]')?.closest('.page')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
 }
 
 function montarInvCustos(d) {
@@ -1924,6 +2012,12 @@ async function buscar() {
         if (error) throw new Error(error.message);
         const empresa = (typeof CONFIG_CLIENTE === 'object' && CONFIG_CLIENTE?.nomeEmpresa) || 'Empresa';
         return { ...data, titular_nome: f.titularNome || null, empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: 'relatorios.investimentos', versao: data?.versao || 1, visao: 'situacao' };
+    }
+    if (estado.tipo === 'inv_proventos') { // v1.34.0 — R5 evoluído: recebido e a receber, ativo por ativo e ano a ano
+        const [{ data, error }, quem] = await Promise.all([dbAuth.rpc('fn_relatorio_proventos', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ano: f.ano, p_ativo_id: f.conta || null, p_titular: f.titular || null }), quemGera()]);
+        if (error) throw new Error(error.message);
+        const empresa = (typeof CONFIG_CLIENTE === 'object' && CONFIG_CLIENTE?.nomeEmpresa) || 'Empresa';
+        return { ...data, titular_nome: f.titularNome || null, empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: 'relatorios.investimentos', versao: data?.versao || 1, visao: 'caixa' };
     }
     if (ehInv(estado.tipo)) { // v1.29.0 — I3a: R2, R5 e R7 do mesmo modelo de dados (F31)
         const [{ data, error }, quem] = await Promise.all([dbAuth.rpc('fn_relatorio_investimentos', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ano: f.ano, p_ativo_id: f.conta || null, p_titular: f.titular || null }), quemGera()]);
@@ -3848,4 +3942,69 @@ async function baixarPlanilhaFichaImovel() {
         console.error('[rz] planilha da ficha', e);
         rzToast('Não consegui montar a planilha.', 'danger');
     }
+}
+
+// ---------------------------------------------------------------------------
+// v1.34.0 (16/12/2026, demanda 885410f9; PROTOTIPO_RELATORIOS_POR_RAMO_RAIZ v1.0.0, de acordo do Nicola 20:06) — catálogo da tela
+// Relatórios (antes renderCatalogoRelatorios no index): botões Geral · Imóveis · Investimentos · Comercial · Família no topo. Um ramo só
+// aparece se estiver ligado na empresa (rzRamoLiberado) — Comercial, que não é ramo, se algum relatório do Comercial estiver liberado.
+// A escolha fica guardada no aparelho. Dentro de cada botão, os grupos de sempre; o código de cada linha decide o cadeado.
+// ---------------------------------------------------------------------------
+const CAT_RAMOS = [['geral', 'Geral'], ['imoveis', 'Imóveis'], ['investimentos', 'Investimentos'], ['comercial', 'Comercial'], ['familia', 'Família']];
+const CAT_GRUPOS = [['M', 'Acompanhamento'], ['R', 'Resultados e caixa'], ['C', 'Cadastros'], ['S', 'Sócios e retiradas'], ['V', 'Comercial']];
+const CAT_CHAVE = 'rz_relatorios_ramo';
+const glob = nome => (typeof window !== 'undefined' && typeof window[nome] === 'function' ? window[nome] : null);
+function catalogoItens() {
+    const reps = typeof repasses !== 'undefined' && Array.isArray(repasses) ? repasses : []; // eslint-disable-line no-undef
+    const socios = [...new Set(reps.map(r => r.socio).filter(Boolean))];
+    const ex = t => () => abrirRelatorioExecutivo(t);
+    const com = [['pedidos', 'Pedidos do mês', 'receipt', 'Valor, ticket e a receber'], ['itens', 'Itens mais vendidos', 'trophy', 'Ranking com margem'], ['clientes', 'Faturamento por cliente', 'users', 'Total, ticket e recorrência'], ['ativos', 'Vendas por ponto de venda', 'store', 'O que cada ativo vende'], ['margem', 'Margem por item e safra', 'percent', 'Vendido, custo, frete e margem'], ['funil', 'Funil de interessados', 'filter', 'Cotação → pedido, conversão'], ['recebiveis', 'Recebíveis das vendas', 'wallet', 'A receber e em atraso'], ['entregas', 'Entregas', 'truck', 'Previstas, enviadas, entregues e frete'], ['precos', 'Preços e tabelas', 'tags', 'Vigentes e mudanças no mês']]
+        .map(([k, titulo, icone, sub]) => ({ r: 'comercial', g: 'V', codigo: 'comercial.rel_' + k, icone, titulo, sub, acao: ex('com_' + k) }));
+    return [
+        { r: 'imoveis', g: 'R', codigo: 'relatorios.resultados', icone: 'bar-chart-2', titulo: 'Resultados analítico', sub: 'PDF por imóvel e período', acao: () => glob('baixarRelatorioPdfLocal')?.() },
+        ...com,
+        { r: 'geral', g: 'R', codigo: 'relatorios.fluxo_caixa', icone: 'trending-up', titulo: 'Fluxo de caixa', sub: 'Previsto × realizado', acao: ex('fluxo') },
+        { r: 'geral', g: 'R', codigo: 'relatorios.gerencial', icone: 'pie-chart', titulo: 'Visão gerencial', sub: 'Por conta e por pessoa', acao: ex('gerencial') },
+        { r: 'geral', g: 'R', codigo: 'relatorios.executivo', icone: 'file-bar-chart', titulo: 'Relatório executivo', sub: 'Por ramo e consolidado', acao: ex('executivo') },
+        { r: 'geral', g: 'R', codigo: 'relatorios.patrimonio', icone: 'layers', titulo: 'Patrimônio do mês', sub: 'Evolução e composição', acao: ex('patrimonio') },
+        { r: 'geral', g: 'R', codigo: 'relatorios.investimentos', icone: 'sprout', titulo: 'Investimentos no patrimônio', sub: 'Quanto volta para os bens', acao: ex('investimentos') },
+        { r: 'investimentos', g: 'R', codigo: 'relatorios.investimentos_fgc', icone: 'landmark', titulo: 'Exposição ao FGC', sub: 'Quanto passa da garantia', acao: ex('fgc') },
+        { r: 'investimentos', g: 'R', codigo: 'relatorios.investimentos', icone: 'line-chart', titulo: 'Renda variável', sub: 'Posição e resultado', acao: ex('rv') },
+        { r: 'investimentos', g: 'R', codigo: 'relatorios.investimentos', icone: 'trending-up', titulo: 'Evolução da carteira', sub: 'Valor e ganho mês a mês', acao: ex('inv_evolucao') },
+        { r: 'investimentos', g: 'R', codigo: 'relatorios.investimentos', icone: 'coins', titulo: 'Proventos e rendimentos', sub: 'Recebido e a receber, ativo por ativo', acao: ex('inv_proventos') },
+        { r: 'investimentos', g: 'R', codigo: 'relatorios.investimentos', icone: 'receipt', titulo: 'Custos dos investimentos', sub: 'IR, IOF e taxas', acao: ex('inv_custos') },
+        { r: 'investimentos', g: 'R', codigo: 'relatorios.investimentos', icone: 'pie-chart', titulo: 'Índices, liquidez e projeção', sub: 'Índice, prazo e rendimento', acao: ex('inv_indices') },
+        { r: 'geral', g: 'S', codigo: 'relatorios.retiradas_extraordinarias', icone: 'sparkles', titulo: 'Retiradas extraordinárias', sub: 'Por pessoa, mês e ano', acao: ex('retiradas') },
+        { r: 'geral', g: 'S', codigo: 'relatorios.balanco_analitico', icone: 'scale', titulo: 'Balanço entre pessoas · analítico', sub: 'Saldo e extrato item a item', acao: ex('balanco_analitico') },
+        { r: 'geral', g: 'C', codigo: 'relatorios.ativos_por_pessoa', icone: 'building-2', titulo: 'Ativos e contratos por pessoa', sub: 'Parte no valor e na receita', acao: ex('ativos_pessoa') },
+        { r: 'geral', g: 'C', codigo: 'relatorios.cadastro_carteira', icone: 'sheet', titulo: 'Cadastro da carteira', sub: 'Em tela e planilha', acao: () => abrirRelatorioCadastroCarteira() },
+        { r: 'geral', g: 'C', codigo: 'relatorios.cadastro_partes', icone: 'contact', titulo: 'Cadastro de partes e pessoas', sub: 'Em tela e planilha', acao: () => abrirRelatorioCadastroPartes() },
+        { r: 'geral', g: 'M', codigo: 'relatorios.acompanhamento_mes', icone: 'calendar-check', titulo: 'Acompanhamento do mês', sub: 'Recebimentos e despesas', acao: () => abrirRelatorioAcompanhamentoMes() },
+        { r: 'imoveis', g: 'M', codigo: 'relatorios.ficha_imovel', icone: 'building', titulo: 'Ficha financeira do imóvel', sub: 'O ano de cada imóvel', acao: ex('ficha_imovel') },
+        { r: 'familia', g: 'M', codigo: 'ciclos.ver', icone: 'plane', titulo: 'Viagens', sub: 'Dias e custos de cada viagem', acao: ex('viagens') },
+        { r: 'geral', g: 'S', codigo: 'relatorios.distribuicao', icone: 'users', titulo: 'Distribuição aos sócios', sub: socios.length ? `PDF por sócio · ${socios.length} sócio${socios.length > 1 ? 's' : ''}` : 'PDF por sócio',
+          acao: () => glob('abrirSheetAcoes')?.({ titulo: 'Distribuição aos sócios', sub: 'Escolha o sócio', acoes: socios.length ? socios.map(sc => ({ icone: 'user', titulo: sc, codigo: 'relatorios.distribuicao', aoTocar: () => glob('exportarRelatorioSocioPDF')?.(sc) })) : [{ icone: 'info', titulo: 'Sem distribuição ainda', aoTocar: () => {} }] }) },
+    ];
+}
+export function renderCatalogoRelatorios() {
+    const el = document.getElementById('lista-relatorios'); if (!el) return;
+    const itens = catalogoItens(), pode1 = c => (typeof podeUsar === 'function' ? podeUsar(c) : { ok: true }); // eslint-disable-line no-undef
+    const ligado = r => r === 'geral' || (r === 'comercial' ? itens.some(it => it.r === 'comercial' && pode1(it.codigo).ok)
+        : (typeof rzRamoLiberado === 'function' ? rzRamoLiberado(r) : true)); // eslint-disable-line no-undef
+    const ramos = CAT_RAMOS.filter(([r]) => ligado(r) && itens.some(it => it.r === r));
+    let sel = null; try { sel = localStorage.getItem(CAT_CHAVE); } catch (e) { sel = null; }
+    if (!ramos.some(([r]) => r === sel)) sel = 'geral';
+    const e1 = s => (typeof rzEsc === 'function' ? rzEsc(s) : esc(s)); // eslint-disable-line no-undef
+    const linha = it => { const i = itens.indexOf(it), b = pode1(it.codigo);
+        return `<div class="rz-row rz-link ${b.ok ? '' : 'rz-off'}" data-rel="${i}"><div class="rz-ic"><svg data-lucide="${b.ok ? it.icone : 'lock'}"></svg></div><div class="rz-tx"><b>${e1(it.titulo)}</b><span>${e1(b.ok ? it.sub : b.textoCurto)}</span></div><svg data-lucide="chevron-right" class="rz-chev"></svg></div>`; };
+    const desenhar = () => {
+        const doRamo = itens.filter(it => it.r === sel);
+        el.innerHTML = (ramos.length > 1 ? `<div class="rz-chips" style="margin:2px 0 6px">${ramos.map(([r, n]) => `<button type="button" class="rz-chip${r === sel ? ' rz-on' : ''}" data-rel-ramo="${r}">${n}</button>`).join('')}</div>` : '')
+            + CAT_GRUPOS.filter(([g]) => doRamo.some(it => it.g === g)).map(([g, n]) => `<div class="rz-group">${n}</div><div class="rz-card rz-list">${doRamo.filter(it => it.g === g).map(linha).join('')}</div>`).join('');
+        el.querySelectorAll('[data-rel-ramo]').forEach(b => b.addEventListener('click', () => { sel = b.dataset.relRamo; try { localStorage.setItem(CAT_CHAVE, sel); } catch (e) { /* aparelho sem storage */ } desenhar(); }));
+        el.querySelectorAll('[data-rel]').forEach(r => r.addEventListener('click', () => { const it = itens[Number(r.dataset.rel)];
+            if (typeof rzMostrarBloqueio === 'function' && rzMostrarBloqueio(it.codigo)) return; it.acao(); })); // eslint-disable-line no-undef
+        if (typeof rzIcones === 'function') rzIcones(); // eslint-disable-line no-undef
+    };
+    desenhar();
 }

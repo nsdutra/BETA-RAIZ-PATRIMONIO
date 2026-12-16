@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.6) — raiz.css 1.42.1: Agenda e Resumo do Financeiro alinhados (dem eaeb34b6).
+------------------------------------------------------------------
+Versões anteriores (v1.499.5 … v1.499.5): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.5) — import map: resultados 2.39.0 (Hoje carrega uma vez e os cards se encaixam em colunas; dem eaeb34b6).
 ------------------------------------------------------------------
 Versões anteriores (v1.499.4 … v1.499.4): CHANGELOG_APP.md, na raiz do
