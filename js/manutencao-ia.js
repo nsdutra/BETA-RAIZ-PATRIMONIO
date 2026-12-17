@@ -1,6 +1,12 @@
 // ============================================================================
 // manutencao-ia.js — Raiz Patrimônio · Plano de manutenção com a IA (casa) e Consultor do carro
-// Versão: 1.0.0 · 10/12/2026
+// Versão: 1.1.0 · 16/12/2026
+//
+// v1.1.0 (16/12/2026, sessão 20261216-2320-manutencao-ia, demanda e6e83aa1; pedido do Nicola 16/12 23:15) — ESPERA no padrão
+// das leituras da Raiz IA (rzProgressoLeitura do raiz-ui.js, como o "Descobrir o que é"): passos, barra e relógio "12 s ·
+// costuma levar até 30 s", em vez do texto parado "leva uns 30 segundos". Enquanto a IA trabalha, o rodapé some (não dá para
+// pedir duas vezes). Ao terminar, o selo do plano mostra quanto levou ("pronto em 18 s"), com o tempo_ms da Edge 1.1.0.
+// A falha também diz quanto tempo passou.
 //
 // v1.0.0 (10/12/2026, sessão 20261210-1940-manutencao-ia, demanda e6e83aa1; PLANO_EXECUCAO_MANUTENCAO_PREVENTIVA_IA_RAIZ v1.2.0, de acordo
 // do Nicola 10/12 19:51 e 20:04) — criação. Aberto pelo "Plano com a IA" do programa Manutenção (casa) e Veículo (carro): lê o último
@@ -9,7 +15,9 @@
 // Carro sem marca e modelo: só o aviso para preencher, sem chamar a IA (decisão do Nicola 10/12 19:51).
 // O módulo não grava em tabela: km e garantia vão pelo salvarDados do chamador (api.atualizarAtivo).
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
+
+import { rzProgressoLeitura } from './raiz-ui.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const g = (nome) => (typeof window !== 'undefined' && typeof window[nome] === 'function') ? window[nome] : null;
@@ -58,14 +66,29 @@ async function chamar(corpo) {
 async function carregar(acao) {
     if (!st) return;
     const b = st.sheet.querySelector('.rz-sh-b');
-    if (acao === 'gerar' && b) { b.innerHTML = carregandoHtml('Montando o plano… leva uns 30 segundos.'); icones(); }
+    let prog = null, t = null;
+    const inicio = Date.now();
+    if (acao === 'gerar' && b) {
+        // v1.1.0 — espera no padrão das leituras da Raiz IA: passos, barra e relógio; rodapé fora para não pedir duas vezes
+        st.sheet.querySelector('.rz-sh-f')?.remove();
+        b.innerHTML = '<div data-mi-espera></div>';
+        const carro = st.dados?.tipo === 'carro';
+        prog = rzProgressoLeitura({ alvo: b.querySelector('[data-mi-espera]'), passos: [carro ? 'Lendo modelo, ano, km e garantia' : 'Lendo a casa, a apólice e os itens',
+            'Raiz IA montando o plano dos próximos 12 meses', 'Conferindo datas e itens'], passoIa: 1, tempoTipicoS: 30 });
+        prog.passo(0);
+        t = setTimeout(() => prog.passo(1), 600);
+    }
     try {
         const d = await chamar({ acao, ativo_id: st.ativo.id });
         if (acao === 'gerar' && d && !d.ok && !d.falta_dados) throw new Error(d.mensagem || 'Não consegui montar o plano agora.');
+        if (prog) { clearTimeout(t); prog.passo(2); prog.fim(); }
         st.dados = { ...(st.dados || {}), ...d };
+        if (acao === 'gerar') st.dados.levou_s = Math.max(1, Math.round((d?.tempo_ms ?? (Date.now() - inicio)) / 1000));
         if (acao === 'gerar' && d?.aviso) aviso(d.aviso, 'info');
     } catch (e) {
-        if (b) b.innerHTML = vazioHtml('alert-circle', e?.message || String(e));
+        if (prog) { clearTimeout(t); prog.fim(); }
+        const s = Math.round((Date.now() - inicio) / 1000);
+        if (b) b.innerHTML = vazioHtml('alert-circle', (e?.message || String(e)) + (prog ? ` (depois de ${s} s)` : ''));
         rodape(); icones();
         return;
     }
@@ -92,7 +115,7 @@ function desenhar() {
                 : 'Não achei apólice residencial vigente ligada a esta casa: o plano sai com sugestões gerais. Ligue a apólice para usar os serviços do seguro.');
         h += vazioHtml('sparkles', txt);
     } else {
-        h += `<div class="rz-card rz-ia" style="padding:14px 16px"><span class="rz-ia-tag"><svg data-lucide="sparkles"></svg>${p.situacao === 'aprovado' ? 'Plano aprovado' : 'Plano proposto'} · ${esc(dataBR(p.gerado_em))}</span>
+        h += `<div class="rz-card rz-ia" style="padding:14px 16px"><span class="rz-ia-tag"><svg data-lucide="sparkles"></svg>${p.situacao === 'aprovado' ? 'Plano aprovado' : 'Plano proposto'} · ${esc(dataBR(p.gerado_em))}${d.levou_s ? ' · pronto em ' + d.levou_s + ' s' : ''}</span>
             ${p.resumo ? `<p class="rz-desc" style="margin:8px 0 0">${esc(p.resumo)}</p>` : ''}</div>`;
         let mes = '';
         const linhas = (p.itens || []).map((it, i) => {
