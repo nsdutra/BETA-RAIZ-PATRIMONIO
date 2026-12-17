@@ -1,6 +1,13 @@
 // ============================================================================
 // investimentos-rv.js — Raiz Patrimônio · Ramo Investimentos · renda variável (ações, BDR, ETF e fundos imobiliários)
-// Versão: 1.11.0 · 06/12/2026
+// Versão: 1.12.0 · 16/12/2026
+//
+// v1.12.0 (16/12/2026, sessão 20261216-2315-proventos-completar, demanda 885410f9; FICHA_COMPLETAR_PROVENTOS_APOS_COMPRA_RAIZ v1.0.0 e
+// PROTOTIPO_COMPLETAR_PROVENTOS_RAIZ v1.0.0, de acordo do Nicola 16/12 23:11) — "Proventos já pagos": depois de lançar uma compra com data
+// passada (Registrar movimento, nova aplicação ou várias compras e vendas) a Raiz confere na brapi os proventos com data-com desde a compra
+// e pagamento até hoje (edge cotacoes-captura 1.10.0, modo completar) e mostra os que faltam já marcados; "Lançar N" grava como realizado.
+// Linha com bonificação ou desdobramento depois da data-com vem desmarcada ("valor a conferir"). Novo item "Conferir proventos" no
+// Registrar movimento da ação/FII. Exporta conferirProventos para o print em lote e para a conta. Versão anterior: 1.11.0
 //
 // v1.11.0 (06/12/2026, sessão 20261206-1620-leitura-rotina-sozinha, demanda 885410f9; Nicola 06/12 16:16 "Não deveria ter duas etapas") —
 // marcar o FII já liga a rotina "Relatórios gerenciais dos FIIs" da empresa e desmarcar o último a desliga (migration
@@ -26,17 +33,11 @@
 // do Nicola 06/12 14:36) — relatório do gestor a pedido, FII a FII: "Ler relatório do gestor" (Raiz IA, espera padrão das leituras,
 // conferência com Confirmar / Não confere e "Guardar o relatório em Documentos"), "Projeção dos rendimentos" (6 meses do FII) e a
 // leitura automática do FII, chamados pelo ⋮ do card Valor. Versão anterior: 1.7.0
-//
-// v1.7.0 (06/12/2026, sessão 20261206-0010-rv-relatorios, demanda 885410f9; F62 v2 e F66 do PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.12.0, ideia
-// do Nicola 06/12 00:00 "deixar isto no lançamento do investimento em aberto ... um card que mostre seu tipo e estrutura e a projeção e um
-// botão confirmar ou não") — FII em aberto ganha no Resumo o card "Gestor e estrutura": segmento, composição e valor patrimonial (informe
-// da CVM) e a leitura do relatório gerencial (orientação de proventos com o trecho e a página, indexadores, aluguéis e FIIs de dentro),
-// com Confirmar e Não confere; a confirmação vale para o código na empresa. Versão anterior: 1.6.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.6.0 … v1.6.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.7.0 … v1.7.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.11.0';
+export const VERSAO = '1.12.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -613,8 +614,9 @@ async function abrirCompraVenda(con, p, tipo, pre = null) {
             try { r = await registrar(con, { tipo, data: d, quantidade: q, preco: pr, taxas: tx, obs: val('rv-o').trim() || null, conta: inv.contaLida('rv-k', contasInfo) }); }
             catch (e) { toast((pre?.feito ? 'O antigo já foi excluído: confira e salve de novo. ' : '') + (e?.message || 'Não consegui registrar.'), 'erro'); return false; }
             const msg = venda ? `Venda registrada · resultado ${sinal(r?.resultado)}` : 'Compra registrada';
-            if (pre?.contaVolta && typeof window.abrirFichaAtivoNoChip === 'function') { toast(msg, 'sucesso'); window.abrirFichaAtivoNoChip(pre.contaVolta, 'movimento'); return true; }
-            await depois(con, msg); return true;
+            const conferir = !venda && ehPassada(d) ? () => conferirProventos({ clienteId: con.clienteId, contratoIds: [con.id], sub: codigo(con), silencioso: true, aoConcluir: () => depois(con, 'Financeiro atualizado') }) : null; // v1.12.0
+            if (pre?.contaVolta && typeof window.abrirFichaAtivoNoChip === 'function') { toast(msg, 'sucesso'); window.abrirFichaAtivoNoChip(pre.contaVolta, 'movimento'); if (conferir) setTimeout(conferir, 400); return true; }
+            await depois(con, msg); if (conferir) setTimeout(conferir, 400); return true;
         } });
     setTimeout(() => {
         const box = document.getElementById('rv-conta');
@@ -734,11 +736,53 @@ export async function abrirRegistrarRV(con, { rendimento, taxa, despesa } = {}) 
         { icone: 'refresh-cw', titulo: 'Atualizar cotação', sub: 'Preço da bolsa agora', codigo: 'cofre.editar', aoTocar: () => atualizarCotacoes(con) },
         { icone: 'clipboard', titulo: 'Colar preços', sub: 'Da sua planilha', codigo: 'cofre.editar', aoTocar: () => abrirColarPrecos(con.clienteId, () => depois(con, 'Preços gravados')) },
         { icone: 'sprout', titulo: 'Rendimento', sub: 'Dividendos, JCP, FII', codigo: 'cofre.editar', aoTocar: () => rendimento?.() },
+        ...(sem ? [] : [{ icone: 'search-check', titulo: 'Conferir proventos', sub: 'Já pagos e fora do Financeiro', codigo: 'cofre.editar', aoTocar: () => conferirDoContrato(con, () => depois(con, 'Financeiro atualizado')) }]), // v1.12.0
         { icone: 'git-branch', titulo: 'Evento da posição', sub: 'Emissão, bonificação…', codigo: 'cofre.editar', aoTocar: () => abrirEventoPosicao(con, p) },
         { icone: 'receipt', titulo: 'Taxa ou custódia', sub: 'Cobrada à parte', codigo: 'cofre.editar', aoTocar: () => taxa?.() },
         ...(despesa ? [{ icone: 'arrow-up-right', titulo: 'Outra despesa', sub: 'Saída ligada à conta', codigo: 'saidas.registrar', aoTocar: despesa }] : []),
     ] });
 }
+
+// ---------------------------------------------------------------------------------------------------- proventos já pagos (v1.12.0)
+// alvo: { clienteId, contratoIds?, ativoId?, sub, silencioso, aoConcluir }. silencioso: sem aviso quando não falta nada (depois da compra).
+export async function conferirProventos(alvo) {
+    if (!alvo?.clienteId) return;
+    if (typeof podeUsar === 'function' && !podeUsar('cofre.editar')) { if (!alvo.silencioso) bloqueado(); return; }
+    const corpo = { fonte: 'brapi', modo: 'completar', cliente_id: alvo.clienteId, simular: true,
+        ...(alvo.contratoIds?.length ? { contrato_ids: alvo.contratoIds } : {}), ...(alvo.ativoId ? { ativo_id: alvo.ativoId } : {}) };
+    if (!alvo.silencioso) toast('Conferindo proventos na brapi…', 'info');
+    const { data, error } = await db().functions.invoke('cotacoes-captura', { body: corpo });
+    if (error || data?.erro) { if (!alvo.silencioso) toast(data?.erro || 'Não consegui conferir agora.', 'erro'); return; }
+    const itens = data?.itens || [];
+    if (!itens.length) { if (!alvo.silencioso) toast('Nenhum provento faltando', 'sucesso'); return; }
+    const marc = new Set(itens.filter(i => !i.conferir).map(i => i.chave));
+    const total = () => itens.filter(i => marc.has(i.chave)).reduce((t, i) => t + Number(i.valor || 0), 0);
+    const rotulo = () => { const b = document.getElementById('rz-sheet-salvar'); if (b) b.textContent = marc.size ? `Lançar ${marc.size}` : 'Nada marcado'; const t = document.getElementById('pv-total'); if (t) t.textContent = `${marc.size} de ${itens.length} marcados · ${moeda(total())}`; };
+    const linhaPv = (i) => `<label class="rz-row" style="cursor:pointer"><input type="checkbox" data-pv="${esc(i.chave)}" ${marc.has(i.chave) ? 'checked' : ''} style="width:20px;height:20px;flex:none;margin-right:10px;accent-color:var(--pine)">
+        <div class="rz-tx"><b>${esc(i.codigo)} · ${esc(i.tipo)} · ${esc(moeda(i.valor))}</b>
+        <span>Pago em ${esc(dataBR(i.pagamento))} · data-com ${esc(dataBR(i.data_com))} · ${esc(qtd(i.quantidade))} × R$ ${esc(Number(i.por_cota).toLocaleString('pt-BR', { maximumFractionDigits: 4 }))}${i.categoria === 'inv_jcp' ? ' · líquido de 15% de IR' : ''}</span>
+        ${i.conferir ? '<span style="color:var(--warn,#b7791f)">Valor a conferir: houve bonificação ou desdobramento depois da data-com</span>' : ''}</div></label>`;
+    const cods = [...new Set(itens.map(i => i.codigo))];
+    abrirSheetForm({ titulo: 'Proventos já pagos', sub: alvo.sub || (cods.length === 1 ? cods[0] : `${cods.length} códigos`), rotuloSalvar: `Lançar ${marc.size}`, empilhar: true,
+        corpo: `<p class="rz-desc">Pagos depois da sua compra e que ainda não estão no Financeiro. Ficam como recebidos na data do pagamento.</p>
+            <div class="rz-list">${itens.map(linhaPv).join('')}</div>
+            <p class="rz-desc" id="pv-total"></p>
+            <p class="rz-desc">Fonte: brapi. Os desmarcados ficam de fora e podem ser lançados à mão em Rendimento.</p>`,
+        aoSalvar: async () => {
+            if (!marc.size) { toast('Marque ao menos um provento.', 'erro'); return false; }
+            const { data: g, error: eg } = await db().functions.invoke('cotacoes-captura', { body: { ...corpo, simular: false, chaves: [...marc] } });
+            if (eg || g?.erro) { toast(g?.erro || 'Não consegui lançar.', 'erro'); return false; }
+            const n = Number(g?.gravados || 0), err = (g?.erros || []).length;
+            toast(`${n} ${n === 1 ? 'provento lançado' : 'proventos lançados'}${err ? ` · ${err} com erro` : ''}`, err ? 'aviso' : 'sucesso');
+            await alvo.aoConcluir?.(); return true;
+        } });
+    setTimeout(() => {
+        document.querySelectorAll('[data-pv]').forEach(cb => cb.addEventListener('change', () => { cb.checked ? marc.add(cb.dataset.pv) : marc.delete(cb.dataset.pv); rotulo(); }));
+        rotulo(); icones();
+    }, 0);
+}
+const ehPassada = (d) => d && String(d).slice(0, 10) < hoje();
+const conferirDoContrato = (con, aoConcluir) => conferirProventos({ clienteId: con.clienteId, contratoIds: [con.id], sub: codigo(con), aoConcluir });
 
 // ---------------------------------------------------------------------------------------------------- Nova aplicação (tela 7)
 // criar(r) cria o contrato pelo caminho comum (investimentos.js) e devolve o id; aqui só a primeira posição
@@ -764,7 +808,9 @@ export async function abrirNovaRV(a, t, { campos, ctx, nc, cat, criar, aoConclui
             try { id = await criar(r); } catch (e) { toast(e?.message || 'Não consegui criar a aplicação.', 'erro'); return false; }
             try { await registrar({ id }, com === 'posicao' ? { tipo: 'posicao_inicial', data, quantidade: q, preco: pr } : { tipo: 'compra', data, quantidade: q, preco: pr, taxas: tx }); }
             catch (e) { toast(`A aplicação foi criada, mas a ${com === 'posicao' ? 'posição' : 'compra'} não: ${e?.message || 'erro'}. Registre pela ficha.`, 'erro'); aoConcluir?.(); return true; }
-            toast('Aplicação criada', 'sucesso'); aoConcluir?.(); return true;
+            toast('Aplicação criada', 'sucesso'); aoConcluir?.();
+            if (com === 'compra' && ehPassada(data)) setTimeout(() => conferirProventos({ clienteId: a.cliente_id, contratoIds: [id], sub: r.dados.ticker, silencioso: true, aoConcluir }), 400); // v1.12.0
+            return true;
         } });
     setTimeout(() => {
         nc.ligarCampos(document, campos, ctx); cat.ligarInfos(document, campos);
@@ -864,7 +910,9 @@ export function abrirLote(a, aoConcluir) {
             if (error) { toast(error.message || 'Não consegui conferir.', 'erro'); return false; }
             if (gravar && data?.gravado) {
                 toast(`${data.ok} ${data.ok === 1 ? 'operação lançada' : 'operações lançadas'}${data.novos ? ` · ${data.novos} ${data.novos === 1 ? 'aplicação nova' : 'aplicações novas'}` : ''}`, 'sucesso');
-                aoConcluir?.(); return true;
+                aoConcluir?.();
+                if (it.some(x => x.operacao !== 'venda' && x.op !== 'venda' && ehPassada(x.data))) setTimeout(() => conferirProventos({ clienteId: a.cliente_id, ativoId: a.id, sub: a.nome_exibicao, silencioso: true, aoConcluir }), 400); // v1.12.0
+                return true;
             }
             conferido = data; assinatura = sig; mostrarConferencia(data); marcarMudou();
             if (data?.erros) toast('Há linhas com erro: veja a conferência.', 'erro');

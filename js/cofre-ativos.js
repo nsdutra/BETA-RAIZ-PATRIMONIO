@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.177.1 · 09/12/2026
+// Versão: 1.178.0 · 16/12/2026
+//
+// v1.178.0 (16/12/2026, sessão 20261216-2315-proventos-completar, demanda 885410f9; FICHA_COMPLETAR_PROVENTOS_APOS_COMPRA_RAIZ v1.0.0, de acordo
+//   do Nicola 16/12 23:11) — o ⋮ da conta de investimento ganha "Conferir proventos da carteira": proventos já pagos (brapi) que faltam no
+//   Financeiro, de todas as ações e FIIs da conta (investimentos-rv.js conferirProventos). Versão anterior: 1.177.1
 //
 // v1.177.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
 //   Versão anterior: 1.177.0
@@ -16,15 +20,11 @@
 // v1.175.0 (29/11/2026, sessão 20261129-1610-investimentos-p1-p5, demanda 885410f9; de acordo do Nicola 29/11 16:03, P4) — a conta de
 //   investimento deixa de mostrar o card "Indicadores do ano" (resultado, receita, tributos, manutenção…), feito para imóvel: ela já
 //   tem o card Indicadores próprio (rendimento, ganho, rentabilidade, comparação com CDI e IPCA). Versão anterior: 1.174.0
-//
-// v1.174.0 (28/11/2026, sessão 20261128-0050-lupa-global, demanda c0e5dcbc; FICHA_BUSCA_E_FILTRO_DAS_TELAS_RAIZ v1.3.0, Nicola 28/11
-//   00:47: a busca olha nome, locatário, partes, itens abertos, endereço…) — a lista de Ativos (e o grupo Ativos da busca geral)
-//   também acha o bem pelo endereço: rua, número, bairro e cidade. Versão anterior: 1.173.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.173.0 … v1.173.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.174.0 … v1.174.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.177.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.178.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -2312,6 +2312,8 @@ export async function abrirAcoesAtivo() {
             { icone: 'sparkles', tipo: 'ia', titulo: 'Raiz IA', sub: 'Pergunte ou registre', aoTocar: () => abrirRaizIaDoAtivo(a) },
             ...(ehContaInvestimento(a) ? [{ icone: 'file-up', tipo: 'ia', titulo: 'Ler print ou extrato', codigo: 'cofre.editar', sub: 'Saldos pela tela do banco',
                 aoTocar: () => import('./investimentos.js').then(m => m.abrirLerPrintDaConta(a)) }] : []), // v1.176.0
+            ...(ehContaInvestimento(a) ? [{ icone: 'search-check', titulo: 'Conferir proventos da carteira', codigo: 'cofre.editar', sub: 'Já pagos e fora do Financeiro',
+                aoTocar: () => import('./investimentos-rv.js').then(m => m.conferirProventos({ clienteId: a.cliente_id, ativoId: a.id, sub: a.nome_exibicao })) }] : []), // v1.178.0
             ...acoes.filter(x => !situacaoAntiga.includes(x)),
             { icone: 'calendar-days', titulo: calendarioLigado(a) ? 'Ocultar calendário' : 'Exibir calendário', codigo: 'cofre.editar', sub: 'Card no chip Usos e contratos', aoTocar: () => alternarCalendarioAtivo(a) }, // v1.154.0
         ] },

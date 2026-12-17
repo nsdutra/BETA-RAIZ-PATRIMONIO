@@ -1,6 +1,10 @@
 // ============================================================================
 // investimentos-print.js — Raiz Patrimônio · Ramo Investimentos · Ler print ou extrato
-// Versão: 1.2.0 · 09/12/2026
+// Versão: 1.3.0 · 16/12/2026
+//
+// v1.3.0 (16/12/2026, sessão 20261216-2315-proventos-completar, demanda 885410f9; FICHA_COMPLETAR_PROVENTOS_APOS_COMPRA_RAIZ v1.0.0, de acordo
+//   do Nicola 16/12 23:11) — depois de "Confirmar N" com compras de ações e FIIs, abre "Proventos já pagos" com os que faltam no Financeiro
+//   (investimentos-rv.js conferirProventos); se não falta nada, não aparece. Versão anterior: 1.2.0
 //
 // v1.2.0 (09/12/2026, sessão 20261209-1330-rv-indicadores, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.19.0, ficha F73; Nicola
 //   09/12 13:26 "deixe a parte dos ativos identificados e uma forma de marcar, ajustar o que precisa e confirmar a carga em lote" e 13:35
@@ -19,7 +23,7 @@
 //   aplicação), o que é novo (abre a Nova aplicação já preenchida) e o que não veio no print. Gravar registra o saldo de cada
 //   aplicação marcada pela F3 (origem Print), via fn_investimentos_print_conferir. O arquivo não fica guardado.
 // ============================================================================
-export const VERSAO = '1.2.0';
+export const VERSAO = '1.3.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -157,7 +161,9 @@ export function abrirLerPrint(a, { aoConcluir, abrirNova } = {}) {
                 }
                 if (falhas.length) console.warn('Print em lote:', falhas.join(' | '));
                 toast(`${ok} ${ok === 1 ? 'item gravado' : 'itens gravados'}${erros ? ` · ${erros} com erro` : ''}`, erros ? 'aviso' : 'sucesso');
-                aoConcluir?.(); return true;
+                aoConcluir?.();
+                if (ops.some(o => o.operacao !== 'venda')) setTimeout(() => import('./investimentos-rv.js').then(m => m.conferirProventos({ clienteId: a.cliente_id, ativoId: a.id, sub: a.nome_exibicao, silencioso: true, aoConcluir })), 400); // v1.3.0
+                return true;
             }
             if (!arquivos.length) { toast('Escolha ao menos um print ou o PDF.', 'erro'); return false; }
             const prog = window.rzProgressoLeitura ? window.rzProgressoLeitura({ alvo: document.getElementById('ip-prog'), passoIa: 1, tempoTipicoS: 30,
