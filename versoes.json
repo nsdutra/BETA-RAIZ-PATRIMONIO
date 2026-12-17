@@ -1,6 +1,6 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-17T02:16:32",
+  "gerado_em": "2026-12-17T02:47:02",
   "arquivos": {
     "index.html": "1.499.12",
     "sw.js": "3.6",
@@ -90,14 +90,14 @@
     "js/hoje-favoritos.js": "1.2.0",
     "js/hoje-familia.js": "1.0.1",
     "js/hoje-leve.js": "1.0.0",
-    "js/manutencao-ia.js": "1.0.0",
+    "js/manutencao-ia.js": "1.1.0",
     "js/nota-raiz.js": "1.0.1",
     "tailwind-raiz.css": "1.0.0",
     "tailwind-raiz.fonte.css": "1.0.0"
   },
   "detalhes": {
     "index.html": {
-      "linhas": 15240,
+      "linhas": 15239,
       "funcoes": 80
     },
     "sw.js": {
@@ -449,7 +449,7 @@
       "funcoes": 7
     },
     "js/manutencao-ia.js": {
-      "linhas": 179,
+      "linhas": 202,
       "funcoes": 12
     },
     "js/nota-raiz.js": {
