@@ -1,6 +1,11 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.34.0 · 16/12/2026
+// Versão: 1.34.1 · 18/12/2026
+//
+// v1.34.1 (18/12/2026, sessão 20261218-1900-relatorio-quebra, demanda 885410f9; pedido do Nicola 18/12 18:55 "ajustar esta formatação pra
+//   não quebrar campo nenhum") — no celular as tabelas quebravam palavras e datas no meio (02/04/ | 2027) porque a célula usava
+//   overflow-wrap:anywhere. Passa a quebrar só entre palavras (break-word) e as células de data ganham a classe dt (não quebram).
+//   Vale para todos os relatórios deste módulo. Versão anterior: 1.34.0
 //
 // v1.34.0 (16/12/2026, sessão 20261216-2010-rel-proventos, demanda 885410f9; pedido do Nicola 16/12 19:58–20:05, protótipos
 //   PROTOTIPO_RELATORIO_PROVENTOS_MES_A_MES_RAIZ v1.2.0 e PROTOTIPO_RELATORIOS_POR_RAMO_RAIZ v1.0.0, de acordo 20:06 "pode fazer") —
@@ -28,21 +33,15 @@
 //   (aplicações, resgates, rendimento, proventos pagos, valorização e queda informada dos bens), composição, Investimentos por conta e
 //   por tipo, e a qualidade do dado (data e idade de cada avaliação, bens sem valor). Filtros: período, ramo e consolidado ou
 //   detalhado; tela, PDF e planilha. Dados de fn_relatorio_patrimonio. Versão anterior: 1.30.0
-//
-// v1.30.0 (03/12/2026, sessão 20261203-0850-investimentos-h-p, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.5.0, F50,
-//   PROTOTIPO_INVESTIMENTOS_I5_H_P v1.1.0, de acordo do Nicola 03/12 09:28 e 09:34) — relatório novo "Índices, liquidez e projeção"
-//   (tipo inv_indices, relatorios.investimentos): distribuição da carteira por índice com taxa média e equivalente ao ano, liquidez
-//   por ano de vencimento com o acumulado, o realizado de 12 meses e a projeção de 12 meses e 5 anos contra CDI e IPCA (premissas do
-//   Focus, do Banco Central). Situação de hoje, filtro de conta; tela, PDF e planilha. Dados de fn_relatorio_investimentos_indices.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.29.0 … v1.29.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.30.0 … v1.30.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.34.0';
+export const VERSAO = '1.34.1';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -249,7 +248,7 @@ function montarFluxo(d) {
     const p3 = `
       ${secao(`4. Próximos 30 dias · ${compacto(av.a_pagar)} a pagar e ${compacto(av.a_receber)} a receber`, `Vencimentos de ${dma(av.de || d.hoje)} a ${dma(av.ate || d.hoje)} · maiores valores · R$`)}
       <table><thead><tr><th>Vencimento</th><th>Descrição</th><th class="hm">Conta</th><th class="n">A receber</th><th class="n">A pagar</th></tr></thead><tbody>${
-        itensAv.map(i => `<tr><td>${dma(i.dia)}</td><td>${esc(i.descricao)}</td><td class="hm">${esc(i.conta || '')}</td><td class="n">${i.dir === 'entrada' ? tab(i.valor) : ''}</td><td class="n">${i.dir === 'saida' ? tab(i.valor) : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="mut">Nada vence nos próximos 30 dias.</td></tr>'
+        itensAv.map(i => `<tr><td class="dt">${dma(i.dia)}</td><td>${esc(i.descricao)}</td><td class="hm">${esc(i.conta || '')}</td><td class="n">${i.dir === 'entrada' ? tab(i.valor) : ''}</td><td class="n">${i.dir === 'saida' ? tab(i.valor) : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="mut">Nada vence nos próximos 30 dias.</td></tr>'
       }${resto > 0 ? `<tr><td colspan="2" class="mut">Demais vencimentos (${resto})</td><td class="hm"></td><td class="n">${tab(num(av.a_receber) - somaListados)}</td><td class="n">${tab(num(av.a_pagar) - somaListadosP)}</td></tr>` : ''}<tr class="tot"><td colspan="2">Total dos próximos 30 dias</td><td class="hm"></td><td class="n">${tab(av.a_receber)}</td><td class="n">${tab(av.a_pagar)}</td></tr></tbody></table>
       ${num(at.qtd_receber) + num(at.qtd_pagar) > 0 ? `<div class="box"><b>Em atraso no período:</b> ${num(at.qtd_receber)} a receber (${brl(at.a_receber)}) e ${num(at.qtd_pagar)} a pagar (${brl(at.a_pagar)}). ${(at.itens || []).slice(0, 3).map(i => esc(i.descricao) + ' · ' + brl(i.valor) + ' · venceu em ' + dma(i.dia)).join('; ')}.</div>` : ''}
       <div class="notes">
@@ -374,7 +373,7 @@ function montarGerencial(d) {
       ${secao(`4. Saídas · ${cats.length ? cats.slice(0, 2).map(c => c.nome).join(' e ') + ' lideram as saídas' : 'Nenhuma saída no mês'}`, `Saídas de ${comp(d.competencia)} por categoria · R$ · ordem por valor`)}
       ${barrasH(cats.slice(0, 8).map((c, i) => ({ l: c.nome, v: num(c.valor), g: i >= 6 })), x => brl(x.v) + ' · ' + pct(totCat ? x.v / totCat * 100 : 0))}
       ${secao(`5. Pago da própria conta · ${pagos.length ? compacto(pagos.reduce((s, x) => s + num(x.valor), 0)) + ' pagos por conta de pessoa' : 'nenhuma despesa paga por conta de pessoa'}`, `Despesas de ${comp(d.competencia)} pagas por conta de pessoa · R$`)}
-      ${pagos.length ? `<table><thead><tr><th>Data</th><th>Descrição</th><th class="n">Valor</th><th class="hm">Paga por</th></tr></thead><tbody>${pagos.map(x => `<tr><td>${x.dia ? dma(x.dia) : ''}</td><td>${esc(x.descricao)}</td><td class="n">${tab(x.valor)}</td><td class="hm">${esc(x.conta)}</td></tr>`).join('')}</tbody></table>` : ''}
+      ${pagos.length ? `<table><thead><tr><th>Data</th><th>Descrição</th><th class="n">Valor</th><th class="hm">Paga por</th></tr></thead><tbody>${pagos.map(x => `<tr><td class="dt">${x.dia ? dma(x.dia) : ''}</td><td>${esc(x.descricao)}</td><td class="n">${tab(x.valor)}</td><td class="hm">${esc(x.conta)}</td></tr>`).join('')}</tbody></table>` : ''}
       <div class="notes">
         <p><b>Notas.</b></p>
         <p><b>Visão competência:</b> receita e despesa pelo mês a que se referem, só o que foi recebido ou pago. O Fluxo de caixa usa a data do dinheiro e dá números diferentes (REL-04).</p>
@@ -610,7 +609,8 @@ const CSS = `
 .rzrel.m .page h4{font-size:var(--fs-card);color:var(--ink,#17211e)}.rzrel.m .page .hu{font-size:var(--fs-min)}
 .rzrel.m .page table{font-size:var(--fs-sec)}.rzrel.m .page th{font-size:var(--fs-min);border-bottom-color:var(--ink,#17211e)}.rzrel.m .page td{padding:7px 4px;border-bottom-color:var(--line,#e6e3da)}.rzrel.m .page tbody tr:nth-child(even) td{background:none}
 .rzrel.m .page .hm{display:none}
-.rzrel.m .page{overflow-x:auto}.rzrel.m .page td:not(.n){overflow-wrap:anywhere;word-break:break-word}
+.rzrel.m .page{overflow-x:auto}.rzrel.m .page td:not(.n){overflow-wrap:break-word;word-break:normal;hyphens:none}
+.rzrel .page td.dt,.rzrel .page th.dt{white-space:nowrap}.rzrel.m .page th.n{white-space:normal}.rzrel.m .page td,.rzrel.m .page th{padding-left:3px;padding-right:3px}
 .rzrel.m .page .hbar{font-size:var(--fs-sec)}.rzrel.m .page .hbar span{width:120px!important}
 .rzrel.m .page .notes{font-size:var(--fs-min);border-top-color:var(--line,#e6e3da)}.rzrel.m .page .notes b{color:var(--ink,#17211e)}
 .rzrel.m .page .pf{position:static;margin-top:12px;font-size:var(--fs-mini);flex-wrap:wrap;gap:6px;border-top-color:var(--line,#e6e3da)}
@@ -728,7 +728,7 @@ function montarRetiradas(d) {
     const grupos = pp.map(p => {
         const its = det.filter(x => x.pessoa_id === p.pessoa_id);
         return `<tr class="sub"><td colspan="3">${esc(p.nome)} · ${qtdTxt(its.length, 'retirada', 'retiradas')}</td><td class="n">${tab(p.recebido_periodo)}</td></tr>` +
-            its.map(x => `<tr><td>${dma(x.data)}</td><td>${x.origem === 'conciliada' ? 'Conciliada (extrato)' : 'Lançada no app'}</td><td class="hm">${esc(x.observacao || '—')}</td><td class="n">${tab(x.valor)}</td></tr>`).join('');
+            its.map(x => `<tr><td class="dt">${dma(x.data)}</td><td>${x.origem === 'conciliada' ? 'Conciliada (extrato)' : 'Lançada no app'}</td><td class="hm">${esc(x.observacao || '—')}</td><td class="n">${tab(x.valor)}</td></tr>`).join('');
     }).join('');
     p2 += secao(`${++n}. Retiradas ${ano ? 'de ' + ano : perCurto} por pessoa`, 'Data da retirada · R$ · origem: conciliada (veio do extrato) ou lançada no app') +
         `<table><thead><tr><th>Data</th><th>Origem</th><th class="hm">Observação</th><th class="n">Valor</th></tr></thead><tbody>${
@@ -793,7 +793,7 @@ function montarInvestimentos(d) {
     const linTipo = Object.keys(TIPO_INV).map(x => `<tr><td>${esc(TIPO_INV[x])}</td><td class="n">${tab(somaInv(t, x))}</td><td class="n hm">${somaInv(t.anterior, x) != null ? tab(somaInv(t.anterior, x)) : '—'}</td></tr>`).join('');
     const bens = d.por_bem || [];
     const linBem = bens.map(b => `<tr><td>${esc(b.nome)}${b.status === 'vendido' ? ' <span class="mut">(vendido)</span>' : ''}</td><td class="n">${tab(b.investido_periodo)}</td><td class="n">${tab(b.custo_investido)}</td><td class="n">${b.valor_atual != null ? tab(b.valor_atual) : '—'}</td><td class="n ${b.variacao_pct == null ? '' : num(b.variacao_pct) >= 0 ? 'pos' : 'neg'}">${b.variacao_pct != null ? pct(b.variacao_pct, true) : '—'}</td></tr>`).join('');
-    const maiores = (d.maiores || []).map(m => `<tr><td>${dma(m.data)}</td><td>${esc(m.descricao || '—')}</td><td class="hm">${esc(m.ativo || '—')}</td><td class="n">${tab(m.valor)}</td></tr>`).join('');
+    const maiores = (d.maiores || []).map(m => `<tr><td class="dt">${dma(m.data)}</td><td>${esc(m.descricao || '—')}</td><td class="hm">${esc(m.ativo || '—')}</td><td class="n">${tab(m.valor)}</td></tr>`).join('');
     let n = 0;
     const p2 = `
       ${secao(`${++n}. Reinvestido por ramo`, `${perCurto} · R$`)}
@@ -845,7 +845,7 @@ function montarComPedidos(d) {
       <table><thead><tr><th>Situação</th><th class="n">Pedidos</th><th class="n">Valor</th></tr></thead><tbody>${(d.por_situacao || []).map(s => `<tr><td>${esc(SIT_COM[s.situacao] || s.situacao)}</td><td class="n">${qtd(s.pedidos)}</td><td class="n">${tab(s.valor)}</td></tr>`).join('')}</tbody></table>
       ${secao('2. Por ponto de venda', 'pedidos confirmados · R$')}
       ${(d.por_ativo || []).length ? barrasH((d.por_ativo || []).map(a => ({ l: a.ativo, v: num(a.valor), n: a.pedidos })), x => `${compacto(x.v)} · ${qtd(x.n)}`, 150) : vazioComercial}`;
-    const lin = (d.linhas || []).map(p => `<tr><td>${dma(p.data)}</td><td>nº ${esc(p.numero)}</td><td>${esc(p.cliente)}</td><td class="hm">${esc(p.ativo)}</td><td>${esc(SIT_COM[p.situacao] || p.situacao)}</td><td class="n">${tab(p.valor)}</td><td class="n hm">${tab(p.a_receber)}</td></tr>`).join('');
+    const lin = (d.linhas || []).map(p => `<tr><td class="dt">${dma(p.data)}</td><td>nº ${esc(p.numero)}</td><td>${esc(p.cliente)}</td><td class="hm">${esc(p.ativo)}</td><td>${esc(SIT_COM[p.situacao] || p.situacao)}</td><td class="n">${tab(p.valor)}</td><td class="n hm">${tab(p.a_receber)}</td></tr>`).join('');
     const p2 = `${secao('3. Os pedidos do mês', 'data do pedido · R$')}
       <table><thead><tr><th>Data</th><th>Pedido</th><th>Cliente</th><th class="hm">Ponto de venda</th><th>Situação</th><th class="n">Valor</th><th class="n hm">A receber</th></tr></thead><tbody>${lin || '<tr><td colspan="7" class="mut">Nenhum pedido no mês.</td></tr>'}</tbody></table>
       ${notasComercial(cab, '<p><b>A receber</b>: parcelas dos pedidos do mês que ainda estão previstas no Financeiro.</p>')}`;
@@ -893,7 +893,7 @@ function montarComClientes(d) {
       <div class="kpis">${kpi('Clientes', qtd(k.clientes), 'com pedido no mês')}${kpi('Valor', compacto(k.valor), 'soma dos pedidos')}${kpi('Ticket médio', compacto(k.ticket), 'valor ÷ pedidos')}${kpi('Recorrentes', qtd(k.recorrentes), 'mais de um pedido até hoje')}</div>
       ${secao('1. Quem mais comprou', 'R$ · os 10 primeiros')}
       ${ls.length ? barrasH(ls.slice(0, 10).map(c => ({ l: c.cliente, v: num(c.valor) })), x => compacto(x.v), 150) : vazioComercial}`;
-    const lin = ls.map(c => `<tr><td>${esc(c.cliente)}</td><td class="n">${qtd(c.pedidos)}</td><td class="n">${tab(c.valor)}</td><td class="n hm">${tab(c.ticket)}</td><td class="n hm">${qtd(c.pedidos_total)}</td><td>${c.ultimo_pedido ? dma(c.ultimo_pedido) : '—'}</td><td class="n">${tab(c.a_receber)}</td></tr>`).join('');
+    const lin = ls.map(c => `<tr><td>${esc(c.cliente)}</td><td class="n">${qtd(c.pedidos)}</td><td class="n">${tab(c.valor)}</td><td class="n hm">${tab(c.ticket)}</td><td class="n hm">${qtd(c.pedidos_total)}</td><td class="dt">${c.ultimo_pedido ? dma(c.ultimo_pedido) : '—'}</td><td class="n">${tab(c.a_receber)}</td></tr>`).join('');
     const p2 = `${secao('2. Todos os clientes', 'R$ · pedidos confirmados')}
       <table><thead><tr><th>Cliente</th><th class="n">Pedidos</th><th class="n">Valor</th><th class="n hm">Ticket</th><th class="n hm">Pedidos até hoje</th><th>Último pedido</th><th class="n">A receber</th></tr></thead><tbody>${lin || '<tr><td colspan="7" class="mut">Nenhum cliente.</td></tr>'}</tbody></table>
       ${notasComercial(cab, '<p><b>Recorrente</b>: cliente com mais de um pedido confirmado até o fim do mês. <b>Último pedido</b>: o mais recente até o fim do mês, em qualquer ponto de venda.</p>')}`;
@@ -970,7 +970,7 @@ function montarComFunil(d) {
       <table><thead><tr><th>Etapa</th><th class="n">Hoje</th><th class="n">Entraram no mês</th></tr></thead><tbody>${et.map(e => `<tr><td>${esc(e.etapa)}</td><td class="n">${qtd(e.agora)}</td><td class="n">${qtd(e.no_mes)}</td></tr>`).join('')}</tbody></table>
       ${secao('2. Motivos de cancelamento', 'no mês')}
       ${mo.length ? barrasH(mo.map(m => ({ l: m.motivo, v: num(m.n) })), x => qtd(x.v), 150) : '<p class="mut">Nenhum cancelamento com motivo no mês.</p>'}`;
-    const lin = ls.map(i => `<tr><td>${esc(i.nome)}</td><td class="hm">${esc(i.ativo)}</td><td>${esc(i.etapa || '—')}</td><td>${i.desde ? dma(i.desde) : '—'}</td><td class="hm">${esc(i.proximo_passo || '')}${i.proximo_passo_em ? ' · ' + dma(i.proximo_passo_em) : ''}</td></tr>`).join('');
+    const lin = ls.map(i => `<tr><td>${esc(i.nome)}</td><td class="hm">${esc(i.ativo)}</td><td>${esc(i.etapa || '—')}</td><td class="dt">${i.desde ? dma(i.desde) : '—'}</td><td class="hm">${esc(i.proximo_passo || '')}${i.proximo_passo_em ? ' · ' + dma(i.proximo_passo_em) : ''}</td></tr>`).join('');
     const p2 = `${secao('3. Interessados', 'etapa atual')}
       <table><thead><tr><th>Interessado</th><th class="hm">Ponto de venda</th><th>Etapa</th><th>Desde</th><th class="hm">Próximo passo</th></tr></thead><tbody>${lin || '<tr><td colspan="5" class="mut">Nenhum interessado.</td></tr>'}</tbody></table>
       ${notasComercial(cab, '<p><b>Conversão</b>: dos que fecharam no mês (pedido ou cancelado), quantos viraram pedido. <b>Motivos</b>: só os registrados a partir de 17/11/2026; antes disso o interessado entra pela etapa atual.</p>')}`;
@@ -992,7 +992,7 @@ function montarComRecebiveis(d) {
       <div class="kpis">${kpi('A receber no mês', compacto(k.a_receber), 'vencem no mês')}${kpi('Vencido', compacto(k.vencido), 'até hoje', num(k.vencido) ? 'neg' : 'mut')}${kpi('Recebido', compacto(k.recebido), 'pago no mês')}${kpi('Clientes em atraso', qtd(k.clientes_atraso), 'com parcela vencida')}</div>
       ${secao('1. Por cliente', 'R$ · vencido primeiro')}
       <table><thead><tr><th>Cliente</th><th class="n">A receber</th><th class="n">Vencido</th><th class="n">Recebido</th></tr></thead><tbody>${pc.map(c => `<tr><td>${esc(c.cliente)}</td><td class="n">${tab(c.a_receber)}</td><td class="n ${num(c.vencido) ? 'neg' : ''}">${tab(c.vencido)}</td><td class="n">${tab(c.recebido)}</td></tr>`).join('') || '<tr><td colspan="4" class="mut">Nenhuma parcela neste recorte.</td></tr>'}</tbody></table>`;
-    const lin = ls.map(r => `<tr><td>${dma(r.vencimento)}</td><td>${esc(r.cliente)}</td><td>nº ${esc(r.pedido)}${num(r.parcelas) > 1 ? ` · ${esc(r.parcela)}/${esc(r.parcelas)}` : ''}</td><td class="hm">${esc(r.ativo)}</td><td class="${r.situacao === 'vencido' ? 'neg' : ''}">${esc(SIT_REC[r.situacao] || r.situacao)}${r.dias_atraso ? ` · ${r.dias_atraso} d` : ''}</td><td class="n">${tab(r.valor)}</td></tr>`).join('');
+    const lin = ls.map(r => `<tr><td class="dt">${dma(r.vencimento)}</td><td>${esc(r.cliente)}</td><td>nº ${esc(r.pedido)}${num(r.parcelas) > 1 ? ` · ${esc(r.parcela)}/${esc(r.parcelas)}` : ''}</td><td class="hm">${esc(r.ativo)}</td><td class="${r.situacao === 'vencido' ? 'neg' : ''}">${esc(SIT_REC[r.situacao] || r.situacao)}${r.dias_atraso ? ` · ${r.dias_atraso} d` : ''}</td><td class="n">${tab(r.valor)}</td></tr>`).join('');
     const p2 = `${secao('2. Parcelas', 'vencimento · R$')}
       <table><thead><tr><th>Vencimento</th><th>Cliente</th><th>Pedido</th><th class="hm">Ponto de venda</th><th>Situação</th><th class="n">Valor</th></tr></thead><tbody>${lin || '<tr><td colspan="6" class="mut">Nenhuma parcela.</td></tr>'}</tbody></table>
       <div class="notes"><p><b>Período</b>: pelo vencimento — as parcelas que vencem no mês, as vencidas até hoje (de qualquer mês) e as recebidas no mês.</p>
@@ -1016,7 +1016,7 @@ function montarComEntregas(d) {
     const manchete = tot ? `${qtd(k.entregues)} de ${qtd(tot)} ${tot === 1 ? 'entrega concluída' : 'entregas concluídas'} em ${comp(cab.de)}${num(k.atrasadas) ? `; ${qtd(k.atrasadas)} atrasada${num(k.atrasadas) > 1 ? 's' : ''}` : ''}. Frete pago ${compacto(k.frete_pago)} × cobrado ${compacto(k.frete_cobrado)}.` : `Nenhuma entrega prevista em ${comp(cab.de)}.`;
     const capa = `<div class="acao">${esc(manchete)}</div>
       <div class="kpis">${kpi('Previstas', qtd(k.previstas), num(k.atrasadas) ? `${qtd(k.atrasadas)} atrasada(s)` : 'a enviar', num(k.atrasadas) ? 'neg' : 'mut')}${kpi('Enviadas', qtd(k.enviadas), 'a caminho')}${kpi('Entregues', qtd(k.entregues), 'no mês')}${kpi('Frete pago', compacto(k.frete_pago), `cobrado ${compacto(k.frete_cobrado)}`, num(k.frete_pago) > num(k.frete_cobrado) ? 'neg' : 'pos')}</div>`;
-    const lin = ls.map(e => `<tr><td>${e.prevista ? dma(e.prevista) : '—'}</td><td>nº ${esc(e.pedido)}${e.tipo === 'amostra' ? ' (amostra)' : ''}</td><td>${esc(e.cliente)}</td><td class="hm">${esc(TIPO_ENT[e.entrega_tipo] || '—')}${e.transportadora ? ' · ' + esc(e.transportadora) : ''}</td><td class="${e.atrasada ? 'neg' : ''}">${esc(SIT_ENT[e.situacao] || e.situacao)}${e.atrasada ? ' · atrasada' : ''}</td><td class="n hm">${tab(e.cobrado)}</td><td class="n">${tab(e.pago)}</td></tr>`).join('');
+    const lin = ls.map(e => `<tr><td class="dt">${e.prevista ? dma(e.prevista) : '—'}</td><td>nº ${esc(e.pedido)}${e.tipo === 'amostra' ? ' (amostra)' : ''}</td><td>${esc(e.cliente)}</td><td class="hm">${esc(TIPO_ENT[e.entrega_tipo] || '—')}${e.transportadora ? ' · ' + esc(e.transportadora) : ''}</td><td class="${e.atrasada ? 'neg' : ''}">${esc(SIT_ENT[e.situacao] || e.situacao)}${e.atrasada ? ' · atrasada' : ''}</td><td class="n hm">${tab(e.cobrado)}</td><td class="n">${tab(e.pago)}</td></tr>`).join('');
     const p1 = capa + `${secao('1. As entregas do mês', 'entrega prevista · R$')}
       <table><thead><tr><th>Prevista</th><th>Pedido</th><th>Cliente</th><th class="hm">Como</th><th>Situação</th><th class="n hm">Cobrado</th><th class="n">Pago</th></tr></thead><tbody>${lin || '<tr><td colspan="7" class="mut">Nenhuma entrega.</td></tr>'}</tbody></table>
       <div class="notes"><p><b>Período</b>: pela entrega prevista; pedido sem previsão entra pela data do pedido. <b>Atrasada</b>: não entregue e com previsão antes de hoje.</p>
@@ -1040,8 +1040,8 @@ function montarComPrecos(d) {
       ${secao('1. Tabelas', 'itens com preço · onde vale')}
       <table><thead><tr><th>Tabela</th><th class="n">Itens</th><th>Vale em</th></tr></thead><tbody>${tb.map(t => `<tr><td>${esc(t.tabela)}</td><td class="n">${qtd(t.itens)}</td><td>${esc((t.ativos || []).join(', ') || 'Sem ativo')}</td></tr>`).join('') || '<tr><td colspan="3" class="mut">Nenhuma tabela ativa.</td></tr>'}</tbody></table>
       ${secao('2. Mudanças no mês', 'R$ · preço novo × anterior')}
-      <table><thead><tr><th>Desde</th><th>Item</th><th class="hm">Tabela</th><th class="n">Novo</th><th class="n hm">Anterior</th><th class="n">Δ</th></tr></thead><tbody>${mu.map(m => `<tr><td>${dma(m.desde)}</td><td>${esc(m.item)}${m.comprador ? ` <span class="mut">· ${esc(m.comprador)}</span>` : ''}</td><td class="hm">${esc(m.tabela)}</td><td class="n">${tab(m.preco)}</td><td class="n hm">${m.anterior != null ? tab(m.anterior) : '—'}</td><td class="n">${m.variacao_pct != null ? pct(m.variacao_pct, true) : 'novo'}</td></tr>`).join('') || '<tr><td colspan="6" class="mut">Nenhuma mudança no mês.</td></tr>'}</tbody></table>`;
-    const lin = ls.map(p => `<tr><td>${esc(p.tabela)}</td><td>${esc(p.item)}</td><td class="hm">${esc(p.comprador || 'todos')}${num(p.quantidade_min) > 0 ? ` · a partir de ${qtd(p.quantidade_min)}` : ''}</td><td class="n">${tab(p.preco)}</td><td>${esc(p.unidade || '')}</td><td>${p.desde ? dma(p.desde) : '—'}</td></tr>`).join('');
+      <table><thead><tr><th>Desde</th><th>Item</th><th class="hm">Tabela</th><th class="n">Novo</th><th class="n hm">Anterior</th><th class="n">Δ</th></tr></thead><tbody>${mu.map(m => `<tr><td class="dt">${dma(m.desde)}</td><td>${esc(m.item)}${m.comprador ? ` <span class="mut">· ${esc(m.comprador)}</span>` : ''}</td><td class="hm">${esc(m.tabela)}</td><td class="n">${tab(m.preco)}</td><td class="n hm">${m.anterior != null ? tab(m.anterior) : '—'}</td><td class="n">${m.variacao_pct != null ? pct(m.variacao_pct, true) : 'novo'}</td></tr>`).join('') || '<tr><td colspan="6" class="mut">Nenhuma mudança no mês.</td></tr>'}</tbody></table>`;
+    const lin = ls.map(p => `<tr><td>${esc(p.tabela)}</td><td>${esc(p.item)}</td><td class="hm">${esc(p.comprador || 'todos')}${num(p.quantidade_min) > 0 ? ` · a partir de ${qtd(p.quantidade_min)}` : ''}</td><td class="n">${tab(p.preco)}</td><td>${esc(p.unidade || '')}</td><td class="dt">${p.desde ? dma(p.desde) : '—'}</td></tr>`).join('');
     const p2 = `${secao('3. Preços vigentes', 'R$ por unidade')}
       <table><thead><tr><th>Tabela</th><th>Item</th><th class="hm">Para</th><th class="n">Preço</th><th>Unidade</th><th>Desde</th></tr></thead><tbody>${lin || '<tr><td colspan="6" class="mut">Nenhum preço vigente.</td></tr>'}</tbody></table>
       ${sp.length ? secao('4. Itens sem preço', 'ativos no catálogo e sem preço vigente em nenhuma tabela') + `<p>${sp.map(s => esc(s.item)).join(' · ')}</p>` : ''}
@@ -1102,11 +1102,11 @@ function montarBalancoAnalitico(d) {
             const g = grupoBal(e.natureza, e.contraparte_tipo);
             if (g) run += num(e.valor);
             const aj = e.origem_tipo === 'lancamento' || e.origem_tipo === 'mensalidade';
-            return `<tr${aj ? ` class="aj" data-aj="${e._i}" title="Toque para ajustar a divisão"` : ''}><td>${dma(e.data)}</td><td>${esc(e.descricao || 'Movimento')}<br><small class="mut">${esc(comoFoiBal(e))}</small></td><td class="hm">${esc(NAT_BAL[e.natureza] || e.natureza)}</td><td class="n">${e.natureza === 'extraordinaria' ? `<span class="mut">${nf(e.valor_movimento)}</span>` : comSinalBal(e.valor)}</td><td class="n">${comSinalBal(run)}</td></tr>`;
+            return `<tr${aj ? ` class="aj" data-aj="${e._i}" title="Toque para ajustar a divisão"` : ''}><td class="dt">${dma(e.data)}</td><td>${esc(e.descricao || 'Movimento')}<br><small class="mut">${esc(comoFoiBal(e))}</small></td><td class="hm">${esc(NAT_BAL[e.natureza] || e.natureza)}</td><td class="n">${e.natureza === 'extraordinaria' ? `<span class="mut">${nf(e.valor_movimento)}</span>` : comSinalBal(e.valor)}</td><td class="n">${comSinalBal(run)}</td></tr>`;
         }).join('');
         const corpo = `${secao(p.nome, `${cab.de ? 'Itens de ' + nomeMes : 'Todos os itens'} · R$ · positivo: a pessoa tem a receber${p.pessoaId ? ' · toque numa linha de lançamento ou recebimento para ajustar a divisão' : ''}`)}
           <table><thead><tr><th>Data</th><th>Item</th><th class="hm">Natureza</th><th class="n">Valor</th><th class="n">Saldo</th></tr></thead><tbody>
-          ${cab.de ? `<tr class="prev"><td>${dma(cab.de)}</td><td>Saldo anterior</td><td class="hm"></td><td class="n"></td><td class="n">${comSinalBal(p.anterior)}</td></tr>` : ''}
+          ${cab.de ? `<tr class="prev"><td class="dt">${dma(cab.de)}</td><td>Saldo anterior</td><td class="hm"></td><td class="n"></td><td class="n">${comSinalBal(p.anterior)}</td></tr>` : ''}
           ${linhas || `<tr><td colspan="5" class="mut">Nenhum item ${cab.de ? 'em ' + nomeMes : ''}.</td></tr>`}
           ${GRUPOS_BAL.map(([k, n]) => `<tr class="sub"><td></td><td>${n}</td><td class="hm"></td><td class="n">${comSinalBal(p[k])}</td><td></td></tr>`).join('')}
           <tr class="tot"><td></td><td>Saldo em ${dma(cab.ate)}</td><td class="hm"></td><td class="n">${comSinalBal(p.saldo)}</td><td></td></tr></tbody></table>`;
@@ -1259,7 +1259,7 @@ function montarFgc(d) {
       ${figura('Quanto de cada banco está coberto', 'valor aplicado e % do limite de R$ 250 mil por titular · barra cheia = no limite', '', fonte, barras)}
       ${secao('Por banco', 'R$ · soma das aplicações cobertas do titular no mesmo CNPJ raiz, em todas as contas')}
       <table><thead><tr><th>Banco</th>${titulares.length > 1 ? '<th>Titular</th>' : ''}<th class="n">Coberto</th><th class="n">% do limite</th><th class="n">Acima</th><th>Até</th></tr></thead><tbody>${
-        ls.map(x => `<tr><td>${esc(x.emissor_nome)}${x.sem_cnpj ? ' <span class="mut">(sem CNPJ)</span>' : x.emissor_cnpj ? `<br><small class="mut">${esc(x.emissor_cnpj)}</small>` : ''}</td>${titulares.length > 1 ? `<td>${esc(x.titular_nome)}</td>` : ''}<td class="n">${tab(x.total)}</td><td class="n">${nf(x.pct, 0)}%</td><td class="n ${num(x.excesso) > 0 ? 'neg' : ''}">${num(x.excesso) > 0 ? tab(x.excesso) : '—'}</td><td>${x.excesso_ate ? dma(x.excesso_ate) : num(x.excesso) > 0 ? 'sem vencimento' : ''}</td></tr>`).join('') || `<tr><td colspan="${titulares.length > 1 ? 6 : 5}" class="mut">Nenhuma aplicação coberta.</td></tr>`
+        ls.map(x => `<tr><td>${esc(x.emissor_nome)}${x.sem_cnpj ? ' <span class="mut">(sem CNPJ)</span>' : x.emissor_cnpj ? `<br><small class="mut">${esc(x.emissor_cnpj)}</small>` : ''}</td>${titulares.length > 1 ? `<td>${esc(x.titular_nome)}</td>` : ''}<td class="n">${tab(x.total)}</td><td class="n">${nf(x.pct, 0)}%</td><td class="n ${num(x.excesso) > 0 ? 'neg' : ''}">${num(x.excesso) > 0 ? tab(x.excesso) : '—'}</td><td class="${x.excesso_ate ? 'dt' : ''}">${x.excesso_ate ? dma(x.excesso_ate) : num(x.excesso) > 0 ? 'sem vencimento' : ''}</td></tr>`).join('') || `<tr><td colspan="${titulares.length > 1 ? 6 : 5}" class="mut">Nenhuma aplicação coberta.</td></tr>`
       }</tbody></table>
       ${titulares.length ? secao('Total coberto por titular', 'R$ · o FGC tem teto de R$ 1 milhão por CPF a cada 4 anos') + `<table><tbody>${titulares.map(t => `<tr><td>${esc(t.nome)}</td><td class="n">${tab(t.total)}</td><td class="n ${t.total > 1000000 ? 'neg' : 'mut'}">${nf(t.total / 10000, 0)}% de R$ 1 milhão</td></tr>`).join('')}</tbody></table>` : ''}
       <div class="notes">
@@ -1273,7 +1273,7 @@ function montarFgc(d) {
     if (exp.length) paginas.push([`${secao('Vencimentos por banco', 'R$ · o que vence e quanto sobra coberto depois')}
       ${exp.map(x => `<p style="margin:10px 0 4px"><b>${esc(x.emissor_nome)}</b>${titulares.length > 1 ? ' · ' + esc(x.titular_nome) : ''} · ${brl(x.total)} (${nf(x.pct, 0)}%)</p>
         <table><thead><tr><th>Aplicação</th><th>Vence</th><th class="n">Valor</th><th class="n">Soma depois</th></tr></thead><tbody>${
-          (x.aplicacoes || []).map(a => `<tr><td>${esc(a.descricao || '—')}</td><td>${a.fim ? dma(a.fim) : 'sem vencimento'}</td><td class="n">${tab(a.valor)}</td><td class="n ${num(a.restante_depois) > LIM ? 'neg' : ''}">${tab(a.restante_depois)}</td></tr>`).join('')}</tbody></table>`).join('')}`, ['Detalhe']]);
+          (x.aplicacoes || []).map(a => `<tr><td>${esc(a.descricao || '—')}</td><td class="${a.fim ? 'dt' : ''}">${a.fim ? dma(a.fim) : 'sem vencimento'}</td><td class="n">${tab(a.valor)}</td><td class="n ${num(a.restante_depois) > LIM ? 'neg' : ''}">${tab(a.restante_depois)}</td></tr>`).join('')}</tbody></table>`).join('')}`, ['Detalhe']]);
     const plan = [];
     ls.forEach(x => (x.aplicacoes || []).forEach(a => plan.push({ titular: x.titular_nome, banco: x.emissor_nome, cnpj: x.emissor_cnpj || '', aplicacao: a.descricao || '',
         fim: a.fim, valor: num(a.valor), total: num(x.total), pct: num(x.pct), excesso: num(x.excesso), ate: x.excesso_ate })));
@@ -1673,7 +1673,7 @@ function montarInvIndices(d) {
       ${pr.length ? figura('Projeção de 5 anos', 'R$ · renda fixa nas taxas contratadas, sem aportes nem resgates · tracejado: a mesma carteira a 100% do CDI e a IPCA', svgProjecao(pr, { w: 360, aria: 'Projeção da carteira contra CDI e IPCA' }), fonte,
           `<div class="hu"><span style="color:${C.pine}">━ Carteira</span> · <span style="color:${C.mut}">┅ 100% do CDI</span> · <span style="color:${OURO}">┅ IPCA</span></div>`) : ''}
       ${top.length ? secao('Maiores aplicações', 'R$ · equivalente ao ano com as mesmas projeções') + `<table><thead><tr><th>Aplicação</th><th>Índice</th><th class="n">Valor</th><th class="n">Taxa</th><th class="n">Equivalente</th><th>Vence</th></tr></thead><tbody>${
-          top.map(a => `<tr><td>${esc(a.nome)}${d.conta_nome ? '' : `<br><small class="mut">${esc(a.conta)}</small>`}</td><td>${esc(nomeIdx[a.grupo] || '')}</td><td class="n">${tab(a.valor)}</td><td class="n">${a.taxa != null ? nf(a.taxa, 2) + (a.grupo === 'cdi' ? '% CDI' : '%') : '—'}</td><td class="n">${pctA(a.equivalente)}</td><td>${a.liquidez === 'diaria' ? 'diária' : a.fim ? dma(a.fim) : '—'}</td></tr>`).join('')}</tbody></table>` : ''}
+          top.map(a => `<tr><td>${esc(a.nome)}${d.conta_nome ? '' : `<br><small class="mut">${esc(a.conta)}</small>`}</td><td>${esc(nomeIdx[a.grupo] || '')}</td><td class="n">${tab(a.valor)}</td><td class="n">${a.taxa != null ? nf(a.taxa, 2) + (a.grupo === 'cdi' ? '% CDI' : '%') : '—'}</td><td class="n">${pctA(a.equivalente)}</td><td class="dt">${a.liquidez === 'diaria' ? 'diária' : a.fim ? dma(a.fim) : '—'}</td></tr>`).join('')}</tbody></table>` : ''}
       <div class="notes">
         <p><b>Taxa média ponderada</b>: a taxa de cada aplicação pesada pelo valor de hoje. Para somar índices diferentes, cada taxa vira um equivalente ao ano: IPCA + taxa usa o IPCA projetado; % do CDI e CDI + usam o CDI projetado; pré fica como está; poupança, ${pctA(pm.poupanca)}.</p>
         <p><b>Projeção</b>: ${focus ? `IPCA dos próximos 12 meses ${pctA(pm.ipca)} (Focus, Banco Central, mediana); CDI ${pctA(pm.cdi)}, a média entre o CDI de hoje (${pctA(pm.cdi_atual)} ao ano) e a Selic esperada para o fim de ${pm.selic_focus_ano} (${pctA(pm.selic_focus)}) menos 0,10.` : `sem a pesquisa Focus, usa o CDI de hoje (${pctA(pm.cdi)}) e o IPCA dos últimos 12 meses (${pctA(pm.ipca)}).`} É uma estimativa, não uma promessa: muda quando o mercado muda. Renda variável e fundos ficam fora da projeção.</p>
@@ -1755,7 +1755,7 @@ function montarPatrimonio(d) {
     const bens = q.bens || [], sem = q.sem_valor || [], velhos = bens.filter(b => num(b.idade_meses) > 12);
     const qual = `${secao('Qualidade do dado', 'de onde vem o valor de cada bem no fim do período')}
       <table><thead><tr><th>Bem</th><th>Ramo</th><th class="n">Valor</th><th>Avaliado em</th><th class="n">Idade</th></tr></thead><tbody>${
-        bens.map(b => `<tr><td>${esc(b.nome)}${b.estimado ? ' <span class="mut">(antes da 1ª avaliação)</span>' : ''}</td><td>${esc(b.ramo)}</td><td class="n">${tab(b.valor)}</td><td>${b.data ? dma(b.data) : '—'}</td><td class="n ${num(b.idade_meses) > 12 ? 'neg' : ''}">${qtdTxt(Math.max(0, num(b.idade_meses)), 'mês', 'meses')}</td></tr>`).join('')}</tbody></table>
+        bens.map(b => `<tr><td>${esc(b.nome)}${b.estimado ? ' <span class="mut">(antes da 1ª avaliação)</span>' : ''}</td><td>${esc(b.ramo)}</td><td class="n">${tab(b.valor)}</td><td class="dt">${b.data ? dma(b.data) : '—'}</td><td class="n ${num(b.idade_meses) > 12 ? 'neg' : ''}">${qtdTxt(Math.max(0, num(b.idade_meses)), 'mês', 'meses')}</td></tr>`).join('')}</tbody></table>
       ${sem.length ? `<p><b>Sem valor</b> (fora da soma): ${sem.map(b => `${esc(b.nome)} <span class="mut">(${esc(b.ramo)})</span>`).join(', ')}.</p>` : ''}
       ${inv && num(inv.meses_estimados) ? `<p class="mut">Investimentos: ${qtdTxt(num(inv.meses_estimados), 'mês', 'meses')} com valor estimado pelo indexador (sem extrato no mês).</p>` : ''}`;
     const notas = `<div class="notes">
@@ -1847,7 +1847,7 @@ function montarViagem(d) {
     const pessoas = `${secao('Participantes', 'documentos de viagem · ✓ = está no Raiz (tipo e validade, sem o número)')}
       <table><tbody>${vjs.map(v => {
         const ds = docsV.filter(x => x.ativo_id && x.ativo_id === v.ativo_id);
-        return `<tr><td style="width:36%">${esc(v.nome)}${v.toda ? '' : ' <small class="mut">(parte da viagem)</small>'}</td><td>${ds.length ? ds.map(x => `✓ ${esc(VG_DOC[x.tipo] || x.tipo)} ${x.validade ? 'até ' + dma(x.validade) : ''}${x.alerta ? ` <b class="neg">(${esc(x.alerta)})</b>` : ''}`).join(' · ') : '<span class="mut">nenhum documento no Raiz</span>'}</td></tr>`;
+        return `<tr><td style="width:36%">${esc(v.nome)}${v.toda ? '' : ' <small class="mut">(parte da viagem)</small>'}</td><td class="dt">${ds.length ? ds.map(x => `✓ ${esc(VG_DOC[x.tipo] || x.tipo)} ${x.validade ? 'até ' + dma(x.validade) : ''}${x.alerta ? ` <b class="neg">(${esc(x.alerta)})</b>` : ''}`).join(' · ') : '<span class="mut">nenhum documento no Raiz</span>'}</td></tr>`;
       }).join('') || '<tr><td class="mut">Ninguém em Quem vai.</td></tr>'}</tbody></table>
       ${alertas.length ? `<p class="neg" style="margin:6px 0 0"><b>Atenção:</b> ${esc(alertas.join(' · '))}</p>` : ''}`;
     // roteiro: trecho → dia → uma linha por entrada
