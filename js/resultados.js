@@ -1,8 +1,13 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.40.0 (14/12/2026 — card Saúde com as medições no Raio-X da Família)
+// VERSÃO: Beta v2.41.0 (19/12/2026 — card Previdência e FGTS no Raio-X de Investimentos)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.41.0) (19/12/2026, sessão 20261219-0100-aposentadoria-p1, demanda 99d623d6; PLANO_EXECUCAO_P1_APOSENTADORIA_RAIZ v1.1.0,
+//   de acordo do Nicola 19/12 00:58) — card Previdência e FGTS (ramo.investimentos.previdencia) no Raio-X de Investimentos e nos
+//   favoritos: total, barras por tipo (FGTS, Fundo de pensão, PGBL/VGBL) e os planos com conta e "libera aos". Dados do bloco
+//   "previdencia" do fn_investimentos_hoje v2, que tirou a previdência da carteira líquida (barra de risco e por índice). Segue a
+//   pessoa escolhida no card Investimentos. Sem previdência, sem card. Versão anterior: 2.40.0
 // NOVIDADES (Beta v2.40.0) (14/12/2026, sessão 20261214-2110-saude-c3a; FICHA_SAUDE_C3A_RESUMO_E_CARD_RAIZ v1.0.0, de acordo do Nicola
 //   14/12 21:09) — na lente Família, o card Saúde (ramo.familia.medicoes, js/card-saude.js): vidas com programa de saúde e Medição,
 //   variação da última medida, média de 7 dias, faixa para a idade, histórico e Registrar. A leitura da Família traz também
@@ -185,7 +190,7 @@
 // Versões anteriores (v2.6.0 … v2.6.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.40.0';
+export const VERSAO = '2.41.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
@@ -1457,6 +1462,7 @@ function montarCardsDoRamo(ramo, ind) {
 
     // v2.28.0 (F42) — Investimentos: o card da carteira (risco e índice), antes do FGC.
     if (ramo === 'investimentos' && ind.inv && (Number(ind.inv.total) > 0 || invTitular.k)) push('carteira', montarCardInvestimentos(ind.inv));
+    if (ramo === 'investimentos' && ind.inv && Number(ind.inv.previdencia?.total) > 0) push('previdencia', montarCardPrevidencia(ind.inv)); // v2.41.0
     // v2.31.0 (F71) — Renda variável hoje: esqueleto agora, dados do módulo depois (sem FII nem ação, o card some sozinho)
     if (ramo === 'investimentos') push('renda_variavel', cardRVDiaEsqueleto()); // v2.37.0 — preenchido depois de estar na tela (rvNaTela)
 
@@ -1776,13 +1782,45 @@ function montarCardInvestimentos(h) {
 }
 window.abrirInfoInvestimentosHoje = () => {
     const itens = [
-        ['Barra de risco', 'Garantido: Tesouro Direto e o que cabe no FGC (CDB, LCI, LCA e poupança até R$ 250 mil por banco e titular). Crédito sem garantia: debênture, CRI, CRA, LF e o que passa do FGC. Renda variável e fundos: ações, FII, fundos e previdência.'],
+        ['Barra de risco', 'Garantido: Tesouro Direto e o que cabe no FGC (CDB, LCI, LCA e poupança até R$ 250 mil por banco e titular). Crédito sem garantia: debênture, CRI, CRA, LF e o que passa do FGC. Renda variável e fundos: ações, FII e fundos. Previdência e FGTS ficam fora da carteira, no card Previdência e FGTS.'],
         ['Por índice', 'Quanto da carteira está presa a cada índice: IPCA +, pré, % do CDI, CDI +. O número depois do % é a quantidade de aplicações.'],
         ['Mês', 'O ganho do último mês fechado, como no relatório Evolução da carteira.'],
         ['Alertas', 'FGC acima do limite, vencimentos e cupons aparecem na Minha gestão.'],
     ];
     abrirSheet(rzSheetCabecalho('Sobre o card Investimentos') + `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
         itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')}</div></div></div>`);
+};
+// v2.41.0 (dem 99d623d6) — card Previdência e FGTS: total, por tipo e planos. Dados do bloco "previdencia" do fn_investimentos_hoje v2.
+function montarCardPrevidencia(h) {
+    const p = h && h.previdencia, total = Number(p && p.total) || 0;
+    if (!total) return '';
+    const pct = v => Math.round(Number(v || 0) / total * 100);
+    const tipos = (p.por_tipo || []).filter(g => Number(g.valor) > 0).map((g, i) => `<div class="rz-idx-l" style="grid-template-columns:112px 1fr auto">
+        <span class="rz-idx-n">${rzEsc(g.nome || 'Previdência')}</span>
+        <svg class="rz-idx-t" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><rect class="rz-idx-fundo" width="100" height="12" rx="2"/><rect class="${i === 0 ? 'rz-idx-hl' : 'rz-idx-b'}" width="${Math.max(1, Math.min(100, pct(g.valor)))}" height="12" rx="2"/></svg>
+        <span class="rz-idx-v"><b>${moedaCurta(g.valor)}</b> · ${pct(g.valor)}%</span></div>`).join('');
+    const planos = (p.planos || []).map(x => `<div class="rz-row"><div class="rz-tx"><b>${rzEsc(x.nome || 'Plano')}</b><span>${rzEsc(x.conta || '')}${x.libera_idade ? ` · libera aos ${Number(x.libera_idade)}` : ''}</span></div>
+        <div class="rz-rt"><b>${moedaCurta(x.valor)}</b><small style="display:block;text-align:right;color:var(--muted)">${pct(x.valor)}%</small></div></div>`).join('');
+    const n = (p.planos || []).length;
+    const at = p.atualizado_em && typeof formatarDataBR === 'function' ? ` · atualizado até ${formatarDataBR(p.atualizado_em)}` : '';
+    return `<div class="rz-card" id="rz-card-prev">
+        ${cabecalhoGrafico(`${formatarPatrimonioCompacto(total)} em previdência e FGTS`, `${n} ${n === 1 ? 'plano' : 'planos'}${at}`, 'abrirInfoPrevidenciaHoje()')}
+        <p class="rz-res-sub" style="margin-top:12px;font-weight:600;color:var(--ink)">Por tipo</p>
+        <div class="rz-idx" style="margin-top:8px">${tipos}</div>
+        <p class="rz-res-sub" style="margin-top:14px;font-weight:600;color:var(--ink)">Planos</p>
+        ${planos}
+        <p class="rz-res-fonte">Fonte: Raiz · saldo de cada plano (print, extrato ou digitado) · fora da carteira líquida</p>
+    </div>`;
+}
+window.abrirInfoPrevidenciaHoje = () => {
+    const itens = [
+        ['O que entra', 'Aplicações dos tipos Previdência PGBL/VGBL, Fundo de pensão e FGTS, das contas de investimento da pessoa escolhida.'],
+        ['Fora da carteira', 'Esse dinheiro não entra no total, na barra de risco nem no gráfico por índice do card Investimentos, porque só fica disponível na idade ou na condição de saque de cada plano.'],
+        ['Saldo', 'O valor de cada plano é o último informado: print ou extrato pela Raiz IA, ou digitado na aplicação.'],
+        ['Libera aos', 'A idade informada no plano para começar a resgatar.'],
+    ];
+    abrirSheet(rzSheetCabecalho('Sobre o card Previdência e FGTS') + `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
+        itens.map(([k, v]) => `<div class="rz-full"><small>${rzEsc(k)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')}</div></div></div>`);
 };
 // Pessoas donas das contas de investimento: da empresa pelo id, externas por 'ext:<nome>' (a mesma chave do FGC).
 // v2.31.0 (F71) — card "Renda variável hoje" (js/investimentos-rv-dia.js), com a pessoa do card Investimentos
@@ -1806,6 +1844,8 @@ window.escolherPessoaInvestimentos = async () => {
         el.outerHTML = hf(el.dataset.rzCard, montarCardInvestimentos(data || {})); // v2.32.0
         if (typeof rzIcones === 'function') rzIcones();
         if (document.getElementById('hoje-rvdia-card')) preencherRVDia(); // v2.31.0
+        const elP = document.getElementById('rz-card-prev'); // v2.41.0 — o card Previdência segue a mesma pessoa
+        if (elP) { const hp = montarCardPrevidencia(data || {}); if (hp) elP.outerHTML = hf(elP.dataset.rzCard, hp); else elP.remove(); if (typeof rzIcones === 'function') rzIcones(); }
     };
     abrirSheetAcoes({ titulo: 'Pessoa', sub: 'Carteira de investimentos', acoes: [
         { icone: 'users', titulo: 'Todas as pessoas', aoTocar: () => trocar(null, null) },

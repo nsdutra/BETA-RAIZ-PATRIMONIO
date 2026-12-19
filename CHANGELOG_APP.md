@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.13) — import map: relatorios-executivos 1.34.1 (tabelas dos relatórios sem quebrar datas e valores no celular).
+------------------------------------------------------------------
+Versões anteriores (v1.499.12 … v1.499.12): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.12) — import map: investimentos-rv 1.12.0, investimentos-print 1.3.0 e cofre-ativos 1.178.0 (Proventos já
 pagos: depois da compra com data passada e no ⋮ da ação/FII e da conta, lança os proventos que faltam; dem 885410f9).
 ------------------------------------------------------------------

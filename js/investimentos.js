@@ -1,7 +1,10 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.25.0 · 19/12/2026
+// Versão: 1.26.0 · 19/12/2026
 //
+// v1.26.0 (19/12/2026, sessão 20261219-0100-aposentadoria-p1, demanda 99d623d6; PLANO_EXECUCAO_P1_APOSENTADORIA_RAIZ v1.1.0, de acordo do
+//   Nicola 19/12 00:58) — tipos novos de aplicação Fundo de pensão (inv_prev_fundo) e FGTS (inv_prev_fgts), com ícone próprio; os dois
+//   entram no grupo Previdência (prefixo inv_prev) e os campos vêm do catálogo (contrato_tipos_campos). Versão anterior: 1.25.0
 // v1.25.0 (19/12/2026, sessão 20261219-0025-proventos-baixa, demanda 92b764a1; FICHA_BAIXA_AUTOMATICA_PROVENTOS_RAIZ v1.0.0, de acordo do
 //   Nicola 19/12 00:20) — movimento de provento baixado sozinho na data de pagamento (regra PV01): a ficha mostra a baixa automática e
 //   quando foi registrada, e ganha "Voltar para previsto" (fn_provento_baixa_desfazer). Amortização baixada sozinha abre esta ficha, não
@@ -34,7 +37,7 @@
 // Versões anteriores (v1.20.0 … v1.20.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.25.0';
+export const VERSAO = '1.26.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -51,7 +54,7 @@ const GRUPOS = [
     { g: 'Previdência', pref: 'inv_prev' }, { g: 'Poupança', pref: 'inv_poup' },
 ];
 const grupoDoTipo = (cod) => (GRUPOS.find(x => String(cod || '').startsWith(x.pref)) || { g: 'Outras' }).g;
-const ICONE_TIPO = { inv_rf_cdb: 'percent', inv_rf_lci: 'percent', inv_rf_tesouro: 'landmark', inv_rf_credito: 'scroll-text', inv_fundo: 'pie-chart', inv_prev: 'umbrella', inv_poup: 'piggy-bank', inv_rv_acao: 'line-chart', inv_rv_fii: 'building-2' };
+const ICONE_TIPO = { inv_rf_cdb: 'percent', inv_rf_lci: 'percent', inv_rf_tesouro: 'landmark', inv_rf_credito: 'scroll-text', inv_fundo: 'pie-chart', inv_prev: 'umbrella', inv_prev_fundo: 'building', inv_prev_fgts: 'briefcase', inv_poup: 'piggy-bank', inv_rv_acao: 'line-chart', inv_rv_fii: 'building-2' };
 const EH_RV = (cod) => String(cod || '').startsWith('inv_rv_');
 const moduloRV = () => import('./investimentos-rv.js');
 const TEM_VENC = (cod) => String(cod || '').startsWith('inv_rf_');
