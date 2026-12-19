@@ -1,6 +1,13 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.179.0 · 19/12/2026
+// Versão: 1.179.1 · 19/12/2026
+//
+// v1.179.1 (19/12/2026, sessão 20261219-1215-ficha-preserva, demanda e6e83aa1; de acordo do Nicola 19/12 "Sim, corrigir já") — CORREÇÃO
+// GRAVE. Salvar a edição da ficha (salvarEdicaoAtivo) regravava dados_especificos SÓ com os campos do formulário e jogava fora
+// todo o resto: em 19/12 11:33 a ficha da Casa RSVP perdeu lista de compras, fornecedores e cardápio (alimentacao); o mesmo
+// apagaria km/garantia do carro, dados de programas, curva de saúde etc. Agora a edição parte do que o bem já tem e troca só as
+// chaves que o formulário mostra (obterCamposPorTipo do tipo/detalhe/contexto) — campo apagado no formulário continua sendo
+// apagado; o resto fica. O aluguel desejado só é trocado quando o bloco do imóvel aparece. Versão anterior: 1.179.0
 //
 // v1.179.0 (19/12/2026, sessão 20261219-1125-aposentadoria-anual, demanda 99d623d6; de acordo do Nicola 19/12 11:20 "Pode seguir
 //   implementando") — BUG: editar a conta de investimento regravava o "Valor de referência" com o valor guardado na tela, que ficava
@@ -18,14 +25,11 @@
 // v1.177.0 (06/12/2026, sessão 20261205-2211-acerto-pessoas, demanda 284174a0; de acordo do Nicola 05/12 23:57) — Divisão de
 //   propriedade: dono de fora é uma parte. O editor lista as partes que já são proprietário externo na empresa e aceita "Outra
 //   parte" pelo nome (o banco acha a parte ou cadastra); a lista do card mostra "Parte · proprietário externo". Versão anterior: 1.176.0
-//
-// v1.176.0 (29/11/2026, sessão 20261129-2310-investimentos-print-menu, demanda 885410f9; Nicola 29/11 23:06) — ⋮ da conta de
-//   investimento ganha "Ler print ou extrato" (investimentos.js abrirLerPrintDaConta), que saiu do card Aplicações. Versão anterior: 1.175.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.175.0 … v1.175.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.176.0 … v1.176.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.179.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.179.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -4997,11 +5001,16 @@ export async function salvarEdicaoAtivo() {
     // catálogo — ver alternarEditarAtivo, blocoTipoDetalhe fica vazio):
     // mantém o tipo_detalhe_id que o ativo já tinha, não apaga.
     const tipoDetalheId = selDetalhe ? (selDetalhe.value || null) : a.tipo_detalhe_id;
-    const dados = lerCamposEstruturados(a.tipo_ativo, 'fa-editar-campo-', tipoDetalheId, a.ativo_principal_id ? 'subativo' : 'ativo');
-    const errosEd = validarCamposAtivo(a.tipo_ativo, nome, dados, tipoDetalheId, a.ativo_principal_id ? 'subativo' : 'ativo').filter(e => !/obrigatório/.test(e));
+    const ctxForm = a.ativo_principal_id ? 'subativo' : 'ativo';
+    const lidos = lerCamposEstruturados(a.tipo_ativo, 'fa-editar-campo-', tipoDetalheId, ctxForm);
+    const errosEd = validarCamposAtivo(a.tipo_ativo, nome, lidos, tipoDetalheId, ctxForm).filter(e => !/obrigatório/.test(e));
     if (errosEd.length) { mostrarToast(errosEd[0], 'erro'); return false; }
     const compraEd = lerCamposCompra('fa-editar-empval-'); // dem fd3898f7
     if (compraEd?.erro) { mostrarToast(compraEd.erro, 'erro'); return false; } // v1.117.0 — coordenadas e tamanho também na edição
+    // v1.179.1 — parte do que o bem já tem (programas, compras, cardápio, km, saúde…) e troca só as chaves do formulário
+    const doForm = new Set(obterCamposPorTipo(a.tipo_ativo, tipoDetalheId, ctxForm).map(c => c.chave));
+    const dados = Object.fromEntries(Object.entries(a.dados_especificos || {}).filter(([k]) => !doForm.has(k)));
+    Object.assign(dados, lidos);
     if (calendarioLigado(a)) dados.exibir_calendario_usos = true; // v1.154.0 — o formulário não tem este parâmetro; não perder
     const patch = { nome_exibicao: nome, tipo_detalhe_id: tipoDetalheId, dados_especificos: dados };
     // Onda 12 (16/09/2026) — empreendimento/valor de referência são
@@ -5026,6 +5035,7 @@ export async function salvarEdicaoAtivo() {
     } else if (ehCategoriaImovel(a.tipo_ativo)) {
         const enderecoLido = lerBlocoEndereco('fa-editar-endereco');
         const { camposImovel, aluguelDesejado, destinacao } = lerBlocoImovel('fa-editar-imovel-');
+        delete dados.aluguel_desejado; // v1.179.1 — o bloco do imóvel apareceu: vale o que ele mostra
         if (aluguelDesejado !== null) dados.aluguel_desejado = aluguelDesejado;
         // Onda 12 (16/09/2026, pedido explícito: "único caminho de
         // escrita, na tabela de ativos") — vinculado e avulso convergem:
