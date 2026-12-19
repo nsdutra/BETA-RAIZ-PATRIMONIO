@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.15) — import map: relatorio-despesas 1.0.1 (Despesas e onde economizar no celular sem rolagem lateral e sem
+nome quebrado; dem a8814c38).
+------------------------------------------------------------------
+Versões anteriores (v1.499.14 … v1.499.14): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.14) — import map: relatorios-executivos 1.35.0 e relatorio-despesas 1.0.0 (relatório Despesas e onde economizar
 no botão Família de Relatórios; dem a8814c38).
 ------------------------------------------------------------------

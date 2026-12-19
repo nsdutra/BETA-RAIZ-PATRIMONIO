@@ -1,6 +1,9 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.35.0 · 18/12/2026
+// Versão: 1.35.1 · 19/12/2026
+//
+// v1.35.1 (19/12/2026, sessão 20261219-0100-relatorio-despesas-fase2, demanda a8814c38; PLANO_EXECUCAO_RELATORIO_DESPESAS_RAIZ v1.3.0)
+//   — Despesas e onde economizar: o rodapé mostra a versão que fn_relatorio_despesas devolve, não "v1" fixo. Versão anterior: 1.35.0
 //
 // v1.35.0 (18/12/2026, sessão 20261218-2245-relatorio-despesas, demanda a8814c38; PLANO_EXECUCAO_RELATORIO_DESPESAS_RAIZ v1.1.0, de acordo
 //   do Nicola 18/12 22:45 e 23:17) — relatório novo "Despesas e onde economizar" (tipo despesas, relatorios.analise_despesas) no
@@ -25,21 +28,15 @@
 //   Versão anterior: 1.32.1
 //
 // v1.32.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px. Linha do sumário com var(--line) no lugar do hex solto (dem ee1ccc20).
-//   Versão anterior: 1.32.0
-//
-// v1.32.0 (03/12/2026, sessão 20261203-1840-filtro-pessoa, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.6.0, F52–F55, de acordo
-//   do Nicola 03/12 18:39 "Pode sim fazer. Os filtros podem ser por pessoa") — filtro "Pessoa" nos relatórios de investimentos
-//   (Evolução, Proventos, Custos, Índices e liquidez) e no Patrimônio do mês: as pessoas vêm da Propriedade dos bens (da empresa e
-//   externas); bem com mais de um dono entra pela parte da pessoa. Versão anterior: 1.31.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.31.0 … v1.31.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.32.0 … v1.32.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.35.0';
+export const VERSAO = '1.35.1';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -1979,7 +1976,7 @@ async function buscar() {
         if (error) throw new Error(error.message);
         modDespesas = mod;
         const empresa = (data && data.empresa) || (typeof CONFIG_CLIENTE === 'object' && CONFIG_CLIENTE?.nomeEmpresa) || 'Empresa';
-        return { ...(data || {}), empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: 'fn_relatorio_despesas', versao: 1, visao: 'caixa' };
+        return { ...(data || {}), empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: 'fn_relatorio_despesas', versao: Number(data?.versao) || 1, visao: 'caixa' }; // v1.35.1
     }
     if (estado.tipo === 'viagem' || estado.tipo === 'viagens') { // v1.22.0 — programa Viagens
         const [{ data, error }, quem] = await Promise.all([estado.tipo === 'viagem'

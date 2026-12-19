@@ -1,6 +1,11 @@
 // ============================================================================
 // relatorio-despesas.js — Raiz Patrimônio · relatório "Despesas e onde economizar" (ramo Família)
-// Versão: 1.1.0 · 19/12/2026
+// Versão: 1.2.0 · 19/12/2026
+//
+// v1.2.0 (19/12/2026, sessão 20261219-0100-relatorio-despesas-fase2, demanda a8814c38; PLANO_EXECUCAO_RELATORIO_DESPESAS_RAIZ
+//   v1.3.0, APV do Nicola 19/12) — lê fn_relatorio_despesas v4: lista "Pagamentos recorrentes fora do cartão" (Pix e débito sem
+//   contrato) na página de assinaturas; nos ajustes, as regras 1, 2, 7 e 13 do estudo ganham o título em vermelho (regra
+//   transversal: vermelho só nelas). Versão anterior: 1.1.0
 //
 // v1.1.0 (19/12/2026, sessão 20261219-0025-relatorio-despesas-fase11, demanda a8814c38; PLANO_EXECUCAO_RELATORIO_DESPESAS_RAIZ
 //   v1.2.0, APV do Nicola 19/12 00:2x: variação contra a média do período, custo por dia) — matriz mês a mês única, com rolagem
@@ -22,7 +27,7 @@
 //   palavras; largura fixa por coluna; no celular a matriz mensal rola de lado com a 1ª coluna parada e a lista de
 //   assinaturas vira cartões.
 // ============================================================================
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 
 // Cores do gráfico empilhado: tokens do DESIGN_SYSTEM (sprout, pine, sage e dois cinzas), wine para "Outros".
 const CORES = ['#3f8163', '#1e3a32', '#6b857a', '#9aa9a2', '#c9d2cc', '#7d4b54'];
@@ -211,6 +216,9 @@ export function montarDespesas(d, H) {
       <div class="cards">${assin.map(a => `<div class="cd"><div class="l1"><span>${nomeA(a)}</span><span>${H.brl(a.valor)}/mês</span></div><div class="l2"><span>${H.esc(a.categoria)}${a.sugerida ? ' *' : ''}</span><span>${H.brl(a.ano)}/ano</span></div></div>`).join('')}
         <div class="cd"><div class="l1"><span>Total</span><span>${H.brl(somaA)}/mês</span></div></div></div>` : '<p class="mut">Nenhuma assinatura encontrada no período.</p>';
     const repTop = rep.slice(0, 12);
+    const fora = d.recorrencias_fora || [];
+    const foraHtml = fora.length ? `${H.secao(`${H.qtdTxt(fora.length, 'pagamento recorrente', 'pagamentos recorrentes')} fora do cartão`, 'Mesmo favorecido no extrato em 3 meses ou mais, sem contrato no Raiz · valor mais recente · R$')}
+      <div class="cards sempre">${fora.map(r => `<div class="cd"><div class="l1"><span title="${H.esc(r.descricao)}">${brk(r.descricao, H)}</span><span>${H.brl(r.valor)}</span></div><div class="l2"><span>${H.qtdTxt(r.meses, 'mês', 'meses')}</span><span></span></div></div>`).join('')}</div>` : '';
     const p3 = `<div class="dsp">
       ${H.secao(`Assinaturas: ${H.brl(somaA)} por mês, ${H.compacto(somaA * 12)} por ano`, `Cobranças novas todo mês no cartão · valor mais recente · R$ · referência Brasil: ${H.brl(q.referencia_assinaturas || 118)} por mês`)}
       ${tabA}
@@ -218,7 +226,8 @@ export function montarDespesas(d, H) {
       ${H.secao(`${H.pct(par.pct)} do cartão de ${H.comp(cab.ate)} repete os meses anteriores`, `Parcelas e mensalidades que voltam todo mês · R$ · ${H.brl(par.valor)} de ${H.brl(par.cartao_mes)}`)}
       ${repTop.length ? `<div class="cards">${repTop.map(r => `<div class="cd"><div class="l1"><span title="${H.esc(r.descricao)}">${H.esc(r.descricao)}</span><span>${H.brl(r.valor)}</span></div><div class="l2"><span>${H.qtdTxt(r.meses, 'mês', 'meses')}</span><span></span></div></div>`).join('')}</div><table class="tab-l"><colgroup><col><col style="width:100px"><col style="width:60px"></colgroup><thead><tr><th class="w">Cobrança</th><th class="n">Valor</th><th class="n">Meses</th></tr></thead><tbody>
         ${repTop.map(r => `<tr><td class="w">${brk(r.descricao, H)}</td><td class="n">${H.tab(r.valor)}</td><td class="n">${H.num(r.meses)}</td></tr>`).join('')}</tbody></table>
-        ${rep.length > repTop.length ? `<p class="mut">E mais ${H.qtdTxt(rep.length - repTop.length, 'cobrança', 'cobranças')} menores.</p>` : ''}` : '<p class="mut">Nenhuma parcela repetida no último mês.</p>'}</div>`;
+        ${rep.length > repTop.length ? `<p class="mut">E mais ${H.qtdTxt(rep.length - repTop.length, 'cobrança', 'cobranças')} menores.</p>` : ''}` : '<p class="mut">Nenhuma parcela repetida no último mês.</p>'}
+      ${foraHtml}</div>`;
 
     // página Viagens e lazer — onde o gasto é escolha e dá para otimizar
     const vgs = d.viagens || [], vsem = d.viagem_sem_vinculo || {}, lz = d.lazer || {};
@@ -242,12 +251,14 @@ export function montarDespesas(d, H) {
 
     // página 4 — sugestões
     const comEco = sug.filter(s => H.num(s.economia_ano) > 0);
+    const VERMELHO = [1, 2, 7, 13]; // estudo, regra transversal: vermelho só nestas
+    const tit = x => `<span class="${VERMELHO.includes(H.num(x.regra)) ? 'neg' : ''}">${H.esc(x.titulo)}</span>`;
     const p4 = `<div class="dsp">
       ${H.secao(comEco.length ? `${H.qtdTxt(sug.length, 'ajuste', 'ajustes')}, ${H.compacto(k.economia_ano)} por ano com valor estimado` : 'Nenhuma economia com valor estimado no período',
         'Ordenados pelo valor · economia por ano em R$ · cada linha diz a base do cálculo')}
-      ${sug.length ? `<div class="cards">${sug.map(x => `<div class="cd sg"><div class="ti">${H.esc(x.titulo)}</div>${H.num(x.economia_ano) > 0 ? `<div class="eco">${H.brl(x.economia_ano)} por ano</div>` : ''}<div class="tx">${brk(x.texto, H)}</div><div class="tx"><i>Base: ${H.esc(x.base)}</i></div></div>`).join('')}
+      ${sug.length ? `<div class="cards">${sug.map(x => `<div class="cd sg"><div class="ti">${tit(x)}</div>${H.num(x.economia_ano) > 0 ? `<div class="eco">${H.brl(x.economia_ano)} por ano</div>` : ''}<div class="tx">${brk(x.texto, H)}</div><div class="tx"><i>Base: ${H.esc(x.base)}</i></div></div>`).join('')}
         ${comEco.length ? `<div class="cd"><div class="l1"><span>Total estimado</span><span>${H.brl(k.economia_ano)}/ano</span></div></div>` : ''}</div><table class="tab-l"><colgroup><col style="width:30px"><col><col style="width:118px"></colgroup><thead><tr><th class="c">#</th><th class="w">O que fazer</th><th class="n">Economia/ano</th></tr></thead><tbody>
-        ${sug.map((s, i) => `<tr><td class="c">${i + 1}</td><td class="w"><b>${H.esc(s.titulo)}</b><div class="mut">${brk(s.texto, H)}</div><div class="mut"><i>Base: ${H.esc(s.base)}</i></div></td><td class="n${H.num(s.economia_ano) > 0 ? ' eco' : ' mut'}">${H.num(s.economia_ano) > 0 ? H.tab(s.economia_ano) : '—'}</td></tr>`).join('')}
+        ${sug.map((s, i) => `<tr><td class="c">${i + 1}</td><td class="w"><b>${tit(s)}</b><div class="mut">${brk(s.texto, H)}</div><div class="mut"><i>Base: ${H.esc(s.base)}</i></div></td><td class="n${H.num(s.economia_ano) > 0 ? ' eco' : ' mut'}">${H.num(s.economia_ano) > 0 ? H.tab(s.economia_ano) : '—'}</td></tr>`).join('')}
         ${comEco.length ? `<tr class="tot"><td></td><td class="w">Total com valor estimado</td><td class="n">${H.tab(k.economia_ano)}</td></tr>` : ''}</tbody></table>` : '<p class="mut">Nada a sugerir com os dados do período.</p>'}
       <p class="mut">Escola, condomínio, IPTU, saúde e seguros não entram como corte: são contratos ou cuidado.</p></div>`;
 
