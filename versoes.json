@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-19T14:27:11",
+  "gerado_em": "2026-12-19T15:03:34",
   "arquivos": {
-    "index.html": "1.499.20",
+    "index.html": "1.499.21",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.118.1",
@@ -69,7 +69,7 @@
     "js/nucleo/colunas.js": "1.0.0",
     "js/viagem-roteiro.js": "1.12.2",
     "js/viagem-compartilhar.js": "1.2.1",
-    "js/investimentos.js": "1.26.0",
+    "js/investimentos.js": "1.27.0",
     "js/contrato-catalogo.js": "1.2.0",
     "js/nucleo/campos.js": "1.0.0",
     "js/investimentos-rv.js": "1.12.0",
@@ -366,7 +366,7 @@
       "funcoes": 8
     },
     "js/investimentos.js": {
-      "linhas": 1358,
+      "linhas": 1359,
       "funcoes": 57
     },
     "js/contrato-catalogo.js": {

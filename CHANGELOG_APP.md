@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.16) — import map: relatorio-despesas 1.1.0 (matriz mês a mês com variação contra a média, faixa A
+classificar, página Viagens e lazer; dem a8814c38).
+------------------------------------------------------------------
+Versões anteriores (v1.499.15 … v1.499.15): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.15) — import map: relatorio-despesas 1.0.1 (Despesas e onde economizar no celular sem rolagem lateral e sem
 nome quebrado; dem a8814c38).
 ------------------------------------------------------------------

@@ -1,6 +1,10 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.26.0 · 19/12/2026
+// Versão: 1.27.0 · 19/12/2026
+//
+// v1.27.0 (19/12/2026, sessão 20261219-1200-resgate-vencimento, demanda 3298491f; FICHA_RESGATE_VENCIMENTO_RENDA_FIXA_RAIZ v1.0.0, de
+//   acordo do Nicola 19/12 11:59) — resgate no vencimento (PV02) e cupom do Tesouro (PV03) baixados pela rotina abrem a mesma ficha da
+//   baixa automática do provento: mostram que foi a rotina e quando, e ganham "Voltar para previsto". Versão anterior: 1.26.0
 //
 // v1.26.0 (19/12/2026, sessão 20261219-0100-aposentadoria-p1, demanda 99d623d6; PLANO_EXECUCAO_P1_APOSENTADORIA_RAIZ v1.1.0, de acordo do
 //   Nicola 19/12 00:58) — tipos novos de aplicação Fundo de pensão (inv_prev_fundo) e FGTS (inv_prev_fgts), com ícone próprio; os dois
@@ -29,15 +33,11 @@
 //
 // v1.21.1 (06/12/2026, sessão 20261205-2211-acerto-pessoas, demanda 284174a0) — a aplicação que herda a divisão da conta leva
 //   também a parte de quem é de fora (parte_id); sem ela, o banco recusa dono de fora sem parte. Versão anterior: 1.21.0
-//
-// v1.21.0 (04/12/2026, sessão 20261204-2345-lista-agrupada-2, demanda 885410f9; Nicola 04/12 23:42 "Deixe apenas o agrupamento por
-//   tipo, ordenado do maior pro menor e o filtro") — card Aplicações com mais de 10: sempre agrupado por tipo, do maior para o menor
-//   valor, e só o botão Filtros; saem Agrupar, Ordenar, a busca e a soma e o peso de cada grupo. Versão anterior: 1.20.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.20.0 … v1.20.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.21.0 … v1.21.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.26.0';
+export const VERSAO = '1.27.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -855,7 +855,8 @@ export async function abrirMovimento(lancId, { origem = null } = {}) {
     const m = await lerMovimento(lancId);
     if (!m) { toast('Não encontrei este movimento.', 'erro'); return; }
     const con = await lerAplicacao(m.p.contrato_id); if (!con) return;
-    const baixaAuto = m.p.status === 'realizado' && m.p.conciliacao_regra === 'PV01'; // provento baixado sozinho: a ficha é esta, com o Desfazer
+    const baixaAuto = m.p.status === 'realizado' && ['PV01', 'PV02', 'PV03'].includes(m.p.conciliacao_regra); // baixado pela rotina: a ficha é esta, com o Desfazer
+    const BAIXA_TXT = { PV01: 'Automática na data de pagamento', PV02: 'Automática no vencimento', PV03: 'Automática na data do cupom' };
     if (EH_RV(con.tipoContrato) && m.p.origem_id && !baixaAuto) { // v1.4.0 — I2a: compra, venda e amortização (e as taxas delas) abrem o evento
         const rv = await moduloRV();
         if (await rv.abrirEventoDoLancamento(con, m.p.origem_id, { contaVolta: origem === 'fa-mov-comp' ? con.ativoId : null })) return;
@@ -875,7 +876,7 @@ export async function abrirMovimento(lancId, { origem = null } = {}) {
         ...[['IR', m.ir], ['IOF', m.iof], ['Taxa', m.taxa]].filter(x => x[1] > 0).map(([k, v]) => [k, moeda(v) + pc(v)]),
         ...(m.ir + m.iof + m.taxa > 0 ? [['Líquido', moeda(liquido)]] : []),
         ...(m.p.observacao ? [['Observação', m.p.observacao]] : []),
-        ...(baixaAuto ? [['Baixa', 'Automática na data de pagamento'], ['Registrada em', dataHoraBR(m.p.conciliado_em)]] : [])];
+        ...(baixaAuto ? [['Baixa', BAIXA_TXT[m.p.conciliacao_regra]], ['Registrada em', dataHoraBR(m.p.conciliado_em)]] : [])];
     const efeito = cat === 'inv_aplicacao' ? `O valor da aplicação cai ${moeda(m.bruto)}.`
         : cat === 'inv_resgate' && total ? 'A aplicação volta para Ativas e a soma da conta é refeita.'
         : mudaValor ? `O valor da aplicação volta a somar ${moeda(m.bruto)}.` : 'O valor da aplicação não muda; sai do Financeiro e dos Indicadores.';
@@ -940,7 +941,7 @@ function confirmarDesfazerBaixa(con, m, nome, contaVolta) {
             aoTocar: async () => {
                 const { data, error } = await db().rpc('fn_provento_baixa_desfazer', { p_lancamento_id: m.p.id, p_motivo: null, p_canal: 'app' });
                 if (error || !data?.ok) { toast(error?.message || 'Não consegui desfazer a baixa.', 'erro'); return; }
-                toast('Provento voltou para previsto', 'sucesso'); voltarParaConta = contaVolta; await depoisDoMovimento(con);
+                toast('Voltou para previsto', 'sucesso'); voltarParaConta = contaVolta; await depoisDoMovimento(con);
             } },
     ] });
 }
