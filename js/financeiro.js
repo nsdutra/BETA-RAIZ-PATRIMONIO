@@ -1,7 +1,12 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.118.1 · 09/12/2026
+// Versão: 1.119.0 · 19/12/2026
+//
+// v1.119.0 (19/12/2026, sessão 20261219-1430-lancamento-ficha, demanda 3298491f; de acordo do Nicola 19/12 14:28) — lançamento de
+//   aplicação (inv_*) tocado em Recebimentos ou em Saídas abre a ficha do movimento (investimentos.js abrirLancamentoSeInvestimento), não o
+//   editor de receita/despesa; na lista aparece como "Investimento". No Financeiro da aplicação, o previsto aparece marcado e fica fora
+//   dos totais de aplicado, resgatado, rendimentos e impostos. Versão anterior: 1.118.1
 //
 // v1.118.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
 //   Versão anterior: 1.118.0
@@ -20,15 +25,11 @@
 //   de importar e o resumo avisa; se fechar, o resumo diz "Conferido". (2) Extrato sem nome e sem CPF/CNPJ de quem pagou (.xlsx ou
 //   PDF/foto) ganha aviso no resumo. (3) Na Conciliação, linha sem nome mostra o histórico do banco em vez de "—"; a busca do mês
 //   também procura no histórico. Nada muda quando o extrato traz o nome. Versão anterior: 1.115.0
-//
-// v1.115.0 (02/12/2026, sessão 20261202-2150-extrato-xlsx, demanda 6a3e6679) — Importar extrato .xlsx: a aba passa a ser lida até a
-//   última célula que existe, e não até o tamanho que o arquivo declara. O extrato do Itaú da Rumo (nov/2026) dizia ter 13 linhas
-//   e tinha 61 — só 2 dos 34 lançamentos entravam. Versão anterior: 1.114.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.114.0 … v1.114.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.115.0 … v1.115.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.118.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.119.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -1295,6 +1296,7 @@ function financeiroRenderCabecalho(aba) {
 
         export async function rzAcoesDespesa(id) {
             const d = lancamentos.find(x => x.id === id); if (!d || typeof abrirSheetAcoes !== 'function') return;
+            if (String(d.categoria || '').startsWith('inv_') && await (await import('./investimentos.js')).abrirLancamentoSeInvestimento(id)) return; // uma ficha só
             if (d.faturaId) { financeiroAbrirFatura(d.faturaId); return; } // compra de cartão se paga pela fatura, nunca sozinha
             const [urlComprovante, origem, extras] = await Promise.all([comprovanteDaDespesa(d), origemDaDespesa(d), lancExtrasDestino(id)]); // v1.68.0: destino e divisão
             // v1.29.0 (RF-18.22) — 1ª ação mostra de onde a despesa veio e abre o item.
@@ -7056,7 +7058,7 @@ export async function renderOutrasReceitas() {
     const deSocio = (l) => catRec.find(c => c.codigo === l.categoria)?.categoria_pai === 'grp_aportes_socios';
     const linhaHtml = (l) => {
             const recebido = l.status === 'realizado';
-            const origem = l.origem_tipo === 'licenca' ? 'Licença' : (l.origem_tipo === 'extrato' ? 'Extrato' : 'Manual');
+            const origem = String(l.categoria || '').startsWith('inv_') ? 'Investimento' : l.origem_tipo === 'licenca' ? 'Licença' : (l.origem_tipo === 'extrato' ? 'Extrato' : 'Manual');
             const tocavel = true; // v1.36.0 — toda receita abre o sheet (Conta e Divisão); estornar/excluir só nas manuais
             return `<div class="rz-row${tocavel ? ' rz-link' : ''}"${tocavel ? ` role="button" tabindex="0" onclick="rzAcoesReceitaAvulsa('${l.id}')"` : ''}>
                 <div class="rz-ic"><svg data-lucide="arrow-down-left"></svg></div>
@@ -7071,9 +7073,10 @@ export async function renderOutrasReceitas() {
     if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
-export function rzAcoesReceitaAvulsa(id) {
+export async function rzAcoesReceitaAvulsa(id) {
     const l = (window.__rzOutrasReceitas || []).find(x => x.id === id);
     if (!l || typeof abrirSheetAcoes !== 'function') return;
+    if (String(l.categoria || '').startsWith('inv_') && await (await import('./investimentos.js')).abrirLancamentoSeInvestimento(id)) return; // uma ficha só
     const acoes = [];
     const manual = l.origem_tipo === 'manual';
     acoes.push({ icone: 'pencil', titulo: 'Editar', sub: manual ? 'Descrição, categoria, bem, valor e data' : (l.origem_tipo === 'extrato' ? 'Descrição, categoria e bem · valor e data vêm do extrato' : 'Descrição, categoria e bem'), aoTocar: () => abrirReceitaAvulsa({ editarId: id }) }); // v1.100.0
@@ -8028,7 +8031,7 @@ const FC_INV_PRINCIPAL = ['inv_resgate', 'inv_amortizacao', 'inv_juros', 'inv_di
 const FC_INV_DESCONTO = { inv_ir: 'IR', inv_iof: 'IOF', inv_taxa: 'taxa' };
 function fcDesenharInvestimento(el, st, { cardGraf, lista, rot, anoN, inv }) {
     const lanc = lista.filter(i => i.k === 'lanc');
-    const soma = (cats) => lanc.filter(i => cats.includes(i.codCat)).reduce((t, i) => t + Math.abs(i.valor), 0);
+    const soma = (cats) => lanc.filter(i => cats.includes(i.codCat) && i.status !== 'Previsto').reduce((t, i) => t + Math.abs(i.valor), 0); // previsto fica fora dos totais
     const kpi = `<div class="rz-card"><div class="rz-card-h"><h3>${fcEsc(rot)}</h3><span class="rz-sub">${lanc.length} ${lanc.length === 1 ? 'lançamento' : 'lançamentos'}</span></div>
         <div class="rz-kv"><div><small>Aplicado</small><b>${formatarMoedaBR(soma(['inv_aplicacao']))}</b></div><div><small>Resgatado (bruto)</small><b>${formatarMoedaBR(soma(['inv_resgate', 'inv_amortizacao']))}</b></div>
         <div><small>Rendimentos pagos</small><b>${formatarMoedaBR(soma(['inv_rendimento', 'inv_juros', 'inv_dividendo', 'inv_jcp']))}</b></div><div><small>Impostos e taxas</small><b>${formatarMoedaBR(soma(['inv_ir', 'inv_iof', 'inv_taxa']))}</b></div></div></div>`;
@@ -8047,7 +8050,7 @@ function fcDesenharInvestimento(el, st, { cardGraf, lista, rot, anoN, inv }) {
         const extra = desc.length ? ` · líquido ${formatarMoedaBR(bruto - tDesc)} · ${desc.map(i => `${FC_INV_DESCONTO[i.codCat] || 'desconto'} ${formatarMoedaBR(Math.abs(i.valor))} (${pc(Math.abs(i.valor))})`).join(' · ')}` : '';
         return `<div class="rz-row rz-link" role="button" tabindex="0" ${String(p.codCat || '').startsWith('inv_') ? `data-fc-inv-lanc="${fcEsc(p.id)}"` : `data-fc-item="${st.itens.indexOf(p)}"`}>
             <div class="rz-ic${sinal > 0 ? '' : ' rz-neu'}"><svg data-lucide="${sinal > 0 ? 'arrow-up-right' : 'arrow-down-left'}"></svg></div>
-            <div class="rz-tx"><b>${fcEsc(String(p.titulo || '').split(' · ')[0])}</b><span>${formatarDataBR(p.data)}${fcEsc(extra)}</span></div>
+            <div class="rz-tx"><b>${fcEsc(String(p.titulo || '').split(' · ')[0])}</b><span>${p.status === 'Previsto' ? 'Previsto · ' : ''}${formatarDataBR(p.data)}${fcEsc(extra)}</span></div>
             <div class="rz-rt"><b class="${sinal > 0 ? 'rz-in' : ''}">${sinal > 0 ? '+' : '−'}${formatarMoedaBR(bruto)}</b></div></div>`;
     };
     const cardLista = `<div class="rz-card rz-list rz-fc-lista">${grupos.length ? grupos.map(linha).join('') : `<p class="rz-desc">Nada ${st.sel === null ? 'em ' + anoN : 'neste mês'}.</p>`}</div>`;

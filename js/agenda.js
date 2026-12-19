@@ -1,8 +1,11 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/agenda.js
-// VERSÃO: Beta v1.25.1 (28/11/2026 — o termo da lupa também nos números dos chips)
+// VERSÃO: Beta v1.26.0 (19/12/2026 — lançamento de aplicação abre a ficha do movimento)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v1.26.0) (19/12/2026, sessão 20261219-1430-lancamento-ficha, demanda 3298491f; de acordo do Nicola 19/12 14:28) — tocar
+// num lançamento de aplicação (resgate previsto e afins) abre a ficha do movimento (investimentos.js abrirLancamentoSeInvestimento), a
+// mesma do Financeiro; os demais lançamentos seguem para o Financeiro no mês. Versão anterior: 1.25.1
 // NOVIDADES (Beta v1.25.1) (28/11/2026, teste no ar) — os números dos chips de status e a lista de assuntos também contam só o que bate
 // com o termo da lupa. Versão anterior: 1.25.0
 // NOVIDADES (Beta v1.25.0) (28/11/2026, sessão 20261128-0050-lupa-global, demanda c0e5dcbc; FICHA_BUSCA_E_FILTRO_DAS_TELAS_RAIZ v1.3.0,
@@ -47,7 +50,7 @@
 // mais recentes deste cabeçalho (VER-06).
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.16.0 — calendário único (DS §6.3)
 
-export const VERSAO = '1.25.1';
+export const VERSAO = '1.26.0';
 
 const TIPOS = {
     ocorrencia:   { rotulo: 'Ocorrência',  icone: 'wrench',          dominio: 'ocorrencias' },
@@ -572,6 +575,11 @@ function abrirCompromisso(r) {
     if (r.entidade_tipo === 'contrato') { abrirFichaContrato(r.entidade_id); return; }
     if (r.entidade_tipo === 'membro') { import('./cofre-membros.js').then(m => m.abrirFichaMembro(r.entidade_id)).catch(() => mostrarToast('Não consegui abrir.')); return; } // v1.5.0
     if (r.entidade_tipo === 'documento') { switchTab('tab-ativos'); setTimeout(() => window.dispatchEvent(new CustomEvent('cofre:abrir-documento', { detail: { id: r.entidade_id } })), 120); return; }
+    if (r.entidade_tipo === 'lancamento' && !r._financeiro) { // lançamento de aplicação: a ficha do movimento (uma ficha só); o resto vai ao Financeiro
+        const seguir = () => abrirCompromisso({ ...r, _financeiro: true });
+        import('./investimentos.js').then(m => m.abrirLancamentoSeInvestimento(r.entidade_id)).then(ok => { if (!ok) seguir(); }).catch(seguir);
+        return;
+    }
     // recebimento e pagamento: o Financeiro no mês do vencimento
     switchTab(r.tipo === 'recebimento' ? 'tab-mensal' : 'tab-saidas');
     const atual = window.RZ_FIN_COMPETENCIA || iso(new Date(hoje().getFullYear(), hoje().getMonth(), 1));

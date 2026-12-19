@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.17) — import map: investimentos 1.25.0 (provento baixado sozinho na data de pagamento mostra a baixa
+automática e ganha "Voltar para previsto"; dem 92b764a1).
+------------------------------------------------------------------
+Versões anteriores (v1.499.16 … v1.499.16): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.16) — import map: relatorio-despesas 1.1.0 (matriz mês a mês com variação contra a média, faixa A
 classificar, página Viagens e lazer; dem a8814c38).
 ------------------------------------------------------------------

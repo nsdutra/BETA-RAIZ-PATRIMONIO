@@ -1,6 +1,12 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.27.0 · 19/12/2026
+// Versão: 1.28.0 · 19/12/2026
+//
+// v1.28.0 (19/12/2026, sessão 20261219-1430-lancamento-ficha, demanda 3298491f; de acordo do Nicola 19/12 14:28 "Isto deveria ser um
+//   padrão evitando múltiplas telas espalhadas pra mesma coisa") — porta única abrirLancamentoSeInvestimento: Recebimentos, Saídas e
+//   Agenda abrem a ficha do movimento para todo lançamento de aplicação. A ficha mostra o previsto (bruto, IR, líquido, "Previsto ·
+//   valor estimado") com "Registrar o valor real" e "Excluir previsto"; o resgate previsto pela rotina é sempre o total.
+//   Versão anterior: 1.27.0
 //
 // v1.27.0 (19/12/2026, sessão 20261219-1200-resgate-vencimento, demanda 3298491f; FICHA_RESGATE_VENCIMENTO_RENDA_FIXA_RAIZ v1.0.0, de
 //   acordo do Nicola 19/12 11:59) — resgate no vencimento (PV02) e cupom do Tesouro (PV03) baixados pela rotina abrem a mesma ficha da
@@ -30,14 +36,11 @@
 // v1.22.0 (06/12/2026, sessão 20261206-1440-leitura-gerencial, demanda 885410f9; F70 v2 do PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.16.0, de acordo
 //   do Nicola 06/12 14:36) — ⋮ do card Valor do FII: Ler relatório do gestor (Raiz IA), Projeção dos rendimentos e Leitura automática
 //   (liga/desliga do FII). Versão anterior: 1.21.1
-//
-// v1.21.1 (06/12/2026, sessão 20261205-2211-acerto-pessoas, demanda 284174a0) — a aplicação que herda a divisão da conta leva
-//   também a parte de quem é de fora (parte_id); sem ela, o banco recusa dono de fora sem parte. Versão anterior: 1.21.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.21.0 … v1.21.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.21.1 … v1.21.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.27.0';
+export const VERSAO = '1.28.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -863,7 +866,9 @@ export async function abrirMovimento(lancId, { origem = null } = {}) {
     }
     const fechada = ['encerrado', 'finalizado'].includes(con.status.toLowerCase());
     let total = false;
-    if (m.p.categoria === 'inv_resgate' && fechada) {
+    const previsto = m.p.status === 'previsto';
+    if (previsto && m.p.categoria === 'inv_resgate') total = true; // o resgate previsto pela rotina no vencimento é o total
+    else if (m.p.categoria === 'inv_resgate' && fechada) {
         const { data: rs } = await db().from('lancamentos').select('id, data_pagamento, criado_em').eq('contrato_id', con.id).eq('categoria', 'inv_resgate');
         const ult = (rs || []).slice().sort((a, b) => String(b.data_pagamento).localeCompare(String(a.data_pagamento)) || String(b.criado_em).localeCompare(String(a.criado_em)) || String(b.id).localeCompare(String(a.id)))[0];
         total = ult?.id === m.p.id;
@@ -872,12 +877,13 @@ export async function abrirMovimento(lancId, { origem = null } = {}) {
     const cat = m.p.categoria, nome = nomeMovimento(cat, total), mudaValor = !!CAT_VALOR[cat];
     const liquido = m.bruto - m.ir - m.iof - m.taxa;
     const pc = (v) => (m.bruto > 0 ? ` (${pctTxt(v / m.bruto)})` : '');
-    const kv = [['Data', dataBR(m.p.data_pagamento || m.p.vencimento)], [cat === 'inv_aplicacao' || cat === 'inv_taxa' ? 'Valor' : 'Bruto', moeda(m.bruto)],
+    const kv = [...(previsto ? [['Situação', 'Previsto · valor estimado']] : []), [previsto ? 'Data prevista' : 'Data', dataBR(m.p.data_pagamento || m.p.vencimento)], [cat === 'inv_aplicacao' || cat === 'inv_taxa' ? 'Valor' : 'Bruto', moeda(m.bruto)],
         ...[['IR', m.ir], ['IOF', m.iof], ['Taxa', m.taxa]].filter(x => x[1] > 0).map(([k, v]) => [k, moeda(v) + pc(v)]),
         ...(m.ir + m.iof + m.taxa > 0 ? [['Líquido', moeda(liquido)]] : []),
         ...(m.p.observacao ? [['Observação', m.p.observacao]] : []),
         ...(baixaAuto ? [['Baixa', BAIXA_TXT[m.p.conciliacao_regra]], ['Registrada em', dataHoraBR(m.p.conciliado_em)]] : [])];
-    const efeito = cat === 'inv_aplicacao' ? `O valor da aplicação cai ${moeda(m.bruto)}.`
+    const efeito = previsto ? 'O valor da aplicação não muda; o previsto sai do Financeiro e da Agenda.'
+        : cat === 'inv_aplicacao' ? `O valor da aplicação cai ${moeda(m.bruto)}.`
         : cat === 'inv_resgate' && total ? 'A aplicação volta para Ativas e a soma da conta é refeita.'
         : mudaValor ? `O valor da aplicação volta a somar ${moeda(m.bruto)}.` : 'O valor da aplicação não muda; sai do Financeiro e dos Indicadores.';
     const pre = { data: String(m.p.data_pagamento || m.p.vencimento || '').slice(0, 10), bruto: m.bruto, ir: m.ir, iof: m.iof, taxa: m.taxa, obs: m.p.observacao || '',
@@ -895,9 +901,9 @@ export async function abrirMovimento(lancId, { origem = null } = {}) {
     const extraInfo = REND_DA_CAT[cat] ? { ['tipo_' + REND_DA_CAT[cat]]: [TIPOS_REND[REND_DA_CAT[cat]].nome, TIPOS_REND[REND_DA_CAT[cat]].info] } : {};
     const acoes = [
         { k: 'corrigir', icone: 'pencil', titulo: 'Corrigir dados', sub: mudaValor ? 'Só a observação' : 'Data e observação' },
-        ...(podeRelancar ? [{ k: 'relancar', icone: 'rotate-ccw', titulo: 'Excluir e lançar de novo', sub: 'Vem preenchido para ajustar' }] : []),
+        ...(podeRelancar ? [{ k: 'relancar', icone: 'rotate-ccw', titulo: previsto ? 'Registrar o valor real' : 'Excluir e lançar de novo', sub: 'Vem preenchido para ajustar' }] : []),
         ...(baixaAuto ? [{ k: 'desfazer', icone: 'undo-2', titulo: 'Voltar para previsto', sub: 'Desfaz a baixa automática', tipo: 'bad' }] : []),
-        { k: 'excluir', icone: 'trash-2', titulo: 'Excluir movimento', sub: mudaValor ? 'Desfaz o efeito no valor' : 'O valor não muda', tipo: 'bad' },
+        { k: 'excluir', icone: 'trash-2', titulo: previsto ? 'Excluir previsto' : 'Excluir movimento', sub: mudaValor && !previsto ? 'Desfaz o efeito no valor' : 'O valor não muda', tipo: 'bad' },
     ];
     abrirSheetForm({ titulo: nome, sub: con.descricao || '', semRodape: true, empilhar: true,
         corpo: `<div class="rz-card"><div class="rz-card-h"><h3>O que foi lançado</h3>${chaveInfo ? infoBtnHtml(chaveInfo) : ''}</div>
@@ -917,6 +923,18 @@ export async function abrirMovimento(lancId, { origem = null } = {}) {
             }, 60);
         }));
     }, 0);
+}
+// Porta única do lançamento de aplicação (categoria inv_* com contrato), previsto ou realizado: abre a ficha do movimento, venha de
+// Recebimentos, Saídas, Agenda ou da ficha da aplicação. Devolve false quando não é de aplicação, para a tela seguir com o seu sheet.
+export async function abrirLancamentoSeInvestimento(id, categoria) {
+    let cat = categoria, temContrato = true;
+    if (cat === undefined) {
+        const { data } = await db().from('lancamentos').select('categoria, contrato_id').eq('id', id).maybeSingle();
+        cat = data?.categoria; temContrato = !!data?.contrato_id;
+    }
+    if (!temContrato || !String(cat || '').startsWith('inv_')) return false;
+    await abrirMovimento(id);
+    return true;
 }
 async function excluirMovimentoRpc(lancId) {
     const { data, error } = await db().rpc('fn_aplicacao_movimento_excluir', { p_lancamento_id: lancId });
