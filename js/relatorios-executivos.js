@@ -1,6 +1,11 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.34.1 · 18/12/2026
+// Versão: 1.35.0 · 18/12/2026
+//
+// v1.35.0 (18/12/2026, sessão 20261218-2245-relatorio-despesas, demanda a8814c38; PLANO_EXECUCAO_RELATORIO_DESPESAS_RAIZ v1.1.0, de acordo
+//   do Nicola 18/12 22:45 e 23:17) — relatório novo "Despesas e onde economizar" (tipo despesas, relatorios.analise_despesas) no
+//   botão Família: dados de fn_relatorio_despesas, páginas montadas por js/relatorio-despesas.js (carregado só ao abrir), com a
+//   moldura, o PDF e o Compartilhar daqui. Período: últimos 3, 6 ou 12 meses ou o ano. Versão anterior: 1.34.1
 //
 // v1.34.1 (18/12/2026, sessão 20261218-1900-relatorio-quebra, demanda 885410f9; pedido do Nicola 18/12 18:55 "ajustar esta formatação pra
 //   não quebrar campo nenhum") — no celular as tabelas quebravam palavras e datas no meio (02/04/ | 2027) porque a célula usava
@@ -26,22 +31,15 @@
 //   do Nicola 03/12 18:39 "Pode sim fazer. Os filtros podem ser por pessoa") — filtro "Pessoa" nos relatórios de investimentos
 //   (Evolução, Proventos, Custos, Índices e liquidez) e no Patrimônio do mês: as pessoas vêm da Propriedade dos bens (da empresa e
 //   externas); bem com mais de um dono entra pela parte da pessoa. Versão anterior: 1.31.0
-//
-// v1.31.0 (03/12/2026, sessão 20261203-0850-investimentos-h-p, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.5.0, F43,
-//   PROTOTIPO_INVESTIMENTOS_I5_H_P v1.1.0, de acordo do Nicola 03/12 09:28 "a partir do 1º plano Essencial" e 13:54 "Pode montar") —
-//   relatório novo "Patrimônio do mês" (tipo patrimonio, relatorios.patrimonio): valor no fim de cada mês por ramo, ponte do período
-//   (aplicações, resgates, rendimento, proventos pagos, valorização e queda informada dos bens), composição, Investimentos por conta e
-//   por tipo, e a qualidade do dado (data e idade de cada avaliação, bens sem valor). Filtros: período, ramo e consolidado ou
-//   detalhado; tela, PDF e planilha. Dados de fn_relatorio_patrimonio. Versão anterior: 1.30.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.30.0 … v1.30.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.31.0 … v1.31.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.34.1';
+export const VERSAO = '1.35.0';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -1907,7 +1905,12 @@ function montarViagens(d) {
     return { cfg, linhas3: [`Viagens · ${d.ano || 'todas'}`, `${qtdTxt(T.viagens, 'viagem', 'viagens')} · ${qtdTxt(T.dias, 'dia', 'dias')} · pago ${brl(T.pago)}`, linha], paginas: [[`<div class="acao-sub rx-resumo">${esc(linha)}</div>${kpis}${lista}`, ['Resumo', 'Detalhe']]] };
 }
 
+// Despesas e onde economizar: as páginas moram em relatorio-despesas.js; ele recebe os formatos daqui para o relatório sair
+// igual aos outros (REL-13 a REL-17). O módulo só é baixado quando o relatório abre (buscar).
+let modDespesas = null;
+const AUX_DESPESAS = { esc, num, nf, brl, tab, compacto, mil, pct, comp, dma, kpi, figura, secao, pontosHtml, qtdTxt };
 const RELATORIOS = {
+    despesas: { codigo: 'relatorios.analise_despesas', nome: 'Despesas e onde economizar', arquivo: 'despesas_onde_economizar', montar: d => modDespesas.montarDespesas(d, AUX_DESPESAS) },
     viagem: { codigo: 'ciclos.ver', nome: 'Relatório de viagem', arquivo: 'viagem', montar: montarViagem }, // v1.22.0
     viagens: { codigo: 'ciclos.ver', nome: 'Viagens', arquivo: 'viagens', montar: montarViagens }, // v1.22.0
     fluxo: { codigo: 'relatorios.fluxo_caixa', nome: 'Fluxo de caixa', arquivo: 'fluxo_caixa', montar: montarFluxo },
@@ -1949,6 +1952,7 @@ function filtroPadrao(tipo, opcoes = {}) {
     if (ehInv(tipo)) return { ano: opcoes.ano || hoje.getFullYear(), conta: opcoes.contaId || null, contaNome: opcoes.contaNome || null, titular: opcoes.titular || null, titularNome: opcoes.titularNome || null }; // v1.29.0 — I3a
     if (tipo === 'viagem') return { cicloId: opcoes.cicloId || null, semValores: !!opcoes.semValores }; // v1.22.0
     if (tipo === 'viagens') return { ano: opcoes.ano || null }; // v1.22.0 — todas as viagens
+    if (tipo === 'despesas') return { de: iso(somaMeses(m0, -2)), ate: iso(m0), rotulo: 'Últimos 3 meses' };
     if (tipo === 'executivo' || tipo === 'investimentos') return { ano: opcoes.ano || hoje.getFullYear(), ramo: opcoes.ramo || null, ramoNome: opcoes.ramoNome || null }; // v1.6.0 · v1.13.0
     if (ehComercial(tipo)) return { competencia: iso(m0), ativoId: opcoes.ativoId || null, ativoNome: opcoes.ativoNome || null }; // v1.14.0 — mês atual
     if (tipo === 'fluxo') return { de: iso(somaMeses(m0, -3)), ate: iso(somaMeses(m0, 2)), conta: null, contaNome: null, rotulo: 'Últimos 3 meses e próximos 2' };
@@ -1957,6 +1961,7 @@ function filtroPadrao(tipo, opcoes = {}) {
 function rotuloFiltro() {
     if (!estado) return '';
     if (estado.tipo === 'fluxo' || estado.tipo === 'patrimonio') return `${comp(estado.filtro.de)} a ${comp(estado.filtro.ate)}`; // v1.31.0
+    if (estado.tipo === 'despesas') return estado.filtro.rotulo || `${comp(estado.filtro.de)} a ${comp(estado.filtro.ate)}`;
     if (estado.tipo === 'retiradas') return estado.filtro.ano ? String(estado.filtro.ano) : 'Todos os anos';
     if (estado.tipo === 'balanco_analitico') return estado.filtro.competencia ? comp(estado.filtro.competencia) : 'Desde o início'; // v1.16.0
     if (estado.tipo === 'ativos_pessoa' || estado.tipo === 'fgc' || estado.tipo === 'rv' || estado.tipo === 'viagem' || estado.tipo === 'inv_indices') return 'Hoje'; // v1.30.0
@@ -1968,6 +1973,14 @@ function rotuloFiltro() {
 async function buscar() {
     const f = estado.filtro;
     if (estado.tipo === 'balanco_analitico') return buscarBalancoAnalitico(f); // v1.16.0
+    if (estado.tipo === 'despesas') {
+        const [mod, { data, error }, quem] = await Promise.all([import('./relatorio-despesas.js'),
+            dbAuth.rpc('fn_relatorio_despesas', { p_cliente_id: CLIENTE_ID_SUPABASE, p_de: f.de, p_ate: f.ate, p_ramo: null }), quemGera()]);
+        if (error) throw new Error(error.message);
+        modDespesas = mod;
+        const empresa = (data && data.empresa) || (typeof CONFIG_CLIENTE === 'object' && CONFIG_CLIENTE?.nomeEmpresa) || 'Empresa';
+        return { ...(data || {}), empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: 'fn_relatorio_despesas', versao: 1, visao: 'caixa' };
+    }
     if (estado.tipo === 'viagem' || estado.tipo === 'viagens') { // v1.22.0 — programa Viagens
         const [{ data, error }, quem] = await Promise.all([estado.tipo === 'viagem'
             ? dbAuth.rpc('fn_viagem_relatorio', { p_ciclo_id: f.cicloId }) : dbAuth.rpc('fn_viagens_resumo', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ano: f.ano || null }), quemGera()]);
@@ -2159,6 +2172,14 @@ function escolherPeriodo() {
         const anos = ((estado.dados && estado.dados.anos) || []).map(Number).sort((a, b) => b - a);
         abrirSheetAcoes({ titulo: 'Ano', sub: 'Viagens', acoes: [{ icone: 'layers', titulo: 'Todas', aoTocar: () => { estado.filtro.ano = null; carregar(); } },
             ...anos.map(a => ({ icone: 'calendar', titulo: String(a), aoTocar: () => { estado.filtro.ano = a; carregar(); } }))] });
+        return;
+    }
+    if (estado.tipo === 'despesas') { // meses de fatura até o mês atual
+        const a0 = hoje.getFullYear(), atual = iso(m0);
+        const ops = [['Últimos 3 meses', iso(somaMeses(m0, -2)), atual], ['Últimos 6 meses', iso(somaMeses(m0, -5)), atual],
+            ['Últimos 12 meses', iso(somaMeses(m0, -11)), atual], ['Este ano', `${a0}-01-01`, atual], [String(a0 - 1), `${a0 - 1}-01-01`, `${a0 - 1}-12-01`]];
+        abrirSheetAcoes({ titulo: 'Período', sub: RELATORIOS[estado.tipo].nome, acoes: ops.map(([t, de, ate]) => ({
+            icone: 'calendar', titulo: t, sub: `${comp(de)} a ${comp(ate)}`, aoTocar: () => { Object.assign(estado.filtro, { de, ate, rotulo: t }); carregar(); } })) });
         return;
     }
     if (estado.tipo === 'patrimonio') { // v1.31.0 — janelas de meses fechados até o mês atual
@@ -3982,6 +4003,7 @@ function catalogoItens() {
         { r: 'geral', g: 'M', codigo: 'relatorios.acompanhamento_mes', icone: 'calendar-check', titulo: 'Acompanhamento do mês', sub: 'Recebimentos e despesas', acao: () => abrirRelatorioAcompanhamentoMes() },
         { r: 'imoveis', g: 'M', codigo: 'relatorios.ficha_imovel', icone: 'building', titulo: 'Ficha financeira do imóvel', sub: 'O ano de cada imóvel', acao: ex('ficha_imovel') },
         { r: 'familia', g: 'M', codigo: 'ciclos.ver', icone: 'plane', titulo: 'Viagens', sub: 'Dias e custos de cada viagem', acao: ex('viagens') },
+        { r: 'familia', g: 'R', codigo: 'relatorios.analise_despesas', icone: 'piggy-bank', titulo: 'Despesas e onde economizar', sub: 'Gasto, assinaturas e dicas', acao: ex('despesas') },
         { r: 'geral', g: 'S', codigo: 'relatorios.distribuicao', icone: 'users', titulo: 'Distribuição aos sócios', sub: socios.length ? `PDF por sócio · ${socios.length} sócio${socios.length > 1 ? 's' : ''}` : 'PDF por sócio',
           acao: () => glob('abrirSheetAcoes')?.({ titulo: 'Distribuição aos sócios', sub: 'Escolha o sócio', acoes: socios.length ? socios.map(sc => ({ icone: 'user', titulo: sc, codigo: 'relatorios.distribuicao', aoTocar: () => glob('exportarRelatorioSocioPDF')?.(sc) })) : [{ icone: 'info', titulo: 'Sem distribuição ainda', aoTocar: () => {} }] }) },
     ];

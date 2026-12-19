@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.9) — import map: saude-curva 1.0.0 (curva da OMS e faixas de referência na Saúde da pessoa) e saude-pet 1.3.0 (corrige a tela de Saúde que não abria desde 12/12).
+------------------------------------------------------------------
+Versões anteriores (v1.499.8 … v1.499.8): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.8) — import map: investimentos 1.24.0 (ação e FII valem mês a mês pela quantidade × fechamento do
 mês no gráfico Ganho por mês e nos Indicadores; dem 885410f9).
 ------------------------------------------------------------------
