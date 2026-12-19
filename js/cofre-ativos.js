@@ -1,6 +1,12 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.178.0 · 16/12/2026
+// Versão: 1.179.0 · 19/12/2026
+//
+// v1.179.0 (19/12/2026, sessão 20261219-1125-aposentadoria-anual, demanda 99d623d6; de acordo do Nicola 19/12 11:20 "Pode seguir
+//   implementando") — BUG: editar a conta de investimento regravava o "Valor de referência" com o valor guardado na tela, que ficava
+//   velho (ou vazio) depois de lançar aplicações, e apagava a soma das aplicações do valor do bem e do total do patrimônio. Na conta de
+//   investimento o campo vira só leitura ("Soma das aplicações") e a edição não grava mais o valor: quem grava é o banco, a cada
+//   movimento ou atualização de valor (fn_aplicacao_valor_registrar). Versão anterior: 1.178.0
 //
 // v1.178.0 (16/12/2026, sessão 20261216-2315-proventos-completar, demanda 885410f9; FICHA_COMPLETAR_PROVENTOS_APOS_COMPRA_RAIZ v1.0.0, de acordo
 //   do Nicola 16/12 23:11) — o ⋮ da conta de investimento ganha "Conferir proventos da carteira": proventos já pagos (brapi) que faltam no
@@ -15,16 +21,11 @@
 //
 // v1.176.0 (29/11/2026, sessão 20261129-2310-investimentos-print-menu, demanda 885410f9; Nicola 29/11 23:06) — ⋮ da conta de
 //   investimento ganha "Ler print ou extrato" (investimentos.js abrirLerPrintDaConta), que saiu do card Aplicações. Versão anterior: 1.175.0
-//
-//
-// v1.175.0 (29/11/2026, sessão 20261129-1610-investimentos-p1-p5, demanda 885410f9; de acordo do Nicola 29/11 16:03, P4) — a conta de
-//   investimento deixa de mostrar o card "Indicadores do ano" (resultado, receita, tributos, manutenção…), feito para imóvel: ela já
-//   tem o card Indicadores próprio (rendimento, ganho, rentabilidade, comparação com CDI e IPCA). Versão anterior: 1.174.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.174.0 … v1.174.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.175.0 … v1.175.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.178.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.179.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -313,7 +314,7 @@ function renderizarCampoFinalidadeUso(prefixo, v = {}) {
 }
 
 // Universal — qualquer tipo de ativo.
-function renderizarBlocoEmpreendimentoValor(prefixo, v = {}, empreendimentos = [], { comFinalidade = false } = {}) {
+function renderizarBlocoEmpreendimentoValor(prefixo, v = {}, empreendimentos = [], { comFinalidade = false, valorDasAplicacoes = false } = {}) {
     return `
         <div class="rz-f">
             <label>Empreendimento</label>
@@ -324,10 +325,14 @@ function renderizarBlocoEmpreendimentoValor(prefixo, v = {}, empreendimentos = [
             </select>
             <input type="text" id="${prefixo}empreendimento-novo-nome" placeholder="Nome do empreendimento" class="hidden" style="margin-top:6px">
         </div>
-        <div class="rz-f">
+        ${valorDasAplicacoes ? `<div class="rz-f">
+            <label>Valor de referência (R$)</label>
+            <input type="text" value="${v.valor_referencia != null ? fmtMoedaValor(v.valor_referencia) : '—'}" disabled>
+            <small class="rz-desc">Soma das aplicações: muda sozinho a cada movimento ou valor atualizado.</small>
+        </div>` /* v1.179.0 — conta de investimento: sem id, a leitura não grava o valor */ : `<div class="rz-f">
             <label>Valor de referência (R$)</label>
             <input type="number" step="0.01" id="${prefixo}valor-referencia" value="${v.valor_referencia ?? ''}">
-        </div>
+        </div>`}
         ${renderizarCamposCompra(prefixo, v)}
         ${''/* Finalidade de uso vem do uso vigente (dem 091b87d4, 9404081c): fora do formulário */}
     `;
@@ -351,11 +356,11 @@ async function lerBlocoEmpreendimentoValor(prefixo, clienteId) {
     }
     const valorEl = document.getElementById(prefixo + 'valor-referencia');
     const valorReferencia = valorEl?.value?.trim() ? parseFloat(valorEl.value.trim()) : null;
-    const lido = {
-        empreendimento_id: empreendimentoId || null,
-        valor_referencia: valorReferencia,
-        valor_referencia_em: valorReferencia !== null ? new Date().toISOString().slice(0, 10) : null,
-    };
+    const lido = { empreendimento_id: empreendimentoId || null };
+    if (valorEl) { // v1.179.0 — sem o campo (conta de investimento), o valor não é lido nem gravado
+        lido.valor_referencia = valorReferencia;
+        lido.valor_referencia_em = valorReferencia !== null ? new Date().toISOString().slice(0, 10) : null;
+    }
     // v1.64.0 — só existe aqui quando o ativo não é imóvel (imóvel lê em lerBlocoImovel).
     const selFinalidade = document.getElementById(prefixo + 'finalidade-uso');
     if (selFinalidade) lido.finalidade_uso = selFinalidade.value || null;
@@ -4903,7 +4908,7 @@ export async function alternarEditarAtivo() {
     const ctxEdicao = a.ativo_principal_id ? 'subativo' : 'ativo';
     const blocosEdicao = blocosDoFormulario(a.tipo_ativo, a.tipo_detalhe_id, ctxEdicao);
     const mostraEmpVal = !blocosEdicao || blocosEdicao.has('empreendimento') || blocosEdicao.has('valor_referencia');
-    const blocoEmpreendimentoValor = !mostraEmpVal ? '' : `<div class="rz-campos-imovel grid grid-cols-1 sm:grid-cols-2 gap-3">${renderizarBlocoEmpreendimentoValor('fa-editar-empval-', a, _empreendimentosCache || [], { comFinalidade: !ehCategoriaImovel(a.tipo_ativo) })}</div>`;
+    const blocoEmpreendimentoValor = !mostraEmpVal ? '' : `<div class="rz-campos-imovel grid grid-cols-1 sm:grid-cols-2 gap-3">${renderizarBlocoEmpreendimentoValor('fa-editar-empval-', a, _empreendimentosCache || [], { comFinalidade: !ehCategoriaImovel(a.tipo_ativo), valorDasAplicacoes: ehContaInvestimento(a) })}</div>`;
     // v1.117.0 (L4-B) — o catálogo decide os blocos também na edição (imóvel rural sem rua e número, sem "dados do imóvel")
     const edTemEnd = !blocosEdicao || blocosEdicao.has('endereco');
     const edTemImovel = !blocosEdicao || blocosEdicao.has('dados_imovel');

@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.14) — import map: relatorios-executivos 1.35.0 e relatorio-despesas 1.0.0 (relatório Despesas e onde economizar
+no botão Família de Relatórios; dem a8814c38).
+------------------------------------------------------------------
+Versões anteriores (v1.499.13 … v1.499.13): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.13) — import map: relatorios-executivos 1.34.1 (tabelas dos relatórios sem quebrar datas e valores no celular).
 ------------------------------------------------------------------
 Versões anteriores (v1.499.12 … v1.499.12): CHANGELOG_APP.md, na raiz do
