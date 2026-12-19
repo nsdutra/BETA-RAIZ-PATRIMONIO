@@ -1,6 +1,11 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.24.0 · 14/12/2026
+// Versão: 1.25.0 · 19/12/2026
+//
+// v1.25.0 (19/12/2026, sessão 20261219-0025-proventos-baixa, demanda 92b764a1; FICHA_BAIXA_AUTOMATICA_PROVENTOS_RAIZ v1.0.0, de acordo do
+//   Nicola 19/12 00:20) — movimento de provento baixado sozinho na data de pagamento (regra PV01): a ficha mostra a baixa automática e
+//   quando foi registrada, e ganha "Voltar para previsto" (fn_provento_baixa_desfazer). Amortização baixada sozinha abre esta ficha, não
+//   a do evento. Versão anterior: 1.24.0
 //
 // v1.24.0 (14/12/2026, sessão 20261214-1930-rv-ganho-mes, demanda 885410f9; relato do Nicola 14/12 19:16 "o que seriam os 43 mil de dezembro?"
 //   na ALOS3, de acordo 19:29) — no gráfico Ganho por mês e nos Indicadores, ação e FII (inv_rv_*) passam a valer em cada mês a quantidade
@@ -25,16 +30,11 @@
 // v1.21.0 (04/12/2026, sessão 20261204-2345-lista-agrupada-2, demanda 885410f9; Nicola 04/12 23:42 "Deixe apenas o agrupamento por
 //   tipo, ordenado do maior pro menor e o filtro") — card Aplicações com mais de 10: sempre agrupado por tipo, do maior para o menor
 //   valor, e só o botão Filtros; saem Agrupar, Ordenar, a busca e a soma e o peso de cada grupo. Versão anterior: 1.20.0
-//
-// v1.20.0 (04/12/2026, sessão 20261204-2330-lista-agrupada, demanda 885410f9; PROTOTIPO_LISTA_CONTRATOS_AGRUPAR v1.0.0, de acordo do
-//   Nicola 04/12 23:13) — card Aplicações da conta com mais de 10 ativas: busca e barra Agrupar (tipo, classe, banco ou emissor,
-//   status, vencimento em faixas, indexador) · Ordenar (valor, vencimento, nome) · Filtros, com soma e peso de cada grupo, grupos que
-//   recolhem e a escolha lembrada por conta (js/nucleo/lista-agrupada.js). Até 10, fica como antes (Por tipo · Por vencimento).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.19.0 … v1.19.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.20.0 … v1.20.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.24.0';
+export const VERSAO = '1.25.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -838,7 +838,7 @@ function nomeMovimento(cat, total) {
     return cat === 'inv_taxa' ? 'Taxa ou custódia' : NOME_DESC[cat] || 'Movimento';
 }
 async function lerMovimento(lancId) {
-    const cols = 'id, contrato_id, origem_id, categoria, direcao, valor, data_pagamento, vencimento, observacao, criado_em';
+    const cols = 'id, contrato_id, origem_id, categoria, direcao, valor, status, data_pagamento, vencimento, observacao, criado_em, conciliado_em, conciliacao_forma, conciliacao_regra';
     const { data: l } = await db().from('lancamentos').select(cols).eq('id', lancId).maybeSingle();
     if (!l?.contrato_id) return null;
     const { data: grupo } = l.origem_id ? await db().from('lancamentos').select(cols).eq('origem_id', l.origem_id).eq('contrato_id', l.contrato_id) : { data: [l] };
@@ -852,7 +852,8 @@ export async function abrirMovimento(lancId, { origem = null } = {}) {
     const m = await lerMovimento(lancId);
     if (!m) { toast('Não encontrei este movimento.', 'erro'); return; }
     const con = await lerAplicacao(m.p.contrato_id); if (!con) return;
-    if (EH_RV(con.tipoContrato) && m.p.origem_id) { // v1.4.0 — I2a: compra, venda e amortização (e as taxas delas) abrem o evento
+    const baixaAuto = m.p.status === 'realizado' && m.p.conciliacao_regra === 'PV01'; // provento baixado sozinho: a ficha é esta, com o Desfazer
+    if (EH_RV(con.tipoContrato) && m.p.origem_id && !baixaAuto) { // v1.4.0 — I2a: compra, venda e amortização (e as taxas delas) abrem o evento
         const rv = await moduloRV();
         if (await rv.abrirEventoDoLancamento(con, m.p.origem_id, { contaVolta: origem === 'fa-mov-comp' ? con.ativoId : null })) return;
     }
@@ -870,7 +871,8 @@ export async function abrirMovimento(lancId, { origem = null } = {}) {
     const kv = [['Data', dataBR(m.p.data_pagamento || m.p.vencimento)], [cat === 'inv_aplicacao' || cat === 'inv_taxa' ? 'Valor' : 'Bruto', moeda(m.bruto)],
         ...[['IR', m.ir], ['IOF', m.iof], ['Taxa', m.taxa]].filter(x => x[1] > 0).map(([k, v]) => [k, moeda(v) + pc(v)]),
         ...(m.ir + m.iof + m.taxa > 0 ? [['Líquido', moeda(liquido)]] : []),
-        ...(m.p.observacao ? [['Observação', m.p.observacao]] : [])];
+        ...(m.p.observacao ? [['Observação', m.p.observacao]] : []),
+        ...(baixaAuto ? [['Baixa', 'Automática na data de pagamento'], ['Registrada em', dataHoraBR(m.p.conciliado_em)]] : [])];
     const efeito = cat === 'inv_aplicacao' ? `O valor da aplicação cai ${moeda(m.bruto)}.`
         : cat === 'inv_resgate' && total ? 'A aplicação volta para Ativas e a soma da conta é refeita.'
         : mudaValor ? `O valor da aplicação volta a somar ${moeda(m.bruto)}.` : 'O valor da aplicação não muda; sai do Financeiro e dos Indicadores.';
@@ -890,6 +892,7 @@ export async function abrirMovimento(lancId, { origem = null } = {}) {
     const acoes = [
         { k: 'corrigir', icone: 'pencil', titulo: 'Corrigir dados', sub: mudaValor ? 'Só a observação' : 'Data e observação' },
         ...(podeRelancar ? [{ k: 'relancar', icone: 'rotate-ccw', titulo: 'Excluir e lançar de novo', sub: 'Vem preenchido para ajustar' }] : []),
+        ...(baixaAuto ? [{ k: 'desfazer', icone: 'undo-2', titulo: 'Voltar para previsto', sub: 'Desfaz a baixa automática', tipo: 'bad' }] : []),
         { k: 'excluir', icone: 'trash-2', titulo: 'Excluir movimento', sub: mudaValor ? 'Desfaz o efeito no valor' : 'O valor não muda', tipo: 'bad' },
     ];
     abrirSheetForm({ titulo: nome, sub: con.descricao || '', semRodape: true, empilhar: true,
@@ -905,6 +908,7 @@ export async function abrirMovimento(lancId, { origem = null } = {}) {
             setTimeout(() => {
                 if (a.k === 'corrigir') abrirCorrigirMovimento(con, m, mudaValor, contaVolta);
                 else if (a.k === 'relancar') relancar();
+                else if (a.k === 'desfazer') confirmarDesfazerBaixa(con, m, nome, contaVolta);
                 else confirmarExcluirMovimento(con, m, nome, efeito, contaVolta);
             }, 60);
         }));
@@ -925,6 +929,22 @@ function confirmarExcluirMovimento(con, m, nome, efeito, contaVolta) {
                 toast('Movimento excluído', 'sucesso'); voltarParaConta = contaVolta; await depoisDoMovimento(con);
             } },
     ] });
+}
+// Volta o provento baixado sozinho para previsto; a rotina não o baixa de novo (fn_provento_baixa_desfazer).
+function confirmarDesfazerBaixa(con, m, nome, contaVolta) {
+    abrirSheetAcoes({ titulo: 'Voltar para previsto?', sub: `${nome} · ${dataBR(m.p.data_pagamento)} · ${moeda(m.bruto)}`, empilhar: true, acoes: [
+        { icone: 'undo-2', titulo: 'Voltar para previsto', sub: 'Não baixa sozinho de novo', tipo: 'bad', codigo: 'cofre.editar',
+            aoTocar: async () => {
+                const { data, error } = await db().rpc('fn_provento_baixa_desfazer', { p_lancamento_id: m.p.id, p_motivo: null, p_canal: 'app' });
+                if (error || !data?.ok) { toast(error?.message || 'Não consegui desfazer a baixa.', 'erro'); return; }
+                toast('Provento voltou para previsto', 'sucesso'); voltarParaConta = contaVolta; await depoisDoMovimento(con);
+            } },
+    ] });
+}
+function dataHoraBR(ts) {
+    if (!ts) return '—';
+    const d = new Date(ts);
+    return isNaN(d) ? '—' : d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 function abrirCorrigirMovimento(con, m, soObs, contaVolta) {
     const data0 = String(m.p.data_pagamento || m.p.vencimento || '').slice(0, 10);

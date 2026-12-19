@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.12) — import map: investimentos-rv 1.12.0, investimentos-print 1.3.0 e cofre-ativos 1.178.0 (Proventos já
+pagos: depois da compra com data passada e no ⋮ da ação/FII e da conta, lança os proventos que faltam; dem 885410f9).
+------------------------------------------------------------------
+Versões anteriores (v1.499.11 … v1.499.11): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.11) — Relatórios por ramo (Geral, Imóveis, Investimentos, Comercial, Família): o catálogo sai do index e mora
 no relatorios-executivos 1.34.0, que também traz o Proventos e rendimentos evoluído (a receber, ativo por ativo, ano a ano; dem 885410f9).
 ------------------------------------------------------------------
