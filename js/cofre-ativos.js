@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.179.1 · 19/12/2026
+// Versão: 1.179.2 · 19/12/2026
+//
+// v1.179.2 (19/12/2026, sessão 20261219-1500-usos-veiculo, demanda e6e83aa1; de acordo do Nicola 19/12 14:57 "Uso ok, ajustar") — o pé da
+// barra de Usos só mostra "Ocupação" em imóvel ou em bem que já teve uso por contrato (locação): no carro em uso próprio o "0%" não
+// dizia nada. Versão anterior: 1.179.1
 //
 // v1.179.1 (19/12/2026, sessão 20261219-1215-ficha-preserva, demanda e6e83aa1; de acordo do Nicola 19/12 "Sim, corrigir já") — CORREÇÃO
 // GRAVE. Salvar a edição da ficha (salvarEdicaoAtivo) regravava dados_especificos SÓ com os campos do formulário e jogava fora
@@ -20,16 +24,11 @@
 //   Financeiro, de todas as ações e FIIs da conta (investimentos-rv.js conferirProventos). Versão anterior: 1.177.1
 //
 // v1.177.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
-//   Versão anterior: 1.177.0
-//
-// v1.177.0 (06/12/2026, sessão 20261205-2211-acerto-pessoas, demanda 284174a0; de acordo do Nicola 05/12 23:57) — Divisão de
-//   propriedade: dono de fora é uma parte. O editor lista as partes que já são proprietário externo na empresa e aceita "Outra
-//   parte" pelo nome (o banco acha a parte ou cadastra); a lista do card mostra "Parte · proprietário externo". Versão anterior: 1.176.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.176.0 … v1.176.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.177.0 … v1.177.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.179.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.179.2'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -2968,7 +2967,7 @@ async function desenharUsosAno(a, vig) {
     const marcaHoje = Y === anoHoje ? `<i class="rz-uso-hoje" title="Hoje" style="left:${pos(hoje)}%"></i>` : '';
     const meses = USOS_MESES.map((m, i) => `<span${Y === anoHoje && i === hojeD.getMonth() ? ' class="rz-on"' : ''}>${m}</span>`).join('');
     painel.innerHTML = `<div class="rz-uso-barra">${segs}${marcaHoje}</div><div class="rz-uso-meses">${meses}</div>
-        <div class="rz-uso-pe"><span>${vig && Y === anoHoje ? `Hoje: ${escapeHtml(vig.nome)}${vig.repouso ? '' : ' · ' + escapeHtml(nomeRamoUso(vig.ramo))}` : `${usos.length} uso${usos.length === 1 ? '' : 's'} no total`}</span><span>Ocupação <b id="fa-uso-ocup">…</b></span></div>`;
+        <div class="rz-uso-pe"><span>${vig && Y === anoHoje ? `Hoje: ${escapeHtml(vig.nome)}${vig.repouso ? '' : ' · ' + escapeHtml(nomeRamoUso(vig.ramo))}` : `${usos.length} uso${usos.length === 1 ? '' : 's'} no total`}</span>${ehCategoriaImovel(a.tipo_ativo) || usosLinhas.some(u => u.contrato_id) ? '<span>Ocupação <b id="fa-uso-ocup">…</b></span>' : ''}</div>`; // v1.179.2
     // v1.98.0 (teste do Nicola 13/10 23:27: "cadastrei uso próprio mas não aparece pra eu excluir nem encerrar") — os usos
     // do ano viram linhas abaixo da barra; o uso sem contrato vigente tem ⋮ com "Concluir" (UXR-49); o de contrato abre o
     // contrato. O repouso não vira linha (é o que sobra entre os usos).
