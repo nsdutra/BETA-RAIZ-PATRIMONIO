@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-api.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.58.0 · 10/12/2026
+// Versão: 1.59.0 · 19/12/2026
+//
+// v1.59.0 (19/12/2026, sessão 20261219-1445-programa-sugerido, demanda b442dc45; pedido do Nicola 19/12 14:45) — o ciclo do item (ciclos) traz também o
+// programa dele (código, nome e ícone do catálogo), para a lista do ativo agrupar o item de outra vida pelo programa certo
+// (Saúde, Viagens…) e não tudo em "Viagens". Versão anterior: 1.58.0
 //
 // v1.58.0 (10/12/2026, sessão 20261210-2007-baixa-valor-data, demanda 4d40356d; FICHA_BAIXA_VALOR_E_DATA v1.0.0, de acordo do Nicola 10/12
 // 20:07) — tratarOcorrencia aceita o valor pago (valor_real) e a data em que aconteceu (tratado_em, meio-dia local). Valor 0 = sem custo:
@@ -17,16 +21,11 @@
 // v1.56.0 (12/11/2026, sessão 20261112-2258-lupa-partes, demanda f6be5483; de acordo do Nicola 12/11 22:58) — buscarResumoImoveisParaCards monta também os nomes das pessoas
 // relacionadas a cada ativo e contrato (locatários, administradora e partes com papel no contrato ou no ativo) em
 // window.__rzRelacionadosPorAtivo / __rzRelacionadosPorContrato, para a lupa achar pela administradora. Versão anterior: 1.55.1
-//
-// v1.55.1 (12/11/2026, sessão 20261112-1516-rodrigo-ajustes, demanda 8a7e8fd4) — CORREÇÃO: criarOcorrenciasControleBatch
-//   insere com ON CONFLICT DO NOTHING em (item_controle_id, data_prevista_original). Editar um item com parcelas já
-//   tratadas e escolher "Salvar e regerar" recriava a parcela tratada e o lote inteiro caía em "duplicate key ...
-//   cofre_ocorrencias_controle_unica" — com o item já gravado e as abertas já apagadas. Lote vazio não chama o banco.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.55.0 … v1.55.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.55.1 … v1.55.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.58.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.59.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
 const SUPABASE_URL = 'https://oduwpttbbemypiypjsux.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9kdXdwdHRiYmVteXBpeXBqc3V4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyODEyOTcsImV4cCI6MjEwMDg1NzI5N30.9-cu1CV1wPbo5UH1G2eAsWqsvS54AWNuQZOlifc9a7w';
 
@@ -1343,7 +1342,7 @@ export async function arquivarSubtipoControle(id) {
 
 export async function listarItensControleAtivo(ativoId, incluirEncerrados = false) { // v1.21.0 — incluirEncerrados
     let q = dbAuth.from('cofre_itens_controle')
-        .select('*, cofre_ocorrencias_controle(*), cofre_controle_subtipos(nome, icone, codigo), ciclos(nome, inicio, fim_previsto, ativo_programa_id)')
+        .select('*, cofre_ocorrencias_controle(*), cofre_controle_subtipos(nome, icone, codigo), ciclos(nome, inicio, fim_previsto, ativo_programa_id, ativo_programas(programa_codigo, programas(nome, ciclo_config)))')
         .eq('ativo_id', ativoId).order('criado_em');
     if (!incluirEncerrados) q = q.eq('ativo', true);
     const { data, error } = await q;
@@ -1354,7 +1353,7 @@ export async function listarItensControleAtivo(ativoId, incluirEncerrados = fals
         const { data: vs } = await dbAuth.from('vinculos').select('origem_id').eq('origem_tipo', 'item_controle').eq('ativo_id', ativoId);
         const faltam = [...new Set((vs || []).map(v => v.origem_id))].filter(id => !itens.some(i => i.id === id));
         if (faltam.length) {
-            let q2 = dbAuth.from('cofre_itens_controle').select('*, cofre_ocorrencias_controle(*), cofre_controle_subtipos(nome, icone, codigo), ciclos(nome, inicio, fim_previsto, ativo_programa_id)').in('id', faltam.slice(0, 200));
+            let q2 = dbAuth.from('cofre_itens_controle').select('*, cofre_ocorrencias_controle(*), cofre_controle_subtipos(nome, icone, codigo), ciclos(nome, inicio, fim_previsto, ativo_programa_id, ativo_programas(programa_codigo, programas(nome, ciclo_config)))').in('id', faltam.slice(0, 200));
             if (!incluirEncerrados) q2 = q2.eq('ativo', true);
             const { data: ligados } = await q2;
             (ligados || []).forEach(i => itens.push({ ...i, _ligado: true }));

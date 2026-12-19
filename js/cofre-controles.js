@@ -1,6 +1,12 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.100.1 · 12/12/2026
+// Versão: 1.101.0 · 19/12/2026
+//
+// v1.101.0 (19/12/2026, sessão 20261219-1445-programa-sugerido, demandas f7e19811 e b442dc45; pedido do Nicola 19/12 14:20 e 14:45) — (a) o card
+// "Programa sugerido" mostra a frase do catálogo com o que o programa controla (programas.descricao, ex.: Saúde → "Vacinas,
+// caderneta, medidas e consultas."); sem frase, a lista dos itens como antes — programa por ciclo vinha sem item e o card ficava
+// só com o nome. (b) item ligado a ciclo de outra vida agrupa pelo programa do ciclo (nome e ícone do catálogo): os ciclos
+// "Desenvolvimento" da Saúde caíam num segundo grupo "Viagens" com avião. Versão anterior: 1.100.1
 //
 // v1.100.1 (12/12/2026, sessão 20261212-1530-correcoes-viagem, demanda d8061e47; achado do Nicola 12/12 14:48) — "Nova viagem": o nome do
 // trecho ocupa a linha inteira (ficava espremido ao lado das datas). Versão anterior: 1.100.0
@@ -18,15 +24,11 @@
 // — programa com ciclos pela idade (ciclo_config.ciclos_vida, hoje a Saúde do pet) abre a tela própria (saude-pet.js 1.0.0): ciclo de
 // Desenvolvimento, curva, itens do ciclo, Registrar pelo catálogo e Adestramento em paralelo. Esse programa não é tratado como
 // viagem, mesmo tendo variante. Versão anterior: 1.97.0.
-//
-// v1.97.0 (06/12/2026, sessão 20261206-1523-rotina-casa, demanda e6e83aa1; PROPOSTA_ROTINA_DA_CASA_RAIZ v1.2.0, de acordo do Nicola
-// 06/12 15:23) — o programa Alimentação da casa (alimentacao_casa) abre a tela própria (alimentacao-casa.js 1.0.0): semana montada
-// por regra, base, etapas e pratos. Botão "Abrir cardápio" no grupo e no ⋮, como "Abrir diaristas". Versão anterior: 1.96.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.96.0 … v1.96.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.97.0 … v1.97.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.100.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.101.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -390,7 +392,8 @@ function programasSugeridosHtml() {
     return lista.map(p => {
         const marcados = (p.itens || []).filter(i => i.marcado || i.ja_existe).map(i => i.titulo);
         const nomes = (marcados.length ? marcados : (p.itens || []).map(i => i.titulo));
-        const resumo = nomes.slice(0, 4).join(', ') + (nomes.length > 4 ? '…' : '');
+        // v1.101.0 — a frase do catálogo (programas.descricao) diz o que o programa controla; os itens são o plano B
+        const resumo = String(p.descricao || '').trim() || (nomes.slice(0, 4).join(', ') + (nomes.length > 4 ? '…' : ''));
         return `<div class="rz-prog-sug"><small>Programa sugerido</small><b>${escapeHtml(p.nome)}</b><span class="rz-desc">${escapeHtml(resumo)}</span>
             ${pode ? `<div class="rz-seq-btns"><button type="button" class="rz-btn rz-btn-1 rz-sm" data-prog-aceitar="${escapeHtml(p.codigo)}">Aceitar</button>
             <button type="button" class="rz-btn rz-btn-3 rz-sm" data-prog-recusar="${escapeHtml(p.codigo)}">Agora não</button></div>`
@@ -455,18 +458,31 @@ function programasAgrupadosHtml(lista) {
         const exFunc = exManut ? exManut : p.codigo === 'funcionarios_casa' ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="users"></i>Abrir diaristas</button>` : p.codigo === 'alimentacao_casa' ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="utensils"></i>Abrir cardápio</button>` : ''; // v1.94.1 · v1.97.0 cardápio
         grupos.push({ k: 'p:' + p.id, nome: p.nome, itens: its, icone: p.icone || (p.codigo === 'alimentacao_casa' ? 'utensils' : exFunc ? 'users' : 'package'), prog: p, exBtn: exBtn || exFunc });
     });
-    // v1.92.0 — item ligado a uma viagem de outra vida: fica numa linha por viagem, em "Viagens", e não nos avulsos
-    const emViagem = lista.filter(i => !usados.has(i.id) && i.ciclo_id);
-    if (emViagem.length) {
-        emViagem.forEach(i => usados.add(i.id));
-        const porCiclo = new Map();
-        emViagem.forEach(i => { const c = porCiclo.get(i.ciclo_id) || { id: i.ciclo_id, ...(i.ciclos || {}), its: [] }; c.its.push(i); porCiclo.set(i.ciclo_id, c); });
-        const cics = [...porCiclo.values()].sort((x, y) => String(x.inicio || '').localeCompare(String(y.inicio || '')));
-        const linhas = cics.map(c => c.ativo_programa_id
-            ? linhaCicloGrupoHtml({ id: c.ativo_programa_id, icone: 'plane' }, { id: c.id, nome: c.nome || 'Viagem', inicio: c.inicio, fim_previsto: c.fim_previsto }, c.its)
-            : c.its.map(i => itemResumoHtml(i).replace('<div class="rz-row rz-link"', '<div class="rz-row rz-link rz-sub-row"')).join('')).join(''); // v1.93.1
-        grupos.push({ k: 'v:outras', nome: 'Viagens', itens: emViagem, icone: 'plane', linhas, soltos: [], n: emViagem.length,
-            sub: `${cics.length} ${cics.length === 1 ? 'viagem' : 'viagens'} · ${emViagem.length} ${emViagem.length === 1 ? 'item' : 'itens'}` });
+    // v1.92.0 — item ligado a um ciclo de outra vida: fica numa linha por ciclo, e não nos avulsos.
+    // v1.101.0 — o grupo é o PROGRAMA do ciclo (nome e ícone do catálogo): viagem continua em "Viagens"; Saúde em "Saúde" etc.
+    const comCiclo = lista.filter(i => !usados.has(i.id) && i.ciclo_id);
+    if (comCiclo.length) {
+        comCiclo.forEach(i => usados.add(i.id));
+        const porProg = new Map();
+        comCiclo.forEach(i => {
+            const ap = i.ciclos?.ativo_programas || null, pg = ap?.programas || null;
+            const cod = ap?.programa_codigo || 'viagem';
+            const g = porProg.get(cod) || { cod, nome: pg?.nome || 'Viagens', icone: pg?.ciclo_config?.icone || (cod === 'viagem' ? 'plane' : 'calendar-range'),
+                porCiclo: new Map(), its: [] };
+            g.its.push(i);
+            const c = g.porCiclo.get(i.ciclo_id) || { id: i.ciclo_id, ...(i.ciclos || {}), its: [] }; c.its.push(i); g.porCiclo.set(i.ciclo_id, c);
+            porProg.set(cod, g);
+        });
+        porProg.forEach(g => {
+            const viagem = g.cod === 'viagem';
+            const cics = [...g.porCiclo.values()].sort((x, y) => String(x.inicio || '').localeCompare(String(y.inicio || '')));
+            const linhas = cics.map(c => c.ativo_programa_id
+                ? linhaCicloGrupoHtml({ id: c.ativo_programa_id, icone: g.icone }, { id: c.id, nome: c.nome || (viagem ? 'Viagem' : 'Ciclo'), inicio: c.inicio, fim_previsto: c.fim_previsto }, c.its)
+                : c.its.map(i => itemResumoHtml(i).replace('<div class="rz-row rz-link"', '<div class="rz-row rz-link rz-sub-row"')).join('')).join(''); // v1.93.1
+            const n = cics.length, ni = g.its.length;
+            grupos.push({ k: viagem ? 'v:outras' : 'o:' + g.cod, nome: g.nome, itens: g.its, icone: g.icone, linhas, soltos: [], n: ni,
+                sub: `${n} ${viagem ? (n === 1 ? 'viagem' : 'viagens') : (n === 1 ? 'ciclo' : 'ciclos')} · ${ni} ${ni === 1 ? 'item' : 'itens'}` });
+        });
     }
     const resto = lista.filter(i => !usados.has(i.id));
     const cat = catalogoTiposControle || [];
