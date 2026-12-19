@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.10) — import map: resultados 2.40.0 e card-saude 1.0.0 (card Saúde com as medições no Raio-X da Família).
+------------------------------------------------------------------
+Versões anteriores (v1.499.9 … v1.499.9): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.9) — import map: saude-curva 1.0.0 (curva da OMS e faixas de referência na Saúde da pessoa) e saude-pet 1.3.0 (corrige a tela de Saúde que não abria desde 12/12).
 ------------------------------------------------------------------
 Versões anteriores (v1.499.8 … v1.499.8): CHANGELOG_APP.md, na raiz do
