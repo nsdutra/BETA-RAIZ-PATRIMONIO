@@ -1,6 +1,10 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.44.1 · 20/12/2026
+   Versão: 1.45.0 · 20/12/2026
+
+   v1.45.0 (20/12/2026, sessão 20261220-1655-controles-cartoes, demanda 6380d824) — CARTÕES de itens de controle na aba do bem
+   (.rz-ctl-cartoes: 2 por linha no celular, 3 a partir de 600 px e 4 no computador; .rz-ctl-cartao com o selo de quantidade e
+   uma frase), cabeçalho do cartão aberto com ‹ (.rz-ctl-cab) e os blocos por Quando (.rz-ctl-quando). Versão anterior: 1.44.1
 
    v1.44.1 (20/12/2026, sessão 20261220-1650-controles-ajuste, demanda 6380d824) — número no ícone do grupo "Concluídos e pausados"
    legível: sai a transparência do ícone e o selo fica cinza escuro com texto branco. Versão anterior: 1.44.0
@@ -2572,3 +2576,26 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 .rz-ctl-enc .rz-ic-grupo{color:var(--muted)}
 .rz-ctl-enc .rz-ic-grupo .rz-ic-n{background:var(--muted);color:#fff}
 .rz-ver-mais.rz-ctl-vm-sub{padding-left:14px}
+
+/* v1.45.0 (dem 6380d824) — Itens de controle em cartões (4 grupos ou mais) e o cartão aberto. */
+.rz-ctl-cartoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 8px}
+.rz-ctl-cartao{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;color:var(--ink);cursor:pointer;min-height:104px}
+.rz-ctl-cartao:active{background:var(--tile)}
+.rz-ctl-cartao .rz-ic{width:38px;height:38px;border-radius:11px;background:var(--tile);color:var(--pine);display:flex;align-items:center;justify-content:center;flex:none}
+.rz-ctl-cartao .rz-ic svg{width:19px;height:19px}
+.rz-ctl-cartao .rz-ic.rz-ic-grupo{position:relative;overflow:visible;box-shadow:inset 0 0 0 2px var(--ramo-grupo,var(--sprout))}
+.rz-ctl-cartao b{font-size:var(--fs-corpo);font-weight:600;line-height:1.25}
+.rz-ctl-cartao small{font-size:var(--fs-min);color:var(--muted);line-height:1.3}
+.rz-ctl-cartao small.rz-bad{color:var(--danger)}
+.rz-ctl-cartao small.rz-warn{color:var(--warning)}
+.rz-ctl-cartao small.rz-ok{color:var(--success)}
+.rz-ctl-cartao.rz-ctl-enc{background:var(--paper)}
+.rz-ctl-cab{display:flex;align-items:center;gap:6px;margin:2px 0 6px}
+.rz-ctl-cab .rz-back{margin:0 2px 0 -6px;width:36px;height:36px;justify-content:center;border:0;background:none;cursor:pointer}
+.rz-ctl-cab b{font-size:var(--fs-card);font-weight:700}
+.rz-ctl-cab .rz-gn{font-style:normal;font-weight:600;font-size:var(--fs-min);color:var(--muted);background:var(--tile,#eef1ea);border-radius:var(--r-pill,99px);padding:0 6px}
+.rz-ctl-cab .rz-more{margin:0 -8px 0 auto}
+.rz-ctl-quando{margin:12px 2px 4px}
+.rz-ctl-quando .rz-gn{font-style:normal;color:var(--muted)}
+@media (min-width:600px){.rz-ctl-cartoes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1024px){.rz-ctl-cartoes{grid-template-columns:repeat(4,minmax(0,1fr))}}

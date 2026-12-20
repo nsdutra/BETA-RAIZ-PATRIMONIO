@@ -1,6 +1,13 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.102.1 · 20/12/2026
+// Versão: 1.103.0 · 20/12/2026
+//
+// v1.103.0 (20/12/2026, sessão 20261220-1655-controles-cartoes, demanda 6380d824; PROTOTIPO_AGRUPAMENTO_LISTAS v1.3.0 padrão B → C,
+// de acordo do Nicola 20/12 16:55 "A partir de 4 grupos. Pode fazer") — a aba Controles do bem abre em CARTÕES quando há 4 grupos
+// ou mais (programas, ciclos, categorias e "Concluídos e pausados"): um cartão por grupo, com a quantidade no canto do ícone e uma
+// frase só (N atrasados, N nos próximos 30 dias, em dia). O toque abre a lista do grupo com ‹ para voltar; dentro, os itens vêm
+// por Quando (Atrasados, Próximos 30 dias, Depois), 5 por bloco e "Ver os outros N". Com até 3 grupos fica a lista de antes.
+// Versão anterior: 1.102.1
 //
 // v1.102.1 (20/12/2026, sessão 20261220-1650-controles-ajuste, demanda 6380d824; prints e de acordo do Nicola 20/12 16:51 "Pode fazer
 // 1 a 4") — (1) o cabeçalho do card não diz mais "N encerrados" (o grupo "Concluídos e pausados" já mostra); (2) e (3) evento cuja
@@ -22,16 +29,11 @@
 //
 // v1.100.1 (12/12/2026, sessão 20261212-1530-correcoes-viagem, demanda d8061e47; achado do Nicola 12/12 14:48) — "Nova viagem": o nome do
 // trecho ocupa a linha inteira (ficava espremido ao lado das datas). Versão anterior: 1.100.0
-//
-// v1.100.0 (10/12/2026, sessão 20261210-1940-manutencao-ia, demanda e6e83aa1; PLANO_EXECUCAO_MANUTENCAO_PREVENTIVA_IA_RAIZ v1.2.0, de acordo
-// do Nicola 10/12 19:51 e 20:04) — programas Manutenção (manutencao_casa) e Veículo ganham "Plano com a IA" no grupo e no ⋮: abre o
-// manutencao-ia.js 1.0.0 (import sob demanda). Km e garantia gravam pelo api.atualizarAtivo de sempre. Junta de volta a 1.99.0 da
-// sessão 20261210-2007-baixa-valor-data (data e valor no Dar baixa), sobrescrita por engano no commit d628af29ad. Versão anterior: 1.99.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.98.0 … v1.99.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.98.0 … v1.100.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.102.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.103.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -341,6 +343,48 @@ function chipsControlesHtml() {
     return `<div class="rz-chips" style="margin-bottom:6px">${chip('ativos', 'Ativos', nAt)}${chip('encerrados', 'Encerrados', nEnc)}</div>`;
 }
 
+// v1.103.0 — cartões por grupo (padrão B → C). O cartão aberto fica guardado por bem enquanto o app está aberto.
+const cartaoControlesAberto = new Map();
+function fraseCartaoControles(g) {
+    if (g.enc) return ['', 'fora dos alertas'];
+    const st = g.itens.map(statusDoItem);
+    const atr = st.filter(s => s[0] === 'bad').length, perto = st.filter(s => s[0] === 'warn' || s[0] === 'run').length;
+    if (atr) return ['bad', `${atr} atrasado${atr === 1 ? '' : 's'}`];
+    if (perto) return ['warn', `${perto} nos próximos 30 dias`];
+    if (g.prog && g.prog.situacao === 'pausado') return ['', 'pausado'];
+    return ['ok', 'em dia'];
+}
+function blocosQuandoHtml(itens) {
+    const lin = (i) => itemResumoHtml(i); // v1.103.0 — no cartão aberto as linhas são do primeiro nível (sem o traço de ligação)
+    const blocos = [['Atrasados', (s) => s === 'bad'], ['Próximos 30 dias', (s) => s === 'warn' || s === 'run'], ['Depois', (s) => !['bad', 'warn', 'run'].includes(s)]];
+    const usados = blocos.map(([n, f]) => [n, itens.filter(i => f(statusDoItem(i)[0]))]).filter(([, l]) => l.length);
+    if (usados.length <= 1) return `<div class="rz-ctl-bloco">${linhasComLimite(itens.map(lin), 5, false)}</div>`;
+    return usados.map(([n, l]) => `<p class="rz-group rz-ctl-quando">${n} <i class="rz-gn">${l.length}</i></p><div class="rz-ctl-bloco">${linhasComLimite(l.map(lin), 5, false)}</div>`).join('');
+}
+function cartoesControlesHtml(grupos, sugeridos) {
+    const aId = ativoControlesAtual?.id || '';
+    const cor = `var(--ramo-cor-${String(ativoControlesAtual?.ramo || 'geral').replace(/[^a-z_]/g, '')}, var(--line))`;
+    const aberto = cartaoControlesAberto.get(aId);
+    const g = aberto ? grupos.find(x => x.k === aberto) : null;
+    if (g) {
+        const mais = g.prog && (g.prog.acoes || []).length
+            ? `<button type="button" class="rz-more" data-prog-mais="${g.prog.id}" aria-label="Ações do programa ${escapeHtml(g.nome)}"><i data-lucide="ellipsis-vertical"></i></button>`
+            : String(g.k).startsWith('c:') ? `<button type="button" class="rz-more" data-cat-mais="${escapeHtml(g.k.slice(2))}" data-cat-nome="${escapeHtml(g.nome)}" aria-label="Ações de ${escapeHtml(g.nome)}"><i data-lucide="ellipsis-vertical"></i></button>` : '';
+        const n = g.n ?? g.itens.length;
+        const corpo = g.enc ? `<div class="rz-ctl-bloco">${linhasComLimite(g.itens.map(i => itemResumoHtml(i)), 5, false)}</div>`
+            : String(g.linhas || '').replace(/ rz-sub-row/g, '') + (g.linhas && !(g.soltos || []).length ? '' : blocosQuandoHtml(g.linhas ? (g.soltos || []) : (g.soltos || g.itens)));
+        return `<div class="rz-ctl-cab"><button type="button" class="rz-back" data-ctl-cartao-voltar="1" aria-label="Voltar aos grupos"><i data-lucide="chevron-left"></i></button>`
+            + `<b>${escapeHtml(g.nome)}</b><i class="rz-gn">${n}</i>${mais}</div>`
+            + (g.exBtn || '') + `<div class="rz-ctl-aberto">${corpo}</div>`;
+    }
+    return sugeridos + `<div class="rz-ctl-cartoes">` + grupos.map(x => {
+        const [sem, frase] = fraseCartaoControles(x);
+        const n = x.n ?? x.itens.length;
+        return `<button type="button" class="rz-ctl-cartao${x.enc ? ' rz-ctl-enc' : ''}" data-ctl-cartao="${escapeHtml(x.k)}" style="--ramo-grupo:${x.enc ? 'var(--muted)' : cor}">
+            <span class="rz-ic rz-ic-grupo"><i data-lucide="${escapeHtml(x.icone)}"></i><span class="rz-ic-n">${n}</span></span>
+            <b>${escapeHtml(x.nome)}</b><small class="${sem ? 'rz-' + sem : ''}">${escapeHtml(frase)}</small></button>`;
+    }).join('') + `</div>`;
+}
 function grupoEncerradosHtml(encerrados, escopo) {
     if (!encerrados.length) return '';
     const chave = `${escopo}:enc`;
@@ -370,6 +414,17 @@ function renderizarListaControles() {
     }
     // v1.102.0 — sem chip Ativos/Encerrados: os encerrados viram o último grupo, fechado
     const encerrados = itensDoAtivoAtual.filter(i => i.ativo === false);
+    // v1.103.0 — 4 grupos ou mais: cartões
+    const gruposC = programasAgrupadosHtml(lista, { soGrupos: true });
+    if (gruposC && gruposC.length + (encerrados.length ? 1 : 0) >= 4) {
+        if (encerrados.length) gruposC.push({ k: 'enc', nome: 'Concluídos e pausados', itens: encerrados.slice().sort((a, b) => String(b.atualizado_em || '').localeCompare(String(a.atualizado_em || ''))), icone: 'archive', enc: true });
+        alvo.innerHTML = cartoesControlesHtml(gruposC, sugeridos);
+        ligarAcoesProgramas(alvo);
+        alvo.querySelectorAll('[data-ctl-cartao]').forEach(b => b.addEventListener('click', () => { cartaoControlesAberto.set(ativoControlesAtual?.id || '', b.dataset.ctlCartao); renderizarListaControles(); }));
+        alvo.querySelectorAll('[data-ctl-cartao-voltar]').forEach(b => b.addEventListener('click', () => { cartaoControlesAberto.delete(ativoControlesAtual?.id || ''); renderizarListaControles(); }));
+        refrescarIcones();
+        return;
+    }
     alvo.innerHTML = sugeridos + (programasAgrupadosHtml(lista)
         || (encerrados.length ? '' : `<div class="rz-empty"><p>Nenhum item ativo.</p></div>`)) + grupoEncerradosHtml(encerrados, ativoControlesAtual?.id || '');
     ligarAcoesProgramas(alvo);
@@ -448,7 +503,7 @@ function linhaCicloGrupoHtml(p, c, its) { // v1.83.0
         <div class="rz-ic"><i data-lucide="${escapeHtml(p.icone || 'calendar-range')}"></i></div>
         <div class="rz-tx"><b>${escapeHtml(c.nome)}</b><span>${escapeHtml(sub)}</span></div>${etiqueta}<i data-lucide="chevron-right" class="rz-chev"></i></div>`;
 }
-function programasAgrupadosHtml(lista) {
+function programasAgrupadosHtml(lista, opc = {}) {
     const progs = filtroControles === 'ativos' && programasAtual?.pode_ver ? (programasAtual.ativos || []) : [];
     if (filtroControles !== 'ativos') return lista.map(i => itemResumoHtml(i)).join('');
     const grupos = [];
@@ -504,11 +559,12 @@ function programasAgrupadosHtml(lista) {
     const ordemCat = (t) => { const c = cat.find(x => x.codigo === t); return c ? (c.ordem ?? 999) : 999; };
     const tipos = [...new Set(resto.map(i => i.tipo))].sort((x, y) => ordemCat(x) - ordemCat(y));
     // uma categoria só e nenhum programa: o grupo não ajuda, fica a lista
-    if (!grupos.length && tipos.length <= 1) return resto.map(i => itemResumoHtml(i)).join('');
+    if (!grupos.length && tipos.length <= 1) return opc.soGrupos ? null : resto.map(i => itemResumoHtml(i)).join('');
     tipos.forEach(t => {
         const c = cat.find(x => x.codigo === t);
         grupos.push({ k: 'c:' + t, nome: c?.nome || rotuloTipoControle(t), itens: resto.filter(i => i.tipo === t), icone: c?.icone || 'clipboard-check' });
     });
+    if (opc.soGrupos) return grupos; // v1.103.0 — os cartões usam a mesma montagem
     const muitos = lista.length > 8;
     const aId = ativoControlesAtual?.id || '';
     const cor = `var(--ramo-cor-${String(ativoControlesAtual?.ramo || 'geral').replace(/[^a-z_]/g, '')}, var(--line))`;

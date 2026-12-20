@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.26) — import map: financeiro-natureza 1.0.1 (quadro do Financeiro no celular: nome em cima e os 4 números
+embaixo, sem sobrepor; cabeçalho sem quebra; milhões em forma curta; dem 6ab1335a).
+------------------------------------------------------------------
+Versões anteriores (v1.499.25 … v1.499.25): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.25) — import map: alimentacao-casa 1.6.1 (a lista de compras não volta mais ao modelo de fábrica nem
 perde o que o robô incluiu) e manutencao-ia 1.2.0 (Km de hoje vira leitura e mostra o ritmo; dem e6e83aa1).
 ------------------------------------------------------------------
