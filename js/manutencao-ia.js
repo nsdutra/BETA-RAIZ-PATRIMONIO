@@ -1,6 +1,12 @@
 // ============================================================================
 // manutencao-ia.js — Raiz Patrimônio · Plano de manutenção com a IA (casa) e Consultor do carro
-// Versão: 1.1.0 · 16/12/2026
+// Versão: 1.2.0 · 19/12/2026
+//
+// v1.2.0 (19/12/2026, sessão 20261219-2325-rotina-casa, demanda e6e83aa1; de acordo do Nicola 19/12 23:24) — o "Km de hoje" do carro
+// vira leitura de km (fn_veiculo_km_registrar, a mesma do card Quilometragem): entra no gráfico e no ritmo, fecha o lembrete de
+// 6 meses aberto e só muda o km do bem se for a leitura mais nova. O campo abre com a última leitura e mostra o ritmo que a IA
+// usa ("~6.886 km por ano, 3 leituras", do ritmo da Edge consultor-manutencao 1.3.0). A garantia continua no salvarDados do
+// chamador, agora sobre os dados lidos na hora (não regrava km antigo). Versão anterior: 1.1.0.
 //
 // v1.1.0 (16/12/2026, sessão 20261216-2320-manutencao-ia, demanda e6e83aa1; pedido do Nicola 16/12 23:15) — ESPERA no padrão
 // das leituras da Raiz IA (rzProgressoLeitura do raiz-ui.js, como o "Descobrir o que é"): passos, barra e relógio "12 s ·
@@ -13,11 +19,12 @@
 // plano na Edge consultor-manutencao, pede um novo, mostra mês a mês com a origem (apólice ou sugestão geral) e o "Pelo seguro",
 // no carro o "Preparar a revisão" e os campos km e garantia; aprova os itens marcados (fn_manutencao_plano_aprovar pela Edge).
 // Carro sem marca e modelo: só o aviso para preencher, sem chamar a IA (decisão do Nicola 10/12 19:51).
-// O módulo não grava em tabela: km e garantia vão pelo salvarDados do chamador (api.atualizarAtivo).
+// O módulo não grava em tabela: km e garantia vão pelo salvarDados do chamador (api.atualizarAtivo). [v1.2.0: o km vai por fn_veiculo_km_registrar]
 // ============================================================================
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 
 import { rzProgressoLeitura } from './raiz-ui.js';
+import * as api from './cofre-api.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const g = (nome) => (typeof window !== 'undefined' && typeof window[nome] === 'function') ? window[nome] : null;
@@ -27,6 +34,9 @@ const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julh
 const mesAno = (iso) => { const [a, m] = String(iso || '').split('-'); return m ? `${MESES[Number(m) - 1]} de ${a}` : 'sem data'; };
 const dataBR = (iso) => { if (!iso) return ''; const [a, m, d] = String(iso).slice(0, 10).split('-'); return `${d}/${m}/${a}`; };
 const km = (n) => n ? Number(n).toLocaleString('pt-BR') + ' km' : '';
+const hojeISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const kmAtual = () => { const r = st?.dados?.ritmo, de = st?.ativo?.dados_especificos || {}; // v1.2.0 — última leitura primeiro
+    return Number(r?.km) || Number(String(de.km ?? '').replace(/\D/g, '')) || 0; };
 const FREQ = { dia: ['dia', 'dias'], semana: ['semana', 'semanas'], mes: ['mês', 'meses'], ano: ['ano', 'anos'] };
 const freqTxt = (i) => i.frequencia_intervalo && FREQ[i.frequencia_unidade] ? `a cada ${i.frequencia_intervalo === 1 ? '' : i.frequencia_intervalo + ' '}${FREQ[i.frequencia_unidade][i.frequencia_intervalo === 1 ? 0 : 1]}` : 'uma vez';
 
@@ -130,9 +140,13 @@ function desenhar() {
 }
 
 function dadosCarroHtml() {
-    const de = st.ativo.dados_especificos || {};
+    const de = st.ativo.dados_especificos || {}, r = st.dados?.ritmo, k = kmAtual();
+    // v1.2.0 — a última leitura e o ritmo que a IA usa para datar as revisões por km
+    const ritmo = r?.km ? `Última leitura: ${km(r.km)}${r.data ? ' em ' + dataBR(r.data) : ''}` +
+        (r.km_ano ? ` · ~${Number(r.km_ano).toLocaleString('pt-BR')} km por ano${r.leituras ? ` (${r.leituras} leituras)` : ''}` : ' · registre outra leitura para a IA saber o ritmo') : '';
     return `<div class="rz-card" style="padding:12px 16px"><div class="rz-sec-t" style="margin:0 0 8px">Para a IA acertar a revisão</div>
-        <label class="rz-desc" style="display:block">Km de hoje<input class="rz-input" inputmode="numeric" data-mi-km value="${esc(de.km ? Number(String(de.km).replace(/\D/g, '')).toLocaleString('pt-BR') : '')}" placeholder="ex.: 18.300"></label>
+        <label class="rz-desc" style="display:block">Km de hoje<input class="rz-input" inputmode="numeric" data-mi-km value="${esc(k ? k.toLocaleString('pt-BR') : '')}" placeholder="ex.: 18.300"></label>
+        ${ritmo ? `<p class="rz-desc" style="margin:4px 0 0">${esc(ritmo)}</p>` : ''}
         <label class="rz-desc" style="display:block;margin-top:8px">Garantia até<input class="rz-input" type="date" data-mi-gar value="${esc(de.garantia_ate || '')}"></label>
         <button type="button" class="rz-btn rz-btn-2" data-mi-salvar style="margin-top:10px">Salvar km e garantia</button></div>`;
 }
@@ -169,11 +183,35 @@ async function salvarDadosCarro() {
     const kmTxt = sh.querySelector('[data-mi-km]')?.value || '', gar = sh.querySelector('[data-mi-gar]')?.value || '';
     const n = Number(kmTxt.replace(/\D/g, ''));
     if (kmTxt && (!n || n > 2000000)) { aviso('Km inválido.', 'erro'); return; }
-    const de = { ...(st.ativo.dados_especificos || {}) };
-    if (n) { de.km = n; de.km_em = new Date().toISOString().slice(0, 10); }
-    if (gar) de.garantia_ate = gar; else delete de.garantia_ate;
-    try { await st.ctx.salvarDados({ dados_especificos: de }); st.ativo.dados_especificos = de; aviso('Km e garantia salvos. Gere o plano de novo para usar.', 'sucesso'); }
-    catch (e) { aviso('Não consegui salvar: ' + (e?.message || e), 'erro'); }
+    const bt = sh.querySelector('[data-mi-salvar]'); if (bt) bt.disabled = true;
+    const msgs = [];
+    try {
+        // v1.2.0 — km novo vira leitura (gráfico, ritmo e lembrete de 6 meses), não mais um campo solto na ficha
+        if (n && n !== kmAtual()) {
+            const { data: res, error } = await api.dbAuth.rpc('fn_veiculo_km_registrar', { p_ativo_id: st.ativo.id, p_km: n, p_data: hojeISO(), p_canal: 'app' });
+            if (error) throw error;
+            msgs.push(res?.mensagem || 'Km registrado.');
+        }
+        const garAntes = (st.ativo.dados_especificos || {}).garantia_ate || '';
+        if (gar !== garAntes) {
+            // lê os dados na hora: a leitura acima pode ter mudado o km do bem
+            const { data: fr, error: e2 } = await api.dbAuth.from('cofre_ativos').select('dados_especificos').eq('id', st.ativo.id).maybeSingle();
+            if (e2) throw e2;
+            const de = { ...(fr?.dados_especificos || st.ativo.dados_especificos || {}) };
+            if (gar) de.garantia_ate = gar; else delete de.garantia_ate;
+            await st.ctx.salvarDados({ dados_especificos: de });
+            msgs.push('Garantia salva.');
+        }
+        if (!msgs.length) { aviso('Nada mudou.', 'info'); if (bt) bt.disabled = false; return; }
+        const { data: fr2 } = await api.dbAuth.from('cofre_ativos').select('dados_especificos').eq('id', st.ativo.id).maybeSingle();
+        if (fr2?.dados_especificos) st.ativo.dados_especificos = fr2.dados_especificos;
+        aviso(msgs.join(' ') + ' Gere o plano de novo para usar.', 'sucesso');
+        await carregar('ler'); // traz o ritmo novo
+    } catch (e) {
+        if (bt) bt.disabled = false;
+        const msg = g('rzMensagemDeErro') ? g('rzMensagemDeErro')(e?.message || String(e)) : (e?.message || String(e));
+        aviso('Não consegui salvar: ' + msg, 'erro');
+    }
 }
 
 function rodape() {

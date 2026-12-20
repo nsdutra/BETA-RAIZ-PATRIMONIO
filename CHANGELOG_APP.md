@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.20) — import map: relatorio-despesas 1.2.0 e relatorios-executivos 1.35.1 (regras 2, 8, 10, 12, 22 e 23
+do relatório de despesas, pagamentos recorrentes fora do cartão, versão real no rodapé; dem a8814c38).
+------------------------------------------------------------------
+Versões anteriores (v1.499.19 … v1.499.19): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.19) — import map: cofre-ativos 1.179.0 (editar a conta de investimento não apaga mais o valor da conta,
 que é a soma das aplicações; dem 99d623d6).
 ------------------------------------------------------------------

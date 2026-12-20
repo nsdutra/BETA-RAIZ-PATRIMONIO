@@ -1,6 +1,12 @@
 // ============================================================================
 // alimentacao-casa.js — Raiz Patrimônio · Programa Alimentação da casa (ramo Família)
-// Versão: 1.6.0 · 12/12/2026
+// Versão: 1.6.1 · 19/12/2026
+//
+// v1.6.1 (19/12/2026, sessão 20261219-2325-rotina-casa, demanda e6e83aa1; de acordo do Nicola 19/12 23:24) — a lista de compras
+// não se perde mais: (1) alimentacao gravada sem "versao" (ex.: restauração pelo banco) é tratada como casa existente — completa
+// só o que falta, em vez de trocar tudo pelo modelo de fábrica (foi o que apagou a lista da Casa RSVP em 19/12 14:51); (2) ao
+// salvar, a lista de compras é relida do banco quando a tela não a mudou, para não regravar uma cópia antiga por cima do que o
+// robô incluiu com a tela aberta. Versão anterior: 1.6.0.
 //
 // v1.6.0 (12/12/2026, sessão 20261212-1110-compras, demanda e6e83aa1; PLANO_EXECUCAO_LISTA_COMPRAS_RAIZ v1.0.0, de acordo do Nicola 12/12 11:06)
 // — a lista da casa usa as seções da própria lista (a folha do Nicola: Hortifrúti, Carnes, Bebidas… — antes eram fixas); item desativado
@@ -24,17 +30,11 @@
 // semana seguinte já montada para aprovar ou montar de novo (diario-eventos 1.49 + fluxos_rotina_casa 1.1.0; liga e desliga em
 // Minhas comunicações); (4) no máximo 1 prato completo (que não seja pedido) a cada 4 refeições, para não tomar a semana.
 // A montagem tem espelho em ia-infra/supabase/functions/_shared_casa/cardapio.ts: mudança na regra vale para os dois.
-// Versão anterior: 1.2.0.
-//
-// v1.2.0 (06/12/2026, mesma sessão; "vamos evoluir mais" do Nicola 16:57 — compras da proposta aprovada) — aba Compras:
-// (1) Do cardápio: ingredientes dos pratos da semana, com quantas porções levam, e "já tenho"; (2) Lista padrão da casa
-// (mercearia, limpeza, higiene…) com "acabou"; (3) Pedidos por fornecedor: cada fornecedor atende seções (açougue, hortifrúti…)
-// e recebe a lista pelo WhatsApp dele; o que não tem fornecedor vira lista para copiar. Prato ganha o campo "ingredientes".
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.1.0 … v1.1.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.2.0 … v1.2.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.6.0';
+export const VERSAO = '1.6.1';
 import * as api from './cofre-api.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -125,22 +125,29 @@ async function ler() {
     if (error) { aviso('Não consegui ler a alimentação: ' + error.message, 'erro'); return false; }
     const al = data?.dados_especificos?.alimentacao;
     const pd = padrao();
-    ctx.al = al && al.versao ? { ...pd, ...al, pratos: (al.pratos && al.pratos.length) ? al.pratos : pd.pratos } : pd;
+    // v1.6.1 — sem "versao" mas com conteúdo é casa existente: completa só o que falta (antes virava o modelo de fábrica)
+    const tem = al && typeof al === 'object' && Object.keys(al).some(k => k !== 'atualizado_em');
+    ctx.al = tem ? { ...pd, ...al, pratos: (al.pratos && al.pratos.length) ? al.pratos : pd.pratos } : pd;
     // v1.1.0 — versão 1 tinha uma base só: vira a base Rotina; Férias começa vazia
     if (!ctx.al.bases) ctx.al.bases = { rotina: ctx.al.base || pd.bases.rotina, ferias: pd.bases.ferias };
     if (!ctx.al.cozinhas) ctx.al.cozinhas = { rotina: ctx.al.cozinha || pd.cozinhas.rotina, ferias: { ...(ctx.al.cozinha || pd.cozinhas.ferias) } };
     delete ctx.al.base; delete ctx.al.cozinha;
     ctx.al.versao = 2;
     if (!ctx.al.compras) ctx.al.compras = pd.compras; // v1.2.0
+    ctx.comprasLidas = JSON.stringify(ctx.al.compras); // v1.6.1
     return true;
 }
 async function salvar() {
     const { data } = await db().from('cofre_ativos').select('dados_especificos').eq('id', ctx.ativoId).maybeSingle();
+    // v1.6.1 — a tela não mexeu na lista: vale a do banco (o robô pode ter incluído item com a tela aberta)
+    const doBanco = data?.dados_especificos?.alimentacao?.compras;
+    if (doBanco && JSON.stringify(ctx.al.compras) === ctx.comprasLidas) ctx.al.compras = doBanco;
     const sem = ctx.al.semanas || {}; // guarda só as últimas 10 semanas
     ctx.al.semanas = Object.fromEntries(Object.keys(sem).sort().slice(-10).map(k => [k, sem[k]]));
     const dados = { ...(data?.dados_especificos || {}), alimentacao: { ...ctx.al, atualizado_em: new Date().toISOString() } };
     const { error } = await db().from('cofre_ativos').update({ dados_especificos: dados }).eq('id', ctx.ativoId);
     if (error) { aviso('Não consegui salvar: ' + error.message, 'erro'); return false; }
+    ctx.comprasLidas = JSON.stringify(ctx.al.compras);
     return true;
 }
 
