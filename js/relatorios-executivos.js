@@ -1,6 +1,12 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.35.1 · 19/12/2026
+// Versão: 1.36.0 · 20/12/2026
+//
+// v1.36.0 (20/12/2026, sessão 20261220-1600-aposentadoria-p4a, demanda 99d623d6; PLANO_EXECUCAO_P4A_RENDA_APOSENTADORIA_RAIZ v1.2.0, de acordo
+//   do Nicola 20/12 15:52 e 15:56) — relatório novo "Renda na aposentadoria" (tipo aposentadoria, relatorios.aposentadoria) no grupo
+//   Investimentos: dados de fn_relatorio_aposentadoria, páginas e conta em js/relatorio-aposentadoria.js (carregado só ao abrir). Na
+//   barra: chip da pessoa (quando há mais de uma) e "Ajustar", que abre o painel de parâmetros; o resultado é refeito sem buscar de
+//   novo e nada é gravado. Versão anterior: 1.35.1
 //
 // v1.35.1 (19/12/2026, sessão 20261219-0100-relatorio-despesas-fase2, demanda a8814c38; PLANO_EXECUCAO_RELATORIO_DESPESAS_RAIZ v1.3.0)
 //   — Despesas e onde economizar: o rodapé mostra a versão que fn_relatorio_despesas devolve, não "v1" fixo. Versão anterior: 1.35.0
@@ -25,18 +31,15 @@
 // v1.33.0 (11/12/2026, sessão 20261211-1530-fgc-valor, demanda 885410f9; pedido do Nicola 11/12 15:30 "pode incluir próximo às barras o
 //   valor do investimento em cada banco?") — Exposição ao FGC: cada barra de "Quanto de cada banco está coberto" mostra o valor aplicado no
 //   banco (compacto, ex.: R$ 280 mil) antes do % do limite.
-//   Versão anterior: 1.32.1
-//
-// v1.32.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px. Linha do sumário com var(--line) no lugar do hex solto (dem ee1ccc20).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.32.0 … v1.32.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.32.1 … v1.32.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.35.1';
+export const VERSAO = '1.36.0';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -1906,7 +1909,11 @@ function montarViagens(d) {
 // igual aos outros (REL-13 a REL-17). O módulo só é baixado quando o relatório abre (buscar).
 let modDespesas = null;
 const AUX_DESPESAS = { esc, num, nf, brl, tab, compacto, mil, pct, comp, dma, kpi, figura, secao, pontosHtml, qtdTxt };
+// Renda na aposentadoria (v1.36.0): páginas, conta e painel "Ajustar" moram em relatorio-aposentadoria.js
+let modApos = null;
+const AUX_APOS = { esc, num, nf, brl, tab, compacto, pct, dma, kpi, figura, secao, pontosHtml, qtdTxt };
 const RELATORIOS = {
+    aposentadoria: { codigo: 'relatorios.aposentadoria', nome: 'Renda na aposentadoria', arquivo: 'renda_aposentadoria', montar: d => modApos.montarAposentadoria(d, AUX_APOS) }, // v1.36.0
     despesas: { codigo: 'relatorios.analise_despesas', nome: 'Despesas e onde economizar', arquivo: 'despesas_onde_economizar', montar: d => modDespesas.montarDespesas(d, AUX_DESPESAS) },
     viagem: { codigo: 'ciclos.ver', nome: 'Relatório de viagem', arquivo: 'viagem', montar: montarViagem }, // v1.22.0
     viagens: { codigo: 'ciclos.ver', nome: 'Viagens', arquivo: 'viagens', montar: montarViagens }, // v1.22.0
@@ -1949,6 +1956,7 @@ function filtroPadrao(tipo, opcoes = {}) {
     if (ehInv(tipo)) return { ano: opcoes.ano || hoje.getFullYear(), conta: opcoes.contaId || null, contaNome: opcoes.contaNome || null, titular: opcoes.titular || null, titularNome: opcoes.titularNome || null }; // v1.29.0 — I3a
     if (tipo === 'viagem') return { cicloId: opcoes.cicloId || null, semValores: !!opcoes.semValores }; // v1.22.0
     if (tipo === 'viagens') return { ano: opcoes.ano || null }; // v1.22.0 — todas as viagens
+    if (tipo === 'aposentadoria') return { pessoaId: opcoes.pessoaId || null, ajuste: null }; // v1.36.0 — situação de hoje
     if (tipo === 'despesas') return { de: iso(somaMeses(m0, -2)), ate: iso(m0), rotulo: 'Últimos 3 meses' };
     if (tipo === 'executivo' || tipo === 'investimentos') return { ano: opcoes.ano || hoje.getFullYear(), ramo: opcoes.ramo || null, ramoNome: opcoes.ramoNome || null }; // v1.6.0 · v1.13.0
     if (ehComercial(tipo)) return { competencia: iso(m0), ativoId: opcoes.ativoId || null, ativoNome: opcoes.ativoNome || null }; // v1.14.0 — mês atual
@@ -1961,7 +1969,7 @@ function rotuloFiltro() {
     if (estado.tipo === 'despesas') return estado.filtro.rotulo || `${comp(estado.filtro.de)} a ${comp(estado.filtro.ate)}`;
     if (estado.tipo === 'retiradas') return estado.filtro.ano ? String(estado.filtro.ano) : 'Todos os anos';
     if (estado.tipo === 'balanco_analitico') return estado.filtro.competencia ? comp(estado.filtro.competencia) : 'Desde o início'; // v1.16.0
-    if (estado.tipo === 'ativos_pessoa' || estado.tipo === 'fgc' || estado.tipo === 'rv' || estado.tipo === 'viagem' || estado.tipo === 'inv_indices') return 'Hoje'; // v1.30.0
+    if (estado.tipo === 'ativos_pessoa' || estado.tipo === 'fgc' || estado.tipo === 'rv' || estado.tipo === 'viagem' || estado.tipo === 'inv_indices' || estado.tipo === 'aposentadoria') return 'Hoje'; // v1.30.0 · v1.36.0
     if (estado.tipo === 'viagens') return estado.filtro.ano ? String(estado.filtro.ano) : 'Todas'; // v1.22.0
     if (estado.tipo === 'executivo' || estado.tipo === 'investimentos' || ehInv(estado.tipo)) return String(estado.filtro.ano); // v1.6.0 · v1.13.0 · v1.29.0
     return comp(estado.filtro.competencia);
@@ -1970,6 +1978,19 @@ function rotuloFiltro() {
 async function buscar() {
     const f = estado.filtro;
     if (estado.tipo === 'balanco_analitico') return buscarBalancoAnalitico(f); // v1.16.0
+    if (estado.tipo === 'aposentadoria') { // v1.36.0 — a busca fica guardada: o Ajustar só refaz a conta
+        const cache = estado.cacheApos;
+        if (!cache || cache.pessoaId !== (f.pessoaId || null)) {
+            const [mod, { data, error }, quem] = await Promise.all([import('./relatorio-aposentadoria.js'),
+                dbAuth.rpc('fn_relatorio_aposentadoria', { p_cliente_id: CLIENTE_ID_SUPABASE, p_pessoa_id: f.pessoaId || null }), quemGera()]);
+            if (error) throw new Error(error.message);
+            modApos = mod;
+            estado.cacheApos = { pessoaId: f.pessoaId || null, data: data || {}, quem };
+        }
+        const { data, quem } = estado.cacheApos;
+        const empresa = (typeof CONFIG_CLIENTE === 'object' && CONFIG_CLIENTE?.nomeEmpresa) || 'Empresa';
+        return { ...data, ajuste: f.ajuste || null, empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: 'fn_relatorio_aposentadoria', versao: Number(data?.versao) || 1, visao: 'situacao' };
+    }
     if (estado.tipo === 'despesas') {
         const [mod, { data, error }, quem] = await Promise.all([import('./relatorio-despesas.js'),
             dbAuth.rpc('fn_relatorio_despesas', { p_cliente_id: CLIENTE_ID_SUPABASE, p_de: f.de, p_ate: f.ate, p_ramo: null }), quemGera()]);
@@ -2109,7 +2130,8 @@ function telaHtml() {
         <button type="button" class="rx-voltar" data-rx="fechar" aria-label="Voltar para Relatórios"><svg data-lucide="chevron-left"></svg>Relatórios</button>
         <span class="rx-sp"></span>
         ${estado.tipo === 'viagem' ? `<button type="button" data-rx="valores"><svg data-lucide="${estado.filtro.semValores ? 'eye-off' : 'eye'}"></svg>${estado.filtro.semValores ? 'Sem valores' : 'Com valores'}</button>` : ''}
-        ${estado.tipo === 'ativos_pessoa' || estado.tipo === 'fgc' || estado.tipo === 'rv' || estado.tipo === 'viagem' || estado.tipo === 'inv_indices' ? '' : `<button type="button" data-rx="periodo"><svg data-lucide="calendar"></svg>${esc(rotuloFiltro())}<svg data-lucide="chevron-down"></svg></button>`}
+        ${estado.tipo === 'ativos_pessoa' || estado.tipo === 'fgc' || estado.tipo === 'rv' || estado.tipo === 'viagem' || estado.tipo === 'inv_indices' || estado.tipo === 'aposentadoria' ? '' : `<button type="button" data-rx="periodo"><svg data-lucide="calendar"></svg>${esc(rotuloFiltro())}<svg data-lucide="chevron-down"></svg></button>`}
+        ${estado.tipo === 'aposentadoria' ? `${(estado.cacheApos?.data?.pessoas || []).length > 1 ? `<button type="button" data-rx="apopessoa"><svg data-lucide="user"></svg>${esc(estado.cacheApos.data.pessoa?.nome || 'Pessoa')}<svg data-lucide="chevron-down"></svg></button>` : ''}<button type="button" data-rx="apoajustar"><svg data-lucide="sliders-horizontal"></svg>Ajustar</button>` : ''}
         ${contaChip}${(ehInv(estado.tipo) || estado.tipo === 'inv_indices' || estado.tipo === 'patrimonio') ? `<button type="button" data-rx="titular"><svg data-lucide="user"></svg>${esc(estado.filtro.titularNome || 'Todas as pessoas')}<svg data-lucide="chevron-down"></svg></button>` : ''}
       </div>
       <div class="rx-corpo" aria-live="polite"><div class="rx-msg">Montando ${esc(r.nome)}…</div></div>
@@ -2123,6 +2145,8 @@ function aplicarVista() {
 
 async function carregar() {
     const el = document.getElementById('rz-relexec'); if (!el) return;
+    if (estado.tipo === 'aposentadoria' && !estado.cacheApos) { try { await buscar(); } catch (e) { /* o erro aparece no corpo, abaixo */ } } // v1.36.0 — chip da pessoa já na 1ª tela
+    if (!document.getElementById('rz-relexec')) return;
     el.innerHTML = telaHtml();
     ligar(el);
     if (typeof rzIcones === 'function') rzIcones();
@@ -2158,6 +2182,9 @@ function ligar(el) {
         else if (acao === 'ativo') escolherAtivoComercial(); // v1.14.0
         else if (acao === 'pessoa') { Object.assign(estado.filtro, { pessoaId: null, pessoaNome: null }); carregar(); }
         else if (acao === 'valores') { estado.filtro.semValores = !estado.filtro.semValores; carregar(); } // v1.22.0
+        else if (acao === 'apoajustar') { if (modApos && estado.dados) modApos.abrirAjuste(estado.dados, estado.filtro.ajuste, aj => { estado.filtro.ajuste = aj; carregar(); }, AUX_APOS); } // v1.36.0
+        else if (acao === 'apopessoa') abrirSheetAcoes({ titulo: 'Pessoa', sub: RELATORIOS[estado.tipo].nome, acoes: (estado.cacheApos?.data?.pessoas || []).map(x => ({ // v1.36.0
+            icone: 'user', titulo: x.nome, aoTocar: () => { Object.assign(estado.filtro, { pessoaId: x.id, ajuste: null }); carregar(); } })) });
         else if (acao === 'pdf') imprimir();
         else if (acao === 'compartilhar') compartilhar();
     }));
@@ -2249,7 +2276,7 @@ function imprimir() {
     const quando = estado.tipo === 'fluxo' ? estado.filtro.ate.slice(0, 7)
         : estado.tipo === 'retiradas' ? (estado.filtro.ano ? String(estado.filtro.ano) : 'todos')
         : estado.tipo === 'balanco_analitico' ? (estado.filtro.competencia ? estado.filtro.competencia.slice(0, 7) : 'tudo') // v1.16.0
-        : estado.tipo === 'ativos_pessoa' ? new Date().toISOString().slice(0, 10)
+        : (estado.tipo === 'ativos_pessoa' || estado.tipo === 'aposentadoria') ? new Date().toISOString().slice(0, 10) // v1.36.0
         : estado.tipo === 'viagem' ? String(estado.dados.ciclo?.nome || 'viagem').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') // v1.22.0
         : estado.tipo === 'viagens' ? (estado.filtro.ano ? String(estado.filtro.ano) : 'todas')
         : estado.tipo === 'patrimonio' ? `${estado.filtro.ramo || 'todos'}_${estado.filtro.de.slice(0, 7)}_${estado.filtro.ate.slice(0, 7)}` // v1.31.0
@@ -3991,6 +4018,7 @@ function catalogoItens() {
         { r: 'investimentos', g: 'R', codigo: 'relatorios.investimentos', icone: 'trending-up', titulo: 'Evolução da carteira', sub: 'Valor e ganho mês a mês', acao: ex('inv_evolucao') },
         { r: 'investimentos', g: 'R', codigo: 'relatorios.investimentos', icone: 'coins', titulo: 'Proventos e rendimentos', sub: 'Recebido e a receber, ativo por ativo', acao: ex('inv_proventos') },
         { r: 'investimentos', g: 'R', codigo: 'relatorios.investimentos', icone: 'receipt', titulo: 'Custos dos investimentos', sub: 'IR, IOF e taxas', acao: ex('inv_custos') },
+        { r: 'investimentos', g: 'R', codigo: 'relatorios.aposentadoria', icone: 'hourglass', titulo: 'Renda na aposentadoria', sub: 'Previdência e FGTS na meta', acao: ex('aposentadoria') }, // v1.36.0
         { r: 'investimentos', g: 'R', codigo: 'relatorios.investimentos', icone: 'pie-chart', titulo: 'Índices, liquidez e projeção', sub: 'Índice, prazo e rendimento', acao: ex('inv_indices') },
         { r: 'geral', g: 'S', codigo: 'relatorios.retiradas_extraordinarias', icone: 'sparkles', titulo: 'Retiradas extraordinárias', sub: 'Por pessoa, mês e ano', acao: ex('retiradas') },
         { r: 'geral', g: 'S', codigo: 'relatorios.balanco_analitico', icone: 'scale', titulo: 'Balanço entre pessoas · analítico', sub: 'Saldo e extrato item a item', acao: ex('balanco_analitico') },

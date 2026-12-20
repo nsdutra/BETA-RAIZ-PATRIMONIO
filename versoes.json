@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-20T02:28:30",
+  "gerado_em": "2026-12-20T19:05:08",
   "arquivos": {
-    "index.html": "1.499.26",
+    "index.html": "1.499.27",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.120.0",
@@ -31,7 +31,7 @@
     "js/resultados.js": "2.41.0",
     "js/indicadores.js": "1.3.1",
     "js/configuracao-inicial.js": "1.2.0",
-    "js/relatorios-executivos.js": "1.35.1",
+    "js/relatorios-executivos.js": "1.36.0",
     "js/raiz-eventos.js": "1.0.0",
     "js/raiz-device.js": "1.2.0",
     "js/raiz-ui.js": "1.14.0",
@@ -96,12 +96,13 @@
     "js/veiculo-km.js": "1.0.0",
     "js/veiculo-fipe.js": "1.0.0",
     "js/financeiro-natureza.js": "1.0.1",
+    "js/relatorio-aposentadoria.js": "1.0.0",
     "tailwind-raiz.css": "1.0.0",
     "tailwind-raiz.fonte.css": "1.0.0"
   },
   "detalhes": {
     "index.html": {
-      "linhas": 15242,
+      "linhas": 15240,
       "funcoes": 80
     },
     "sw.js": {
@@ -217,7 +218,7 @@
       "funcoes": 26
     },
     "js/relatorios-executivos.js": {
-      "linhas": 4029,
+      "linhas": 4057,
       "funcoes": 134
     },
     "js/raiz-eventos.js": {
@@ -475,6 +476,10 @@
     "js/financeiro-natureza.js": {
       "linhas": 238,
       "funcoes": 11
+    },
+    "js/relatorio-aposentadoria.js": {
+      "linhas": 334,
+      "funcoes": 12
     },
     "tailwind-raiz.css": {
       "linhas": 5,

@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.22) — lançamento de aplicação abre a ficha do movimento em Recebimentos, Saídas e Agenda; alerta "Aplicação
+vencendo" com o nome certo; import map: investimentos 1.28.0, financeiro 1.119.0, agenda 1.26.0 (dem 3298491f).
+------------------------------------------------------------------
+Versões anteriores (v1.499.21 … v1.499.21): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.21) — import map: investimentos 1.27.0 (resgate no vencimento e cupom do Tesouro baixados pela rotina mostram
 a baixa automática e ganham "Voltar para previsto"; dem 3298491f).
 ------------------------------------------------------------------
