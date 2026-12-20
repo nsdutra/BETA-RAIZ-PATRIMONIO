@@ -1,7 +1,12 @@
 // ============================================================================
 // financeiro-natureza.js — Raiz Patrimônio · Financeiro por natureza: o quadro Resultado + Movimentação das 3 abas
 //                          (Resumo, Recebimentos, Saídas), os grupos das listas e a lente de ramos nas listas
-// Versão: 1.0.0 · 19/12/2026
+// Versão: 1.0.1 · 19/12/2026
+//
+// v1.0.1 (19/12/2026, sessão 20261219-2325-financeiro-natureza-fix, demanda 6ab1335a; achado do Nicola 23:22 "Texto minúsculo, dados
+//   encavalados e quebra de a vencer") — no celular, com valores na casa dos milhões, as 4 colunas de 48 px não cabiam ao lado do nome.
+//   Cada linha do quadro passa a ter o nome em cima (largura toda, --fs-corpo) e os 4 números embaixo em colunas iguais (--fs-sec);
+//   cabeçalho das colunas sem quebra; de 1 milhão para cima o número vai curto ("2,14 mi"). Versão anterior: 1.0.0
 //
 // v1.0.0 (19/12/2026, sessão 20261219-2305-financeiro-natureza, demanda 6ab1335a; PLANO_EXECUCAO_FINANCEIRO_POR_NATUREZA_RAIZ v1.3.0,
 //   de acordo do Nicola 19/12 23:04 "Pode executar", com os ajustes do mesmo recado: sem a linha de título do quadro, colunas
@@ -15,11 +20,15 @@
 //     todos os ramos, a mesma regra da fn_financeiro_resumo_mes (D7).
 //   · CSS do quadro e das linhas do Financeiro (3 tamanhos de letra, descrição em até 2 linhas) injetado uma vez (D8).
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.0.1';
 
 const num = (v) => Number(v) || 0;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const inteiro = (v) => (v < -0.004 ? '−' : '') + Math.round(Math.abs(v)).toLocaleString('pt-BR');
+const inteiro = (v) => {
+    const a = Math.abs(v), sinal = v < -0.004 ? '−' : '';
+    if (a >= 1e6) return sinal + (a / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' mi'; // v1.0.1 — cabe na coluna
+    return sinal + Math.round(a).toLocaleString('pt-BR');
+};
 const icones = () => { if (typeof lucide !== 'undefined') lucide.createIcons(); };
 
 export const ROTULO_FAMILIA = { inv: 'Investimento', cap: 'Capital', pes: 'Pessoal' };
@@ -71,24 +80,26 @@ function garantirCss() {
     const s = document.createElement('style');
     s.id = 'rz-fin-nat-css';
     s.textContent = `
-.rz-q{padding:4px 0 6px;--q-num:48px}
-.rz-q-l{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) repeat(4,var(--q-num));gap:4px;align-items:center;width:100%;padding:7px 12px;border:0;background:none;font:inherit;font-size:var(--fs-sec);color:var(--ink);text-align:left}
+.rz-q{padding:4px 0 6px}
+.rz-q-l{box-sizing:border-box;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:6px;row-gap:1px;align-items:baseline;width:100%;padding:7px 12px;border:0;background:none;font:inherit;color:var(--ink);text-align:left}
 button.rz-q-l{cursor:pointer}
-.rz-q-l>span{display:flex;align-items:center;gap:4px;min-width:0;line-height:1.25;overflow-wrap:break-word;hyphens:auto}
-.rz-q-l>span svg,.rz-q-l>span i{width:12px;height:12px;flex:none;color:var(--muted);transition:transform .15s}
+.rz-q-l>span{grid-column:1/-1;display:flex;align-items:center;gap:4px;min-width:0;font-size:var(--fs-corpo);font-weight:500;line-height:1.3}
+.rz-q-l>span svg,.rz-q-l>span i{width:14px;height:14px;flex:none;color:var(--muted);transition:transform .15s}
 .rz-q-l.rz-on>span svg{transform:rotate(90deg)}
-.rz-q-l>b{font-size:var(--fs-min);font-weight:500;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rz-q-l>b{font-size:var(--fs-sec);font-weight:500;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:clip}
 .rz-q-l>b.rz-q-bad{color:var(--danger)}
-.rz-q-cab{padding-top:6px;padding-bottom:2px}
-.rz-q-cab>span,.rz-q-cab>b{font-size:var(--fs-min);font-weight:500;color:var(--muted);white-space:normal;line-height:1.15;align-self:end}
-.rz-q-bl{padding:8px 12px 2px;font-size:var(--fs-min);font-weight:600;color:var(--sage);text-transform:uppercase;letter-spacing:.04em}
-.rz-q-f{padding-top:4px;padding-bottom:4px;color:var(--muted)}
-.rz-q-f>span{padding-left:10px;font-size:var(--fs-min)}
-.rz-q-sub{border-top:1px solid var(--line);font-weight:600}
+.rz-q-cab{padding-top:8px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.rz-q-cab>span{display:none}
+.rz-q-cab>b{font-size:var(--fs-min);font-weight:600;color:var(--muted);white-space:nowrap}
+.rz-q-bl{padding:10px 12px 0;font-size:var(--fs-min);font-weight:600;color:var(--sage);text-transform:uppercase;letter-spacing:.04em}
+.rz-q-f{padding-top:3px;padding-bottom:5px}
+.rz-q-f>span{padding-left:18px;font-size:var(--fs-sec);font-weight:400;color:var(--muted)}
+.rz-q-f>b{color:var(--muted)}
+.rz-q-sub{border-top:1px solid var(--line)}
+.rz-q-sub>span{font-weight:600}
 .rz-q-sub>b{font-weight:600}
 .rz-q-fim{background:var(--tile)}
-.rz-q-nota{font-size:var(--fs-min);color:var(--muted);margin:6px 4px 0}
-@media (max-width:360px){.rz-q{--q-num:46px}}
+.rz-q-nota{font-size:var(--fs-sec);color:var(--muted);margin:6px 4px 0}
 #tab-mensal .rz-group,#tab-saidas .rz-group{font-size:var(--fs-min)}
 #tab-mensal .rz-card-h h3,#tab-saidas .rz-card-h h3{font-size:var(--fs-corpo);font-weight:600}
 #tab-mensal .rz-card-h .rz-sub,#tab-saidas .rz-card-h .rz-sub{font-size:var(--fs-sec);white-space:nowrap}
