@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.179.2 · 19/12/2026
+// Versão: 1.180.0 · 19/12/2026
+//
+// v1.180.0 (19/12/2026, sessão 20261219-2110-veiculo-km, demanda e6e83aa1; de acordo do Nicola 19/12 15:08) — no Resumo do veículo
+// (carro, moto, caminhão…) entra o card "Quilometragem" do módulo novo js/veiculo-km.js: leituras de km como medição, média por mês e
+// por ano, km no ano, próxima revisão por km e "Registrar km". Aqui só a chamada (o módulo desenha). Versão anterior: 1.179.2
 //
 // v1.179.2 (19/12/2026, sessão 20261219-1500-usos-veiculo, demanda e6e83aa1; de acordo do Nicola 19/12 14:57 "Uso ok, ajustar") — o pé da
 // barra de Usos só mostra "Ocupação" em imóvel ou em bem que já teve uso por contrato (locação): no carro em uso próprio o "0%" não
@@ -22,13 +26,11 @@
 // v1.178.0 (16/12/2026, sessão 20261216-2315-proventos-completar, demanda 885410f9; FICHA_COMPLETAR_PROVENTOS_APOS_COMPRA_RAIZ v1.0.0, de acordo
 //   do Nicola 16/12 23:11) — o ⋮ da conta de investimento ganha "Conferir proventos da carteira": proventos já pagos (brapi) que faltam no
 //   Financeiro, de todas as ações e FIIs da conta (investimentos-rv.js conferirProventos). Versão anterior: 1.177.1
-//
-// v1.177.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.177.0 … v1.177.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.177.1 … v1.177.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.179.2'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.180.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -2154,6 +2156,7 @@ export async function abrirFichaAtivo(id, chipInicial = 'resumo') {
         seguro(montarPropriedadeAtivo, 'montarPropriedadeAtivo'),
         seguro(montarSubativosAtivo, 'montarSubativosAtivo'), // v1.102.0 (usos fatia 3)
         seguro(montarMembrosAtivo, 'montarMembrosAtivo'), // v1.113.0 (usos fatia 7)
+        seguro(montarKmAtivo, 'montarKmAtivo'), // v1.180.0 — Quilometragem do veículo
         seguro(aplicarAlertaMotorNoChipControles, 'aplicarAlertaMotorNoChipControles'),
     ]);
     if (ativoAtualId !== id) return; // outro ativo foi aberto no meio — o dele repinta
@@ -2477,6 +2480,14 @@ function rotuloStatusSubativo(st) {
 }
 // v1.113.0 (usos fatia 7, D7-3/D7-14) — card "Rebanho · N" ou "Garrafas · N" quando o tipo tem membros
 // (ativo_tipos.modo_membro); o card, a ficha do membro e as folhas moram em cofre-membros.js (carregado só aqui).
+// v1.180.0 — card "Quilometragem" (js/veiculo-km.js) só em veículo; nos outros bens some
+async function montarKmAtivo(a) {
+    const cod = tipoDoCatalogo(a.tipo_detalhe_id)?.codigo;
+    if (!['carro', 'carro_blindado', 'moto', 'caminhao', 'onibus', 'reboque'].includes(cod)) { document.getElementById('fa-card-km')?.remove(); return; }
+    const mod = await import('./veiculo-km.js');
+    if (ativoAtualId !== a.id) return;
+    await mod.montarCardKm(a);
+}
 async function montarMembrosAtivo(a) {
     const t = tipoDoCatalogo(a.tipo_detalhe_id);
     if (!t || !t.modo_membro || t.modo_membro === 'nenhum') {

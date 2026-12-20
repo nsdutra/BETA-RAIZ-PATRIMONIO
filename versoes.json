@@ -1,6 +1,6 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-19T17:58:24",
+  "gerado_em": "2026-12-20T00:10:40",
   "arquivos": {
     "index.html": "1.499.23",
     "sw.js": "3.6",
@@ -13,7 +13,7 @@
     "js/imoveis.js": "1.11.1",
     "js/cofre-api.js": "1.59.0",
     "js/cofre-app.js": "1.53.0",
-    "js/cofre-ativos.js": "1.179.2",
+    "js/cofre-ativos.js": "1.180.0",
     "js/cofre-controles.js": "1.101.0",
     "js/cofre-documentos.js": "2.48.1",
     "js/cofre-imagem.js": "1.2.0",
@@ -93,6 +93,7 @@
     "js/hoje-leve.js": "1.0.0",
     "js/manutencao-ia.js": "1.1.0",
     "js/nota-raiz.js": "1.0.1",
+    "js/veiculo-km.js": "1.0.0",
     "tailwind-raiz.css": "1.0.0",
     "tailwind-raiz.fonte.css": "1.0.0"
   },
@@ -142,8 +143,8 @@
       "funcoes": 13
     },
     "js/cofre-ativos.js": {
-      "linhas": 5462,
-      "funcoes": 216
+      "linhas": 5473,
+      "funcoes": 217
     },
     "js/cofre-controles.js": {
       "linhas": 4261,
@@ -460,6 +461,10 @@
     "js/nota-raiz.js": {
       "linhas": 250,
       "funcoes": 14
+    },
+    "js/veiculo-km.js": {
+      "linhas": 129,
+      "funcoes": 5
     },
     "tailwind-raiz.css": {
       "linhas": 5,
