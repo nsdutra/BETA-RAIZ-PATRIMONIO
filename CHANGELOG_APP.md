@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.27) — import map: relatorios-executivos 1.36.0 e relatorio-aposentadoria 1.0.0 (novo relatório Renda
+na aposentadoria em Relatórios › Investimentos, com o painel Ajustar; dem 99d623d6).
+------------------------------------------------------------------
+Versões anteriores (v1.499.26 … v1.499.26): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.26) — import map: financeiro-natureza 1.0.1 (quadro do Financeiro no celular: nome em cima e os 4 números
 embaixo, sem sobrepor; cabeçalho sem quebra; milhões em forma curta; dem 6ab1335a).
 ------------------------------------------------------------------

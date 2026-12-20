@@ -1,6 +1,12 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.181.0 · 19/12/2026
+// Versão: 1.182.0 · 20/12/2026
+//
+// v1.182.0 (20/12/2026, sessão 20261220-1700-patrimonio-grupos, demanda 6380d824; PROTOTIPO_AGRUPAMENTO_LISTAS v1.3.0 aba
+// Patrimônio, de acordo do Nicola 20/12 15:54/16:06 e "Vamos a frente" 17:00) — lista do Patrimônio: o cabeçalho do empreendimento
+// abre e fecha no toque (estado guardado enquanto o app está aberto) e mostra nome, quantidade e total; empreendimento com mais
+// de 13 bens mostra 12 e "Ver os outros N". Ramo, sub-ativo (quantidade no canto do ícone e ▸ dentro da linha) e o resto: como
+// estavam. Sem banco novo. Versão anterior: 1.181.0
 //
 // v1.181.0 (19/12/2026, sessão 20261219-2250-veiculo-fipe, demanda e6e83aa1; de acordo do Nicola 19/12 22:47) — veículo: o ⋮ do card
 // "Valor do bem" ganha "Tabela FIPE" (módulo js/veiculo-fipe.js: escolher a versão, valor do mês, histórico de atualizações, atualizar
@@ -20,17 +26,11 @@
 // apagaria km/garantia do carro, dados de programas, curva de saúde etc. Agora a edição parte do que o bem já tem e troca só as
 // chaves que o formulário mostra (obterCamposPorTipo do tipo/detalhe/contexto) — campo apagado no formulário continua sendo
 // apagado; o resto fica. O aluguel desejado só é trocado quando o bloco do imóvel aparece. Versão anterior: 1.179.0
-//
-// v1.179.0 (19/12/2026, sessão 20261219-1125-aposentadoria-anual, demanda 99d623d6; de acordo do Nicola 19/12 11:20 "Pode seguir
-//   implementando") — BUG: editar a conta de investimento regravava o "Valor de referência" com o valor guardado na tela, que ficava
-//   velho (ou vazio) depois de lançar aplicações, e apagava a soma das aplicações do valor do bem e do total do patrimônio. Na conta de
-//   investimento o campo vira só leitura ("Soma das aplicações") e a edição não grava mais o valor: quem grava é o banco, a cada
-//   movimento ou atualização de valor (fn_aplicacao_valor_registrar). Versão anterior: 1.178.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.178.0 … v1.178.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.179.0 … v1.179.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.181.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.182.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -994,10 +994,18 @@ export function renderAtivosLista(filtroTipo = '', filtroTexto = '') {
     const compacto = (v) => (typeof window.formatarValorCompacto === 'function' ? window.formatarValorCompacto(v) : Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }));
     const compactoRamo = (v) => compacto(v);
     const totalGrupo = (l) => { const c = l.filter(a => a.valor_referencia != null); return c.length ? compacto(c.reduce((t, a) => t + Number(a.valor_referencia || 0), 0)) : ''; };
-    const listaHtml = (itens) => porEmp(itens).map(e => `
-        ${e.nome ? `<div class="rz-group rz-group-t"><span>${escapeHtml(e.nome)} · ${contarItens(e.itens).total}</span>${totalGrupo(e.itens) ? `<b>${totalGrupo(e.itens)}</b>` : ''}</div>` : ''}
-        <div class="rz-card rz-list">${e.itens.map(soArquivados ? ativoCardArquivadoHtml : ativoComSubativosHtml).join('')}</div>`).join('');
-    container.innerHTML = blocos.map(bl => (bl.ramo ? cardRamo(bl.ramo, bl.itens) + (ramosRecolhidos.has(bl.ramo.replace(/[^a-z_]/g, '')) ? '' : listaHtml(bl.itens)) : listaHtml(bl.itens))).join('') + (soArquivados ? '' : cardConvite);
+    // v1.182.0 (dem 6380d824) — empreendimento abre e fecha no toque; acima de 13 bens mostra 12 e "Ver os outros N"
+    const linhaDe = soArquivados ? ativoCardArquivadoHtml : ativoComSubativosHtml;
+    const listaHtml = (itens, ramo) => porEmp(itens).map(e => {
+        if (!e.nome) return `<div class="rz-card rz-list">${e.itens.map(linhaDe).join('')}</div>`;
+        const k = (ramo || '') + '|' + e.nome;
+        const aberto = !empsRecolhidos.has(k);
+        const kq = escapeHtml(k).replace(/'/g, '&#39;');
+        const lim = empsVerTodos.has(k) || e.itens.length <= 13 ? e.itens.length : 12;
+        return `<div class="rz-group rz-group-t rz-emp-tog" role="button" tabindex="0" aria-expanded="${aberto}" onclick="window.__rzAlternarEmp && window.__rzAlternarEmp('${kq}')"><span><svg data-lucide="${aberto ? 'chevron-down' : 'chevron-right'}"></svg>${escapeHtml(e.nome)} <i class="rz-gn">${contarItens(e.itens).total}</i></span>${totalGrupo(e.itens) ? `<b>${totalGrupo(e.itens)}</b>` : ''}</div>`
+            + (aberto ? `<div class="rz-card rz-list">${e.itens.slice(0, lim).map(linhaDe).join('')}${e.itens.length > lim ? `<button type="button" class="rz-ver-mais" onclick="window.__rzVerTodosEmp && window.__rzVerTodosEmp('${kq}')">Ver os outros ${e.itens.length - lim}</button>` : ''}</div>` : '');
+    }).join('');
+    container.innerHTML = blocos.map(bl => (bl.ramo ? cardRamo(bl.ramo, bl.itens) + (ramosRecolhidos.has(bl.ramo.replace(/[^a-z_]/g, '')) ? '' : listaHtml(bl.itens, bl.ramo)) : listaHtml(bl.itens, ''))).join('') + (soArquivados ? '' : cardConvite);
 
     // v1.121.0 (item 33, Nicola 19/10 11:19) — lente de um ramo sem nenhum ativo mostra o card de cadastro daquele ramo (antes:
     // "Todos 0" e um card vazio). Com ativo mas sem resultado na busca/chip, uma linha de texto, nunca um card em branco.
@@ -1157,6 +1165,12 @@ const ramoDaLenteApp = () => (typeof window !== 'undefined' && typeof window.rzR
 let verSoRamo = null;
 // v1.126.0 (item 48) — ramos recolhidos na lista (só nesta sessão do app)
 const ramosRecolhidos = new Set();
+// v1.182.0 (dem 6380d824) — empreendimentos fechados e os que já mostram todos os bens, enquanto o app está aberto
+const empsRecolhidos = new Set(); const empsVerTodos = new Set();
+if (typeof window !== 'undefined') {
+    window.__rzAlternarEmp = (k) => { empsRecolhidos.has(k) ? empsRecolhidos.delete(k) : empsRecolhidos.add(k); redesenharComFiltros(); };
+    window.__rzVerTodosEmp = (k) => { empsVerTodos.add(k); redesenharComFiltros(); };
+}
 if (typeof window !== 'undefined') window.__rzAlternarRamo = (cod) => { ramosRecolhidos.has(cod) ? ramosRecolhidos.delete(cod) : ramosRecolhidos.add(cod); redesenharComFiltros(); };
 let modoArquivados = false; // v1.124.0 — Arquivados abre pelo ⋮ (sai dos chips)
 const ramoDaLente = () => { const l = ramoDaLenteApp(); return l !== 'tudo' ? l : (verSoRamo || 'tudo'); };
