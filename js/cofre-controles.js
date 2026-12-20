@@ -1,6 +1,11 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.102.0 · 20/12/2026
+// Versão: 1.102.1 · 20/12/2026
+//
+// v1.102.1 (20/12/2026, sessão 20261220-1650-controles-ajuste, demanda 6380d824; prints e de acordo do Nicola 20/12 16:51 "Pode fazer
+// 1 a 4") — (1) o cabeçalho do card não diz mais "N encerrados" (o grupo "Concluídos e pausados" já mostra); (2) e (3) evento cuja
+// data já passou fica "Passou" em cinza, não "Há Nd" em vermelho: o vermelho é só do que pede ação, e a data não se repete;
+// (4) o número no ícone do grupo dos encerrados fica legível (raiz.css 1.44.1). Versão anterior: 1.102.0
 //
 // v1.102.0 (20/12/2026, sessão 20261220-1640-agrupamento-controles, demanda 6380d824; PLANO_EXECUCAO_AGRUPAMENTO_LISTAS v1.2.0,
 // de acordo do Nicola 20/12 16:37 "Pode ir" e escolha "Aplicar na aba do bem") — itens de controle na ficha do bem e em Minha
@@ -22,15 +27,11 @@
 // do Nicola 10/12 19:51 e 20:04) — programas Manutenção (manutencao_casa) e Veículo ganham "Plano com a IA" no grupo e no ⋮: abre o
 // manutencao-ia.js 1.0.0 (import sob demanda). Km e garantia gravam pelo api.atualizarAtivo de sempre. Junta de volta a 1.99.0 da
 // sessão 20261210-2007-baixa-valor-data (data e valor no Dar baixa), sobrescrita por engano no commit d628af29ad. Versão anterior: 1.99.0.
-//
-// v1.99.0 (10/12/2026, sessão 20261210-2007-baixa-valor-data, demanda 4d40356d; FICHA_BAIXA_VALOR_E_DATA v1.0.0, de acordo do Nicola 10/12
-// 20:07) — "Dar baixa" ganha "Data em que aconteceu" (hoje por padrão, sem futuro; a data prevista não muda) e "Valor pago" (o previsto
-// por padrão; 0 = sem custo, sai do Financeiro pelo espelho do banco). Versão anterior: 1.98.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.98.0 … v1.98.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.98.0 … v1.99.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.102.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.102.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -215,10 +216,9 @@ function statusHtml(sem, texto) {
 // v1.39.0 — complemento neutro do cabeçalho do card Controles: itens encerrados
 // e itens com alertas desligados não contam no contador e ficavam sem sinal.
 function comComplementoControles(baseHtml) {
-    const enc = itensDoAtivoAtual.filter(i => i.ativo === false).length;
     const semAlerta = itensDoAtivoAtual.filter(i => i.ativo !== false && i.alerta_ativo === false).length;
     const partes = [];
-    if (enc) partes.push(`${enc} encerrado${enc === 1 ? '' : 's'}`);
+    // v1.102.1 — "N encerrados" saiu: o grupo "Concluídos e pausados" no fim da lista já mostra
     if (semAlerta) partes.push(`${semAlerta} sem alerta`);
     if (!partes.length) return baseHtml;
     return `${baseHtml || ''} <span class="rz-sub">· ${partes.join(' · ')}</span>`; // v1.45.0 — sem style inline (REGRAS §17)
@@ -1425,6 +1425,7 @@ function statusDoItem(item) {
     if (item.ativo === false) return item.situacao === 'pausado' ? ['warn', 'Pausado'] : ['neu', 'Concluído'];
     if (item.alerta_ativo === false) return ['neu', item.tipo === 'conta' ? 'Sem aviso' : 'Alertas desligados'];
     const dias = diasProximaOcorrencia(item);
+    if (item.tipo === 'evento' && dias !== null && dias < 0) return ['neu', 'Passou']; // v1.102.1 — evento passado não pede ação
     if (dias !== null && dias < 0) return ['bad', `Há ${Math.abs(dias)}d`];
     if (dias === 0) return ['warn', 'Vence hoje'];
     if (dias !== null && dias <= 30) return ['run', `Em ${dias}d`];

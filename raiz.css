@@ -1,6 +1,9 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.44.0 · 20/12/2026
+   Versão: 1.44.1 · 20/12/2026
+
+   v1.44.1 (20/12/2026, sessão 20261220-1650-controles-ajuste, demanda 6380d824) — número no ícone do grupo "Concluídos e pausados"
+   legível: sai a transparência do ícone e o selo fica cinza escuro com texto branco. Versão anterior: 1.44.0
 
    v1.44.0 (20/12/2026, sessão 20261220-1640-agrupamento-controles, demanda 6380d824) — ITENS DE CONTROLE: a pior situação no
    cabeçalho do grupo só aparece com o grupo fechado (.rz-ctl-pior); grupo "Concluídos e pausados" em tom apagado (.rz-ctl-enc);
@@ -2566,5 +2569,6 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 /* v1.44.0 (dem 6380d824) — Itens de controle: sem repetição no cabeçalho aberto, grupo dos encerrados e "Ver os outros N". */
 .rz-ctl-grp[aria-expanded="true"] > .rz-ctl-pior{display:none}
 .rz-ctl-enc .rz-tx b{color:var(--muted)}
-.rz-ctl-enc .rz-ic-grupo{opacity:.7}
+.rz-ctl-enc .rz-ic-grupo{color:var(--muted)}
+.rz-ctl-enc .rz-ic-grupo .rz-ic-n{background:var(--muted);color:#fff}
 .rz-ver-mais.rz-ctl-vm-sub{padding-left:14px}

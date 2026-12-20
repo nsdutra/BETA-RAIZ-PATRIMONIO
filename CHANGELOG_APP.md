@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.25) — import map: alimentacao-casa 1.6.1 (a lista de compras não volta mais ao modelo de fábrica nem
+perde o que o robô incluiu) e manutencao-ia 1.2.0 (Km de hoje vira leitura e mostra o ritmo; dem e6e83aa1).
+------------------------------------------------------------------
+Versões anteriores (v1.499.24 … v1.499.24): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.24) — import map: financeiro 1.120.0, financeiro-resumo 1.2.0, porta 1.12.0 e o módulo novo financeiro-natureza
 1.0.0 (Financeiro por natureza: quadro Resultado + Movimentação nas 3 abas, listas por categoria e data, lente nas listas; dem 6ab1335a).
 ------------------------------------------------------------------
