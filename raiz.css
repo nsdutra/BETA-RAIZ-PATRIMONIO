@@ -1,6 +1,9 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.46.0 · 20/12/2026
+   Versão: 1.46.1 · 20/12/2026
+
+   v1.46.1 (20/12/2026, sessão 20261220-1710-controles-cartoes-fix, demanda 6380d824) — botão "Todos os grupos" (.rz-ctl-todos) para
+   voltar aos cartões dos itens de controle, visível em todas as plataformas (o .rz-back some no Android). Versão anterior: 1.46.0
 
    v1.46.0 (20/12/2026, sessão 20261220-1700-patrimonio-grupos, demanda 6380d824) — PATRIMÔNIO: cabeçalho do empreendimento que
    abre e fecha (.rz-emp-tog, com a seta e a quantidade em .rz-gn) e "Ver os outros N" dentro do card da lista. Versão anterior: 1.45.0
@@ -2608,3 +2611,7 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 #ativos-lista .rz-emp-tog span{display:inline-flex;align-items:center;gap:4px}
 #ativos-lista .rz-emp-tog span svg{width:14px;height:14px;color:var(--muted);flex:none}
 #ativos-lista .rz-emp-tog .rz-gn{font-style:normal;font-weight:600;font-size:var(--fs-min);color:var(--muted);background:var(--tile,#eef1ea);border-radius:var(--r-pill,99px);padding:0 6px}
+
+/* v1.46.1 (dem 6380d824) — volta aos cartões, visível também no Android (o .rz-back some lá pela regra de plataforma). */
+.rz-ctl-todos{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;margin:0 0 8px;border:1px solid var(--line);border-radius:var(--r-pill,99px);background:var(--card,#fff);color:var(--pine);font:inherit;font-size:var(--fs-sec);font-weight:600;cursor:pointer}
+.rz-ctl-todos svg{width:15px;height:15px}

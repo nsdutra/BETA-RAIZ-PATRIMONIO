@@ -1,6 +1,12 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.103.0 · 20/12/2026
+// Versão: 1.103.1 · 20/12/2026
+//
+// v1.103.1 (20/12/2026, sessão 20261220-1710-controles-cartoes-fix, demanda 6380d824; prints e pedido do Nicola 20/12 17:06 "Ficou
+// estranho o agrupamento, coisa vencida com item acima de 30 dias. Além disto não tem como voltar depois que entrou num programa")
+// — (1) blocos do cartão aberto: Atrasados · Próximos 30 dias · Depois (só futuro, pela data) · Já passaram (no fim); evento sem
+// ocorrência aberta com data passada também é "Passou"; (2) a volta aos cartões é o botão "Todos os grupos" (o "‹" .rz-back fica
+// escondido no Android pela regra de plataforma, e por isso não aparecia). Versão anterior: 1.103.0
 //
 // v1.103.0 (20/12/2026, sessão 20261220-1655-controles-cartoes, demanda 6380d824; PROTOTIPO_AGRUPAMENTO_LISTAS v1.3.0 padrão B → C,
 // de acordo do Nicola 20/12 16:55 "A partir de 4 grupos. Pode fazer") — a aba Controles do bem abre em CARTÕES quando há 4 grupos
@@ -26,14 +32,11 @@
 // caderneta, medidas e consultas."); sem frase, a lista dos itens como antes — programa por ciclo vinha sem item e o card ficava
 // só com o nome. (b) item ligado a ciclo de outra vida agrupa pelo programa do ciclo (nome e ícone do catálogo): os ciclos
 // "Desenvolvimento" da Saúde caíam num segundo grupo "Viagens" com avião. Versão anterior: 1.100.1
-//
-// v1.100.1 (12/12/2026, sessão 20261212-1530-correcoes-viagem, demanda d8061e47; achado do Nicola 12/12 14:48) — "Nova viagem": o nome do
-// trecho ocupa a linha inteira (ficava espremido ao lado das datas). Versão anterior: 1.100.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.98.0 … v1.100.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.100.1 … v1.100.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.103.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.103.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -356,8 +359,13 @@ function fraseCartaoControles(g) {
 }
 function blocosQuandoHtml(itens) {
     const lin = (i) => itemResumoHtml(i); // v1.103.0 — no cartão aberto as linhas são do primeiro nível (sem o traço de ligação)
-    const blocos = [['Atrasados', (s) => s === 'bad'], ['Próximos 30 dias', (s) => s === 'warn' || s === 'run'], ['Depois', (s) => !['bad', 'warn', 'run'].includes(s)]];
-    const usados = blocos.map(([n, f]) => [n, itens.filter(i => f(statusDoItem(i)[0]))]).filter(([, l]) => l.length);
+    // v1.103.1 — passado nunca fica junto do futuro: Depois é só o que vem depois de 30 dias; o que já passou vai para o fim
+    const dataDe = (i) => ((i.cofre_ocorrencias_controle || []).filter(o => o.status_execucao === 'aberto').map(o => o.data_prevista_atual).filter(Boolean).sort()[0])
+        || String(i.data_base || i.data_fim || '').slice(0, 10) || '9999-12-31';
+    const passou = (i) => { const s = statusDoItem(i); return s[0] === 'neu' && s[1] === 'Passou'; };
+    const blocos = [['Atrasados', (i, s) => s === 'bad', 1], ['Próximos 30 dias', (i, s) => s === 'warn' || s === 'run', 1],
+        ['Depois', (i, s) => !['bad', 'warn', 'run'].includes(s) && !passou(i), 1], ['Já passaram', (i) => passou(i), -1]];
+    const usados = blocos.map(([n, f, ord]) => [n, itens.filter(i => f(i, statusDoItem(i)[0])).sort((a, b) => ord * dataDe(a).localeCompare(dataDe(b)))]).filter(([, l]) => l.length);
     if (usados.length <= 1) return `<div class="rz-ctl-bloco">${linhasComLimite(itens.map(lin), 5, false)}</div>`;
     return usados.map(([n, l]) => `<p class="rz-group rz-ctl-quando">${n} <i class="rz-gn">${l.length}</i></p><div class="rz-ctl-bloco">${linhasComLimite(l.map(lin), 5, false)}</div>`).join('');
 }
@@ -373,8 +381,8 @@ function cartoesControlesHtml(grupos, sugeridos) {
         const n = g.n ?? g.itens.length;
         const corpo = g.enc ? `<div class="rz-ctl-bloco">${linhasComLimite(g.itens.map(i => itemResumoHtml(i)), 5, false)}</div>`
             : String(g.linhas || '').replace(/ rz-sub-row/g, '') + (g.linhas && !(g.soltos || []).length ? '' : blocosQuandoHtml(g.linhas ? (g.soltos || []) : (g.soltos || g.itens)));
-        return `<div class="rz-ctl-cab"><button type="button" class="rz-back" data-ctl-cartao-voltar="1" aria-label="Voltar aos grupos"><i data-lucide="chevron-left"></i></button>`
-            + `<b>${escapeHtml(g.nome)}</b><i class="rz-gn">${n}</i>${mais}</div>`
+        return `<button type="button" class="rz-ctl-todos" data-ctl-cartao-voltar="1"><i data-lucide="chevron-left"></i>Todos os grupos</button>`
+            + `<div class="rz-ctl-cab"><b>${escapeHtml(g.nome)}</b><i class="rz-gn">${n}</i>${mais}</div>`
             + (g.exBtn || '') + `<div class="rz-ctl-aberto">${corpo}</div>`;
     }
     return sugeridos + `<div class="rz-ctl-cartoes">` + grupos.map(x => {
@@ -1482,6 +1490,15 @@ function statusDoItem(item) {
     if (item.alerta_ativo === false) return ['neu', item.tipo === 'conta' ? 'Sem aviso' : 'Alertas desligados'];
     const dias = diasProximaOcorrencia(item);
     if (item.tipo === 'evento' && dias !== null && dias < 0) return ['neu', 'Passou']; // v1.102.1 — evento passado não pede ação
+    if (item.tipo === 'evento' && dias === null) { // v1.103.1 — evento sem ocorrência aberta: vale a data dele
+        const d = String(item.data_fim || item.data_base || '').slice(0, 10);
+        const di = String(item.data_base || item.data_fim || '').slice(0, 10);
+        if (d && diasAte(d) < 0) return ['neu', 'Passou'];
+        const x = di ? diasAte(di) : null; // o evento que começa em até 30 dias entra em "Próximos 30 dias"
+        if (x !== null && x < 0) return ['run', 'Acontecendo']; // começou e ainda não terminou (data_fim no futuro)
+        if (x === 0) return ['warn', 'Hoje'];
+        if (x !== null && x > 0 && x <= 30) return ['run', `Em ${x}d`];
+    }
     if (dias !== null && dias < 0) return ['bad', `Há ${Math.abs(dias)}d`];
     if (dias === 0) return ['warn', 'Vence hoje'];
     if (dias !== null && dias <= 30) return ['run', `Em ${dias}d`];

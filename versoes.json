@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-20T20:02:06",
+  "gerado_em": "2026-12-20T20:08:41",
   "arquivos": {
-    "index.html": "1.499.32",
+    "index.html": "1.499.33",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.120.0",
@@ -14,7 +14,7 @@
     "js/cofre-api.js": "1.59.0",
     "js/cofre-app.js": "1.53.0",
     "js/cofre-ativos.js": "1.182.0",
-    "js/cofre-controles.js": "1.103.0",
+    "js/cofre-controles.js": "1.103.1",
     "js/cofre-documentos.js": "2.48.1",
     "js/cofre-imagem.js": "1.2.0",
     "js/cofre-estado.js": "1.5.2",
@@ -46,7 +46,7 @@
     "js/agenda.js": "1.26.0",
     "js/cofre-membros.js": "1.0.0",
     "js/cockpit-metas.js": "1.0.0",
-    "raiz.css": "1.46.0",
+    "raiz.css": "1.46.1",
     "js/nucleo/bibliotecas.js": "1.0.0",
     "icones-raiz.js": "1.2.0",
     "js/nucleo/calendario.js": "1.1.0",
@@ -102,7 +102,7 @@
   },
   "detalhes": {
     "index.html": {
-      "linhas": 15242,
+      "linhas": 15241,
       "funcoes": 80
     },
     "sw.js": {
@@ -150,7 +150,7 @@
       "funcoes": 217
     },
     "js/cofre-controles.js": {
-      "linhas": 4350,
+      "linhas": 4367,
       "funcoes": 211
     },
     "js/cofre-documentos.js": {
@@ -278,7 +278,7 @@
       "funcoes": 8
     },
     "raiz.css": {
-      "linhas": 2610,
+      "linhas": 2617,
       "funcoes": 0
     },
     "js/nucleo/bibliotecas.js": {
