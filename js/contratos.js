@@ -1,7 +1,14 @@
 // ============================================================================
 // contratos.js — Raiz Patrimônio · Contratos (lista · ficha · formulário ·
 //                 status/reajuste/detalhes · fiadores · documentos · histórico)
-// Versão: 1.87.0 · 06/12/2026
+// Versão: 1.88.0 · 20/12/2026
+//
+// v1.88.0 (20/12/2026, sessão 20261220-1606-agrupamento-listas, demanda 6380d824; PLANO_EXECUCAO_AGRUPAMENTO_LISTAS v1.2.0 e
+// PROTOTIPO_AGRUPAMENTO_LISTAS v1.3.0, de acordo do Nicola 20/12 16:06 "Sim pode seguir") — lista de Contratos: (1) os chips viram o
+// resumo que filtra (números tocáveis, conta só os não encerrados); (2) um nível de grupo por TIPO de contrato, com troca para
+// empreendimento no ⋮ do resumo (lembrada no aparelho); (3) grupo com nome, quantidade e total, 5 linhas e "Ver os outros N",
+// até 12 contratos sem grupo; (4) linha com um status só à direita (a data do fim sai da linha de baixo); (5) Encerrados num grupo
+// fechado no fim. Sem banco novo. Versão anterior: 1.87.0
 //
 // v1.87.0 (06/12/2026, sessão 20261206-1525-leitura-gerencial-ajustes, demanda 885410f9; teste do Nicola 06/12 15:20) — anexos do
 // contrato: (1) o chip de categoria mostrava "Sem categoria" para todo anexo porque a consulta não trazia a categoria do documento;
@@ -22,14 +29,8 @@
 // envia por e-mail ao e-mail do contrato; o card diz o destino ("Boleto por e-mail para x · pede a Ruyter") e avisa quando o
 // contrato não tem e-mail. (2) Campo "Observação da cobrança" (até 160 caracteres, vai só para quem emite, nunca ao inquilino),
 // gravado pela fn_contrato_cobranca_definir (p_obs) e mostrado no card. Versão anterior: 1.83.0.
-//
-// v1.83.0 (29/11/2026, sessão 20261129-1021-cobranca-por-tipo, demanda db5c60c8; Nicola 29/11 09:56 e 10:21 "Na tela mostra só o
-// que faz sentido") — O ENVIO DA COBRANÇA É DO TIPO DE CONTRATO: a linha e o campo "Envio" só aparecem nos tipos que têm o campo
-// cobranca_envio no catálogo de campos (contrato_tipos_campos: aluguéis, licença de uso, locação de bem, cowork e fornecimento de
-// leite). Condomínio e IPTU só aparecem em aluguel. Tipo sem nenhum dos dois (temporada, investimento, obra, agro…) não mostra o
-// card. O padrão do contrato novo é "Desligado" (migration contratos_cobranca_envio_padrao_desligado). Versão anterior: 1.82.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.82.0 … v1.82.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.83.0 … v1.83.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { avaliarProntidaoContratoParaMinuta } from './minutas.js'; // v1.0.1
@@ -43,7 +44,7 @@ import { formatarEnderecoParte } from './comum-partes.js';
 import { sincronizarAdministradoraContrato } from './nucleo/porta.js'; // v1.72.0 — M3 prestadores→partes
 import { abrirVisualizador, tipoVisualizavel } from './nucleo/visualizador-documento.js'; // v1.87.0
 
-export const VERSAO = '1.87.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.88.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // Faixa do cabeçalho da ficha do contrato: o resumo que se procura primeiro (valor, o que está em aberto e até quando vai).
 // Fim em mês/ano curto ("fev/28"); a data inteira fica no card Condições.
@@ -5230,28 +5231,67 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
             });
         }
 
+        // v1.88.0 (20/12/2026, demanda 6380d824, PLANO_EXECUCAO_AGRUPAMENTO_LISTAS v1.2.0, de acordo do Nicola 20/12 16:06) — os
+        // chips viram o RESUMO QUE FILTRA, no mesmo lugar (#contratos-chips): números que filtram ao tocar (ativos, vencidos ou
+        // até 60 dias, vencem no ano que vem, sem vencimento; "a reajustar" e "assinando" só quando houver). Conta só os
+        // contratos não encerrados que passam pela busca. O filtro ativo é marcado só no número tocado e na lupa.
+        // filtrarContratosPorChip() continua aceitando as chaves antigas (alerta, reajustar, vencendo, Ativo, Finalizado).
+        const CON_RES_CHAVES = ['v60', 'vprox', 'sv']; // 'reajustar' (Motor) e 'Assinando' (status) seguem pelo caminho antigo dos chips
+        const conLer = (k, padrao) => { try { const v = localStorage.getItem(k); return v === null ? padrao : v; } catch (_) { return padrao; } };
+        const conGravar = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* sem armazenamento: vale só nesta tela */ } };
+        let conResAberto = conLer('rz-con-res', '1') === '1';
+        let conAgrupar = conLer('rz-con-agrupar', 'tipo'); // 'tipo' | 'emp' (D1b)
+        const conGrupoAberto = {}; const conVerTodos = new Set();
+        export function contratoEncerrado(con) { return !(con.status === 'Ativo' || con.status === 'Assinando' || con.status === 'Suspenso'); }
+        function diasAteCon(fim) {
+            if (!fim) return null;
+            const h = new Date(); h.setHours(0, 0, 0, 0);
+            return Math.round((new Date(fim + 'T00:00:00') - h) / 864e5);
+        }
+        const CON_PRED = {
+            v60: (c) => { const d = diasAteCon(c.fim); return d !== null && d <= 60; },
+            vprox: (c) => !!c.fim && Number(String(c.fim).slice(0, 4)) === new Date().getFullYear() + 1,
+            sv: (c) => !c.fim,
+            reajustar: (c) => contratoPrecisaRevisao(c),
+            Assinando: (c) => c.status === 'Assinando' || contratoAguardandoAssinatura(c),
+        };
+        const fmtCompacto = (v) => (typeof window.formatarValorCompacto === 'function' ? window.formatarValorCompacto(v) : formatarMoedaBR(v));
         export function renderChipsContratos() {
             const wrap = document.getElementById('contratos-chips');
             if (!wrap) return;
-            // F2.4 (UXR-13/14/15) — Todos → ação (ponto, só > 0) → estado (Vigentes e Encerrados sempre).
-            const { sets, critico } = contratosPorAcao();
-            const base = contratosDaBusca(); // dem 1f98c359 — conta o que a busca deixou
-            const ids = new Set(base.map(c => c.id));
-            const conta = set => [...set].filter(id => ids.has(id)).length;
-            const grupos = [
-                { chave: 'todos', rotulo: 'Todos', qtd: base.length, sempre: true },
-                { chave: 'alerta', rotulo: 'Com alerta', qtd: conta(sets.alerta), acao: true, crit: critico.alerta },
-                { chave: 'reajustar', rotulo: 'A reajustar', qtd: conta(sets.reajustar), acao: true, crit: critico.reajustar },
-                { chave: 'vencendo', rotulo: 'Vencendo 90 d', qtd: conta(sets.vencendo), acao: true, crit: critico.vencendo },
-                { chave: 'Ativo', rotulo: 'Vigentes', qtd: base.filter(c => c.status === 'Ativo').length, sempre: true },
-                { chave: 'Assinando', rotulo: 'Assinando', qtd: base.filter(c => c.status === 'Assinando').length },
-                { chave: 'Finalizado', rotulo: 'Encerrados', qtd: base.filter(c => c.status === 'Finalizado').length, sempre: true },
+            wrap.className = 'rz-con-res';
+            const base = contratosDaBusca().filter(c => !contratoEncerrado(c));
+            const soAluguel = base.length > 0 && base.every(c => (c.modelo || 'aluguel') === 'aluguel');
+            const total = base.reduce((t, c) => t + (Number(c.valor) || 0), 0);
+            const n = (k) => base.filter(CON_PRED[k]).length;
+            const ano = new Date().getFullYear() + 1;
+            const temEmp = contratos.some(c => { const im = imoveis.find(i => i.id === c.imovelId); return im && im.empreendimento; });
+            const kpi = (chave, num, rotulo, sem) => `<button type="button" class="rz-kpi${sem ? ' rz-' + sem : ''}${contratosChipAtual === chave && chave !== 'todos' ? ' rz-on' : ''}" onclick="filtrarContratosPorChip('${contratosChipAtual === chave ? 'todos' : chave}')"><b>${num}</b><small>${rotulo}</small></button>`;
+            const idsBase = new Set(base.map(c => c.id));
+            const nv = n('v60'), na = base.filter(c => c.status === 'Assinando').length;
+            const nr = [...contratosPorAcao().sets.reajustar].filter(id => idsBase.has(id)).length; // mesma fonte do filtro (Motor)
+            const kpis = [
+                kpi('todos', base.length, `ativos · ${fmtCompacto(total)}${soAluguel ? '/mês' : ''}`),
+                kpi('v60', nv, 'vencidos ou até 60 dias', nv ? 'warn' : ''),
+                kpi('vprox', n('vprox'), `vencem em ${ano}`),
+                kpi('sv', n('sv'), 'sem vencimento'),
             ];
-            wrap.innerHTML = grupos.filter(g => g.sempre || g.qtd > 0 || contratosChipAtual === g.chave).map(g => {
-                const ponto = g.acao && g.qtd ? `<span class="rz-pt ${g.crit ? 'rz-bad' : 'rz-warn'}" aria-hidden="true"></span>` : '';
-                return `<button type="button" onclick="filtrarContratosPorChip('${g.chave}')" class="rz-chip ${contratosChipAtual === g.chave ? 'rz-on' : ''}">${ponto}${g.rotulo} <span class="rz-n">${g.qtd}</span></button>`;
-            }).join('');
+            if (nr || contratosChipAtual === 'reajustar') kpis.push(kpi('reajustar', nr, 'a reajustar', nr ? 'warn' : ''));
+            if (na || contratosChipAtual === 'Assinando') kpis.push(kpi('Assinando', na, 'assinando'));
+            const linha = `${base.length} · ${fmtCompacto(total)}${soAluguel ? '/mês' : ''}${nv ? ` · ${nv} até 60 dias` : ''}`;
+            const mais = temEmp ? `<button type="button" class="rz-more" aria-label="Agrupar contratos" onclick="event.stopPropagation();abrirAgruparContratos()"><svg data-lucide="ellipsis-vertical"></svg></button>` : '';
+            wrap.innerHTML = `<div class="rz-con-res-h" role="button" tabindex="0" onclick="alternarResumoContratos()"><b>Resumo</b>${conResAberto ? '' : `<span>${linha}</span>`}<i>${conResAberto ? 'Fechar' : 'Abrir'}</i>${mais}</div>${conResAberto ? `<div class="rz-kpis rz-kpis-c">${kpis.join('')}</div>` : ''}`;
         }
+        export function alternarResumoContratos() { conResAberto = !conResAberto; conGravar('rz-con-res', conResAberto ? '1' : '0'); renderChipsContratos(); if (typeof lucide !== 'undefined') lucide.createIcons(); }
+        export function abrirAgruparContratos() {
+            if (typeof abrirSheetAcoes !== 'function') return;
+            const op = (chave, icone, titulo) => ({ icone, titulo, sub: conAgrupar === chave ? 'Em uso' : '', aoTocar: () => { conAgrupar = chave; conGravar('rz-con-agrupar', chave); Object.keys(conGrupoAberto).forEach(k => delete conGrupoAberto[k]); conVerTodos.clear(); renderContratos(); } });
+            abrirSheetAcoes({ titulo: 'Agrupar contratos', acoes: [op('tipo', 'layers', 'Tipo de contrato'), op('emp', 'building-2', 'Empreendimento')] });
+        }
+        export function alternarGrupoContratos(chave, abertoAgora) { conGrupoAberto[chave] = !abertoAgora; renderContratos(); }
+        export function verTodosGrupoContratos(chave) { conVerTodos.add(chave); renderContratos(); }
+        // v1.88.0 — chamados pelo onclick do resumo e dos grupos (sem crescer a lista de exposição do index)
+        Object.assign(window, { alternarResumoContratos, abrirAgruparContratos, alternarGrupoContratos, verTodosGrupoContratos });
 
         // Critério de texto da lista de Contratos, usado também pela busca universal do Hoje (F2.3b).
         // tNorm já normalizado (sem acento, minúsculas); tDig = só os dígitos do termo.
@@ -5294,7 +5334,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
             const sel = document.getElementById('contratos-filtro-status');
             const chk = document.getElementById('contratos-filtro-somente-alerta');
             const deAcao = ['alerta', 'reajustar', 'vencendo'].includes(chave); // F2.4
-            if (sel) sel.value = (chave === 'todos' || deAcao) ? 'todos' : chave;
+            if (sel) sel.value = (chave === 'todos' || deAcao || CON_RES_CHAVES.includes(chave)) ? 'todos' : chave; // v1.88.0 chaves do resumo
             if (chk) chk.checked = deAcao;
             renderContratos();
         }
@@ -5377,7 +5417,8 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                 return rs('neu', con.status === 'Finalizado' ? 'Encerrado' : (con.status || '—'));
             };
             atualizarRotuloBuscaContratos();
-            const ordenados = contratos.filter(passaFiltroContrato).sort((a, b) => {
+            const predChip = CON_RES_CHAVES.includes(contratosChipAtual) ? CON_PRED[contratosChipAtual] : null; // v1.88.0
+            const ordenados = contratos.filter(c => passaFiltroContrato(c) && (!predChip || (!contratoEncerrado(c) && predChip(c)))).sort((a, b) => {
                 const imoA = imoveis.find(i => i.id === a.imovelId);
                 const imoB = imoveis.find(i => i.id === b.imovelId);
                 const empA = imoA ? imoA.empreendimento : '';
@@ -5398,41 +5439,88 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                 if (typeof lucide !== 'undefined') lucide.createIcons();
                 return;
             }
+            // v1.88.0 (demanda 6380d824) — um nível de grupo: TIPO de contrato (padrão) ou empreendimento (⋮ do resumo, D1b).
+            // Cabeçalho do grupo = nome, quantidade e total; cada grupo mostra 5 e "Ver os outros N"; até 12 contratos, lista simples.
+            // A linha tem nome e vínculo; à direita o valor e UM status (Vencido/até 60 dias/Reajustar/Assinando ou a data do fim).
+            // Encerrados ficam num grupo fechado no fim. Nada repete o que o resumo, o grupo ou a linha já dizem.
+            if (conAgrupar === 'tipo' && !contratoTiposCache && !renderContratos._tiposPedidos) {
+                renderContratos._tiposPedidos = true;
+                carregarContratoTipos().then(() => renderContratos());
+            }
             const empDe = (c) => { const im = imoveis.find(i => i.id === c.imovelId); return im ? (im.empreendimento || 'Sem empreendimento') : 'Sem imóvel'; };
-            let html = '', grupoAtual = null;
-            ordenados.forEach(con => {
+            const tipoDe = (c) => nomeTipoContrato(c.tipoContrato) || (c.modelo === 'investimento' ? 'Investimento' : c.modelo === 'aluguel' ? 'Aluguel' : 'Outros contratos');
+            const chaveDe = conAgrupar === 'emp' ? empDe : tipoDe;
+            const statusLinha = (con) => {
+                const enc = contratoEncerrado(con);
+                const d = diasAteCon(con.fim);
+                const dt = String(con.fim || '');
+                const mmaaaa = dt ? `${dt.slice(5, 7)}/${dt.slice(0, 4)}` : '';
+                if (enc) return mmaaaa ? rs('neu', mmaaaa) : '';
+                if (con.status === 'Assinando' || contratoAguardandoAssinatura(con)) return rs('run', 'Assinando');
+                if (d !== null && d < 0) return rs('bad', `${dt.slice(8, 10)}/${dt.slice(5, 7)}/${dt.slice(2, 4)}`);
+                if (contratoPrecisaRevisao(con)) return rs('warn', 'Reajustar');
+                if (con.status === 'Suspenso') return rs('warn', 'Suspenso');
+                if (d !== null && d <= 60) return rs('warn', `${dt.slice(8, 10)}/${dt.slice(5, 7)}`);
+                return mmaaaa ? rs('neu', mmaaaa) : '';
+            };
+            const linhaHtml = (con) => {
                 const imo = imoveis.find(i => i.id === con.imovelId);
-                const emp = empDe(con);
-                if (emp !== grupoAtual) {
-                    if (grupoAtual !== null) html += '</div>';
-                    const doGrupo = ordenados.filter(c => empDe(c) === emp), qtd = doGrupo.length;
-                    // v1.54.0 (UX onda 4, D9) — agrupador com total: aluguel/mês dos contratos ativos do grupo, à direita
-                    const somaAtivos = doGrupo.filter(c => c.status === 'Ativo').reduce((t, c) => t + (Number(c.valor) || 0), 0);
-                    const totalTxt = somaAtivos > 0 ? `<b>${(typeof window.formatarValorCompacto === 'function' ? window.formatarValorCompacto(somaAtivos) : formatarMoedaBR(somaAtivos))}/mês</b>` : '';
-                    html += `<div class="rz-group rz-group-t"><span>${escapeHtmlSaidas(emp)} · ${qtd}</span>${totalTxt}</div><div class="rz-card rz-list">`;
-                    grupoAtual = emp;
-                }
                 const vencido = contratoVencido(con);
                 const revisar = contratoPrecisaRevisao(con);
                 const assinando = con.status === 'Assinando' || contratoAguardandoAssinatura(con);
-                const encerrado = !(con.status === 'Ativo' || con.status === 'Assinando' || con.status === 'Suspenso');
+                const encerrado = contratoEncerrado(con);
                 const classeIc = vencido ? ' rz-bad' : (revisar ? ' rz-warn' : (encerrado ? ' rz-neu' : ''));
                 const icone = vencido ? 'alarm-clock' : (assinando ? 'file-signature' : (encerrado ? 'archive' : 'file-text'));
-                const endereco = imo ? `${imo.enderecoRua || ''}, ${imo.enderecoNum || ''}${imo.enderecoComp ? ' · ' + imo.enderecoComp : ''}` : '—';
+                const vinculo = imo ? (imo.enderecoRua ? `${imo.enderecoRua}${imo.enderecoNum ? ', ' + imo.enderecoNum : ''}${imo.enderecoComp ? ' · ' + imo.enderecoComp : ''}` : (imo.nomeExibicao || '')) : '';
                 const extras = [];
                 if (imo && imo.energiaRumo === 'Sim' && con.descontoEnergia > 0) extras.push('energia c/ desconto');
                 if (con.anexos && con.anexos.length > 0) extras.push(`${con.anexos.length} anexo${con.anexos.length > 1 ? 's' : ''}`);
-                // v1.66.0 — a linha de baixo em partes: no celular lê igual (imóvel · extras · até …), no computador vira colunas
-                const subT = `<span class="rz-c-sub"><i class="rz-c-imo">${escapeHtmlSaidas(endereco)}</i>${extras.length ? `<i class="rz-c-x">${escapeHtmlSaidas(extras.join(' · '))}</i>` : ''}${con.fim ? `<i class="rz-c-fim">até ${formatarDataBR(con.fim)}</i>` : '<i class="rz-c-fim rz-c-vazio">—</i>'}</span>`;
-                html += `
-                    <div class="rz-row rz-link" data-grade-con="1" role="button" tabindex="0" onclick="window.fichaContratoOrigem={tipo:'lista'};abrirFichaContrato('${con.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); window.fichaContratoOrigem={tipo:'lista'}; abrirFichaContrato('${con.id}');}">
+                const subT = `<span class="rz-c-sub">${vinculo ? `<i class="rz-c-imo">${escapeHtmlSaidas(vinculo)}</i>` : ''}${extras.length ? `<i class="rz-c-x">${escapeHtmlSaidas(extras.join(' · '))}</i>` : ''}</span>`;
+                const titulo = con.locatario || con.descricao || nomeTipoContrato(con.tipoContrato) || 'Contrato';
+                return `
+                    <div class="rz-row rz-link${encerrado ? ' rz-con-enc' : ''}" data-grade-con="2" role="button" tabindex="0" onclick="window.fichaContratoOrigem={tipo:'lista'};abrirFichaContrato('${con.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); window.fichaContratoOrigem={tipo:'lista'}; abrirFichaContrato('${con.id}');}">
                         <div class="rz-ic${classeIc}"><svg data-lucide="${icone}"></svg></div>
-                        <div class="rz-tx"><b>${escapeHtmlSaidas(con.locatario || 'Locatário não informado')}</b>${subT}</div>
-                        <div class="rz-rt"><b>${formatarMoedaBR(con.valor)}</b>${statusContratoHtml(con)}</div>
+                        <div class="rz-tx"><b>${escapeHtmlSaidas(titulo)}</b>${subT}</div>
+                        <div class="rz-rt"><b>${formatarMoedaBR(con.valor)}</b>${statusLinha(con)}</div>
                         <svg data-lucide="chevron-right" class="rz-chev"></svg>
                     </div>`;
-            });
-            if (grupoAtual !== null) html += '</div>';
+            };
+            const atencao = (c) => !contratoEncerrado(c) && (CON_PRED.v60(c) || contratoPrecisaRevisao(c) || CON_PRED.Assinando(c));
+            const ativosL = ordenados.filter(c => !contratoEncerrado(c));
+            const encL = ordenados.filter(c => contratoEncerrado(c));
+            const soEnc = !ativosL.length; // ex.: filtro "Encerrados" vindo de fora
+            const comFiltro = !!predChip || contratosChipAtual !== 'todos' || fStatusCon !== 'todos' || fEmpCon !== 'todos' || fImovelIdCon !== 'todos' || fLocatarioCon !== 'todos' || !!fTextoCon;
+            let html = '';
+            const cabecalho = (chave, rotulo, qtd, totalTxt, aberto, cls) => `<button type="button" class="rz-group rz-group-t rz-gtog${cls ? ' ' + cls : ''}" aria-expanded="${aberto}" onclick="alternarGrupoContratos('${escapeHtmlSaidas(chave).replace(/'/g, '&#39;')}', ${aberto})"><span><svg data-lucide="${aberto ? 'chevron-down' : 'chevron-right'}"></svg>${escapeHtmlSaidas(rotulo)} <i class="rz-gn">${qtd}</i></span>${totalTxt ? `<b>${totalTxt}</b>` : ''}</button>`;
+            if (ativosL.length && ativosL.length <= 12) {
+                html += `<div class="rz-card rz-list">${ativosL.map(linhaHtml).join('')}</div>`;
+            } else if (ativosL.length) {
+                const grupos = new Map();
+                ativosL.forEach(c => { const k = chaveDe(c); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(c); });
+                const soma = (l) => l.reduce((t, c) => t + (Number(c.valor) || 0), 0);
+                const chaves = [...grupos.keys()].sort((a, b) => soma(grupos.get(b)) - soma(grupos.get(a)) || a.localeCompare(b));
+                chaves.forEach(k => {
+                    const l = grupos.get(k).sort((a, b) => (atencao(b) - atencao(a)) || ((Number(b.valor) || 0) - (Number(a.valor) || 0))); // o que pede atenção vem antes
+                    const gk = conAgrupar + '|' + k;
+                    const aberto = conGrupoAberto[gk] !== undefined ? conGrupoAberto[gk] : (comFiltro || chaves.length === 1 || l.some(atencao));
+                    const mes = l.every(c => (c.modelo || 'aluguel') === 'aluguel') ? '/mês' : '';
+                    html += cabecalho(gk, k, l.length, soma(l) > 0 ? fmtCompacto(soma(l)) + mes : '', aberto);
+                    if (aberto) {
+                        const lim = conVerTodos.has(gk) ? l.length : 5;
+                        html += `<div class="rz-card rz-list">${l.slice(0, lim).map(linhaHtml).join('')}${l.length > lim ? `<button type="button" class="rz-ver-mais" onclick="verTodosGrupoContratos('${escapeHtmlSaidas(gk).replace(/'/g, '&#39;')}')">Ver os outros ${l.length - lim}</button>` : ''}</div>`;
+                    }
+                });
+            }
+            if (encL.length) {
+                const ek = '__encerrados';
+                const aberto = soEnc || !!conGrupoAberto[ek];
+                html += cabecalho(ek, 'Encerrados', encL.length, '', aberto, 'rz-gtog-enc');
+                if (aberto) {
+                    const l = encL.slice().sort((a, b) => String(b.fim || '').localeCompare(String(a.fim || '')));
+                    const lim = conVerTodos.has(ek) ? l.length : 5;
+                    html += `<div class="rz-card rz-list">${l.slice(0, lim).map(linhaHtml).join('')}${l.length > lim ? `<button type="button" class="rz-ver-mais" onclick="verTodosGrupoContratos('${ek}')">Ver os outros ${l.length - lim}</button>` : ''}</div>`;
+                }
+            }
             container.innerHTML = html;
             if (typeof lucide !== 'undefined') lucide.createIcons();
 
