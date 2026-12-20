@@ -1,6 +1,10 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.43.0 · 20/12/2026
+   Versão: 1.44.0 · 20/12/2026
+
+   v1.44.0 (20/12/2026, sessão 20261220-1640-agrupamento-controles, demanda 6380d824) — ITENS DE CONTROLE: a pior situação no
+   cabeçalho do grupo só aparece com o grupo fechado (.rz-ctl-pior); grupo "Concluídos e pausados" em tom apagado (.rz-ctl-enc);
+   "Ver os outros N" dentro do grupo recuado como as linhas (.rz-ctl-vm-sub). Versão anterior: 1.43.0
 
    v1.43.0 (20/12/2026, sessão 20261220-1606-agrupamento-listas, demanda 6380d824; PLANO_EXECUCAO_AGRUPAMENTO_LISTAS v1.2.0, de acordo
    do Nicola 20/12 16:06) — CONTRATOS: resumo que filtra no lugar dos chips (.rz-con-res, .rz-kpis-c: números compactos, 2 por linha
@@ -2558,3 +2562,9 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
     body:not(.rz-split) #lista-contratos .rz-row[data-grade-con="2"] > .rz-rt > :not(b){grid-column:5}
     body:not(.rz-split) #lista-contratos .rz-row[data-grade-con="2"] > .rz-chev{grid-column:6}
 }
+
+/* v1.44.0 (dem 6380d824) — Itens de controle: sem repetição no cabeçalho aberto, grupo dos encerrados e "Ver os outros N". */
+.rz-ctl-grp[aria-expanded="true"] > .rz-ctl-pior{display:none}
+.rz-ctl-enc .rz-tx b{color:var(--muted)}
+.rz-ctl-enc .rz-ic-grupo{opacity:.7}
+.rz-ver-mais.rz-ctl-vm-sub{padding-left:14px}

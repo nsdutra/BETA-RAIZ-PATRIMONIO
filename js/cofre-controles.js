@@ -1,6 +1,13 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.101.0 · 19/12/2026
+// Versão: 1.102.0 · 20/12/2026
+//
+// v1.102.0 (20/12/2026, sessão 20261220-1640-agrupamento-controles, demanda 6380d824; PLANO_EXECUCAO_AGRUPAMENTO_LISTAS v1.2.0,
+// de acordo do Nicola 20/12 16:37 "Pode ir" e escolha "Aplicar na aba do bem") — itens de controle na ficha do bem e em Minha
+// empresa: (1) sai o chip Ativos/Encerrados; os encerrados viram o grupo "Concluídos e pausados", fechado, no fim; (2) grupo com
+// mais de 5 itens mostra 5 e "Ver os outros N"; (3) um status por linha: a data sai da linha de baixo e vai para a direita quando
+// o item está em dia (vence em mais de 30 dias); atrasado, hoje e até 30 dias seguem "Há Nd", "Vence hoje", "Em Nd"; (4) o
+// cabeçalho do grupo só mostra a pior situação quando está fechado. Sem banco novo. Versão anterior: 1.101.0
 //
 // v1.101.0 (19/12/2026, sessão 20261219-1445-programa-sugerido, demandas f7e19811 e b442dc45; pedido do Nicola 19/12 14:20 e 14:45) — (a) o card
 // "Programa sugerido" mostra a frase do catálogo com o que o programa controla (programas.descricao, ex.: Saúde → "Vacinas,
@@ -19,16 +26,11 @@
 // v1.99.0 (10/12/2026, sessão 20261210-2007-baixa-valor-data, demanda 4d40356d; FICHA_BAIXA_VALOR_E_DATA v1.0.0, de acordo do Nicola 10/12
 // 20:07) — "Dar baixa" ganha "Data em que aconteceu" (hoje por padrão, sem futuro; a data prevista não muda) e "Valor pago" (o previsto
 // por padrão; 0 = sem custo, sai do Financeiro pelo espelho do banco). Versão anterior: 1.98.0
-//
-// v1.98.0 (06/12/2026, sessão 20261206-1445-saude-familia; FICHA_SAUDE_PET_FASE_P v1.0.0, de acordo do Nicola 06/12 17:19 e 22:00)
-// — programa com ciclos pela idade (ciclo_config.ciclos_vida, hoje a Saúde do pet) abre a tela própria (saude-pet.js 1.0.0): ciclo de
-// Desenvolvimento, curva, itens do ciclo, Registrar pelo catálogo e Adestramento em paralelo. Esse programa não é tratado como
-// viagem, mesmo tendo variante. Versão anterior: 1.97.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.97.0 … v1.97.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.98.0 … v1.98.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.101.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.102.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -145,16 +147,13 @@ function renderizarControlesEmpresa() {
         refrescarIcones();
         return;
     }
-    const nEnc = itensEmpresaAtual.filter(i => i.ativo === false).length;
-    if (!nEnc) filtroControlesEmpresa = 'ativos';
-    const lista = itensEmpresaAtual.filter(i => filtroControlesEmpresa === 'encerrados' ? i.ativo === false : i.ativo !== false);
-    const chip = (k, r, n) => `<button type="button" class="rz-chip ${filtroControlesEmpresa === k ? 'rz-on' : ''}" data-me-ctrl-filtro="${k}">${r} <span class="rz-n">${n}</span></button>`;
-    const chips = nEnc ? `<div class="rz-chips" style="margin-bottom:6px">${chip('ativos', 'Ativos', itensEmpresaAtual.length - nEnc)}${chip('encerrados', 'Encerrados', nEnc)}</div>` : '';
+    // v1.102.0 — sem chip Ativos/Encerrados: ativos (5 e "Ver os outros N") e o grupo "Concluídos e pausados" no fim
+    const lista = itensEmpresaAtual.filter(i => i.ativo !== false);
+    const enc = itensEmpresaAtual.filter(i => i.ativo === false);
     // mesma linha do box do ativo (itemResumoHtml), trocando o data-action pelo atributo próprio
-    alvo.innerHTML = chips + (lista.length
-        ? lista.map(i => itemResumoHtml(i)).join('').replace(/data-action="abrir-item-controle" data-id=/g, 'data-me-ctrl-item=')
-        : `<div class="rz-empty"><p>Nenhum item ${filtroControlesEmpresa === 'encerrados' ? 'encerrado' : 'ativo'}.</p></div>`);
-    alvo.querySelectorAll('[data-me-ctrl-filtro]').forEach(b => b.addEventListener('click', () => { filtroControlesEmpresa = b.dataset.meCtrlFiltro; renderizarControlesEmpresa(); }));
+    alvo.innerHTML = ((lista.length ? linhasComLimite(lista.map(i => itemResumoHtml(i)), 5, false) : (enc.length ? '' : `<div class="rz-empty"><p>Nenhum item ativo.</p></div>`))
+        + grupoEncerradosHtml(enc, 'empresa')).replace(/data-action="abrir-item-controle" data-id=/g, 'data-me-ctrl-item=');
+    ligarAcoesProgramas(alvo);
     alvo.querySelectorAll('[data-me-ctrl-item]').forEach(r => r.addEventListener('click', () => abrirItemControleDaEmpresa(r.dataset.meCtrlItem)));
     refrescarIcones();
 }
@@ -342,7 +341,15 @@ function chipsControlesHtml() {
     return `<div class="rz-chips" style="margin-bottom:6px">${chip('ativos', 'Ativos', nAt)}${chip('encerrados', 'Encerrados', nEnc)}</div>`;
 }
 
+function grupoEncerradosHtml(encerrados, escopo) {
+    if (!encerrados.length) return '';
+    const chave = `${escopo}:enc`;
+    const aberto = gruposControlesAbertos.get(chave) === true;
+    const g = { k: 'enc', nome: 'Concluídos e pausados', itens: encerrados.slice().sort((a, b) => String(b.atualizado_em || '').localeCompare(String(a.atualizado_em || ''))), icone: 'archive' };
+    return grupoControlesHtml(g, aberto, 'var(--line)', true);
+}
 function renderizarListaControles() {
+    filtroControles = 'ativos'; // v1.102.0 — os encerrados estão no grupo do fim
     const alvo = document.getElementById('fa-tab-controles');
     if (!alvo) return;
     atualizarEstadoChipControles();
@@ -361,8 +368,10 @@ function renderizarListaControles() {
         refrescarIcones();
         return;
     }
-    alvo.innerHTML = chipsControlesHtml() + sugeridos + (programasAgrupadosHtml(lista)
-        || `<div class="rz-empty"><p>Nenhum item ${filtroControles === 'encerrados' ? 'encerrado' : 'ativo'}.</p></div>`);
+    // v1.102.0 — sem chip Ativos/Encerrados: os encerrados viram o último grupo, fechado
+    const encerrados = itensDoAtivoAtual.filter(i => i.ativo === false);
+    alvo.innerHTML = sugeridos + (programasAgrupadosHtml(lista)
+        || (encerrados.length ? '' : `<div class="rz-empty"><p>Nenhum item ativo.</p></div>`)) + grupoEncerradosHtml(encerrados, ativoControlesAtual?.id || '');
     ligarAcoesProgramas(alvo);
     refrescarIcones();
 }
@@ -407,20 +416,26 @@ const ORDEM_SEM = { bad: 0, warn: 1, run: 2, ok: 3, neu: 4 };
 function piorStatusItens(its) {
     return its.map(statusDoItem).sort((x, y) => ORDEM_SEM[x[0]] - ORDEM_SEM[y[0]])[0] || ['ok', 'Em dia'];
 }
-function grupoControlesHtml(g, aberto, cor) {
+function grupoControlesHtml(g, aberto, cor, enc = false) {
     const pior = piorStatusItens(g.itens);
-    const etiqueta = ['bad', 'warn', 'run'].includes(pior[0]) ? `<div class="rz-rt">${statusHtml(pior[0], pior[1])}</div>` : '';
-    const mais = g.prog && (g.prog.acoes || []).length
+    const etiqueta = !enc && ['bad', 'warn', 'run'].includes(pior[0]) ? `<div class="rz-rt rz-ctl-pior">${statusHtml(pior[0], pior[1])}</div>` : ''; // v1.102.0 só aparece fechado (CSS)
+    const mais = enc ? '' : g.prog && (g.prog.acoes || []).length
         ? `<button type="button" class="rz-more" data-prog-mais="${g.prog.id}" aria-label="Ações do programa ${escapeHtml(g.nome)}"><i data-lucide="ellipsis-vertical"></i></button>`
         : String(g.k).startsWith('c:') ? `<button type="button" class="rz-more" data-cat-mais="${escapeHtml(g.k.slice(2))}" data-cat-nome="${escapeHtml(g.nome)}" aria-label="Ações de ${escapeHtml(g.nome)}"><i data-lucide="ellipsis-vertical"></i></button>` : ''; // v1.95.0
     const sub = g.prog && g.prog.situacao === 'pausado' ? '<span>Pausado · os itens não avisam</span>' : (g.sub ? `<span>${escapeHtml(g.sub)}</span>` : ''); // v1.92.0
-    return `<div class="rz-row rz-link rz-ctl-grp" role="button" tabindex="0" aria-expanded="${aberto}" data-ctl-grp="${escapeHtml(g.k)}" style="--ramo-grupo:${cor}">
+    return `<div class="rz-row rz-link rz-ctl-grp${enc ? ' rz-ctl-enc' : ''}" role="button" tabindex="0" aria-expanded="${aberto}" data-ctl-grp="${escapeHtml(g.k)}" style="--ramo-grupo:${cor}">
             <div class="rz-ic rz-ic-grupo"><i data-lucide="${escapeHtml(g.icone)}"></i><span class="rz-ic-n">${g.n ?? g.itens.length}</span></div>
             <div class="rz-tx"><b>${escapeHtml(g.nome)}</b>${sub}</div>${etiqueta}${mais}
             <span class="rz-ctl-tog"><i data-lucide="${aberto ? 'chevron-up' : 'chevron-down'}" class="rz-chev"></i></span></div>`
         + (g.exBtn || '')
         + `<div class="rz-subs rz-ctl-subs${aberto ? '' : ' hidden'}" data-ctl-subs="${escapeHtml(g.k)}" style="--ramo-grupo:${cor}">`
-        + (g.linhas || '') + (g.soltos || g.itens).map(i => itemResumoHtml(i).replace('<div class="rz-row rz-link"', '<div class="rz-row rz-link rz-sub-row"')).join('') + '</div>';
+        + (g.linhas || '') + linhasComLimite((g.soltos || g.itens).map(i => itemResumoHtml(i).replace('<div class="rz-row rz-link"', '<div class="rz-row rz-link rz-sub-row"'))) + '</div>';
+}
+// v1.102.0 — 5 itens e "Ver os outros N"; o resto vem escondido e aparece no toque (sem redesenhar a lista)
+function linhasComLimite(linhas, lim = 5, sub = true) {
+    if (linhas.length <= lim + 1) return linhas.join('');
+    return linhas.slice(0, lim).join('') + linhas.slice(lim).map(h => h.replace('<div class="rz-row rz-link', '<div class="rz-row rz-link rz-ctl-oculto hidden')).join('')
+        + `<button type="button" class="rz-ver-mais${sub ? ' rz-ctl-vm-sub' : ''}" data-ctl-ver-mais="1">Ver os outros ${linhas.length - lim}</button>`;
 }
 const NOME_VARIANTE = { terrestre: 'Terrestre', aerea: 'Aérea nacional', internacional: 'Internacional' };
 function linhaCicloGrupoHtml(p, c, its) { // v1.83.0
@@ -517,6 +532,8 @@ function ligarAcoesProgramas(alvo) {
     alvo.querySelectorAll('[data-prog-manut]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); abrirPlanoManutencaoIA(); })); // v1.99.0
     alvo.querySelectorAll('[data-prog-exec]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); abrirExecucao(b.dataset.progExec); })); // v1.61.0
     alvo.querySelectorAll('[data-ctl-ciclo]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); const [ap, ci] = b.dataset.ctlCiclo.split('|'); abrirExecucao(ap, ci); })); // v1.83.0
+    alvo.querySelectorAll('[data-ctl-ver-mais]').forEach(b => b.addEventListener('click', (ev) => { // v1.102.0
+        ev.stopPropagation(); const box = b.parentElement; box.querySelectorAll(':scope > .rz-ctl-oculto').forEach(r => r.classList.remove('hidden')); b.remove(); }));
     // abre e fecha o grupo pelo toque no cabeçalho; o estado fica guardado enquanto o app está aberto
     alvo.querySelectorAll('[data-ctl-grp]').forEach(el => {
         const alternar = () => {
@@ -1494,8 +1511,18 @@ function periodoEvento(ini, fim) {
     if (ya !== yb) return `${da}/${ma}/${ya} a ${db}/${mb}/${yb}`;
     return ma === mb ? `${da} a ${db}/${mb}/${yb}` : `${da}/${ma} a ${db}/${mb}/${yb}`;
 }
+// v1.102.0 — data que vai à direita quando o item está em dia (uma vez só): validade de documento/seguro ou o próximo vencimento
+function dataDireitaItem(item) {
+    if (item.tipo === 'evento') return '';
+    if (item.data_fim && (item.tipo === 'documento' || item.tipo === 'seguro')) return formatarDataBR(item.data_fim);
+    const prox = (item.cofre_ocorrencias_controle || []).filter(o => o.status_execucao === 'aberto')
+        .map(o => o.data_prevista_atual).filter(Boolean).sort()[0];
+    return prox ? formatarDataBR(prox) : '';
+}
 function subtituloItem(item) {
     const pagaLoc = item.responsavel_pagamento === 'locatario' ? ' · Paga: locatário' : '';
+    // v1.102.0 — a data não se repete: evento mostra o período (a direita só traz Em Nd/Há Nd); o resto mostra o subtipo
+    if (item.ativo !== false && item.tipo !== 'evento') return (item.cofre_controle_subtipos?.nome || rotuloTipoControle(item.tipo)) + pagaLoc;
     const sub = item.cofre_controle_subtipos?.nome || rotuloTipoControle(item.tipo);
     if (item.tipo === 'evento' && (item.data_base || item.data_fim)) return periodoEvento(item.data_base, item.data_fim) + pagaLoc;
     // documento e seguro valem até o fim; o resto mostra a data do próximo vencimento em aberto
@@ -1515,9 +1542,14 @@ function itemResumoHtml(item) {
     return `<div class="rz-row rz-link" data-action="abrir-item-controle" data-id="${item.id}">
         <div class="rz-ic${classeIc}"><i data-lucide="${escapeHtml(icone)}"></i></div>
         <div class="rz-tx"><b>${escapeHtml(tituloCurtoItem(item))}</b>${subtituloItem(item).trim().toLowerCase() === tituloCurtoItem(item).trim().toLowerCase() ? '' : `<span>${escapeHtml(subtituloItem(item))}</span>`}${/^Pelo seguro/.test(item.descricao || '') ? '<span class="rz-desc"><i data-lucide="shield-check"></i> Pelo seguro</span>' : ''}</div>
-        <div class="rz-rt">${statusHtml(sem, rotulo)}</div>
+        <div class="rz-rt">${rotuloDireitaItem(item, sem, rotulo)}</div>
         <i data-lucide="chevron-right" class="rz-chev"></i>
     </div>`;
+}
+// v1.102.0 — um status só: "Em dia" vira a data (ou nada, no evento); o resto segue a semântica de sempre
+function rotuloDireitaItem(item, sem, rotulo) {
+    if (sem === 'ok') { const d = dataDireitaItem(item); return d ? statusHtml('neu', d) : ''; }
+    return statusHtml(sem, rotulo);
 }
 
 // v1.13.0 (fatia 3, REGRAS §6) — "Mais ações" do card Controles abre

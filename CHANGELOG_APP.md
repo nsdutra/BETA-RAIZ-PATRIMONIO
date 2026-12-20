@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.24) — import map: financeiro 1.120.0, financeiro-resumo 1.2.0, porta 1.12.0 e o módulo novo financeiro-natureza
+1.0.0 (Financeiro por natureza: quadro Resultado + Movimentação nas 3 abas, listas por categoria e data, lente nas listas; dem 6ab1335a).
+------------------------------------------------------------------
+Versões anteriores (v1.499.23 … v1.499.23): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.23) — import map: cofre-controles 1.101.0 e cofre-api 1.59.0 (card "Programa sugerido" com a frase do que
 o programa controla; ciclos de outra vida agrupados pelo programa certo, não em "Viagens"; dem f7e19811 e b442dc45).
 ------------------------------------------------------------------
