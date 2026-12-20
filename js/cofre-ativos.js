@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.180.0 · 19/12/2026
+// Versão: 1.181.0 · 19/12/2026
+//
+// v1.181.0 (19/12/2026, sessão 20261219-2250-veiculo-fipe, demanda e6e83aa1; de acordo do Nicola 19/12 22:47) — veículo: o ⋮ do card
+// "Valor do bem" ganha "Tabela FIPE" (módulo js/veiculo-fipe.js: escolher a versão, valor do mês, histórico de atualizações, atualizar
+// agora); o histórico de valores mostra a fonte "Tabela FIPE". Versão anterior: 1.180.0
 //
 // v1.180.0 (19/12/2026, sessão 20261219-2110-veiculo-km, demanda e6e83aa1; de acordo do Nicola 19/12 15:08) — no Resumo do veículo
 // (carro, moto, caminhão…) entra o card "Quilometragem" do módulo novo js/veiculo-km.js: leituras de km como medição, média por mês e
@@ -22,15 +26,11 @@
 //   velho (ou vazio) depois de lançar aplicações, e apagava a soma das aplicações do valor do bem e do total do patrimônio. Na conta de
 //   investimento o campo vira só leitura ("Soma das aplicações") e a edição não grava mais o valor: quem grava é o banco, a cada
 //   movimento ou atualização de valor (fn_aplicacao_valor_registrar). Versão anterior: 1.178.0
-//
-// v1.178.0 (16/12/2026, sessão 20261216-2315-proventos-completar, demanda 885410f9; FICHA_COMPLETAR_PROVENTOS_APOS_COMPRA_RAIZ v1.0.0, de acordo
-//   do Nicola 16/12 23:11) — o ⋮ da conta de investimento ganha "Conferir proventos da carteira": proventos já pagos (brapi) que faltam no
-//   Financeiro, de todas as ações e FIIs da conta (investimentos-rv.js conferirProventos). Versão anterior: 1.177.1
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.177.1 … v1.177.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.178.0 … v1.178.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.180.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.181.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -375,7 +375,7 @@ async function lerBlocoEmpreendimentoValor(prefixo, clienteId) {
 // ---- Compra e valor do bem (série ativo_valores, dem fd3898f7) ----------------------------------------------
 // A compra é um fato único por bem; o valor de mercado é a série. Os dois moram em ativo_valores: a compra entra
 // por fn_ativo_valor_registrar; cada mudança de valor de referência entra pelo gatilho do banco.
-const FONTE_VALOR_ROTULO = { cadastro: 'Cadastro', edicao: 'Edição', revisao: 'Revisão anual', migracao: 'Valor inicial', importacao: 'Importação', ia: 'Raiz IA', aplicacoes: 'Soma das aplicações' }; // v1.171.0 — aplicacoes (conta)
+const FONTE_VALOR_ROTULO = { cadastro: 'Cadastro', edicao: 'Edição', revisao: 'Revisão anual', migracao: 'Valor inicial', importacao: 'Importação', ia: 'Raiz IA', aplicacoes: 'Soma das aplicações', fipe: 'Tabela FIPE' }; // v1.181.0 — fipe // v1.171.0 — aplicacoes (conta)
 const fmtMoedaValor = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 function renderizarCamposCompra(prefixo, v = {}) {
@@ -586,6 +586,10 @@ async function montarValorDoBem(a) {
             aoTocar: () => abrirFormCompra(a, compra) },
             { icone: 'list-ordered', titulo: 'Forma de pagamento', codigo: CODIGO_FORMA, sub: 'Como foi pago e por quem',
             aoTocar: () => abrirFormaPagamento(a, { aoConcluir: () => montarValorDoBem(a).catch(() => {}) }) },
+            ...(['carro', 'carro_blindado', 'moto', 'caminhao', 'onibus', 'reboque'].includes(tipoDoCatalogo(a.tipo_detalhe_id)?.codigo) ? [{ // v1.181.0
+                icone: 'car', titulo: 'Tabela FIPE', codigo: 'cofre.editar', sub: 'Valor do mês, atualização automática e histórico',
+                aoTocar: () => import('./veiculo-fipe.js').then(m => m.abrirFipe(a, { aoMudar: () => montarValorDoBem(a).catch(() => {}) }))
+                    .catch(e => mostrarToast(e?.message || 'Não consegui abrir a Tabela FIPE.', 'erro')) }] : []),
             { icone: 'history', titulo: 'Ver todos os valores', sub: `${linhas.length} ${linhas.length === 1 ? 'valor' : 'valores'}, com data e fonte`,
             aoTocar: () => vbVerTodos(a, linhas, rot) },
             { icone: 'pencil', titulo: 'Editar dados', codigo: 'cofre.editar', sub: 'Valor de referência e mais',
