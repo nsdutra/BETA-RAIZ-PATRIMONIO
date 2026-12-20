@@ -1,7 +1,16 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.119.0 · 19/12/2026
+// Versão: 1.120.0 · 19/12/2026
+//
+// v1.120.0 (19/12/2026, sessão 20261219-2305-financeiro-natureza, demanda 6ab1335a; PLANO_EXECUCAO_FINANCEIRO_POR_NATUREZA_RAIZ v1.3.0, de
+//   acordo do Nicola 19/12 23:04 "Pode executar") — FINANCEIRO POR NATUREZA. Recebimentos e Saídas: os 4 KPIs e a faixa de chips
+//   Operação/Investimento dão lugar ao quadro Resultado + Movimentação com as colunas Previsto · Recebido/Pago · Atraso · A vencer
+//   (financeiro-natureza.js); as listas saem de "Avulsas / De contratos / Para sócios" para os blocos Resultado e Movimentação, um
+//   cartão por categoria e os lançamentos por data; a lente de ramos do topo filtra as listas (lançamento sem bem só com todos os
+//   ramos) e trocar a lente redesenha a aba aberta; os chips de status contam também as receitas sem contrato e filtram as duas
+//   listas; baixa automática aparece como "Automática"; ficha da receita avulsa: origem certa, "sem contrato" só quando não tem, e
+//   sem Divisão na movimentação. Versão anterior: 1.119.0
 //
 // v1.119.0 (19/12/2026, sessão 20261219-1430-lancamento-ficha, demanda 3298491f; de acordo do Nicola 19/12 14:28) — lançamento de
 //   aplicação (inv_*) tocado em Recebimentos ou em Saídas abre a ficha do movimento (investimentos.js abrirLancamentoSeInvestimento), não o
@@ -19,17 +28,11 @@
 // v1.117.0 (02/12/2026, sessão 20261202-2240-vincular-filtros, demanda c9fdf8e2; pedido do Nicola 22:34) — Conciliação › "Vincular a um
 //   recebimento": filtros de faixa de valores (de/até) e de competência, somados à busca por nome; os meses do mesmo locatário vêm em
 //   ordem de competência; grupo sem linha some e "Nenhum recebimento com esses filtros" quando nada sobra. Versão anterior: 1.116.0
-//
-// v1.116.0 (02/12/2026, sessão 20261202-2155-extrato-conferencia, demanda 6a3e6679; Nicola 21:53 "Pode fazer") — Importar extrato:
-//   (1) o .xlsx é conferido com o saldo do próprio extrato (saldo anterior + lançamentos = saldo final); se não fechar, pergunta antes
-//   de importar e o resumo avisa; se fechar, o resumo diz "Conferido". (2) Extrato sem nome e sem CPF/CNPJ de quem pagou (.xlsx ou
-//   PDF/foto) ganha aviso no resumo. (3) Na Conciliação, linha sem nome mostra o histórico do banco em vez de "—"; a busca do mês
-//   também procura no histórico. Nada muda quando o extrato traz o nome. Versão anterior: 1.115.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.115.0 … v1.115.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.116.0 … v1.116.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.119.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.120.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -42,6 +45,7 @@ import { rzToast, rzConfirmar, rzAviso, rzEscolher, rzEditarDivisao } from './ra
 import { pessoasRender } from './pessoas-extrato.js'; // v1.96.0 — aba Pessoas (dem 679b2700)
 import { conciliacaoPilhasRender } from './conciliacao-pilhas.js'; // v1.97.0 — Conciliação em pilhas (dem 679b2700)
 import { resumoRender } from './financeiro-resumo.js'; // v1.99.0 — aba Resumo (dem 679b2700, Onda 3)
+import { quadroRender, gruposHtml, naLente, lenteRamos, garantirCatalogo, catalogoPronto } from './financeiro-natureza.js'; // v1.120.0 (dem 6ab1335a)
 import { cartaoDescobrir } from './cartao-descobrir.js'; // v1.103.0 — "Descobrir o que é" (dem 1e32c5a1)
 import { cobrancaBlocoRender, abrirCobrarWhatsApp } from './cobranca-aviso.js'; // v1.112.0 — bloco Cobrança · v1.113.0 tela Cobrar (dem a32cff71)
 
@@ -123,6 +127,14 @@ export function montarAbaFinanceiro(tabId) {
             else if (document.getElementById('tab-inadimplencia')?.classList.contains('active')) { renderInadimplencia(); }
             else if (document.getElementById('tab-saidas')?.classList.contains('active')) { financeiroRenderCabecalho('saidas'); renderSaidas(); }
             else if (document.getElementById('tab-conciliacao')?.classList.contains('active')) { financeiroRenderCabecalho('conciliacao'); carregarConciliacaoUnificada(); }
+        });
+    }
+    if (!window.__rzListenerLenteFinanceiroLigado) { // v1.120.0 — a lente do topo vale para Resumo, Recebimentos e Saídas
+        window.__rzListenerLenteFinanceiroLigado = true;
+        window.addEventListener('raiz:ramo', () => {
+            if (document.getElementById('tab-resumo')?.classList.contains('active')) renderResumo();
+            else if (document.getElementById('tab-mensal')?.classList.contains('active')) { financeiroRenderCabecalho('mensal'); renderMensalidades(); renderOutrasReceitas(); }
+            else if (document.getElementById('tab-saidas')?.classList.contains('active')) { financeiroRenderCabecalho('saidas'); renderSaidas(); }
         });
     }
     const abaBusca = { 'tab-mensal': 'mensal', 'tab-saidas': 'saidas', 'tab-conciliacao': 'conciliacao' }[tabId]; // v1.43.0
@@ -870,49 +882,19 @@ function financeiroAcaoConta(origemTipo, id, contaId, aoMudar) {
         } }];
 }
 
-// v1.95.0 (demanda fb97987e; de acordo do Nicola 15/11 16:40, FICHA_TOTAIS_POR_NATUREZA_v1_0_0) — faixa "por natureza" logo abaixo
-// dos 4 totais de Recebimentos e de Saídas: uma linha de fichas (Operação, Investimento, Financiamento, Pessoal) vinda de
-// fn_financeiro_totalizadores_natureza (mesmas regras dos totais; nunca soma no cliente). Só aparece quando o mês tem mais de
-// uma natureza. Tocar abre os 4 números da natureza e o que ela quer dizer.
-const FIN_NATUREZA_SIGNIFICA = {
-    operacao: 'Aluguéis, despesas e receitas do dia a dia.',
-    investimento: 'Compra e venda de bens: sinal, parcelas, reformas que aumentam o patrimônio.',
-    financiamento: 'Dinheiro de sócios e de terceiros: aportes, empréstimos e as devoluções deles.',
-    pessoal: 'Gastos pessoais dos sócios pagos pela conta.',
-};
-function financeiroMoedaCurta(v) {
-    const a = Math.abs(Number(v) || 0);
-    if (a >= 1e6) return 'R$ ' + (a / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi';
-    if (a >= 1e4) return 'R$ ' + (a / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil';
-    return formatarMoedaBR(a);
-}
-async function financeiroFaixaNatureza(aba, tipo, comp, idPrevisto) {
+// v1.120.0 (dem 6ab1335a, D4/D6) — no lugar dos 4 KPIs e da faixa "por natureza" (v1.95.0): o quadro Resultado + Movimentação com as
+// colunas Previsto · Recebido/Pago · Atraso · A vencer (financeiro-natureza.js, números da fn_financeiro_resumo_mes). Os 4 KPIs continuam
+// sendo lidos (ids usados por outras telas), só ficam escondidos.
+function financeiroQuadro(aba, tipo, comp, idPrevisto) {
     const grade = document.getElementById(idPrevisto)?.closest('.rz-kpis');
     if (!grade) return;
-    let faixa = document.getElementById('fin-natureza-' + aba);
-    if (!faixa) {
-        faixa = document.createElement('div');
-        faixa.id = 'fin-natureza-' + aba; faixa.className = 'rz-chips'; faixa.style.marginTop = '8px';
-        grade.insertAdjacentElement('afterend', faixa);
-    }
-    faixa.hidden = true;
-    try {
-        const { data, error } = await dbAuth.rpc('fn_financeiro_totalizadores_natureza', { p_cliente_id: CLIENTE_ID_SUPABASE, p_competencia: comp, p_tipo: tipo, p_conta_id: financeiroContaFiltro });
-        if (error) throw error;
-        const linhas = (data || []).filter(l => Math.abs(Number(l.previsto) || 0) > 0.004);
-        if ((financeiroCompetenciaAtual || financeiroCompetenciaHojeISO()) !== comp) return; // trocou de mês no meio
-        if (linhas.length < 2) return;
-        const rot = (n) => ({ operacao: 'Operação', investimento: 'Investimento', financiamento: 'Financiamento', pessoal: 'Pessoal' })[n] || n;
-        faixa.innerHTML = linhas.map((l, i) => `<button type="button" class="rz-chip" data-fin-nat="${i}">${escapeHtmlSaidas(rot(l.natureza))} <span class="rz-n">${financeiroMoedaCurta(l.previsto)}</span></button>`).join('');
-        faixa.querySelectorAll('[data-fin-nat]').forEach(b => b.addEventListener('click', () => {
-            const l = linhas[Number(b.dataset.finNat)], rec = tipo === 'recebimento';
-            const kv = [['Previsto', l.previsto], [rec ? 'Recebido' : 'Pago', l.realizado], ['Em atraso', l.em_atraso], [rec ? 'A receber' : 'A pagar', l.em_aberto]];
-            abrirSheet(rzSheetCabecalho(rot(l.natureza), `${rec ? 'Recebimentos' : 'Saídas'} · ${financeiroCompetenciaLabel(comp)}`)
-                + `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${kv.map(([r, v]) => `<div><small>${r}</small><b>${formatarMoedaBR(Number(v) || 0)}</b></div>`).join('')}`
-                + `<div class="rz-full"><small>O que entra aqui</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${escapeHtmlSaidas(FIN_NATUREZA_SIGNIFICA[l.natureza] || '')}</b></div></div></div></div>`);
-        }));
-        faixa.hidden = false;
-    } catch (e) { console.warn('[financeiro] totais por natureza:', e.message); }
+    grade.hidden = true;
+    document.getElementById('fin-natureza-' + aba)?.remove(); // faixa antiga, se ficou de uma versão anterior em cache
+    let el = document.getElementById('fin-quadro-' + aba);
+    if (!el) { el = document.createElement('div'); el.id = 'fin-quadro-' + aba; grade.insertAdjacentElement('afterend', el); }
+    quadroRender({ el, dbAuth, clienteId: CLIENTE_ID_SUPABASE, competencia: String(comp).slice(0, 7) + '-01', ramos: lenteRamos(),
+        contaId: financeiroContaFiltro || null, tipo,
+        aoTocarAtraso: tipo === 'recebimento' && typeof abrirTelaAtrasados === 'function' ? () => abrirTelaAtrasados() : null }); // o "Em atraso" que era KPI
 }
 
 async function financeiroAtualizarKpis(aba) {
@@ -924,6 +906,7 @@ async function financeiroAtualizarKpis(aba) {
     // Zera visualmente enquanto busca (evita mostrar o total do mês anterior
     // por 1 instante como se já fosse do mês novo).
     Object.values(ids).forEach(id => { const el = document.getElementById(id); if (el) el.textContent = '...'; });
+    financeiroQuadro(aba, tipo, comp, ids.previsto); // v1.120.0 — quadro Resultado + Movimentação (sem await; não depende dos totais)
     try {
         const contasPrimeiraVez = financeiroContasInfo.clienteId !== CLIENTE_ID_SUPABASE; // v1.33.0
         await financeiroGarantirContas();
@@ -935,7 +918,6 @@ async function financeiroAtualizarKpis(aba) {
             const el = document.getElementById(id);
             if (el) el.textContent = formatarMoedaBR(Number(linha[campo] || 0));
         });
-        financeiroFaixaNatureza(aba, tipo, comp, ids.previsto); // v1.95.0 (fb97987e) — sem await: os 4 totais não esperam a faixa
     } catch (e) {
         console.error('[financeiro] fn_financeiro_totalizadores', e);
         Object.values(ids).forEach(id => { const el = document.getElementById(id); if (el) el.textContent = 'R$ 0'; });
@@ -975,6 +957,8 @@ function financeiroRenderCabecalho(aba) {
 
         let gruposInadimplenciaAbertos = null; // v1.179.1 — idem, cortinas de Atrasados
         let mensalChipStatus = 'todos'; // v1.178.9 — chip de status (Recebimentos): todos · pago · atrasado · a_vencer
+        let mensalUltimasFiltradas = [];   // v1.120.0 — para recontar os chips quando as receitas sem contrato chegam
+        let outrasReceitasStatus = [];     // v1.120.0 — status (pago · atrasado · a_vencer) das receitas sem contrato do mês, na lente
 
         // v1.52.0 — overlay de busca da aba Cobrança, mesmo padrão.
         // v1.179.1 — achado do Nicola: caminho pra Atrasados mais visível —
@@ -1422,8 +1406,11 @@ function financeiroRenderCabecalho(aba) {
                 financeiroGarantirFaturas().then(() => renderSaidas());
             }
             const filtroDeItem = !!(financeiroContaFiltro || fCategoria !== 'todos' || fAtivo !== 'todos' || fFornecedor !== 'todos' || termoBusca);
+            const ramosLenteS = lenteRamos(); // v1.120.0 — lente de ramos do topo
+            if (!catalogoPronto()) garantirCatalogo(dbAuth).then(() => renderSaidas()); // v1.120.0 — cartões pela categoria raiz
             const filtradasSemStatus = lancamentos.filter(d => {
                 if (dataParaCompetencia(financeiroCompetenciaSaida(d)) !== compAtualRef) return false;
+                if (!naLente(d.ativoId, ramosLenteS)) return false; // v1.120.0 — sem bem, só com todos os ramos
                 if (financeiroContaFiltro && d.contaId !== financeiroContaFiltro) return false; // v1.33.0
                 if (fCategoria !== 'todos' && d.categoria !== fCategoria) return false;
                 if (fAtivo !== 'todos' && d.ativoId !== fAtivo) return false;
@@ -1472,7 +1459,7 @@ function financeiroRenderCabecalho(aba) {
             // Entrega F.3/F.4 — mesmo rótulo curto de origem de renderMensalidades().
             const origemSaidaHtml = (d) => {
                 const partes = [];
-                partes.push(d.origemTipo === 'extrato' ? 'Extrato' : 'Manual');
+                partes.push(d.conciliacaoForma === 'automatica' ? 'Automática' : d.origemTipo === 'extrato' ? 'Extrato' : 'Manual'); // v1.120.0 — baixa automática
                 if (d.incluirContabilidade === false) partes.push('Fora da contabilidade');
                 return ' · ' + partes.join(' · ');
             };
@@ -1486,9 +1473,6 @@ function financeiroRenderCabecalho(aba) {
                 porFatura.get(d.faturaId).itens.push(d);
             });
             if (finMesa()) { finDesenharTabela('sai', container, linhasLista.map(({ d, g }) => g ? finLinhaFatura(g) : finLinhaSaida(d))); return; } // v1.63.0 — ONDA 8c
-            // v1.101.0 (D4) — os mesmos grupos de Recebimentos
-            const grupoSaida = ({ d, g }) => g ? 'ctr' : d.origemTipo === 'ocorrencia_controle' ? 'ctr'
-                : (categoriaDoCatalogo(d.categoria)?.natureza_economica === 'pessoal' ? 'soc' : 'avu');
             const htmlDe = (ls) => ls.map(({ d, g }) => {
                 if (g) return financeiroLinhaFaturaHtml(g, rsS, filtroDeItem);
                 const atrasada = estaAtrasadaDespesa(d);
@@ -1503,13 +1487,22 @@ function financeiroRenderCabecalho(aba) {
                         <svg data-lucide="ellipsis-vertical" class="rz-chev"></svg>
                     </div>`;
             }).join('');
-            const NOME_GRUPO_SAIDA = { ctr: 'De contratos e controles', avu: 'Avulsas', soc: 'Para sócios' };
             const atalhoRetiradas = `<div class="rz-row rz-link" role="button" tabindex="0" onclick="switchTab('tab-socios')"><div class="rz-ic"><svg data-lucide="users"></svg></div><div class="rz-tx"><b>Retiradas dos sócios</b><span>Ficam em Pessoas · não entram nos números de Saídas</span></div><svg data-lucide="chevron-right" class="rz-chev"></svg></div>`;
-            container.innerHTML = ['ctr', 'avu', 'soc'].map(k => {
-                const ls = linhasLista.filter(x => grupoSaida(x) === k);
-                if (!ls.length && k !== 'soc') return '';
-                return `<div class="rz-group">${NOME_GRUPO_SAIDA[k]}${ls.length ? ' · ' + ls.length : ''}</div><div class="rz-card rz-list">${htmlDe(ls)}${k === 'soc' ? atalhoRetiradas : ''}</div>`;
-            }).join('');
+            // v1.120.0 (D2) — blocos Resultado e Movimentação, um cartão por categoria raiz, por data (antes: De contratos, Avulsas e
+            // Para sócios). Fatura de cartão: cartão "Cartão de crédito", no bloco da natureza que pesa mais nos itens dela.
+            const natDe = (d) => d.naturezaEconomica || categoriaDoCatalogo(d.categoria)?.natureza_economica || 'operacao';
+            const dataDe = (d) => (d.status === 'realizado' && d.dataPagamento) ? d.dataPagamento : d.vencimento;
+            const itensGrupo = linhasLista.map(({ d, g }) => {
+                if (g) {
+                    const peso = {}; g.itens.forEach(i => { const n = natDe(i); peso[n] = (peso[n] || 0) + Number(i.valor || 0); });
+                    const nat = Object.entries(peso).sort((x, y) => y[1] - x[1])[0]?.[0] || 'operacao';
+                    const datas = g.itens.map(dataDe).filter(Boolean).sort();
+                    return { natureza: nat, cartao: { chave: 'cartao_credito', nome: 'Cartão de crédito' }, data: datas[datas.length - 1] || '',
+                        valor: g.itens.reduce((t, i) => t + Number(i.valor || 0), 0), html: htmlDe([{ g }]) };
+                }
+                return { natureza: natDe(d), categoria: d.categoria, categoriaNome: rotuloCategoriaSaida(d.categoria), data: dataDe(d), valor: Number(d.valor || 0), html: htmlDe([{ d }]) };
+            });
+            container.innerHTML = gruposHtml(itensGrupo, { moeda: formatarMoedaBR, depois: { mov: `<div class="rz-card rz-list">${atalhoRetiradas}</div>` } });
 
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
@@ -5947,8 +5940,9 @@ function financeiroRenderCabecalho(aba) {
             const wrap = document.getElementById('mensal-chips-status');
             if (!wrap) return;
             const statusMen = (men) => men.status === 'Pago' ? 'pago' : mensalidadeEmAtraso(men) ? 'atrasado' : 'a_vencer';
-            const contagem = { todos: filtradas.length, pago: 0, atrasado: 0, a_vencer: 0 };
+            const contagem = { todos: filtradas.length + outrasReceitasStatus.length, pago: 0, atrasado: 0, a_vencer: 0 };
             filtradas.forEach(men => { contagem[statusMen(men)]++; });
+            outrasReceitasStatus.forEach(st => { contagem[st]++; }); // v1.120.0 — os chips contam também as receitas sem contrato
             const chips = [
                 { chave: 'todos', rotulo: 'Todos', n: contagem.todos },
                 { chave: 'pago', rotulo: 'Pagos', n: contagem.pago },
@@ -5961,6 +5955,7 @@ function financeiroRenderCabecalho(aba) {
         export function filtrarMensalPorChip(chave) {
             mensalChipStatus = chave;
             renderMensalidades();
+            renderOutrasReceitas(); // v1.120.0 — o chip filtra as duas listas
         }
 
         export function renderMensalidades() {
@@ -5985,12 +5980,14 @@ function financeiroRenderCabecalho(aba) {
             // (men-filtro-competencia) e o agrupamento colapsável
             // (gruposMensalAbertos/alternarGrupoMensal) saíram.
             const compAtualRef = dataParaCompetencia(financeiroCompetenciaAtual || financeiroCompetenciaHojeISO());
+            const ramosLente = lenteRamos(); // v1.120.0
 
             const filtradas = mensalidades.filter(men => {
                 if (men.referencia !== compAtualRef) return false;
                 if (financeiroContaFiltro && men.contaId !== financeiroContaFiltro) return false; // v1.33.0
                 const con = contratos.find(c => c.id === men.contratoId);
                 if (!con) return false;
+                if (!naLente(con.imovelId, ramosLente)) return false; // v1.120.0 — lente de ramos do topo
                 if (fLoc !== 'todos' && con.locatario !== fLoc) return false;
                 if (fImo !== 'todos' && con.imovelId !== fImo) return false;
                 const imo = imoveis.find(i => i.id === con.imovelId);
@@ -6008,6 +6005,7 @@ function financeiroRenderCabecalho(aba) {
             // que já passou pelos outros filtros (locatário/imóvel/busca),
             // sem o chip — senão o próprio chip escondia sua opção
             // "vizinha" da contagem. Aplica o chip DEPOIS de contar.
+            mensalUltimasFiltradas = filtradas; // v1.120.0
             renderChipsMensal(filtradas);
             const statusMen = (men) => men.status === 'Pago' ? 'pago' : mensalidadeEmAtraso(men) ? 'atrasado' : 'a_vencer';
             const filtradasComChip = mensalChipStatus === 'todos' ? filtradas : filtradas.filter(men => statusMen(men) === mensalChipStatus);
@@ -6018,7 +6016,7 @@ function financeiroRenderCabecalho(aba) {
             // card do topo, via financeiroAtualizarKpis('mensal').
 
             if (!filtradasComChip.length) {
-                container.innerHTML = `<p class="text-xs text-center py-8" style="color:var(--sage)">Nenhum recebimento encontrado.</p>`;
+                container.innerHTML = ''; // v1.120.0 — o "nada encontrado" sai na lista das receitas sem contrato, que vem logo abaixo
                 return;
             }
 
@@ -6053,15 +6051,10 @@ function financeiroRenderCabecalho(aba) {
                 if (m.incluirContabilidade === false) partes.push('Fora da contabilidade');
                 return ' · ' + partes.join(' · ');
             };
-            const itens = filtradasComChip.slice().sort((a, b) => {
-                const conA = contratos.find(c => c.id === a.contratoId);
-                const conB = contratos.find(c => c.id === b.contratoId);
-                const imoA = conA ? imoveis.find(i => i.id === conA.imovelId) : null;
-                const imoB = conB ? imoveis.find(i => i.id === conB.imovelId) : null;
-                const empA = imoA ? imoA.empreendimento : '';
-                const empB = imoB ? imoB.empreendimento : '';
-                return empA.localeCompare(empB) || (conA?.locatario || '').localeCompare(conB?.locatario || '');
-            });
+            // v1.120.0 (D2) — por data (pagamento, senão vencimento), como as outras listas do Financeiro
+            const isoMen = (m) => { const br = dataVencMensal(m, contratos.find(c => c.id === m.contratoId) || {}); const p = String(br).split('/'); return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : ''; };
+            const itens = filtradasComChip.slice().sort((a, b) => isoMen(a).localeCompare(isoMen(b))
+                || (contratos.find(c => c.id === a.contratoId)?.locatario || '').localeCompare(contratos.find(c => c.id === b.contratoId)?.locatario || ''));
             if (finMesa()) { finDesenharTabela('rec', container, itens.map(men => finLinhaRec(men, dataVencMensal))); recGarantirExtrato(); return; } // v1.63.0 — ONDA 8c · v1.108.0 selo
             const linhas = itens.map(men => {
                 const con = contratos.find(c => c.id === men.contratoId) || {};
@@ -6086,7 +6079,9 @@ function financeiroRenderCabecalho(aba) {
                     <svg data-lucide="ellipsis-vertical" class="rz-chev"></svg>
                 </div>`;
             }).join('');
-            container.innerHTML = `<div class="rz-group">De contratos e controles · ${itens.length}</div><div class="rz-card rz-list">${linhas}</div>`; // v1.101.0 (D4)
+            // v1.120.0 (D2) — bloco Resultado, cartão Aluguéis (as mensalidades dos contratos)
+            const totalMen = itens.reduce((t, m) => t + Number(m.valorConfirmado || 0), 0);
+            container.innerHTML = `<div class="rz-group">Resultado</div><div class="rz-card rz-list"><div class="rz-card-h"><h3>Aluguéis</h3><span class="rz-sub">${formatarMoedaBR(totalMen)}</span></div>${linhas}</div>`;
             recGarantirExtrato(); // v1.108.0 — selo "extrato provável" (1ª vez carrega e redesenha)
             financeiroLigarDeslizeMensal(container); // v1.44.0 (etapa 6 · B)
 
@@ -7042,34 +7037,44 @@ export async function renderOutrasReceitas() {
     const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     let linhas = [];
     try {
-        const { data, error } = await dbAuth.from('lancamentos')
-            .select('id, descricao, valor, status, vencimento, data_pagamento, origem_tipo, origem_id, conta_id, divisao_excecao, ativo_id, ciclo_id, ativo_fase_id, item_controle_id, ativo_programa_id, categoria, competencia, incluir_contabilidade') // v1.36.0; v1.83.0 destino; v1.100.0 edição
+        const [{ data, error }] = await Promise.all([dbAuth.from('lancamentos')
+            .select('id, descricao, valor, status, vencimento, data_pagamento, origem_tipo, origem_id, conta_id, divisao_excecao, ativo_id, ciclo_id, ativo_fase_id, item_controle_id, ativo_programa_id, categoria, competencia, incluir_contabilidade, contrato_id, natureza_economica, conciliacao_forma') // v1.36.0; v1.83.0 destino; v1.100.0 edição; v1.120.0 natureza e baixa
             .eq('cliente_id', CLIENTE_ID_SUPABASE).eq('direcao', 'entrada').eq('competencia', comp)
             .match(financeiroContaFiltro ? { conta_id: financeiroContaFiltro } : {}) // v1.33.0
-            .order('vencimento', { ascending: true });
+            .order('vencimento', { ascending: true }), garantirCatalogo(dbAuth)]);
         if (error) throw error;
         linhas = data || [];
     } catch (e) { console.warn('[financeiro] outras receitas:', e.message); alvo.innerHTML = ''; return; }
-    if (!linhas.length) { alvo.innerHTML = ''; return; }
+    // v1.120.0 — lente de ramos do topo (sem bem, só com todos os ramos) e chips de status também aqui
+    const ramos = lenteRamos();
+    linhas = linhas.filter(l => naLente(l.ativo_id, ramos));
+    const hojeIso = new Date().toISOString().slice(0, 10);
+    const statusDe = (l) => l.status === 'realizado' ? 'pago' : (l.vencimento && l.vencimento < hojeIso ? 'atrasado' : 'a_vencer');
+    outrasReceitasStatus = linhas.map(statusDe);
+    renderChipsMensal(mensalUltimasFiltradas);
     window.__rzOutrasReceitas = linhas;
-    const st = (cod, rot) => (typeof renderStatus === 'function') ? renderStatus(cod, rot) : esc(rot);
-    // v1.101.0 (D4) — o card "Outras receitas" vira dois grupos: De sócios (aporte ou empréstimo) e Avulsas (o resto).
+    const visiveis = mensalChipStatus === 'todos' ? linhas : linhas.filter(l => statusDe(l) === mensalChipStatus);
+    const temContratos = !!document.querySelector('#lista-mensalidades .rz-card');
+    if (!visiveis.length) {
+        alvo.innerHTML = temContratos ? '' : `<p class="text-xs text-center py-8" style="color:var(--sage)">Nenhum recebimento encontrado.</p>`;
+        return;
+    }
     const catRec = (await carregarCatalogoCategorias()) || [];
-    const deSocio = (l) => catRec.find(c => c.codigo === l.categoria)?.categoria_pai === 'grp_aportes_socios';
+    const naturezaDe = (l) => l.natureza_economica || catRec.find(c => c.codigo === l.categoria)?.natureza_economica || 'operacao';
+    const st = (cod, rot) => (typeof renderStatus === 'function') ? renderStatus(cod, rot) : esc(rot);
     const linhaHtml = (l) => {
-            const recebido = l.status === 'realizado';
-            const origem = String(l.categoria || '').startsWith('inv_') ? 'Investimento' : l.origem_tipo === 'licenca' ? 'Licença' : (l.origem_tipo === 'extrato' ? 'Extrato' : 'Manual');
-            const tocavel = true; // v1.36.0 — toda receita abre o sheet (Conta e Divisão); estornar/excluir só nas manuais
-            return `<div class="rz-row${tocavel ? ' rz-link' : ''}"${tocavel ? ` role="button" tabindex="0" onclick="rzAcoesReceitaAvulsa('${l.id}')"` : ''}>
-                <div class="rz-ic"><svg data-lucide="arrow-down-left"></svg></div>
+            const s = statusDe(l);
+            const origem = l.conciliacao_forma === 'automatica' ? 'Automática' : l.origem_tipo === 'licenca' ? 'Licença' : (l.origem_tipo === 'extrato' ? 'Extrato' : 'Manual'); // v1.120.0 — baixa automática
+            return `<div class="rz-row rz-link" role="button" tabindex="0" onclick="rzAcoesReceitaAvulsa('${l.id}')">
+                <div class="rz-ic${s === 'atrasado' ? ' rz-bad' : ''}"><svg data-lucide="arrow-down-left"></svg></div>
                 <div class="rz-tx"><b>${esc(l.descricao || 'Receita')}</b><span>${formatarDataBR(l.data_pagamento || l.vencimento)} · ${origem}${l.divisao_excecao ? ' · divisão ajustada' : ''}</span></div>
-                <div class="rz-rt"><b class="rz-in">+${formatarMoedaBR(Number(l.valor || 0))}</b>${st(recebido ? 'ok' : 'run', recebido ? 'Recebido' : 'A receber')}</div>
-                ${tocavel ? '<svg data-lucide="ellipsis-vertical" class="rz-chev"></svg>' : ''}
+                <div class="rz-rt"><b class="rz-in">+${formatarMoedaBR(Number(l.valor || 0))}</b>${s === 'pago' ? st('ok', 'Recebido') : s === 'atrasado' ? st('bad', 'Em atraso') : st('run', 'A receber')}</div>
+                <svg data-lucide="ellipsis-vertical" class="rz-chev"></svg>
             </div>`;
     };
-    const avulsas = linhas.filter(l => !deSocio(l)), socios = linhas.filter(deSocio);
-    alvo.innerHTML = (avulsas.length ? `<div class="rz-group">Avulsas · ${avulsas.length}</div><div class="rz-card rz-list">${avulsas.map(linhaHtml).join('')}</div>` : '')
-        + (socios.length ? `<div class="rz-group">De sócios · ${socios.length}</div><div class="rz-card rz-list">${socios.map(linhaHtml).join('')}</div>` : '');
+    // v1.120.0 (D2) — blocos Resultado e Movimentação, um cartão por categoria, por data (antes: Avulsas e De sócios)
+    alvo.innerHTML = gruposHtml(visiveis.map(l => ({ natureza: naturezaDe(l), categoria: l.categoria, categoriaNome: catRec.find(c => c.codigo === l.categoria)?.nome,
+        data: l.data_pagamento || l.vencimento, valor: Number(l.valor || 0), html: linhaHtml(l) })), { moeda: formatarMoedaBR, semRotuloResultado: temContratos });
     if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
@@ -7092,10 +7097,12 @@ export async function rzAcoesReceitaAvulsa(id) {
             aoTocar: () => financeiroAbrirDestino({ id, ativoId: l.ativo_id, descricao: l.descricao || 'Receita', valor: Number(l.valor || 0), aposGravar: () => renderOutrasReceitas() }) });
     }
     acoes.push(...financeiroAcaoConta('lancamento', id, l.conta_id, (v) => { l.conta_id = v; renderOutrasReceitas(); })); // v1.36.0
-    acoes.push(...financeiroAcaoDivisao('lancamento', id, Number(l.valor || 0), !!l.divisao_excecao, () => renderOutrasReceitas())); // v1.36.0 (D39)
+    // v1.120.0 (D5) — Divisão só no resultado: aporte, empréstimo e movimentação de investimento não se dividem entre sócios por aqui
+    const natL = l.natureza_economica || (catalogoCategoriasLanc || []).find(c => c.codigo === l.categoria)?.natureza_economica || 'operacao';
+    if (natL === 'operacao') acoes.push(...financeiroAcaoDivisao('lancamento', id, Number(l.valor || 0), !!l.divisao_excecao, () => renderOutrasReceitas())); // v1.36.0 (D39)
     if (manual) acoes.push({ icone: 'trash-2', tipo: 'bad', titulo: 'Excluir receita', aoTocar: () => alterarReceitaAvulsa(id, 'excluir') });
-    const origemTxt = l.origem_tipo === 'extrato' ? 'veio do extrato' : l.origem_tipo === 'licenca' ? 'licença' : 'lançada à mão';
-    abrirSheetAcoes({ titulo: l.descricao || 'Receita', sub: `${formatarMoedaBR(Number(l.valor || 0))} · sem contrato · ${origemTxt}`, acoes });
+    const origemTxt = l.conciliacao_forma === 'automatica' ? 'baixa automática' : l.origem_tipo === 'extrato' ? 'veio do extrato' : l.origem_tipo === 'licenca' ? 'licença' : 'lançada à mão'; // v1.120.0
+    abrirSheetAcoes({ titulo: l.descricao || 'Receita', sub: `${formatarMoedaBR(Number(l.valor || 0))}${l.contrato_id ? '' : ' · sem contrato'} · ${origemTxt}`, acoes });
 }
 
 // v1.100.0 — a receita que veio do extrato volta para a Conciliação: a linha fica pendente de novo e a receita sai

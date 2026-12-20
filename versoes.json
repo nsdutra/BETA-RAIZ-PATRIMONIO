@@ -1,11 +1,11 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-20T01:55:05",
+  "gerado_em": "2026-12-20T02:14:13",
   "arquivos": {
-    "index.html": "1.499.23",
+    "index.html": "1.499.24",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
-    "js/financeiro.js": "1.119.0",
+    "js/financeiro.js": "1.120.0",
     "js/fechamento.js": "1.16.0",
     "js/contratos.js": "1.87.0",
     "js/minutas.js": "1.9.0",
@@ -38,7 +38,7 @@
     "js/fiscal.js": "1.7.0",
     "js/ativos/ativos-boot.js": "1.4.0",
     "js/ativos/ativos-markup.js": "1.69.1",
-    "js/nucleo/porta.js": "1.11.0",
+    "js/nucleo/porta.js": "1.12.0",
     "js/partes.js": "1.3.0",
     "js/conta.js": "1.8.0",
     "grupo.html": "1.0.0",
@@ -61,7 +61,7 @@
     "js/comercial-tabelas.js": "1.0.1",
     "js/comum-ramos-oferta.js": "1.3.1",
     "js/conciliacao-pilhas.js": "1.2.0",
-    "js/financeiro-resumo.js": "1.1.0",
+    "js/financeiro-resumo.js": "1.2.0",
     "js/comercial-pedidos.js": "1.3.0",
     "js/nucleo/lente.js": "1.1.1",
     "js/cartao-descobrir.js": "1.1.0",
@@ -95,12 +95,13 @@
     "js/nota-raiz.js": "1.0.1",
     "js/veiculo-km.js": "1.0.0",
     "js/veiculo-fipe.js": "1.0.0",
+    "js/financeiro-natureza.js": "1.0.0",
     "tailwind-raiz.css": "1.0.0",
     "tailwind-raiz.fonte.css": "1.0.0"
   },
   "detalhes": {
     "index.html": {
-      "linhas": 15240,
+      "linhas": 15242,
       "funcoes": 80
     },
     "sw.js": {
@@ -112,8 +113,8 @@
       "funcoes": 7
     },
     "js/financeiro.js": {
-      "linhas": 8112,
-      "funcoes": 309
+      "linhas": 8119,
+      "funcoes": 308
     },
     "js/fechamento.js": {
       "linhas": 972,
@@ -244,7 +245,7 @@
       "funcoes": 0
     },
     "js/nucleo/porta.js": {
-      "linhas": 1435,
+      "linhas": 1436,
       "funcoes": 34
     },
     "js/partes.js": {
@@ -336,8 +337,8 @@
       "funcoes": 16
     },
     "js/financeiro-resumo.js": {
-      "linhas": 119,
-      "funcoes": 2
+      "linhas": 37,
+      "funcoes": 1
     },
     "js/comercial-pedidos.js": {
       "linhas": 351,
@@ -470,6 +471,10 @@
     "js/veiculo-fipe.js": {
       "linhas": 132,
       "funcoes": 6
+    },
+    "js/financeiro-natureza.js": {
+      "linhas": 227,
+      "funcoes": 11
     },
     "tailwind-raiz.css": {
       "linhas": 5,

@@ -4,7 +4,11 @@
 //                   o estado do app (ativos, contratos, mensalidades, repasses,
 //                   lançamentos, prestadores, pessoas, empreendimentos, tipos,
 //                   minutas, links da vitrine, logs e a vitrine pública)
-// Versão: 1.11.0 · 09/12/2026
+// Versão: 1.12.0 · 19/12/2026
+//
+// v1.12.0 (19/12/2026, sessão 20261219-2305-financeiro-natureza, demanda 6ab1335a; PLANO_EXECUCAO_FINANCEIRO_POR_NATUREZA_RAIZ v1.3.0, de
+// acordo do Nicola 19/12 23:04) — o leitor das saídas traz a natureza escolhida no lançamento (naturezaEconomica) e a forma da baixa
+// (conciliacaoForma): Saídas agrupa por natureza e mostra "Automática" na baixa automática. Versão anterior: 1.11.0
 //
 // v1.11.0 (09/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; de acordo do Nicola 09/12 22:18 ao
 // PLANO_EXECUCAO_PERFORMANCE_CARGA v1.0.0, P1.2) — SAÍDAS, MENSALIDADES E RETIRADAS EM PÁGINAS. A API corta em 1.000 linhas sem
@@ -25,16 +29,11 @@
 // sincronizarAdministradoraContrato(db, contratoId, prestadorId): acha a parte do cadastro escolhido e grava pela
 // fn_contrato_definir_administradora (encerra o papel anterior, cria o novo, mantém contratos.administradora_id e grava log).
 // O salvar do contrato chama depois de gravar; a tela Detalhes do contrato (contratos.js) também.
-// Versão anterior: 1.7.0 · 19/10/2026
-//
-// v1.7.0 (19/10/2026, sessão 20261019-2217-carga-silva-arrend, demanda 9404081c item 55) — o contrato lê e grava
-// contratos.dados_modelo (campos do tipo; no arrendamento: atividade, área, pagamento anual/colheita, produto, ITR,
-// benfeitorias, VTN). Só grava quando o formulário manda (fora do arrendamento, o que já estava fica).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.6.0 … v1.6.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.7.0 … v1.7.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.11.0';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.12.0';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // ----------------------------------------------------------------------------
 // Injeção do host (index.html ou cofre.html). Os leitores abaixo usam estes
@@ -577,7 +576,9 @@ export async function carregarLancamentosSupabase() {
             incluirContabilidade: row.incluir_contabilidade !== false,
             contaId: row.conta_id || null, // v1.300.2 — P4a
             divisaoAjustada: !!row.divisao_excecao, // v1.314.1 — P4b B1b
-            faturaId: row.fatura_id || null // v1.319.0 — P5a: compra de cartão (Saídas agrupa por fatura)
+            faturaId: row.fatura_id || null, // v1.319.0 — P5a: compra de cartão (Saídas agrupa por fatura)
+            naturezaEconomica: row.natureza_economica || null, // v1.12.0 — exceção à natureza da categoria (Saídas por natureza)
+            conciliacaoForma: row.conciliacao_forma || null // v1.12.0 — baixa automática aparece como "Automática"
         };
     });
 }

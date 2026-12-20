@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.19) — import map: cofre-ativos 1.179.0 (editar a conta de investimento não apaga mais o valor da conta,
+que é a soma das aplicações; dem 99d623d6).
+------------------------------------------------------------------
+Versões anteriores (v1.499.18 … v1.499.18): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.18) — import map: investimentos 1.26.0 e resultados 2.41.0 (tipos Fundo de pensão e FGTS; card Previdência e
 FGTS no Raio-X de Investimentos; sessão 20261219-0100-aposentadoria-p1, dem 99d623d6).
 ------------------------------------------------------------------
