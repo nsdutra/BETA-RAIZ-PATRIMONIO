@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.36) — import map: campos 1.1.0, contrato-catalogo 1.4.0, investimentos 1.29.0 (empresa patrocinadora do
+fundo de pensão e do FGTS como parte, a mesma do contrato de trabalho; dem 99d623d6).
+------------------------------------------------------------------
+Versões anteriores (v1.499.35 … v1.499.35): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.35) — import map: contratos 1.89.0 (ficha do contrato de trabalho com cargo, empregador e os campos do
 catálogo, sem "Locatário não informado", aluguel, vencimento e IPCA; dem 99d623d6).
 ------------------------------------------------------------------

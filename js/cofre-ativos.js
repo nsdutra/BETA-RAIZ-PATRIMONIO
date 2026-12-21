@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.183.1 · 20/12/2026
+// Versão: 1.184.0 · 20/12/2026
+//
+// v1.184.0 (20/12/2026, sessão 20261220-2350-clt-ficha, demanda 99d623d6; de acordo do Nicola 20/12 23:49) — FICHA DA PESSOA › Contratos: contrato de trabalho mostra cargo e
+// empregador ("Gerente Projetos · Claro SA") no lugar de "Locatário não informado". Versão anterior: 1.183.1
 //
 // v1.183.1 (20/12/2026, sessão 20261220-2315-patrimonio-sem-emp, demanda 6380d824; PROTOTIPO_AGRUPAMENTO_LISTAS v1.3.0 aba
 //   Patrimônio, Nicola 20/12 23:14 "Faça apenas item 1") — bem sem empreendimento fica direto no ramo, sem o cabeçalho
@@ -20,15 +23,11 @@
 // v1.181.0 (19/12/2026, sessão 20261219-2250-veiculo-fipe, demanda e6e83aa1; de acordo do Nicola 19/12 22:47) — veículo: o ⋮ do card
 // "Valor do bem" ganha "Tabela FIPE" (módulo js/veiculo-fipe.js: escolher a versão, valor do mês, histórico de atualizações, atualizar
 // agora); o histórico de valores mostra a fonte "Tabela FIPE". Versão anterior: 1.180.0
-//
-// v1.180.0 (19/12/2026, sessão 20261219-2110-veiculo-km, demanda e6e83aa1; de acordo do Nicola 19/12 15:08) — no Resumo do veículo
-// (carro, moto, caminhão…) entra o card "Quilometragem" do módulo novo js/veiculo-km.js: leituras de km como medição, média por mês e
-// por ano, km no ano, próxima revisão por km e "Registrar km". Aqui só a chamada (o módulo desenha). Versão anterior: 1.179.2
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.179.2 … v1.179.2): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.180.0 … v1.180.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.183.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.184.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -2794,12 +2793,15 @@ async function montarContratosAtivo(a) {
         // v1.88.0 (F25c) — o modelo de cada contrato (Aluguel, Temporada…)
         try {
             const [mc, mm] = await Promise.all([
-                api.dbAuth.from('contratos').select('id, modelo').eq('ativo_id', a.id),
+                api.dbAuth.from('contratos').select('id, modelo, tipo_contrato, descricao, dados_modelo').eq('ativo_id', a.id),
                 api.dbAuth.from('operacao_modelos').select('codigo, nome'),
             ]);
             const nomeM = Object.fromEntries((mm.data || []).map(x => [x.codigo, x.nome]));
             const modC = Object.fromEntries((mc.data || []).map(x => [x.id, nomeM[x.modelo] || x.modelo]));
             lista.forEach(c => { c.modeloNome = modC[c.id] || ''; });
+            // v1.184.0 — contrato de trabalho: cargo e empregador no lugar de "Locatário não informado"
+            const trab = Object.fromEntries((mc.data || []).filter(x => String(x.tipo_contrato || '').startsWith('trab_')).map(x => [x.id, x]));
+            lista.forEach(c => { const x = trab[c.id]; if (x) c.trabTitulo = [x.descricao, (x.dados_modelo || {}).empregador_nome].filter(Boolean).join(' · ') || 'Contrato de trabalho'; });
         } catch (e) { /* sem o nome do modelo a lista segue igual */ }
         const vigentes = lista.filter(c => c.st === 'ativo' || c.st === 'assinando');
         faAtualizarContador('contratos', Math.max(vigentes.length, usosAtivoId === a.id ? usosContagemFicha : 0));
@@ -2823,7 +2825,7 @@ async function montarContratosAtivo(a) {
             <div class="rz-row rz-link" data-action="fa-abrir-contrato-app" data-contrato-id="${c.id}">
                 <div class="rz-ic${(c.st === 'ativo' || c.st === 'assinando') ? '' : ' rz-neu'}"><i data-lucide="${c.st === 'assinando' ? 'file-signature' : (c.st === 'ativo' ? 'file-text' : 'archive')}"></i></div>
                 <div class="rz-tx">
-                    <b>${escapeHtml(c.locatario || 'Locatário não informado')}</b>
+                    <b>${escapeHtml(c.trabTitulo || c.locatario || 'Locatário não informado')}</b>
                     <span>${c.modeloNome ? escapeHtml(c.modeloNome) + ' · ' : ''}${c.inicio ? formatarDataBR(c.inicio) : ''}${c.fim ? ' → ' + formatarDataBR(c.fim) : ''}</span>
                 </div>
                 <div class="rz-rt">
