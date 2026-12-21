@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.43) — cards do Hoje no molde novo (hoje-leve 1.1.0; dem e1736e90, E4a).
+------------------------------------------------------------------
+Versões anteriores (v1.499.42 … v1.499.42): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.42) — letras: 13 → 12,5 e 10,5 → 12 (dem e1736e90, E3d).
 ------------------------------------------------------------------
 Versões anteriores (v1.499.41 … v1.499.41): CHANGELOG_APP.md, na raiz do

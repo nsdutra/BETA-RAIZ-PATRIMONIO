@@ -1,6 +1,10 @@
 // ============================================================================
 // js/holerite.js — Raiz Patrimônio · holerite do contrato de trabalho (Recebimentos)
-// Versão: 1.1.0 · 21/12/2026
+// Versão: 1.2.0 · 21/12/2026
+//
+// v1.2.0 (21/12/2026, sessão 20261221-0020-aposentadoria-inss-ir, demanda 99d623d6; PLANO_EXECUCAO_P2B2_13O_FERIAS_RAIZ v1.3.0 §7, de acordo
+// do Nicola 21/12 00:18) — INSS e IR estimados pelo banco (tabelas de 2026): o item mostra "estimado"; ao mudar o valor ele vira manual e
+// a estimativa não o sobrescreve mais. Versão anterior: 1.1.0
 //
 // v1.1.0 (21/12/2026, sessão 20261221-0000-aposentadoria-p2b2, demanda 99d623d6; PLANO_EXECUCAO_P2B2_13O_FERIAS_RAIZ v1.1.0, de acordo do Nicola 20/12 23:54) — holerite do 13º e de férias como o mensal (título e ícone pelo tipo); "+ Adicionar desconto" (INSS, IR, outros
 // descontos e créditos: fn_holerite_item_incluir); abrirHoleriteId (ficha da pessoa abre o holerite pelo id). Versão anterior: 1.0.0
@@ -14,7 +18,7 @@
 // ============================================================================
 import { rzToast, rzConfirmar } from './raiz-ui.js';
 
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 
 const db = () => (typeof dbAuth !== 'undefined' ? dbAuth : window.dbAuth);
 const cliente = () => (typeof CLIENTE_ID_SUPABASE !== 'undefined' ? CLIENTE_ID_SUPABASE : window.CLIENTE_ID_SUPABASE);
@@ -96,10 +100,11 @@ export async function abrirHolerite(id) {
     if (!h || typeof abrirSheetAcoes !== 'function') return;
     const aberto = h.status === 'aberto';
     const entradas = (h.itens || []).filter(i => i.direcao === 'entrada'), saidas = (h.itens || []).filter(i => i.direcao === 'saida');
+    const estimados = new Set((h.medidas && h.medidas.estimado) || []); // v1.2.0
     const item = (i) => ({
         icone: i.direcao === 'entrada' ? 'arrow-down-left' : 'minus',
         titulo: String(i.descricao || '').split(' · ')[0],
-        sub: `${i.direcao === 'entrada' ? '+' : '−'} ${moeda(i.valor)}${aberto ? ' · tocar para mudar o valor' : ''}`,
+        sub: `${i.direcao === 'entrada' ? '+' : '−'} ${moeda(i.valor)}${estimados.has(String(i.descricao || '').split(' · ')[0]) ? ' · estimado' : ''}${aberto ? ' · tocar para mudar o valor' : ''}`,
         aoTocar: aberto ? () => editarItem(h, i) : () => {},
     });
     const acoes = [...entradas.map(item), ...saidas.map(item)];
