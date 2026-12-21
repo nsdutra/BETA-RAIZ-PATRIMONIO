@@ -1,7 +1,12 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.120.0 · 19/12/2026
+// Versão: 1.121.0 · 20/12/2026
+//
+// v1.121.0 (20/12/2026, sessão 20261220-2320-aposentadoria-p2b1, demanda 99d623d6; PLANO_EXECUCAO_P2B_HOLERITE_RAIZ v1.0.0, de acordo
+// do Nicola 20/12 23:16) — HOLERITE. Recebimentos: o holerite do contrato CLT é UMA linha com o líquido (js/holerite.js), no lugar dos
+// itens soltos; Saídas: os descontos do holerite não aparecem soltos (H1). Conciliação: sugestão HL01 "Concilia o holerite"
+// (fn_holerite_conciliar), também no lote. Versão anterior: 1.120.0
 //
 // v1.120.0 (19/12/2026, sessão 20261219-2305-financeiro-natureza, demanda 6ab1335a; PLANO_EXECUCAO_FINANCEIRO_POR_NATUREZA_RAIZ v1.3.0, de
 //   acordo do Nicola 19/12 23:04 "Pode executar") — FINANCEIRO POR NATUREZA. Recebimentos e Saídas: os 4 KPIs e a faixa de chips
@@ -24,15 +29,11 @@
 //   acordo do Nicola 22:45: D1, D2, D3 = sim) — Extrato sem pagador: (1) a sugestão R17 do motor (valor + histórico) com 85% entra no
 //   "Aceitar todas"; a de 60% só um a um. (2) Reimportar o mesmo período com nome e CPF/CNPJ completa as linhas antigas (banco) e o
 //   resumo diz quantas. Versão anterior: 1.117.0
-//
-// v1.117.0 (02/12/2026, sessão 20261202-2240-vincular-filtros, demanda c9fdf8e2; pedido do Nicola 22:34) — Conciliação › "Vincular a um
-//   recebimento": filtros de faixa de valores (de/até) e de competência, somados à busca por nome; os meses do mesmo locatário vêm em
-//   ordem de competência; grupo sem linha some e "Nenhum recebimento com esses filtros" quando nada sobra. Versão anterior: 1.116.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.116.0 … v1.116.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.117.0 … v1.117.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.120.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.121.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -1408,7 +1409,15 @@ function financeiroRenderCabecalho(aba) {
             const filtroDeItem = !!(financeiroContaFiltro || fCategoria !== 'todos' || fAtivo !== 'todos' || fFornecedor !== 'todos' || termoBusca);
             const ramosLenteS = lenteRamos(); // v1.120.0 — lente de ramos do topo
             if (!catalogoPronto()) garantirCatalogo(dbAuth).then(() => renderSaidas()); // v1.120.0 — cartões pela categoria raiz
+            // v1.121.0 (H1) — descontos do holerite ficam dentro dele (Recebimentos), não soltos aqui
+            const compIsoHol = financeiroCompetenciaAtual || financeiroCompetenciaHojeISO();
+            const holMod = window.__rzHoleriteMod;
+            const idsHol = holMod ? holMod.idsItens(compIsoHol) : null;
+            if (!idsHol && lancamentos.some(d => d.origemTipo === 'ocorrencia_controle')) {
+                import('./holerite.js').then(m => { window.__rzHoleriteMod = m; return m.listar(compIsoHol); }).then(() => renderSaidas()).catch(() => {});
+            }
             const filtradasSemStatus = lancamentos.filter(d => {
+                if (idsHol && idsHol.has(d.id)) return false;
                 if (dataParaCompetencia(financeiroCompetenciaSaida(d)) !== compAtualRef) return false;
                 if (!naLente(d.ativoId, ramosLenteS)) return false; // v1.120.0 — sem bem, só com todos os ramos
                 if (financeiroContaFiltro && d.contaId !== financeiroContaFiltro) return false; // v1.33.0
@@ -4375,6 +4384,7 @@ function financeiroRenderCabecalho(aba) {
                 return { icone: 'sparkles', tipo: 'ia', titulo, sub: `Liga à despesa prevista ${l?.descricao || ''}`.trim(), aoTocar: ir };
             }
             if (sug.acao === 'nao_controlar') return { icone: 'sparkles', tipo: 'ia', titulo, sub: 'Marca como não controlado', aoTocar: ir };
+            if (sug.acao === 'conciliar_holerite') return { icone: 'receipt', tipo: 'ia', titulo, sub: 'Concilia o holerite: salário e descontos ficam recebidos', aoTocar: ir }; // v1.121.0 (HL01)
             if (sug.acao === 'sugerir_categoria') {
                 const cat = categoriaRegraConc(sug.regra_codigo);
                 const nomeCat = (typeof categoriaDoCatalogo === 'function' && categoriaDoCatalogo(cat)?.nome) || cat;
@@ -4821,6 +4831,10 @@ function financeiroRenderCabecalho(aba) {
                             const { error } = await dbAuth.rpc('fn_extrato_vincular_saida', { p_fingerprint_id: id, p_lancamento_id: sug.destino_id });
                             if (error) throw error;
                             acao = 'vincular_saida'; mexeuLanc = true;
+                        } else if (sug.acao === 'conciliar_holerite') { // v1.121.0 (HL01)
+                            const { error } = await dbAuth.rpc('fn_holerite_conciliar', { p_fingerprint_id: id, p_ocorrencia_id: sug.destino_id });
+                            if (error) throw error;
+                            acao = 'conciliar_holerite'; mexeuLanc = true;
                         } else if (sug.acao === 'sugerir_categoria') {
                             const categoria = categoriaRegraConc(sug.regra_codigo);
                             const { error } = await dbAuth.rpc('fn_extrato_criar_saida', { p_fingerprint_id: id, p_categoria: categoria, p_descricao: f.razao_social || null });
@@ -4882,6 +4896,7 @@ function financeiroRenderCabecalho(aba) {
             if (sug.acao === 'vincular_saida_prevista') return sug.destino_tipo === 'lancamento' && !!sug.destino_id;
             if (sug.acao === 'sugerir_categoria') return categoriaRegraConc(sug.regra_codigo) !== 'tributo';
             if (sug.acao === 'ligar_baixa') return true; // v1.89.0
+            if (sug.acao === 'conciliar_holerite') return sug.destino_tipo === 'holerite' && !!sug.destino_id; // v1.121.0 (HL01)
             if (sug.modo === 'automatico' && sug.acao === 'criar_saida_categoria') return true; // v1.93.0
             return false;
         }
@@ -4904,6 +4919,11 @@ function financeiroRenderCabecalho(aba) {
                 return confirmarNaoControlarConciliacao(fingerprintId, sug.detalhe || null);
             }
             if (sug.acao === 'ligar_baixa_atualizar') { fecharSheet(); return abrirLigarBaixaConciliacao(f, sug); } // v1.98.0
+            if (sug.acao === 'conciliar_holerite' && sug.destino_id) { // v1.121.0 (HL01) — holerite inteiro
+                const hm = await import('./holerite.js');
+                if (await hm.conciliar(fingerprintId, sug.destino_id)) await carregarConciliacaoUnificada();
+                return;
+            }
             // v1.89.0 — liga à baixa já feita (CT05) e demais sugestões automáticas ainda não aplicadas: o próprio motor
             // aplica, só nesta linha (a mesma função que roda no fim da importação).
             if (sug.acao === 'ligar_baixa' || (sug.modo === 'automatico' && ['pagar_fatura', 'criar_saida_categoria'].includes(sug.acao))) { // v1.93.0 + R12
@@ -7048,14 +7068,23 @@ export async function renderOutrasReceitas() {
     // v1.120.0 — lente de ramos do topo (sem bem, só com todos os ramos) e chips de status também aqui
     const ramos = lenteRamos();
     linhas = linhas.filter(l => naLente(l.ativo_id, ramos));
+    // v1.121.0 — holerite: UMA linha com o líquido no lugar dos itens (js/holerite.js)
+    let holerites = [];
+    try {
+        const hm = await import('./holerite.js'); window.__rzHoleriteMod = hm;
+        holerites = (await hm.listar(comp)).filter(h => (h.itens || []).some(i => linhas.some(l => l.id === i.id)) || !(h.itens || []).length);
+        const idsHol = new Set(holerites.flatMap(h => (h.itens || []).map(i => i.id)));
+        linhas = linhas.filter(l => !idsHol.has(l.id));
+    } catch (e) { console.warn('[financeiro] holerite:', e?.message || e); }
     const hojeIso = new Date().toISOString().slice(0, 10);
     const statusDe = (l) => l.status === 'realizado' ? 'pago' : (l.vencimento && l.vencimento < hojeIso ? 'atrasado' : 'a_vencer');
-    outrasReceitasStatus = linhas.map(statusDe);
+    outrasReceitasStatus = [...linhas.map(statusDe), ...holerites.map(h => window.__rzHoleriteMod.statusDe(h))]; // v1.121.0 + holerites
     renderChipsMensal(mensalUltimasFiltradas);
     window.__rzOutrasReceitas = linhas;
     const visiveis = mensalChipStatus === 'todos' ? linhas : linhas.filter(l => statusDe(l) === mensalChipStatus);
+    const holVisiveis = mensalChipStatus === 'todos' ? holerites : holerites.filter(h => window.__rzHoleriteMod.statusDe(h) === mensalChipStatus); // v1.121.0
     const temContratos = !!document.querySelector('#lista-mensalidades .rz-card');
-    if (!visiveis.length) {
+    if (!visiveis.length && !holVisiveis.length) {
         alvo.innerHTML = temContratos ? '' : `<p class="text-xs text-center py-8" style="color:var(--sage)">Nenhum recebimento encontrado.</p>`;
         return;
     }
@@ -7073,8 +7102,10 @@ export async function renderOutrasReceitas() {
             </div>`;
     };
     // v1.120.0 (D2) — blocos Resultado e Movimentação, um cartão por categoria, por data (antes: Avulsas e De sócios)
-    alvo.innerHTML = gruposHtml(visiveis.map(l => ({ natureza: naturezaDe(l), categoria: l.categoria, categoriaNome: catRec.find(c => c.codigo === l.categoria)?.nome,
-        data: l.data_pagamento || l.vencimento, valor: Number(l.valor || 0), html: linhaHtml(l) })), { moeda: formatarMoedaBR, semRotuloResultado: temContratos });
+    const itensHol = holVisiveis.map(h => ({ natureza: catRec.find(c => c.codigo === 'pes_salario')?.natureza_economica || 'pessoal', categoria: 'pes_salario', // v1.121.0
+        categoriaNome: catRec.find(c => c.codigo === 'pes_salario')?.nome || 'Salário', data: h.data, valor: Number(h.liquido || 0), html: window.__rzHoleriteMod.linhaHtml(h) }));
+    alvo.innerHTML = gruposHtml([...itensHol, ...visiveis.map(l => ({ natureza: naturezaDe(l), categoria: l.categoria, categoriaNome: catRec.find(c => c.codigo === l.categoria)?.nome,
+        data: l.data_pagamento || l.vencimento, valor: Number(l.valor || 0), html: linhaHtml(l) }))], { moeda: formatarMoedaBR, semRotuloResultado: temContratos });
     if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 

@@ -1,11 +1,11 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-21T02:14:57",
+  "gerado_em": "2026-12-21T02:24:28",
   "arquivos": {
-    "index.html": "1.499.37",
+    "index.html": "1.499.38",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
-    "js/financeiro.js": "1.120.0",
+    "js/financeiro.js": "1.121.0",
     "js/fechamento.js": "1.16.0",
     "js/contratos.js": "1.89.0",
     "js/minutas.js": "1.9.0",
@@ -97,6 +97,7 @@
     "js/veiculo-fipe.js": "1.0.0",
     "js/financeiro-natureza.js": "1.0.1",
     "js/relatorio-aposentadoria.js": "1.0.0",
+    "js/holerite.js": "1.0.0",
     "tailwind-raiz.css": "1.0.0",
     "tailwind-raiz.fonte.css": "1.0.0"
   },
@@ -114,7 +115,7 @@
       "funcoes": 7
     },
     "js/financeiro.js": {
-      "linhas": 8119,
+      "linhas": 8150,
       "funcoes": 308
     },
     "js/fechamento.js": {
@@ -480,6 +481,10 @@
     "js/relatorio-aposentadoria.js": {
       "linhas": 334,
       "funcoes": 12
+    },
+    "js/holerite.js": {
+      "linhas": 156,
+      "funcoes": 10
     },
     "tailwind-raiz.css": {
       "linhas": 5,
