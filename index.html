@@ -6,9 +6,10 @@
    (base derivada do RUMO v7.4.2 — histórico de versões anteriores
    preservado abaixo para referência técnica)
 
-   VERSÃO: Beta v1.499.41
+   VERSÃO: Beta v1.499.42
    LINHAS: 15240
-   DATA: 20/12/2026 (sessão 20261220-2350-clt-ficha)
+   DATA: 21/12/2026 (sessão 20261221-0000-escala-e3d)
+   NOVIDADES (Beta v1.499.42) — letras: 13 → 12,5 e 10,5 → 12 (dem e1736e90, E3d).
    NOVIDADES (Beta v1.499.41) — import map: contratos 1.91.0 e cofre-ativos 1.184.0 (contrato de trabalho: Partes com
    "Empregador" e sem fiador; na ficha da pessoa, cargo e empregador no lugar de "Locatário não informado"; dem 99d623d6).
    NOVIDADES (Beta v1.499.40) — import map: 11 módulos com os tamanhos de letra soltos trocados pelos tokens (imoveis, financeiro,
@@ -18,9 +19,8 @@
    nos rótulos de gráfico; dem e1736e90, etapa E2). Só o ?v= dos dois CSS muda aqui.
    NOVIDADES (Beta v1.499.38) — import map: financeiro 1.121.0 e holerite 1.0.0 (novo): holerite do contrato CLT em Recebimentos, com
    o líquido e os itens; descontos fora de Saídas; conciliação do holerite (dem 99d623d6).
-   NOVIDADES (Beta v1.499.37) — cofre-ativos 1.183.1 (Patrimônio: bem sem empreendimento direto no ramo).
    ------------------------------------------------------------------
-   Versões anteriores (v1.499.36 … v1.499.36): CHANGELOG_APP.md, na raiz do
+   Versões anteriores (v1.499.37 … v1.499.37): CHANGELOG_APP.md, na raiz do
    repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
    das 5 versões mais recentes deste cabeçalho.
 
@@ -414,7 +414,7 @@
                         </select>
                     </div>
                 </div>
-                <p class="text-[10.5px]" style="color:var(--sage)">Competência/locatário/categoria etc. só valem pra linhas já conciliadas — uma pendente ainda não sabe a quem pertence.</p>
+                <p class="text-[12px]" style="color:var(--sage)">Competência/locatário/categoria etc. só valem pra linhas já conciliadas — uma pendente ainda não sabe a quem pertence.</p>
                 <button type="button" onclick="limparBuscaConciliacao()" class="w-full text-xs font-bold text-slate-500 py-2">Limpar filtros</button>
             </div>
         </div>
@@ -752,7 +752,7 @@
                     <span>Entrar</span>
                 </button>
 
-                <button onclick="esqueciSenha()" class="w-full text-emerald-400/80 text-[13px] underline text-center">Esqueci minha senha</button>
+                <button onclick="esqueciSenha()" class="w-full text-emerald-400/80 text-xs underline text-center">Esqueci minha senha</button>
 
             </div>
 
@@ -784,11 +784,11 @@
             </div>
 
             <div id="rz-esc-abre" aria-live="polite"></div> <!-- v1.378.0 (C2) — empresa abrindo: logo + raízes -->
-            <div id="splash-status" class="text-[13px] text-amber-400 font-semibold px-4 break-words"></div>
+            <div id="splash-status" class="text-xs text-amber-400 font-semibold px-4 break-words"></div>
 
                 <div id="splash-error-detail" class="text-[12px] text-red-400 font-mono hidden max-h-24 overflow-y-auto bg-emerald-950 p-2 rounded border border-red-900/50 text-left mx-4"></div>
 
-            <div class="rz-splash-versao text-[13px] text-slate-500 font-mono">
+            <div class="rz-splash-versao text-xs text-slate-500 font-mono">
 
                 Versão do Sistema: <span id="logo-splash-versao-texto" class="text-emerald-400/70 font-bold">Beta v1.43.2</span>
 
@@ -2147,7 +2147,7 @@
 
             </div>
 
-            <p id="inad-energia-recebida" class="hidden bg-yellow-50 border border-yellow-200 text-yellow-800 text-[13px] font-bold p-2 rounded-lg mb-4"></p>
+            <p id="inad-energia-recebida" class="hidden bg-yellow-50 border border-yellow-200 text-yellow-800 text-xs font-bold p-2 rounded-lg mb-4"></p>
 
             <div id="lista-inadimplencia" class="space-y-3"></div>
 
@@ -2749,7 +2749,7 @@
     <script>
 
         // Fonte ÚNICA da versão exibida no app (splash + Sobre); window.onload aplica nos dois.
-        const APP_VERSAO = "Beta v1.499.41"; // = cabeçalho (nota v1.178.8)
+        const APP_VERSAO = "Beta v1.499.42"; // = cabeçalho (nota v1.178.8)
 
         // ====================================================================
         // v1.105.0 — HELPERS DE SUPERFÍCIE DA GRAMÁTICA ÚNICA
@@ -10119,7 +10119,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
                         <div class="bg-white/10 rounded-xl p-3"><div class="text-[12px] opacity-80">Yield bruto (a.a.)</div><div class="text-lg font-extrabold mt-1">${resumo.yield_bruto_anual_pct != null ? resumo.yield_bruto_anual_pct + '%' : '—'}</div></div>
                         <div class="bg-white/10 rounded-xl p-3"><div class="text-[12px] opacity-80">Cobertura valor mercado</div><div class="text-lg font-extrabold mt-1">${resumo.cobertura_valor_mercado_pct != null ? resumo.cobertura_valor_mercado_pct + '%' : '—'}</div></div>
                     </div>
-                    <div class="text-[10.5px] opacity-70 mt-3">${resumo.imoveis_com_valor_mercado}/${resumo.total_imoveis} imóveis com valor de mercado cadastrado · saídas consideram só o realizado.</div>
+                    <div class="text-[12px] opacity-70 mt-3">${resumo.imoveis_com_valor_mercado}/${resumo.total_imoveis} imóveis com valor de mercado cadastrado · saídas consideram só o realizado.</div>
                 </div>`;
             } else {
                 html += `<div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-3"><p class="text-xs text-red-500">Não foi possível carregar o resumo agora${erroResumo ? ' (' + erroResumo + ')' : ''}.</p></div>`;
