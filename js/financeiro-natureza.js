@@ -1,7 +1,14 @@
 // ============================================================================
 // financeiro-natureza.js — Raiz Patrimônio · Financeiro por natureza: o quadro Resultado + Movimentação das 3 abas
 //                          (Resumo, Recebimentos, Saídas), os grupos das listas e a lente de ramos nas listas
-// Versão: 1.0.1 · 19/12/2026
+// Versão: 1.1.0 · 21/12/2026
+//
+// v1.1.0 (21/12/2026, sessão 20261221-0010-fin-e4c, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0 etapa E4c e
+//   DE_PARA_CARDS_RAIZ v1.4.0, de acordo do Nicola 21/12 00:08 "Pode fazer") — MOLDE DO FINANCEIRO: Recebimentos e Saídas trocam a
+//   tabela de 4 colunas por um número (o que entrou ou saiu no resultado), "de <previsto>", uma barra (realizado · atraso · a vencer) e
+//   uma linha (em atraso — toque leva aos atrasados —, a receber/a pagar, movimentação fora do resultado). Resumo com 2 colunas
+//   (Previsto e Realizado) e o atraso e o a vencer numa linha embaixo; sai a nota de instrução. Cartão de grupo: o total fica em
+//   negrito, maior que os lançamentos, e a quantidade aparece ao lado. Versão anterior: 1.0.1
 //
 // v1.0.1 (19/12/2026, sessão 20261219-2325-financeiro-natureza-fix, demanda 6ab1335a; achado do Nicola 23:22 "Texto minúsculo, dados
 //   encavalados e quebra de a vencer") — no celular, com valores na casa dos milhões, as 4 colunas de 48 px não cabiam ao lado do nome.
@@ -20,7 +27,7 @@
 //     todos os ramos, a mesma regra da fn_financeiro_resumo_mes (D7).
 //   · CSS do quadro e das linhas do Financeiro (3 tamanhos de letra, descrição em até 2 linhas) injetado uma vez (D8).
 // ============================================================================
-export const VERSAO = '1.0.1';
+export const VERSAO = '1.1.0';
 
 const num = (v) => Number(v) || 0;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -101,8 +108,23 @@ button.rz-q-l{cursor:pointer}
 .rz-q-fim{background:var(--tile)}
 .rz-q-nota{font-size:var(--fs-sec);color:var(--muted);margin:6px 4px 0}
 #tab-mensal .rz-group,#tab-saidas .rz-group{font-size:var(--fs-min)}
-#tab-mensal .rz-card-h h3,#tab-saidas .rz-card-h h3{font-size:var(--fs-corpo);font-weight:600}
-#tab-mensal .rz-card-h .rz-sub,#tab-saidas .rz-card-h .rz-sub{font-size:var(--fs-sec);white-space:nowrap}
+#tab-mensal .rz-card-h h3,#tab-saidas .rz-card-h h3{font-size:var(--fs-card);font-weight:700}
+#tab-mensal .rz-card-h .rz-sub,#tab-saidas .rz-card-h .rz-sub{font-size:var(--fs-card);font-weight:700;color:var(--ink);white-space:nowrap}
+#tab-mensal .rz-card-h .rz-sub small,#tab-saidas .rz-card-h .rz-sub small{font-size:var(--fs-sec);font-weight:400;color:var(--muted);margin-right:6px}
+.rz-q2 .rz-q-l{grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr))}
+.rz-q2 .rz-q-l>span{grid-column:auto}
+.rz-q2 .rz-q-cab>span{display:block}
+.rz-q2 .rz-q-l>b{font-size:var(--fs-corpo)}
+.rz-q2 .rz-q-bl{text-transform:none;letter-spacing:0}
+.rz-qt{padding:12px 14px}
+.rz-qt small{display:block;font-size:var(--fs-sec);color:var(--muted)}
+.rz-qt-v{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:2px}
+.rz-qt-v b{font-family:var(--font-title);font-size:var(--fs-titulo);font-weight:700}
+.rz-qt-v span{font-size:var(--fs-sec);color:var(--muted)}
+.rz-qt-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--tile);margin:8px 0 6px}
+.rz-qt-bar i{display:block;height:100%}
+.rz-qt-l{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:var(--fs-sec);color:var(--muted)}
+.rz-qt-l .rz-q-bad{color:var(--danger)}
 #tab-mensal .rz-row .rz-tx b,#tab-saidas .rz-row .rz-tx b{font-size:var(--fs-corpo);font-weight:500;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
 #tab-mensal .rz-row .rz-tx span,#tab-saidas .rz-row .rz-tx span{font-size:var(--fs-sec)}
 #tab-mensal .rz-row .rz-rt b,#tab-saidas .rz-row .rz-rt b{font-size:var(--fs-corpo);font-weight:600}
@@ -163,7 +185,7 @@ function desenhar(ctx, comp, caixa) {
     const linhas = [...mapa.values()];
     const cols = (ls) => { const p = ls.reduce((s, x) => s + x.prev, 0), r = ls.reduce((s, x) => s + x.real, 0), a = ls.reduce((s, x) => s + x.atr, 0);
         let v = p - r - a; if (Math.abs(v) < 0.5) v = 0; return [p, r, a, v]; };
-    const cel = (vs) => vs.map((v, i) => `<b${i === 2 && Math.abs(v) > 0.004 ? ' class="rz-q-bad"' : ''}>${Math.abs(v) > 0.004 ? inteiro(v) : '–'}</b>`).join('');
+    const cel = (vs) => (dir ? vs : vs.slice(0, 2)).map((v, i) => `<b${i === 2 && Math.abs(v) > 0.004 ? ' class="rz-q-bad"' : ''}>${Math.abs(v) > 0.004 ? inteiro(v) : '–'}</b>`).join(''); // v1.1.0 — Resumo só com Previsto e Realizado
     const linha = (k, rotulo, ls) => {
         if (!ls.length) return '';
         const cats = ls.slice().sort((a, b) => Math.abs(b.prev) - Math.abs(a.prev));
@@ -181,8 +203,25 @@ function desenhar(ctx, comp, caixa) {
         return `<div class="rz-q-l rz-q-sub${fim ? ' rz-q-fim' : ''}"><span>${esc(rotulo)}</span>${c}</div>`;
     };
     const res = linhas.filter(x => x.fam === 'res'), mov = linhas.filter(x => x.fam !== 'res');
+    // v1.1.0 (E4c) — Recebimentos e Saídas: um número, uma barra e uma linha no lugar da tabela de 4 colunas (DE_PARA_CARDS v1.4.0)
+    if (dir) {
+        const mesNome = new Date(String(ctx.competencia).slice(0, 7) + '-15T12:00:00').toLocaleDateString('pt-BR', { month: 'long' });
+        const [p, r, a, v] = cols(res), [, rm] = cols(mov);
+        const tot = Math.max(1, Math.abs(r) + Math.abs(a) + Math.abs(v));
+        const pct = x => (Math.abs(x) / tot * 100).toFixed(1);
+        const verbo = dir === 'entrada' ? 'Entrou' : 'Saiu';
+        const atr = Math.abs(a) > 0.004 ? `<span class="rz-q-bad"${ctx.aoTocarAtraso ? ' role="button" tabindex="0" data-q-atraso style="cursor:pointer;text-decoration:underline"' : ''}>em atraso ${inteiro(a)}</span>` : '';
+        const linhaT = [atr, Math.abs(v) > 0.004 ? `<span>${dir === 'entrada' ? 'a receber' : 'a pagar'} ${inteiro(v)}</span>` : '',
+            Math.abs(rm) > 0.004 ? `<span>movimentação ${inteiro(rm)}, fora do resultado</span>` : ''].filter(Boolean).join('');
+        ctx.el.innerHTML = `<div class="rz-card rz-qt"><small>${verbo} no resultado · ${esc(mesNome)}</small>
+            <div class="rz-qt-v"><b>${inteiro(r)}</b>${Math.abs(p) > 0.004 ? `<span>de ${inteiro(p)}</span>` : ''}</div>
+            <div class="rz-qt-bar"><i style="width:${pct(r)}%;background:var(--success)"></i><i style="width:${pct(a)}%;background:var(--danger)"></i><i style="width:${pct(v)}%;background:var(--sage);opacity:.45"></i></div>
+            ${linhaT ? `<div class="rz-qt-l">${linhaT}</div>` : ''}</div>`;
+        ctx.el.querySelector('[data-q-atraso]')?.addEventListener('click', () => ctx.aoTocarAtraso());
+        return;
+    }
     const rot2 = tipo === 'recebimento' ? 'Recebido' : tipo === 'saida' ? 'Pago' : 'Realizado';
-    let corpo = `<div class="rz-q-l rz-q-cab"><span></span><b>Previsto</b><b>${rot2}</b><b>Atraso</b><b>A vencer</b></div>`;
+    let corpo = `<div class="rz-q-l rz-q-cab"><span></span><b>Previsto</b><b>${rot2}</b></div>`;
     if (!linhas.length) {
         ctx.el.innerHTML = `<div class="rz-card rz-list rz-q">${corpo}<p class="rz-desc" style="padding:6px 12px 10px">Nada lançado neste mês.</p></div>`;
         return;
@@ -196,8 +235,14 @@ function desenhar(ctx, comp, caixa) {
         if (!dir) corpo += sub('Movimentação', mov);
     }
     corpo += dir ? sub('Total', linhas, true) : sub('Ficou no caixa', linhas, true);
-    const nota = dir ? '' : '<p class="rz-q-nota">Entradas somam e saídas subtraem. Movimentação não entra no resultado. Toque numa linha para ver as categorias.</p>';
-    ctx.el.innerHTML = `<div class="rz-card rz-list rz-q">${corpo}</div>${nota}`;
+    // v1.1.0 — o que está em atraso ou em aberto vira uma linha embaixo (a nota de instrução sai: o ⓘ do Resumo explica)
+    const [, , at, av] = cols(linhas);
+    const recAt = cols(res.filter(x => x.dir === 'entrada'))[2], despAt = cols(res.filter(x => x.dir === 'saida'))[2];
+    const pe = [Math.abs(recAt) > 0.004 ? `<span class="rz-q-bad">receitas em atraso ${inteiro(recAt)}</span>` : '', Math.abs(despAt) > 0.004 ? `<span class="rz-q-bad">despesas em atraso ${inteiro(Math.abs(despAt))}</span>` : '',
+        Math.abs(av) > 0.004 ? `<span>a vencer ${inteiro(av)}</span>` : ''].filter(Boolean).join('');
+    const nota = pe ? `<div class="rz-qt-l rz-q-nota">${pe}</div>` : '';
+    void at;
+    ctx.el.innerHTML = `<div class="rz-card rz-list rz-q rz-q2">${corpo}</div>${nota}`;
     ctx.el.querySelectorAll('[data-q-g]').forEach(b => b.addEventListener('click', () => {
         const k = b.dataset.qG;
         if (abertos.has(k)) abertos.delete(k); else abertos.add(k);
@@ -230,7 +275,7 @@ export function gruposHtml(itens, opcoes = {}) {
             cartoes.get(k).itens.push(i);
         });
         const rot = (b === 'res' && opcoes.semRotuloResultado) ? '' : `<div class="rz-group">${rotulo}</div>`; // o total está no quadro
-        return rot + extraAntes + [...cartoes.values()].map(c => `<div class="rz-card rz-list"><div class="rz-card-h"><h3>${esc(c.nome)}</h3><span class="rz-sub">${b === 'mov' ? ROTULO_FAMILIA[c.fam] + ' · ' : ''}${moeda(c.itens.reduce((s, i) => s + num(i.valor), 0))}</span></div>${c.itens.map(i => i.html).join('')}</div>`).join('') + extraDepois;
+        return rot + extraAntes + [...cartoes.values()].map(c => `<div class="rz-card rz-list"><div class="rz-card-h"><h3>${esc(c.nome)}</h3><span class="rz-sub"><small>${b === 'mov' ? ROTULO_FAMILIA[c.fam] + ' · ' : ''}${c.itens.length} ${c.itens.length === 1 ? 'lançamento' : 'lançamentos'}</small>${moeda(c.itens.reduce((s, i) => s + num(i.valor), 0))}</span></div>${c.itens.map(i => i.html).join('')}</div>`).join('') + extraDepois;
     }).join('');
 }
 /** Garante o catálogo carregado (para raizDe) — chamado pelas listas antes de agrupar. */
