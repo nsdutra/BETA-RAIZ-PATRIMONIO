@@ -1,6 +1,11 @@
 // ============================================================================
 // js/contrato-catalogo.js — Raiz Patrimônio · contrato por catálogo (formulário e Condições pelo tipo)
-// Versão: 1.2.0 · 29/11/2026
+// Versão: 1.3.0 · 20/12/2026
+//
+// v1.3.0 (20/12/2026, sessão 20261220-2210-aposentadoria-p2a, demanda 99d623d6; PLANO_EXECUCAO_P2_TRABALHO_CLT_RAIZ v1.1.0, de acordo do
+//   Nicola 20/12 22:09 "Pode") — abrirNovoContratoCatalogo(a, tipo): o mesmo formulário do Editar, agora para criar contrato de tipo
+//   com formulário por catálogo fora de Investimentos (primeiro: contratos de trabalho da pessoa). Grava o contrato, o papel da parte
+//   (empregador = "pagador"); o uso do modelo nasce do contrato, pelo banco. Versão anterior: 1.2.0
 //
 // v1.2.0 (29/11/2026, sessão 20261129-1920-investimentos-tesouro-titulo, demanda 885410f9; passo T, F41) — Editar de aplicação do Tesouro
 // mostra o campo "Título" (lista dos títulos do Tesouro, pela investimentos.js); escolhido, Vencimento e Indexador vêm dele, travados.
@@ -21,7 +26,7 @@
 // ============================================================================
 import { mesclarCatalogo, camposHtml, ligarCampos, lerCampos, camposTexto } from './nucleo/campos.js';
 
-export const VERSAO = '1.2.0';
+export const VERSAO = '1.3.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -184,4 +189,44 @@ export async function abrirEditarContratoCatalogo(contratoId, { aoSalvar } = {})
         },
     });
     setTimeout(() => { ligarCampos(document, campos, ctx); if (inv && titulos) inv.ligarTitulo(document, titulos, 'cce-'); ligarInfos(document, campos); icones(); }, 0);
+}
+
+// v1.3.0 — Novo contrato pelo catálogo (tipos com formulario = 'catalogo' fora de Investimentos, que tem formulário próprio)
+// a: ativo da ficha (id, cliente_id, nome_exibicao); tipo: { codigo, nome, modelo }
+export async function abrirNovoContratoCatalogo(a, tipo, { aoConcluir } = {}) {
+    if (typeof abrirSheetForm !== 'function') { toast('Abra pelo app principal.', 'erro'); return; }
+    if (typeof rzMostrarBloqueio === 'function' && rzMostrarBloqueio('contratos.criar')) return;
+    let campos = [], partes = { usados: [], outras: [] };
+    try {
+        campos = await camposDoTipo(tipo.codigo);
+        const cp = campos.find(c => c.tipo_dado === 'parte');
+        if (cp) partes = await partesParaCampo(a.cliente_id, cp.opcoes?.papeis_lista || []);
+    } catch (e) { toast(e?.message || 'Não consegui ler os campos do tipo.', 'erro'); return; }
+    if (!campos.length) { toast('Este tipo ainda não tem campos no catálogo.', 'erro'); return; }
+    const ctx = { novo: true, prefixo: 'ccn-', row: {}, partes, infoBtn };
+    abrirSheetForm({
+        titulo: tipo.nome, sub: a.nome_exibicao || '', rotuloSalvar: 'Salvar contrato',
+        corpo: camposHtml(campos, ctx),
+        aoSalvar: async () => {
+            const r = lerCampos(document, campos, ctx);
+            if (!r.ok) { toast(r.erro, 'erro'); return false; }
+            const dados = { ...r.dados }; Object.keys(dados).forEach(k => { if (dados[k] === null) delete dados[k]; });
+            if (r.parte?.nome && !dados.empregador_nome && campos.some(c => c.destino === 'dados:empregador_nome')) dados.empregador_nome = r.parte.nome;
+            try {
+                // o uso do modelo nasce do próprio contrato (gatilho do banco), como no aluguel
+                // EXCECAO-CAN08: não existe fn_* de criar contrato; é o mesmo caminho da aplicação (investimentos.js criarAplicacao), sob RLS
+                const { data: con, error } = await db().from('contratos').insert({
+                    cliente_id: a.cliente_id, ativo_id: a.id, modelo: tipo.modelo, tipo_contrato: tipo.codigo, status: 'ativo', ...r.colunas, dados_modelo: dados,
+                }).select('id').single();
+                if (error) throw error;
+                try { await papelDoContratoGravar(con.id, a.cliente_id, r.parte); } catch (e) { console.warn('[contrato-catalogo] papel:', e?.message || e); }
+                toast('Contrato salvo', 'sucesso');
+                try { if (typeof window.carregarContratosSupabase === 'function' && typeof contratos !== 'undefined') contratos = await window.carregarContratosSupabase(); } catch (_) { /* a ficha relê do banco */ } // eslint-disable-line no-global-assign
+                window.dispatchEvent(new CustomEvent('cofre:recarregar-eventos'));
+                if (aoConcluir) aoConcluir(con.id); else if (typeof window.abrirFichaContrato === 'function') window.abrirFichaContrato(con.id);
+                return true;
+            } catch (e) { toast(e?.message || 'Não consegui salvar o contrato.', 'erro'); return false; }
+        },
+    });
+    setTimeout(() => { ligarCampos(document, campos, ctx); ligarInfos(document, campos); icones(); }, 0);
 }

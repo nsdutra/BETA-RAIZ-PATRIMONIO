@@ -1,6 +1,11 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.182.0 · 20/12/2026
+// Versão: 1.183.0 · 20/12/2026
+//
+// v1.183.0 (20/12/2026, sessão 20261220-2210-aposentadoria-p2a, demanda 99d623d6; PLANO_EXECUCAO_P2_TRABALHO_CLT_RAIZ v1.1.0, de acordo do
+//   Nicola 20/12 22:09 "Pode") — no "novo contrato" do bem, tipo com formulário por catálogo fora de Investimentos (contratos de
+//   trabalho da pessoa) abre o formulário do catálogo (contrato-catalogo.js abrirNovoContratoCatalogo), não o do aluguel.
+//   Versão anterior: 1.182.0
 //
 // v1.182.0 (20/12/2026, sessão 20261220-1700-patrimonio-grupos, demanda 6380d824; PROTOTIPO_AGRUPAMENTO_LISTAS v1.3.0 aba
 // Patrimônio, de acordo do Nicola 20/12 15:54/16:06 e "Vamos a frente" 17:00) — lista do Patrimônio: o cabeçalho do empreendimento
@@ -19,18 +24,11 @@
 // v1.179.2 (19/12/2026, sessão 20261219-1500-usos-veiculo, demanda e6e83aa1; de acordo do Nicola 19/12 14:57 "Uso ok, ajustar") — o pé da
 // barra de Usos só mostra "Ocupação" em imóvel ou em bem que já teve uso por contrato (locação): no carro em uso próprio o "0%" não
 // dizia nada. Versão anterior: 1.179.1
-//
-// v1.179.1 (19/12/2026, sessão 20261219-1215-ficha-preserva, demanda e6e83aa1; de acordo do Nicola 19/12 "Sim, corrigir já") — CORREÇÃO
-// GRAVE. Salvar a edição da ficha (salvarEdicaoAtivo) regravava dados_especificos SÓ com os campos do formulário e jogava fora
-// todo o resto: em 19/12 11:33 a ficha da Casa RSVP perdeu lista de compras, fornecedores e cardápio (alimentacao); o mesmo
-// apagaria km/garantia do carro, dados de programas, curva de saúde etc. Agora a edição parte do que o bem já tem e troca só as
-// chaves que o formulário mostra (obterCamposPorTipo do tipo/detalhe/contexto) — campo apagado no formulário continua sendo
-// apagado; o resto fica. O aluguel desejado só é trocado quando o bloco do imóvel aparece. Versão anterior: 1.179.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.179.0 … v1.179.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.179.1 … v1.179.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.182.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.183.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -3442,7 +3440,7 @@ export async function abrirAdicionarModeloAtivo() {
             tipo ? db.from('operacao_modelo_tipos').select('modelo').eq('tipo', tipo).eq('permite_uso', true) : Promise.resolve({ data: [] }),
             db.from('operacao_modelos').select('codigo, ramo, nome, descricao, acordo, status, ordem, universal').in('acordo', ['contrato', 'reserva', 'nenhum', 'safra', 'lote']).order('ordem'), // v1.112.0: safra (Lavoura) é uso sem contrato
             db.rpc('fn_cliente_ramos', { p_cliente_id: estado.clienteId }),
-            db.from('contrato_tipos').select('codigo, nome, descricao, modelo, status, ordem').order('ordem'), // v1.101.0 (fatia 2)
+            db.from('contrato_tipos').select('codigo, nome, descricao, modelo, status, ordem, formulario').order('ordem'), // v1.101.0 (fatia 2) · v1.183.0 formulario
         ]);
         tiposContrato = tps.data || [];
         const permite = new Set((mt.data || []).map(x => x.modelo));
@@ -3497,6 +3495,11 @@ export async function abrirAdicionarModeloAtivo() {
             sub: livre ? ((t && t.descricao) || m.descricao || m.nome) : 'Chega em breve',
             aoTocar: () => {
                 if (!livre) { mostrarToast(t ? 'Este tipo de contrato chega em breve.' : 'Este modelo chega em breve.', 'aviso'); return; }
+                if (t && t.formulario === 'catalogo' && m.codigo !== 'investimento') { // v1.183.0 — contrato de trabalho e outros pelo catálogo
+                    import('./contrato-catalogo.js').then(cc => cc.abrirNovoContratoCatalogo(a, t))
+                        .catch(e => mostrarToast(e?.message || 'Não consegui abrir o formulário.', 'erro'));
+                    return;
+                }
                 window.rzContratoModeloNovo = t
                     ? { ativo_id: a.id, modelo: m.codigo, nome: t.nome, tipo_contrato: t.codigo, ate: Date.now() + 30 * 60 * 1000 }
                     : { ativo_id: a.id, modelo: m.codigo, nome: m.nome, ate: Date.now() + 30 * 60 * 1000 };
