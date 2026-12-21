@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.41) — import map: contratos 1.91.0 e cofre-ativos 1.184.0 (contrato de trabalho: Partes com
+"Empregador" e sem fiador; na ficha da pessoa, cargo e empregador no lugar de "Locatário não informado"; dem 99d623d6).
+------------------------------------------------------------------
+Versões anteriores (v1.499.40 … v1.499.40): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.40) — import map: 11 módulos com os tamanhos de letra soltos trocados pelos tokens (imoveis, financeiro,
 contratos, cofre-controles, comum-sobre, ativos-markup, cofre-documentos, cofre-validacoes, saude-curva, vitrine, cobranca-aviso)
 e raiz.css 1.48.0 (dem e1736e90, etapa E3).

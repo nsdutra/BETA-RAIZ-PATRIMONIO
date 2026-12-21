@@ -1,7 +1,12 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.122.0 · 20/12/2026
+// Versão: 1.123.0 · 21/12/2026
+//
+// v1.123.0 (21/12/2026, sessão 20261221-0000-aposentadoria-p2b2, demanda 99d623d6; pedido do Nicola 20/12 23:58 "Nao deveria aqui tb ter a
+// visão líquida?", print do Financeiro da ficha da pessoa) — Financeiro da ficha (fcDesenharAtivo): os itens de um holerite (mesma
+// ocorrência de origem, com salário, 13º ou férias) viram UMA linha com o líquido, como em Recebimentos; tocar abre o holerite
+// (js/holerite.js). Gráfico, Previsto, Recebido, Vencido e Em aberto passam a contar o líquido. Versão anterior: 1.122.0
 //
 // v1.122.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
 // LETRAS: 16 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
@@ -25,13 +30,11 @@
 //   aplicação (inv_*) tocado em Recebimentos ou em Saídas abre a ficha do movimento (investimentos.js abrirLancamentoSeInvestimento), não o
 //   editor de receita/despesa; na lista aparece como "Investimento". No Financeiro da aplicação, o previsto aparece marcado e fica fora
 //   dos totais de aplicado, resgatado, rendimentos e impostos. Versão anterior: 1.118.1
-//
-// v1.118.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.118.0 … v1.118.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.118.1 … v1.118.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.122.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.123.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -8001,7 +8004,20 @@ function fcDesenharAtivo(el) {
     const mesHoje = anoN === anoAtual ? agora.getMonth() : (anoN < anoAtual ? 11 : -1); // último mês já vivido do ano
     if (st.sel === undefined) st.sel = anoN === anoAtual ? agora.getMonth() : null;
     const invF = st.escopo.investimento ? (window.__rzFinInvest?.[el.id]?.filtrar || null) : null; // v1.114.0 — tipos escolhidos
-    const it = invF ? st.itens.filter(invF) : st.itens;
+    const itBase = invF ? st.itens.filter(invF) : st.itens;
+    // v1.123.0 — holerite: itens com a mesma ocorrência de origem (salário, 13º ou férias) viram uma linha com o líquido
+    const HOL_CAT = ['pes_salario', 'pes_13_salario', 'pes_ferias'];
+    const porOri = new Map();
+    itBase.forEach(i => { if (i.k === 'lanc' && i.origemId) { const g = porOri.get(i.origemId) || []; g.push(i); porOri.set(i.origemId, g); } });
+    const holGr = new Map([...porOri.entries()].filter(([, g]) => g.length > 1 && g.some(i => HOL_CAT.includes(i.codCat))));
+    const it = !holGr.size ? itBase : [...itBase.filter(i => !(i.k === 'lanc' && holGr.has(i.origemId))), ...[...holGr.entries()].map(([ori, g]) => {
+        const emp = String(g[0].titulo || '').split(' · ')[1] || '';
+        const nome = g.some(i => i.codCat === 'pes_ferias') ? 'Holerite de férias' : g.some(i => i.codCat === 'pes_13_salario') && !g.some(i => i.codCat === 'pes_salario') ? '13º salário' : 'Holerite';
+        const prev = g.some(i => i.status === 'Previsto');
+        return { ...g[0], hol: ori, titulo: nome + (emp ? ' · ' + emp : ''), valor: Math.round(g.reduce((t, i) => t + Number(i.valor || 0), 0) * 100) / 100,
+            status: prev ? 'Previsto' : g[0].status, grupo: 'receita', cat: 'Holerite', sub: `${g.length} itens · líquido` };
+    })];
+    if (holGr.size && !window.rzAbrirHoleriteId) import('./holerite.js').catch(() => {});
     const mi = (i) => Number(String(i.comp).slice(5, 7)) - 1;
     const conta = (i) => i.grupo !== 'quitacao' && !i.isento; // quitação entre pessoas não é receita nem despesa do ativo
     const aberto = (i) => (i.k === 'lanc' && i.status === 'Previsto') || (i.k === 'mens' && !i.pago && !i.isento);
@@ -8041,8 +8057,8 @@ function fcDesenharAtivo(el) {
     const etiqueta = (i) => i.aClassificar ? rs('warn', 'A classificar') : i.isento ? rs('neu', 'Isento') : i.grupo === 'quitacao' ? (i.status ? rs('neu', i.status) : '')
         : vencido(i) ? rs('bad', 'Atrasado') : aberto(i) ? rs('run', i.valor > 0 ? 'A receber' : 'A vencer') : rs('ok', i.valor > 0 ? 'Recebido' : 'Pago');
     const icone = (i) => i.faturaId ? 'credit-card' : i.grupo === 'quitacao' ? 'handshake' : i.valor > 0 ? 'arrow-down-left' : 'arrow-up-right';
-    const linha = (i) => `<div class="rz-row rz-link" role="button" tabindex="0" data-fc-item="${it.indexOf(i)}">
-        <div class="rz-ic${i.valor > 0 ? '' : ' rz-neu'}"><svg data-lucide="${icone(i)}"></svg></div>
+    const linha = (i) => `<div class="rz-row rz-link" role="button" tabindex="0" ${i.hol ? `onclick="window.rzAbrirHoleriteId && rzAbrirHoleriteId('${fcEsc(i.hol)}')"` : `data-fc-item="${st.itens.indexOf(i)}"`}>
+        <div class="rz-ic${i.valor > 0 ? '' : ' rz-neu'}"><svg data-lucide="${i.hol ? 'receipt' : icone(i)}"></svg></div>
         <div class="rz-tx"><b>${fcEsc(i.titulo)}</b><span>${formatarDataBR(i.data)}${i.sub ? ' · ' + fcEsc(i.sub) : ''}</span></div>
         <div class="rz-rt"><b class="${i.valor > 0 ? 'rz-in' : ''}">${moedaSinal(i.valor)}</b>${etiqueta(i)}</div></div>`;
     const grupos = new Map();

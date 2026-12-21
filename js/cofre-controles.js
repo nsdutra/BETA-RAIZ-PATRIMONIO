@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.104.0 · 20/12/2026
+// Versão: 1.105.0 · 21/12/2026
+//
+// v1.105.0 (21/12/2026, sessão 20261221-0000-aposentadoria-p2b2, demanda 99d623d6; PLANO_EXECUCAO_P2B2_13O_FERIAS_RAIZ v1.1.0, de acordo do
+// Nicola 20/12 23:54) — programa Férias: o ⋮ do programa ganha "Férias" (período aquisitivo, prazo, dias que sobram, Programar férias e
+// desmarcar, js/ferias.js) e não oferece "+ Novo período aquisitivo" (o ciclo nasce sozinho no aniversário da admissão). Versão anterior: 1.104.0
 //
 // v1.104.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
 // LETRAS: 10 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
@@ -23,18 +27,11 @@
 // 1 a 4") — (1) o cabeçalho do card não diz mais "N encerrados" (o grupo "Concluídos e pausados" já mostra); (2) e (3) evento cuja
 // data já passou fica "Passou" em cinza, não "Há Nd" em vermelho: o vermelho é só do que pede ação, e a data não se repete;
 // (4) o número no ícone do grupo dos encerrados fica legível (raiz.css 1.44.1). Versão anterior: 1.102.0
-//
-// v1.102.0 (20/12/2026, sessão 20261220-1640-agrupamento-controles, demanda 6380d824; PLANO_EXECUCAO_AGRUPAMENTO_LISTAS v1.2.0,
-// de acordo do Nicola 20/12 16:37 "Pode ir" e escolha "Aplicar na aba do bem") — itens de controle na ficha do bem e em Minha
-// empresa: (1) sai o chip Ativos/Encerrados; os encerrados viram o grupo "Concluídos e pausados", fechado, no fim; (2) grupo com
-// mais de 5 itens mostra 5 e "Ver os outros N"; (3) um status por linha: a data sai da linha de baixo e vai para a direita quando
-// o item está em dia (vence em mais de 30 dias); atrasado, hoje e até 30 dias seguem "Há Nd", "Vence hoje", "Em Nd"; (4) o
-// cabeçalho do grupo só mostra a pior situação quando está fechado. Sem banco novo. Versão anterior: 1.101.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.101.0 … v1.101.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.102.0 … v1.102.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.104.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.105.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -700,7 +697,9 @@ function abrirAcoesPrograma(id) {
     if (p.codigo === 'alimentacao_casa') exAcao.push({ icone: 'utensils', codigo: 'ciclos.ver', titulo: 'Abrir cardápio', sub: 'Semana, base e pratos', aoTocar: () => abrirExecucao(p.id) }); // v1.97.0
     // v1.93.0 — criar dentro do programa: novo item (todos) e nova viagem/safra (programa com ciclos)
     const rotCiclo = String(ex?.ciclo_rotulo || (ex?.tem_etapas ? '' : 'ciclo')).toLowerCase();
-    const novoCiclo = ex && ex.tem_ciclo && !ex.por_membro && p.situacao === 'ativo' ? [{ icone: 'plus', codigo: 'ciclos.gerir',
+    if (p.codigo === 'ferias' && p.situacao === 'ativo') exAcao.unshift({ icone: 'palmtree', codigo: 'ciclos.ver', titulo: 'Férias', // v1.105.0
+        sub: 'Prazo, dias que sobram e programar', aoTocar: () => import('./ferias.js').then(m => m.abrirFerias(p.id)).catch(e => mostrarToast(e?.message || 'Não abriu.', 'erro')) });
+    const novoCiclo = ex && ex.tem_ciclo && !ex.por_membro && p.situacao === 'ativo' && p.codigo !== 'ferias' ? [{ // v1.105.0 — Férias: ciclo automático icone: 'plus', codigo: 'ciclos.gerir',
         titulo: `+ Nova ${rotCiclo || 'execução'}`, sub: 'Nome, datas e tipo', aoTocar: () => novoCicloDoPrograma(p.id) }] : [];
     const novoItem = p.situacao === 'ativo' ? [{ icone: 'plus-circle', codigo: 'cofre.controles.criar', titulo: '+ Novo item',
         sub: `Já nasce dentro de ${p.nome}`, aoTocar: () => { novoItemCategoria = null; novoItemPrograma = { codigo: p.codigo, nome: p.nome }; abrirFormControle(); } }] : [];

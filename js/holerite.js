@@ -1,6 +1,9 @@
 // ============================================================================
 // js/holerite.js — Raiz Patrimônio · holerite do contrato de trabalho (Recebimentos)
-// Versão: 1.0.0 · 20/12/2026
+// Versão: 1.1.0 · 21/12/2026
+//
+// v1.1.0 (21/12/2026, sessão 20261221-0000-aposentadoria-p2b2, demanda 99d623d6; PLANO_EXECUCAO_P2B2_13O_FERIAS_RAIZ v1.1.0, de acordo do Nicola 20/12 23:54) — holerite do 13º e de férias como o mensal (título e ícone pelo tipo); "+ Adicionar desconto" (INSS, IR, outros
+// descontos e créditos: fn_holerite_item_incluir); abrirHoleriteId (ficha da pessoa abre o holerite pelo id). Versão anterior: 1.0.0
 //
 // v1.0.0 (20/12/2026, sessão 20261220-2320-aposentadoria-p2b1, demanda 99d623d6; PLANO_EXECUCAO_P2B_HOLERITE_RAIZ v1.0.0, de acordo do
 // Nicola 20/12 23:16 "Va em frente") — criação. O contrato CLT gera todo mês o "Holerite de <mês>" (ocorrência do item Holerite, regra
@@ -11,7 +14,7 @@
 // ============================================================================
 import { rzToast, rzConfirmar } from './raiz-ui.js';
 
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 
 const db = () => (typeof dbAuth !== 'undefined' ? dbAuth : window.dbAuth);
 const cliente = () => (typeof CLIENTE_ID_SUPABASE !== 'undefined' ? CLIENTE_ID_SUPABASE : window.CLIENTE_ID_SUPABASE);
@@ -54,14 +57,21 @@ export function statusDe(h) {
     return h.status === 'concluido' ? 'pago' : (h.data && h.data < hojeIso() ? 'atrasado' : 'a_vencer');
 }
 
+// v1.1.0 — título sem o empregador e ícone pelo tipo (mensal, 13º, férias)
+export function tituloDe(h) {
+    const d = String(h.descricao || 'Holerite'); const e = h.empregador ? ' · ' + h.empregador : '';
+    return e && d.endsWith(e) ? d.slice(0, -e.length) : d;
+}
+const ICONE_TIPO = { holerite_13: 'gift', holerite_ferias: 'palmtree' };
+
 // Linha agrupada (Recebimentos)
 export function linhaHtml(h) {
     const s = statusDe(h);
     const st = (cod, rot) => (typeof renderStatus === 'function' ? renderStatus(cod, rot) : `<span class="rz-st rz-${cod}">${rot}</span>`);
     const n = (h.itens || []).length;
     return `<div class="rz-row rz-link" role="button" tabindex="0" onclick="rzAbrirHolerite('${h.id}')">
-        <div class="rz-ic${s === 'atrasado' ? ' rz-bad' : ''}"><svg data-lucide="receipt"></svg></div>
-        <div class="rz-tx"><b>${esc(String(h.descricao || 'Holerite').split(' · ')[0])}</b><span>${esc([h.empregador, dataBR(h.data), n + (n === 1 ? ' item' : ' itens')].filter(Boolean).join(' · '))}</span></div>
+        <div class="rz-ic${s === 'atrasado' ? ' rz-bad' : ''}"><svg data-lucide="${ICONE_TIPO[h.tipo] || 'receipt'}"></svg></div>
+        <div class="rz-tx"><b>${esc(tituloDe(h))}</b><span>${esc([h.empregador, dataBR(h.data), n + (n === 1 ? ' item' : ' itens')].filter(Boolean).join(' · '))}</span></div>
         <div class="rz-rt"><b class="rz-in">+${moeda(h.liquido)}</b>${s === 'pago' ? st('ok', 'Recebido') : s === 'atrasado' ? st('bad', 'Em atraso') : st('run', 'A receber')}</div>
         <svg data-lucide="ellipsis-vertical" class="rz-chev"></svg>
     </div>`;
@@ -93,19 +103,44 @@ export async function abrirHolerite(id) {
         aoTocar: aberto ? () => editarItem(h, i) : () => {},
     });
     const acoes = [...entradas.map(item), ...saidas.map(item)];
+    if (aberto) acoes.push({ icone: 'plus', titulo: 'Adicionar desconto', sub: 'INSS, IR retido ou outro valor do holerite', aoTocar: () => adicionarItem(h) }); // v1.1.0
     if (aberto) acoes.push({ icone: 'link', titulo: 'Conciliar com o extrato', sub: 'Escolha o crédito do salário: todos os itens ficam recebidos', aoTocar: () => conciliarPeloExtrato(h) });
     abrirSheetAcoes({
-        titulo: String(h.descricao || 'Holerite').split(' · ')[0],
+        titulo: tituloDe(h),
         sub: `${h.empregador ? h.empregador + ' · ' : ''}líquido ${moeda(h.liquido)} · ${aberto ? 'previsto para ' + dataBR(h.data) : 'recebido'}`,
         acoes,
     });
+}
+
+// v1.1.0 — "+ Adicionar desconto": escolhe o tipo e o valor (mesmo nome já no holerite troca o valor)
+function adicionarItem(h) {
+    const tipos = [['inss', 'INSS', 'minus'], ['irrf', 'IR retido', 'minus'], ['outros_desc', 'Outro desconto', 'minus'], ['outros_cred', 'Outro crédito', 'plus']];
+    abrirSheetAcoes({ titulo: 'Adicionar ao holerite', sub: tituloDe(h), acoes: tipos.map(([k, nome, ic]) => ({ icone: ic, titulo: nome,
+        aoTocar: () => abrirSheetForm({ titulo: nome, sub: tituloDe(h), rotuloSalvar: 'Adicionar', empilhar: true,
+            corpo: `<div class="rz-f"><label for="hol-add">Valor (R$)</label><input type="number" id="hol-add" step="0.01" min="0.01" inputmode="decimal"></div>`,
+            aoSalvar: async () => {
+                const v = Number(String(document.getElementById('hol-add')?.value || '').replace(',', '.'));
+                if (!(v > 0)) { rzToast('Informe um valor maior que zero.', { tipo: 'danger' }); return false; }
+                const { error } = await db().rpc('fn_holerite_item_incluir', { p_ocorrencia_id: h.id, p_tipo: k, p_valor: v });
+                if (error) { rzToast('Não consegui adicionar: ' + error.message, { tipo: 'danger' }); return false; }
+                rzToast(nome + ' adicionado'); recarregarTela(); if (typeof fecharSheet === 'function') fecharSheet(); return true;
+            } }) })) });
+}
+
+// v1.1.0 — abre pelo id (ficha da pessoa), lendo todos os holerites do cliente
+export async function abrirHoleriteId(id) {
+    if (!achar(id)) {
+        const { data } = await db().rpc('fn_holerite_listar', { p_cliente_id: cliente(), p_competencia: null });
+        (data || []).forEach(h => { const k = (cliente() || '') + compIso(h.competencia); cache[k] = cache[k] || []; if (!cache[k].some(x => x.id === h.id)) cache[k].push(h); });
+    }
+    return abrirHolerite(id);
 }
 
 function editarItem(h, i) {
     if (typeof abrirSheetForm !== 'function') return;
     const nome = String(i.descricao || '').split(' · ')[0];
     abrirSheetForm({
-        titulo: nome, sub: String(h.descricao || '').split(' · ')[0], rotuloSalvar: 'Salvar', empilhar: true,
+        titulo: nome, sub: tituloDe(h), rotuloSalvar: 'Salvar', empilhar: true,
         corpo: `<div class="rz-f"><label for="hol-valor">Valor (R$)</label><input type="number" id="hol-valor" step="0.01" min="0.01" inputmode="decimal" value="${Number(i.valor || 0)}"></div>
                 <p class="rz-desc">Vale só para este holerite. Para os próximos meses, mude no contrato (Condições › Editar contrato).</p>`,
         aoSalvar: async () => {
@@ -130,7 +165,7 @@ async function conciliarPeloExtrato(h) {
     if (error) { rzToast('Não consegui ler o extrato: ' + error.message, { tipo: 'danger' }); return; }
     if (!(data || []).length) { rzToast('Nenhuma entrada pendente no extrato perto de ' + dataBR(h.data) + '. Importe o extrato e tente de novo.'); return; }
     abrirSheetAcoes({
-        titulo: 'Qual é o crédito do salário?', sub: `${String(h.descricao || '').split(' · ')[0]} · líquido previsto ${moeda(h.liquido)}`,
+        titulo: 'Qual é o crédito do salário?', sub: `${tituloDe(h)} · líquido previsto ${moeda(h.liquido)}`,
         acoes: data.map(f => ({
             icone: 'arrow-down-left', titulo: `+ ${moeda(Math.abs(f.valor))} · ${dataBR(f.data)}`, sub: f.razao_social || f.descricao_original || 'Entrada',
             aoTocar: () => conciliar(f.id, h.id),
@@ -154,3 +189,4 @@ export async function conciliar(fingerprintId, ocorrenciaId) {
 }
 
 window.rzAbrirHolerite = (id) => abrirHolerite(id);
+window.rzAbrirHoleriteId = (id) => abrirHoleriteId(id); // v1.1.0

@@ -1,11 +1,11 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-21T03:05:01",
+  "gerado_em": "2026-12-21T03:07:26",
   "arquivos": {
-    "index.html": "1.499.45",
+    "index.html": "1.499.46",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
-    "js/financeiro.js": "1.122.0",
+    "js/financeiro.js": "1.123.0",
     "js/fechamento.js": "1.16.0",
     "js/contratos.js": "1.91.0",
     "js/minutas.js": "1.9.0",
@@ -14,7 +14,7 @@
     "js/cofre-api.js": "1.59.0",
     "js/cofre-app.js": "1.53.0",
     "js/cofre-ativos.js": "1.184.0",
-    "js/cofre-controles.js": "1.104.0",
+    "js/cofre-controles.js": "1.105.0",
     "js/cofre-documentos.js": "2.49.0",
     "js/cofre-imagem.js": "1.2.0",
     "js/cofre-estado.js": "1.5.2",
@@ -97,13 +97,14 @@
     "js/veiculo-fipe.js": "1.0.0",
     "js/financeiro-natureza.js": "1.0.1",
     "js/relatorio-aposentadoria.js": "1.0.0",
-    "js/holerite.js": "1.0.0",
+    "js/holerite.js": "1.1.0",
+    "js/ferias.js": "1.0.0",
     "tailwind-raiz.css": "1.0.2",
     "tailwind-raiz.fonte.css": "1.1.0"
   },
   "detalhes": {
     "index.html": {
-      "linhas": 15239,
+      "linhas": 15238,
       "funcoes": 80
     },
     "sw.js": {
@@ -115,7 +116,7 @@
       "funcoes": 7
     },
     "js/financeiro.js": {
-      "linhas": 8148,
+      "linhas": 8164,
       "funcoes": 308
     },
     "js/fechamento.js": {
@@ -151,7 +152,7 @@
       "funcoes": 217
     },
     "js/cofre-controles.js": {
-      "linhas": 4365,
+      "linhas": 4364,
       "funcoes": 211
     },
     "js/cofre-documentos.js": {
@@ -483,8 +484,12 @@
       "funcoes": 12
     },
     "js/holerite.js": {
-      "linhas": 156,
-      "funcoes": 10
+      "linhas": 192,
+      "funcoes": 13
+    },
+    "js/ferias.js": {
+      "linhas": 86,
+      "funcoes": 5
     },
     "tailwind-raiz.css": {
       "linhas": 5,
