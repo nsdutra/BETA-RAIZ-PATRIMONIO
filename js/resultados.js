@@ -1,8 +1,12 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.42.0 (21/12/2026 — molde dos cards do Raio-X, etapa E4b)
+// VERSÃO: Beta v2.43.0 (21/12/2026 — molde dos cards do Raio-X, etapa E4b parte 2)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.43.0) (21/12/2026, sessão 20261221-0005-cards-e4b2, demanda e1736e90; plano v1.1.0 E4b e DE_PARA_CARDS v1.4.0) —
+//   RAIO-X parte 2: Resultado por mês e Reajustes/Revisional com título curto e o total como número (saem a frase de conclusão e a
+//   linha da fonte); Indicadores de mercado em tabela de 3 colunas; Por grupo com o total da seção maior que as linhas, sem placa de
+//   ícone, barra fina da fatia e valores compactos. Versão anterior: 2.42.0
 // NOVIDADES (Beta v2.42.0) (21/12/2026, sessão 20261221-0010-cards-e4b, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0
 //   etapa E4b e DE_PARA_CARDS_RAIZ v1.4.0) — RAIO-X: Resultado por ramo sem a frase, a legenda e a nota (a nota só quando a soma não
 //   fecha), uma barra por ramo do tamanho do resultado na cor do ramo (vermelha quando é custo) e o custo da Família comparado pelo
@@ -187,7 +191,7 @@
 // Versões anteriores (v2.7.0 … v2.7.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.42.0';
+export const VERSAO = '2.43.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
@@ -1577,16 +1581,14 @@ function montarIndicadoresMercado(indicadores) {
     if (!indicadores || !indicadores.length) {
         return ''; // v2.32.0 (dem bb8a8267) — sem índice, sem card
     }
-    const blocos = indicadores.map(ind => {
+    // v2.43.0 (E4b) — uma tabela de 3 colunas no lugar das 4 caixas; a frase vira o cabeçalho da tabela
+    const linhasT = indicadores.map(ind => {
         const mes = ind.valor_mes_pct == null ? null : Number(ind.valor_mes_pct);
-        return `<div class="rz-ind-q">
-            <div class="rz-ind-q-h"><b>${rzEsc(NOME_CURTO_INDICADOR[ind.codigo] || ind.nome)}</b><span>${rzEsc(competenciaCurta(ind.competencia_mes))}</span></div>
-            <strong class="${mes != null && mes < 0 ? 'rz-ind-neg' : ''}">${pctSinal(mes)}</strong>
-            <span class="rz-ind-q-12">${pctSinal(ind.acumulado_12m_pct)} em 12 meses</span>
-        </div>`;
+        return `<tr><td>${rzEsc(NOME_CURTO_INDICADOR[ind.codigo] || ind.nome)}</td><td class="${mes != null && mes < 0 ? 'rz-neg' : ''}">${pctSinal(mes)}</td><td>${pctSinal(ind.acumulado_12m_pct)}</td></tr>`;
     }).join('');
-    return `<div class="rz-card">${cab}<p class="rz-res-sub">Último mês fechado e acumulado de 12 meses · Banco Central</p>
-        <div class="rz-ind-grade">${blocos}</div>${botaoVerTodosIndicadores('Ver todos e simuladores')}</div>`;
+    const comp = rzEsc(competenciaCurta(indicadores[0].competencia_mes));
+    return `<div class="rz-card">${cab}
+        <table class="rz-ind-tab"><thead><tr><th>${comp}</th><th>Mês</th><th>12 meses</th></tr></thead><tbody>${linhasT}</tbody></table>${botaoVerTodosIndicadores('Ver todos e simuladores')}</div>`;
 }
 
 // ---- Colunas no padrão executivo (v2.4.0, dem f0ab422d) -------------------------------------------------
@@ -1619,14 +1621,13 @@ function montarGraficoMensal(mensal) {
     const ate = mesesFechadosNoAno();
     const corte = filtro.ano === ANO_ATUAL && ate >= 1 ? ` até ${NOMES_MES_LONGO[ate - 1]}` : '';
     const somaTxt = (total < 0 ? '−' : '') + formatarPatrimonioCompacto(Math.abs(total));
-    const titulo = melhor >= 0
-        ? `${NOMES_MES_LONGO[melhor].charAt(0).toUpperCase() + NOMES_MES_LONGO[melhor].slice(1)} foi o melhor mês; o ano soma ${somaTxt}${corte}`
-        : (total < 0 ? `O ano está negativo em ${formatarPatrimonioCompacto(Math.abs(total))}${corte}` : `Sem resultado em ${filtro.ano}`);
+    // v2.43.0 (E4b) — título curto e o total como número (sem a frase "o melhor mês"); a fonte fica no relatório em PDF (REL-52)
+    const titulo = 'Resultado por mês';
     const unidade = unidadeColunas(valores);
     return `<div class="rz-card">
-        ${cabecalhoGrafico(titulo, `Resultado por mês · ${unidade.rotulo} · ${filtro.ano}`, 'abrirInfoResultadoMensal()')}
+        ${cabecalhoGrafico(titulo, `${unidade.rotulo} · ${filtro.ano}`, 'abrirInfoResultadoMensal()')}
+        <p class="rz-res-num"><b${total < 0 ? ' class="rz-neg"' : ''}>${somaTxt}</b><span>no ano${corte}</span></p>
         ${colunasExecutivasSvg(valores, { destaque: melhor, unidade, rotuloAria: titulo })}
-        <p class="rz-res-fonte">Fonte: Raiz · recebimentos e lançamentos realizados</p>
     </div>`;
 }
 
@@ -1947,7 +1948,7 @@ function montarConcentracao(linhas) {
 // v2.3.0 — card "Por grupo": o ano aberto pelo nível 1 da árvore de categorias.
 function montarPorGrupo(linhas) {
     if (!linhas || !linhas.length) return '';
-    const moeda = v => formatarMoedaBR(Number(v || 0), { semCentavos: true });
+    const moeda = v => moedaCurta(v); // v2.43.0 — valor compacto (862 mil)
     const secao = (titulo, itens, { entrada, neutro }) => {
         if (!itens.length) return '';
         const total = itens.reduce((s, l) => s + Number(l.valor || 0), 0);
@@ -1955,13 +1956,14 @@ function montarPorGrupo(linhas) {
         const rows = [...itens].sort((a, b) => Number(b.valor || 0) - Number(a.valor || 0)).map(l => {
             const pct = total > 0 ? Math.round(Number(l.valor || 0) / total * 100) : 0;
             const qtd = Number(l.qtd || 0);
-            return `<div class="rz-row">
-                <span class="rz-ic${neutro ? ' rz-neu' : ''}"><i data-lucide="${rzEsc(l.icone || 'circle-dollar-sign')}"></i></span>
-                <div class="rz-tx"><b>${rzEsc(l.grupo_nome || l.grupo_codigo)}</b><span>${qtd} ${qtd === 1 ? 'lançamento' : 'lançamentos'}${neutro ? '' : ` · ${pct}%`}</span></div>
-                <div class="rz-rt"><b${entrada && !neutro ? ' class="rz-in"' : ''}>${moeda(l.valor)}</b></div>
+            // v2.43.0 (E4b) — sem a placa de ícone; barra fina com a fatia (verde na receita, vermelha na despesa) e o % embaixo do valor
+            return `<div class="rz-row rz-pg-li">
+                <div class="rz-tx"><b>${rzEsc(l.grupo_nome || l.grupo_codigo)}</b><span>${qtd} ${qtd === 1 ? 'lançamento' : 'lançamentos'}</span>${neutro ? '' : `<span class="rz-pg-bar"><i class="${entrada ? 'rz-pg-in' : 'rz-pg-out'}" style="width:${pct}%"></i></span>`}</div>
+                <div class="rz-rt"><b>${moeda(l.valor)}</b>${neutro ? '' : `<small>${pct}%</small>`}</div>
             </div>`;
         }).join('');
-        return `<p class="rz-sub">${titulo} · ${moeda(total)}</p>${rows}`;
+        // v2.43.0 — o total da seção fica maior que as linhas (UXR-31 v1.7.0)
+        return `<div class="rz-pg-sec"><span>${titulo}</span><b>${moeda(total)}</b></div>${rows}`;
     };
     const fora = linhas.filter(l => l.grupo_resultado === 'fora_resultado');
     const receitas = linhas.filter(l => l.direcao === 'entrada' && l.grupo_resultado !== 'fora_resultado');
@@ -2001,14 +2003,13 @@ function montarCalendario12Meses(meses, { titulo, classeBarra, infoOnclick, umCo
     const max = Math.max(...valores);
     const destaque = iAlerta < 0 && max > 0 ? valores.indexOf(max) : -1;
     const mesTxt = (i) => NOMES_MES_LONGO[i].charAt(0).toUpperCase() + NOMES_MES_LONGO[i].slice(1);
-    const conclusao = !total ? `${titulo}: nada em ${filtro.ano}`
-        : alerta ? `${mesTxt(iAlerta)} concentra ${Math.round(Number(alerta.valor_total) / total * 100)}% ${fatia}`
-        : `${qtd} ${qtd === 1 ? umContrato : varios} em ${filtro.ano}, somando ${formatarPatrimonioCompacto(total)}`;
+    // v2.43.0 (E4b) — título curto, o total como número e a quantidade ao lado; a frase de conclusão e a fonte saem
+    const conclusao = `${titulo} no ano`;
     const unidade = unidadeColunas(valores);
     return `<div class="rz-card">
-        ${cabecalhoGrafico(conclusao, `${medida} · ${unidade.rotulo} · ${filtro.ano}`, infoOnclick)}
+        ${cabecalhoGrafico(conclusao, `${unidade.rotulo} · ${filtro.ano}`, infoOnclick)}
+        <p class="rz-res-num"><b>${total ? formatarPatrimonioCompacto(total) : '—'}</b><span>${qtd} ${qtd === 1 ? 'contrato' : 'contratos'}</span></p>
         ${colunasExecutivasSvg(valores, { destaque, alerta: iAlerta, unidade, classeBarra, rotuloAria: conclusao })}
-        <p class="rz-res-fonte">Fonte: Raiz · contratos vigentes · toque no mês para ver os contratos</p>
     </div>`;
 }
 

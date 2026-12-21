@@ -1,6 +1,10 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.49.0 · 21/12/2026
+   Versão: 1.50.0 · 21/12/2026
+
+   v1.50.0 (21/12/2026, sessão 20261221-0005-cards-e4b2, demanda e1736e90, E4b) — RAIO-X: total do gráfico como número (.rz-res-num),
+   indicadores em tabela (.rz-ind-tab), Por grupo com cabeçalho de seção (.rz-pg-sec) e barra fina (.rz-pg-bar); herói com os 4
+   números numa linha, sem caixa (.rz-heroi-3.rz-q4). Versão anterior: 1.49.0
 
    v1.49.0 (21/12/2026, sessão 20261221-0000-cards-e4a, demanda e1736e90, etapa E4a; DE_PARA_CARDS_RAIZ v1.4.0) — MOLDE DOS CARDS DO HOJE:
    barra do patrimônio por ramo (.rz-hl-cmp) e legenda (.rz-hl-leg), resultado do ano contra o anterior no herói (.rz-hl-res,
@@ -2659,3 +2663,25 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 .rz-hl-card .rz-hl-dia { min-width: 36px; background: none; color: var(--muted); padding: 0; text-align: left; }
 .rz-hl-pt { flex: none; width: 7px; height: 7px; border-radius: 50%; }
 .rz-hl-pe { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: var(--fs-sec); color: var(--muted); }
+
+/* v1.50.0 (E4b) — Raio-X no molde novo */
+.rz-res-num { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 4px; }
+.rz-res-num b { font-family: var(--font-title); font-size: var(--fs-titulo); font-weight: 700; }
+.rz-res-num span { font-size: var(--fs-sec); color: var(--muted); }
+.rz-ind-tab { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: var(--fs-corpo); font-variant-numeric: tabular-nums; }
+.rz-ind-tab th { font-size: var(--fs-sec); font-weight: 500; color: var(--muted); text-align: right; padding: 4px 0; }
+.rz-ind-tab th:first-child, .rz-ind-tab td:first-child { text-align: left; }
+.rz-ind-tab td { text-align: right; padding: 7px 0; border-top: 1px solid var(--line); }
+.rz-ind-tab td:first-child { font-weight: 600; }
+.rz-ind-tab .rz-neg { color: var(--danger); }
+.rz-pg-sec { display: flex; justify-content: space-between; margin: 10px 0 0; padding-bottom: 4px; border-bottom: 1.5px solid var(--ink); font-size: var(--fs-card); font-weight: 700; }
+.rz-pg-li .rz-tx { min-width: 0; }
+.rz-pg-li .rz-rt small { display: block; font-size: var(--fs-sec); color: var(--muted); text-align: right; }
+.rz-pg-bar { display: block; height: 4px; border-radius: 2px; background: var(--tile); margin-top: 4px; overflow: hidden; }
+.rz-pg-bar i { display: block; height: 100%; border-radius: 2px; }
+.rz-pg-bar .rz-pg-in { background: rgba(47,139,87,.75); }
+.rz-pg-bar .rz-pg-out { background: rgba(193,70,58,.7); }
+.rz-heroi-3.rz-q4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.rz-heroi-3.rz-q4 div { background: none; padding: 0; }
+.rz-heroi-3.rz-q4 small { white-space: normal; }
+.rz-heroi-3.rz-q4 .rz-vs { white-space: normal; overflow: visible; }
