@@ -1,6 +1,9 @@
 /* ============================================================================
    tailwind-raiz.fonte.css — Raiz Patrimônio · fonte do CSS do Tailwind do app
-   Versão: 1.0.0 · 09/12/2026
+   Versão: 1.1.0 · 20/12/2026
+
+   v1.1.0 (20/12/2026, sessão 20261220-2314-escala-letras, demanda e1736e90) — text-sm 14 → 13 px (DIRETRIZES_UX 1.7.0
+   UXR-31); text-xs segue em 12,5. Versão anterior: 1.0.0
 
    v1.0.0 (09/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_PERFORMANCE_CARGA v1.0.0, P1.3) — o tema
    (@theme) sai do <style type="text/tailwindcss"> do index.html e passa a morar aqui. O gerar_tailwind.py lê este arquivo e as
@@ -71,6 +74,6 @@
 
   /* v1.291.0 — F0.1 (UXR-31): corpo 15 px, secundário 13 px. text-sm e text-xs são as
      classes de corpo e de texto secundário em todo o app; mudar o token muda tudo. */
-  --text-sm: 0.875rem;    --text-sm--line-height: 1.4;   /* v1.380.0 (UX onda 1): 15 → 14 px */
+  --text-sm: 0.8125rem;   --text-sm--line-height: 1.4;   /* v1.1.0 (20/12/2026, escala de letras E2): 14 → 13 px */
   --text-xs: 0.78125rem;  --text-xs--line-height: 1.35;  /* v1.380.0 (UX onda 1): 13 → 12,5 px */
 }

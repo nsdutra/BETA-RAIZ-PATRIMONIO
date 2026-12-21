@@ -1,6 +1,12 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.46.1 · 20/12/2026
+   Versão: 1.47.0 · 20/12/2026
+
+   v1.47.0 (20/12/2026, sessão 20261220-2314-escala-letras, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.0.0, de acordo
+   do Nicola 20/12 23:14; DIRETRIZES_UX 1.7.0 UXR-31, DESIGN_SYSTEM 2.52.0 §2) — ESCALA DE LETRAS, etapa E2: tokens --fs-heroi 20→18 ·
+   --fs-tela 19→18 · --fs-titulo 16→15 · --fs-card 14→13 · --fs-corpo 13,5→12,5 · --fs-sec 12 · --fs-min 11,5→12 · --fs-mini 11→12;
+   novo --fs-graf 10,5 só para rótulo de gráfico (.rz-col-v, .rz-col-m, .rz-cmp-rot-c/-i, .rz-cmp-m, .rz-fc-chart .v), que antes
+   usava --fs-mini. Nenhuma regra nova; campos seguem em 16. Versão anterior: 1.46.1
 
    v1.46.1 (20/12/2026, sessão 20261220-1710-controles-cartoes-fix, demanda 6380d824) — botão "Todos os grupos" (.rz-ctl-todos) para
    voltar aos cartões dos itens de controle, visível em todas as plataformas (o .rz-back some no Android). Versão anterior: 1.46.0
@@ -1333,9 +1339,9 @@
         .rz-cols .rz-col-neg{fill:var(--danger)}
         .rz-cols .rz-col-warn{fill:var(--warning)}
         .rz-cols .rz-col-base{stroke:var(--ink);stroke-width:1}
-        .rz-cols .rz-col-v{font:600 var(--fs-mini) var(--font-body);fill:var(--ink);font-variant-numeric:tabular-nums}
+        .rz-cols .rz-col-v{font:600 var(--fs-graf) var(--font-body);fill:var(--ink);font-variant-numeric:tabular-nums}
         .rz-cols .rz-col-v-neg{fill:var(--danger)}
-        .rz-cols .rz-col-m{font:400 var(--fs-mini) var(--font-body);fill:var(--muted)}
+        .rz-cols .rz-col-m{font:400 var(--fs-graf) var(--font-body);fill:var(--muted)}
         .rz-cols .rz-col-fut{fill-opacity:.45}
         .rz-cols .rz-col-alvo{fill:transparent}
         .rz-cols .rz-col-est{fill:var(--sage);fill-opacity:.22} /* v1.31.0 — período que repete o último valor */
@@ -1378,9 +1384,9 @@
         .rz-cmp .rz-cmp-base{stroke:var(--line);stroke-width:1}
         .rz-cmp .rz-cmp-cart{fill:none;stroke:var(--pine);stroke-width:2.2;stroke-linejoin:round}
         .rz-cmp .rz-cmp-ind{fill:none;stroke:var(--sage);stroke-width:1.6}
-        .rz-cmp .rz-cmp-rot-c{font:600 var(--fs-mini) var(--font-body);fill:var(--pine)}
-        .rz-cmp .rz-cmp-rot-i{font:600 var(--fs-mini) var(--font-body);fill:var(--muted)}
-        .rz-cmp .rz-cmp-m{font:400 var(--fs-mini) var(--font-body);fill:var(--muted)}
+        .rz-cmp .rz-cmp-rot-c{font:600 var(--fs-graf) var(--font-body);fill:var(--pine)}
+        .rz-cmp .rz-cmp-rot-i{font:600 var(--fs-graf) var(--font-body);fill:var(--muted)}
+        .rz-cmp .rz-cmp-m{font:400 var(--fs-graf) var(--font-body);fill:var(--muted)}
         .rz-idx{margin-top:12px;display:flex;flex-direction:column;gap:10px}
         .rz-idx-l{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:10px}
         .rz-idx-n{font-size:var(--fs-sec);font-weight:600}
@@ -1619,7 +1625,7 @@
         .rz-fc-chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:84px;margin-top:10px;border-bottom:1.5px solid var(--ink)}
         .rz-fc-chart button{height:100%;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;padding:0;background:none;border:0;cursor:pointer;font:inherit}
         .rz-fc-chart i{display:block;width:100%;max-width:24px;background:#b5bfb9;border-radius:2px 2px 0 0}
-        .rz-fc-chart .v{font-size:10.5px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+        .rz-fc-chart .v{font-size:var(--fs-graf);font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
         .rz-fc-chart button[aria-pressed="true"] i{background:var(--pine)}
         .rz-fc-chart button.fut i{opacity:.45}.rz-fc-chart button.fut .v{color:var(--muted);font-weight:500}
         .rz-fc-chart button:focus-visible{outline:2px solid var(--info);outline-offset:2px}
@@ -1948,7 +1954,7 @@
    propósito — vence as camadas antigas das ondas sem apagá-las (elas saem quando cada tela for tocada, UXR-02).
    ARMADILHA: raiz.css não tem @layer, então vence também as utilidades do Tailwind (font-bold, text-gray-800).
    ============================================================================================================ */
-:root{--fs-heroi:20px;--fs-titulo:16px;--fs-card:14px;--fs-corpo:13.5px;--fs-sec:12px;--fs-min:11.5px;--fs-mini:11px;--fs-tela:19px}
+:root{--fs-heroi:18px;--fs-titulo:15px;--fs-card:13px;--fs-corpo:12.5px;--fs-sec:12px;--fs-min:12px;--fs-mini:12px;--fs-tela:18px;--fs-graf:10.5px}
 /* v1.16.0 — C6: no computador, título da tela e nome da ficha em --fs-tela; título de card em --fs-card */
 @media (min-width:1024px){
     .rz-tabhead h2,.rz-entity .rz-tx b{font-size:var(--fs-tela)}

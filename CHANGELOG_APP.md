@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.34) — import map: contrato-catalogo 1.3.0 e cofre-ativos 1.183.0 (contrato de trabalho da pessoa —
+Emprego CLT, PJ, pró-labore e estágio — abre o formulário do catálogo; dem 99d623d6).
+------------------------------------------------------------------
+Versões anteriores (v1.499.33 … v1.499.33): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.33) — cofre-controles 1.103.1, raiz.css 1.46.1 (cartão: passado no fim; botão Todos os grupos).
 ------------------------------------------------------------------
 Versões anteriores (v1.499.32 … v1.499.32): CHANGELOG_APP.md, na raiz do
