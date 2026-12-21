@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.30) — import map: cofre-controles 1.102.1 e raiz.css 1.44.1 (evento passado em cinza; sem
+"N encerrados" no cabeçalho; número dos encerrados legível; dem 6380d824).
+------------------------------------------------------------------
+Versões anteriores (v1.499.29 … v1.499.29): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.29) — import map: cofre-controles 1.102.0 e raiz.css 1.44.0 (itens de controle: 5 por grupo e "Ver os
 outros N", um status por linha, Concluídos e pausados no fim; dem 6380d824).
 ------------------------------------------------------------------

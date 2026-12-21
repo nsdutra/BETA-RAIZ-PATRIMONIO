@@ -1,7 +1,13 @@
 // ============================================================================
 // contratos.js — Raiz Patrimônio · Contratos (lista · ficha · formulário ·
 //                 status/reajuste/detalhes · fiadores · documentos · histórico)
-// Versão: 1.88.0 · 20/12/2026
+// Versão: 1.89.0 · 20/12/2026
+//
+// v1.89.0 (20/12/2026, sessão 20261220-2230-aposentadoria-p2a-ficha, demanda 99d623d6; correção da P2a, prints do Nicola 22:24) — ficha de
+// contrato com formulário por catálogo fora de Investimentos (contrato de trabalho): título = cargo e empregador (não "Locatário não
+// informado"); faixa com "Salário"/"Valor mensal"; card Condições com os campos do catálogo (os mesmos do Editar), sem Vencimento,
+// Reajuste IPCA e Imóvel do aluguel; sem o alerta "Reajustar" pelo aniversário (o salário reajusta no dissídio, pelo Reajustar);
+// Partes mostra o empregador em vez do locatário. ⋮ de Condições: Editar contrato (catálogo) e Reajustar. Versão anterior: 1.88.0
 //
 // v1.88.0 (20/12/2026, sessão 20261220-1606-agrupamento-listas, demanda 6380d824; PLANO_EXECUCAO_AGRUPAMENTO_LISTAS v1.2.0 e
 // PROTOTIPO_AGRUPAMENTO_LISTAS v1.3.0, de acordo do Nicola 20/12 16:06 "Sim pode seguir") — lista de Contratos: (1) os chips viram o
@@ -23,14 +29,8 @@
 // Nicola 04/12 23:13) — lista de contratos com mais de 10: barra Agrupar (empreendimento, imóvel, inquilino, status, vencimento em
 // faixas, reajuste, sem grupos) · Ordenar (inquilino, valor, vencimento), com o aluguel/mês e o peso de cada grupo e grupos que recolhem
 // (js/nucleo/lista-agrupada.js, escolha lembrada no aparelho). Os filtros continuam os da lupa. Até 10, igual a antes. Versão anterior: 1.84.0
-//
-// v1.84.0 (01/12/2026, sessão 20261201-2201-boleto-email, demanda 0d60f59e; PROPOSTA_BOLETO_POR_EMAIL_COBRANCA_RAIZ v1.1.0, de acordo do
-// Nicola 01/12 22:01) — Cobrança do mês: (1) nova opção de Envio "Boleto por e-mail": o robô pede o PDF do boleto ao responsável e
-// envia por e-mail ao e-mail do contrato; o card diz o destino ("Boleto por e-mail para x · pede a Ruyter") e avisa quando o
-// contrato não tem e-mail. (2) Campo "Observação da cobrança" (até 160 caracteres, vai só para quem emite, nunca ao inquilino),
-// gravado pela fn_contrato_cobranca_definir (p_obs) e mostrado no card. Versão anterior: 1.83.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.83.0 … v1.83.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.84.0 … v1.84.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { avaliarProntidaoContratoParaMinuta } from './minutas.js'; // v1.0.1
@@ -44,18 +44,18 @@ import { formatarEnderecoParte } from './comum-partes.js';
 import { sincronizarAdministradoraContrato } from './nucleo/porta.js'; // v1.72.0 — M3 prestadores→partes
 import { abrirVisualizador, tipoVisualizavel } from './nucleo/visualizador-documento.js'; // v1.87.0
 
-export const VERSAO = '1.88.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.89.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // Faixa do cabeçalho da ficha do contrato: o resumo que se procura primeiro (valor, o que está em aberto e até quando vai).
 // Fim em mês/ano curto ("fev/28"); a data inteira fica no card Condições.
-function fcFaixaNumerosHtml(con, atrasadas) {
+function fcFaixaNumerosHtml(con, atrasadas, rotuloValor = 'Aluguel') { // v1.89.0 — rótulo do valor (contrato de trabalho)
     const meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
     const m = /^(\d{4})-(\d{2})/.exec(String(con.fim || ''));
     const fim = m ? `${meses[Number(m[2]) - 1]}/${m[1].slice(2)}` : 'sem fim';
     const valor = typeof formatarMoedaBR === 'function' ? formatarMoedaBR(con.valor).replace(/,00$/, '') : String(con.valor || '');
     const n = (atrasadas || []).length;
     const aberto = n ? `<b class="rz-neg">${n} ${n === 1 ? 'mês' : 'meses'}</b>` : '<b>em dia</b>';
-    return `<div class="rz-fc-faixa"><div><small>Aluguel</small><b>${valor}</b></div><div><small>Em aberto</small>${aberto}</div><div><small>Fim</small><b>${fim}</b></div></div>`;
+    return `<div class="rz-fc-faixa"><div><small>${rotuloValor}</small><b>${valor}</b></div><div><small>Em aberto</small>${aberto}</div><div><small>Fim</small><b>${fim}</b></div></div>`;
 }
 
 /** Ponto de entrada do switchTab('tab-contratos'). */
@@ -1694,7 +1694,10 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                 : con.status === 'Suspenso' ? 'bg-amber-100 text-amber-800'
                 : 'bg-slate-100 text-slate-700';
 
-            const semReajusteFicha = con.modelo === 'investimento'; // v1.78.0 — aplicação não tem reajuste
+            // v1.89.0 — contrato por catálogo fora de Investimentos (trabalho): mostra os campos do catálogo, sem dados de aluguel
+            const catOutroFicha = tipoUsaCatalogo(con) && con.modelo !== 'investimento';
+            const empregadorFicha = catOutroFicha ? String((con.dadosModelo || {}).empregador_nome || '') : '';
+            const semReajusteFicha = con.modelo === 'investimento' || catOutroFicha; // v1.78.0 — aplicação não tem reajuste · v1.89.0 trabalho: reajusta no dissídio
             const temAlertaFicha = (!semReajusteFicha && contratoPrecisaRevisao(con)) || contratoVencido(con) || contratoAguardandoAssinatura(con);
 
             // v1.46.0 — prontidão canônica, calculada uma vez e reaproveitada
@@ -1791,15 +1794,25 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                     diasParaAniversario = Math.round((prox - hojeSemHora) / 86400000);
                 }
             }
+            if (catOutroFicha) setTimeout(() => { // v1.89.0 — Condições do contrato de trabalho pelos campos do catálogo (os mesmos do Editar)
+                import('./contrato-catalogo.js').then(async m => {
+                    const el = document.getElementById('fc-cond-kv'); if (!el) return;
+                    const campos = await m.camposDoTipo(con.tipoContrato);
+                    const row = { descricao: con.descricao, inicio: con.inicio, fim: con.fim, valor: con.valor, dados_modelo: con.dadosModelo || {} };
+                    el.innerHTML = m.condicoesHtml(campos, row) || '<p class="rz-desc">Sem dados. Use ⋮ › Editar contrato.</p>';
+                    m.ligarInfos(el, campos);
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                }).catch(e => console.warn('[contratos] condições do catálogo:', e?.message || e));
+            }, 0);
             document.getElementById('ficha-contrato-conteudo').innerHTML = `
                 <div class="rz-entity">
                     <div class="rz-ic"><svg data-lucide="${con.status === 'Assinando' ? 'file-signature' : 'file-text'}"></svg></div>
-                    <div class="rz-tx"><b>${escapeHtmlSaidas(temEnderecoFicha ? enderecoCurto : (con.locatario || 'Locatário não informado'))}</b><span>${escapeHtmlSaidas(temEnderecoFicha ? (con.locatario || 'Locatário não informado') : (con.tipoContrato && nomeTipoContrato(con.tipoContrato) ? nomeTipoContrato(con.tipoContrato) : 'Contrato'))}</span></div>
+                    <div class="rz-tx">${catOutroFicha ? `<b>${escapeHtmlSaidas(con.descricao || nomeTipoContrato(con.tipoContrato) || 'Contrato')}</b><span>${escapeHtmlSaidas([empregadorFicha, nomeTipoContrato(con.tipoContrato)].filter(Boolean).join(' · '))}</span>` : `<b>${escapeHtmlSaidas(temEnderecoFicha ? enderecoCurto : (con.locatario || 'Locatário não informado'))}</b><span>${escapeHtmlSaidas(temEnderecoFicha ? (con.locatario || 'Locatário não informado') : (con.tipoContrato && nomeTipoContrato(con.tipoContrato) ? nomeTipoContrato(con.tipoContrato) : 'Contrato'))}</span>`}</div>
                     ${statusFicha}
                     <!-- v1.52.0 (UX onda 3, D11) — o ⋮ do topo é o lugar de todas as ações do contrato, em grupos -->
                     <button type="button" onclick="abrirAcoesFichaContrato('${con.id}')" class="rz-more rz-more-topo" id="fc-mais" aria-label="Ações do contrato"><svg data-lucide="ellipsis-vertical"></svg></button>
                 </div>
-                ${fcFaixaNumerosHtml(con, atrasadas)}
+                ${fcFaixaNumerosHtml(con, atrasadas, catOutroFicha ? (con.tipoContrato === 'trab_clt' ? 'Salário' : 'Valor mensal') : 'Aluguel')}
                 <div class="rz-chips" id="fc-chips">
                     <button type="button" class="rz-chip rz-on" data-fc-chip="resumo" onclick="fcTrocarChip('resumo')">Resumo</button>
                     <button type="button" class="rz-chip ${atrasadas.length ? 'rz-warn' : ''}" data-fc-chip="cobrancas" onclick="fcTrocarChip('cobrancas')">Financeiro <span class="rz-n">${atrasadas.length}</span></button>
@@ -1817,14 +1830,14 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                     </div>` : ''}
                     <div class="rz-card" data-fc-secao="resumo.condicoes">
                         <div class="rz-card-h"><h3>Condições</h3><button type="button" onclick="abrirAcoesCondicoesContrato('${con.id}')" class="rz-more" aria-label="Ações das condições"><svg data-lucide="ellipsis-vertical"></svg></button></div>
-                        <div class="rz-kv">
+                        <div class="rz-kv" id="fc-cond-kv">${catOutroFicha ? rzSk('linhas', 3) : `
                             ${kv('Início', formatarDataBR(con.inicio))}
                             ${kv('Fim', formatarDataBR(con.fim))}
                             ${kv('Vencimento', `Dia ${con.vencimentoDia || 15}`)}
                             ${kv('Reajuste', escapeHtmlSaidas(con.reajuste || '—'))}
                             ${kv('Aluguel', `${formatarMoedaBR(con.valor)}/mês`)}
                             ${fcAdmFicha ? kv('Recebimento esperado', `Bruto ${formatarMoedaBR(con.valor)} · taxa ${fcAdmFicha.taxaAdm || 0}% · líquido ${formatarMoedaBR(con.valor * (1 - (fcAdmFicha.taxaAdm || 0) / 100))}`) : ''}
-                            ${kv('Imóvel', escapeHtmlSaidas(imo ? `${imo.empreendimento || ''} · ${enderecoCurto}` : '—'))}
+                            ${kv('Imóvel', escapeHtmlSaidas(imo ? `${imo.empreendimento || ''} · ${enderecoCurto}` : '—'))}`}
                         </div>
                     </div>
                     ${rzCobCardHtml(con.id)}
@@ -1943,11 +1956,14 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                              transicao") — linha volta a ser clicável e abre o
                              FORMULÁRIO da parte direto (sem o ⋮ no meio); o ⋮
                              continua, com Editar + Adicionar parte. -->
-                        <div class="rz-row rz-link" onclick="abrirEditarLocatarioContrato('${con.id}')">
+                        ${catOutroFicha ? `<div class="rz-row">
+                            <div class="rz-ic"><svg data-lucide="building-2"></svg></div>
+                            <div class="rz-tx"><b>${escapeHtmlSaidas(empregadorFicha || 'Empregador não informado')}</b><span>Empregador · muda em Condições › Editar</span></div>
+                        </div>` : `<div class="rz-row rz-link" onclick="abrirEditarLocatarioContrato('${con.id}')">
                             <div class="rz-ic"><svg data-lucide="user"></svg></div>
                             <div class="rz-tx"><b>${escapeHtmlSaidas(con.locatario || 'Locatário não informado')}</b><span>Locatário${con.cpf ? ' · ' + escapeHtmlSaidas((con.docTipo || 'CPF') + ' ' + con.cpf) : ''}</span></div>
                             <button type="button" onclick="event.stopPropagation(); abrirAcoesLocatarioContrato('${con.id}')" class="rz-more" aria-label="Mais ações"><svg data-lucide="ellipsis-vertical"></svg></button>
-                        </div>
+                        </div>`}
                         ${fiadoresDaFicha.length ? fiadoresDaFicha.map((f, iFiador) => `
                         <div class="rz-row rz-link" onclick="abrirFormFiadorContrato('${con.id}', ${iFiador})">
                             <div class="rz-ic"><svg data-lucide="shield-check"></svg></div>
@@ -2987,6 +3003,13 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
             const con = contratos.find(c => c.id === contratoId);
             if (!con || typeof abrirSheetAcoes !== 'function') return;
             // v1.78.0 — aplicação: só editar (pelo catálogo); sem dados de aluguel, renovação nem carência
+            if (tipoUsaCatalogo(con) && con.modelo !== 'investimento') { // v1.89.0 — contrato de trabalho: editar pelo catálogo e reajustar
+                abrirSheetAcoes({ titulo: 'Condições', sub: nomeTipoContrato(con.tipoContrato) || 'Contrato', acoes: [
+                    { icone: 'pencil', titulo: 'Editar contrato', codigo: 'contratos.editar', sub: 'Cargo, empregador, valores e descontos', aoTocar: () => editarContrato(con.id) },
+                    { icone: 'trending-up', titulo: 'Reajustar', codigo: 'contratos.reajustar', sub: 'Novo valor e vigência', aoTocar: () => lancarReajusteContrato(con.id) },
+                ] });
+                return;
+            }
             if (con.modelo === 'investimento') {
                 abrirSheetAcoes({ titulo: 'Condições', sub: 'Aplicação', acoes: [
                     { icone: 'pencil', titulo: 'Editar aplicação', codigo: 'contratos.editar', sub: 'Nome, emissor, taxa e prazo', aoTocar: () => editarContrato(con.id) },
