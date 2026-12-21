@@ -1,6 +1,10 @@
 // ============================================================================
 // saude-curva.js — Raiz Patrimônio · Curva e faixas de referência da saúde da pessoa (ramo Família, programa Saúde)
-// Versão: 1.0.0 · 14/12/2026
+// Versão: 1.1.0 · 20/12/2026
+//
+// v1.1.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
+// LETRAS: 3 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
+// Campo de formulário fica em 16. Versão anterior: 1.0.0
 //
 // v1.0.0 (14/12/2026, sessão 20261214-2013-saude-c2; FICHA_SAUDE_C2_CURVA_OMS_E_LACUNAS v1.2.0, F-C2-4b, de acordo do Nicola 14/12 20:13)
 // — criação. Usado por saude-pet.js quando o programa é o Saúde da pessoa. Lê fn_saude_curva (padrões em padroes_referencia):
@@ -8,7 +12,7 @@
 // medidas no tempo com as faixas do padrão da idade (IMC da OMS ou do idoso pelo Ministério da Saúde, gordura por Gallagher).
 // Seletor de indicador; fonte do padrão no rodapé; fora da faixa só "converse com o médico", nunca diagnóstico.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 import * as api from './cofre-api.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,7 +35,7 @@ export async function montarCurva(alvo, ctx) {
     const lista = INDICADORES.filter(i => !i.ate || (idadeM != null && idadeM <= i.ate));
     const desenhar = async () => {
         alvo.innerHTML = `<div class="rz-chips" style="display:flex;gap:6px;overflow-x:auto;margin:4px 0 8px">${lista.map(i =>
-            `<button type="button" class="rz-chip${i.c === atual ? ' on' : ''}" data-sc="${i.c}" style="flex:0 0 auto;border-radius:999px;padding:6px 10px;font-size:12px;border:1px solid #e4dfe7;background:${i.c === atual ? '#7e6596' : '#fff'};color:${i.c === atual ? '#fff' : 'inherit'}">${esc(i.n)}</button>`).join('')}</div>
+            `<button type="button" class="rz-chip${i.c === atual ? ' on' : ''}" data-sc="${i.c}" style="flex:0 0 auto;border-radius:999px;padding:6px 10px;font-size:var(--fs-sec,12px);border:1px solid #e4dfe7;background:${i.c === atual ? '#7e6596' : '#fff'};color:${i.c === atual ? '#fff' : 'inherit'}">${esc(i.n)}</button>`).join('')}</div>
             <div data-sc-g><p class="rz-hint">Carregando…</p></div>`;
         alvo.querySelectorAll('[data-sc]').forEach(b => b.addEventListener('click', () => { atual = b.dataset.sc; desenhar(); }));
         const { data, error } = await db().rpc('fn_saude_curva', { p_ativo_id: ctx.ativoId, p_indicador: atual });
@@ -84,7 +88,7 @@ function grafico(d, ind) {
         <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Curva de ${esc(ind.n)}">${s}</svg>
         ${fora ? '<p class="rz-hint">Fora da faixa de referência: vale conversar com o médico. O Raiz só acompanha, não diagnostica.</p>' : ''}
         ${avisos.map(a => `<p class="rz-hint">${esc(a)}</p>`).join('')}
-        ${pad ? `<p class="rz-hint" style="font-size:11px">Referência: ${esc(pad.nome)} — ${esc(pad.fonte)}</p>` : '<p class="rz-hint" style="font-size:11px">Sem padrão de referência para esta medida e idade.</p>'}`;
+        ${pad ? `<p class="rz-hint" style="font-size:var(--fs-sec,12px)">Referência: ${esc(pad.nome)} — ${esc(pad.fonte)}</p>` : '<p class="rz-hint" style="font-size:var(--fs-sec,12px)">Sem padrão de referência para esta medida e idade.</p>'}`;
 }
 
 function eixoY(y0, y1, y, L, W, R) {

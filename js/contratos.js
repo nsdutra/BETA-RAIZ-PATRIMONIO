@@ -1,7 +1,11 @@
 // ============================================================================
 // contratos.js — Raiz Patrimônio · Contratos (lista · ficha · formulário ·
 //                 status/reajuste/detalhes · fiadores · documentos · histórico)
-// Versão: 1.89.0 · 20/12/2026
+// Versão: 1.90.0 · 20/12/2026
+//
+// v1.90.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
+// LETRAS: 12 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
+// Campo de formulário fica em 16. Versão anterior: 1.89.0
 //
 // v1.89.0 (20/12/2026, sessão 20261220-2230-aposentadoria-p2a-ficha, demanda 99d623d6; correção da P2a, prints do Nicola 22:24) — ficha de
 // contrato com formulário por catálogo fora de Investimentos (contrato de trabalho): título = cargo e empregador (não "Locatário não
@@ -24,13 +28,8 @@
 //
 // v1.86.0 (04/12/2026, sessão 20261204-2345-lista-agrupada-2, demanda 885410f9; Nicola 04/12 23:42 "Não gostei. Pode retirar") — a lista
 // de contratos volta a ser como na 1.84.0 (agrupada por empreendimento, sem a barra Agrupar · Ordenar). Versão anterior: 1.85.0
-//
-// v1.85.0 (04/12/2026, sessão 20261204-2330-lista-agrupada, demanda 885410f9; PROTOTIPO_LISTA_CONTRATOS_AGRUPAR v1.0.0, de acordo do
-// Nicola 04/12 23:13) — lista de contratos com mais de 10: barra Agrupar (empreendimento, imóvel, inquilino, status, vencimento em
-// faixas, reajuste, sem grupos) · Ordenar (inquilino, valor, vencimento), com o aluguel/mês e o peso de cada grupo e grupos que recolhem
-// (js/nucleo/lista-agrupada.js, escolha lembrada no aparelho). Os filtros continuam os da lupa. Até 10, igual a antes. Versão anterior: 1.84.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.84.0 … v1.84.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.85.0 … v1.85.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { avaliarProntidaoContratoParaMinuta } from './minutas.js'; // v1.0.1
@@ -44,7 +43,7 @@ import { formatarEnderecoParte } from './comum-partes.js';
 import { sincronizarAdministradoraContrato } from './nucleo/porta.js'; // v1.72.0 — M3 prestadores→partes
 import { abrirVisualizador, tipoVisualizavel } from './nucleo/visualizador-documento.js'; // v1.87.0
 
-export const VERSAO = '1.89.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.90.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // Faixa do cabeçalho da ficha do contrato: o resumo que se procura primeiro (valor, o que está em aberto e até quando vai).
 // Fim em mês/ano curto ("fev/28"); a data inteira fica no card Condições.
@@ -722,7 +721,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                     <div><label class="block text-xs font-bold text-gray-600">% de ${ehRevisional ? 'variação' : 'reajuste'}</label><input type="number" step="0.01" id="rj-pct" oninput="calcularValorReajustePopup(${con.valor})" class="w-full p-2 border rounded text-sm mt-1"></div>
                 </div>
                 <div class="mb-3"><label class="block text-xs font-bold text-gray-600">Vale a partir de <span style="color:var(--danger)">*</span></label><input type="date" id="rj-vigencia" value="${hoje}" class="w-full p-2 border rounded text-sm mt-1"></div>
-                <div class="mb-3"><label class="block text-xs font-bold text-gray-600">Recebimentos em aberto</label><select id="rj-realinhar" class="w-full p-2 border rounded text-sm mt-1 bg-gray-50"><option value="desde">Atualizar para o novo valor desde a data acima</option><option value="nao">Não mexer (só os próximos a gerar)</option></select><p class="text-[10.5px] text-slate-500 mt-1">Pagos, ligados ao extrato, com cobrança enviada ou com nota fiscal nunca mudam.</p></div>
+                <div class="mb-3"><label class="block text-xs font-bold text-gray-600">Recebimentos em aberto</label><select id="rj-realinhar" class="w-full p-2 border rounded text-sm mt-1 bg-gray-50"><option value="desde">Atualizar para o novo valor desde a data acima</option><option value="nao">Não mexer (só os próximos a gerar)</option></select><p class="text-[length:var(--fs-sec,12px)] text-slate-500 mt-1">Pagos, ligados ao extrato, com cobrança enviada ou com nota fiscal nunca mudam.</p></div>
                 <div class="mb-3"><label class="block text-xs font-bold text-gray-600">Observação</label><textarea id="rj-obs" rows="2" placeholder="${ehRevisional ? 'Ex.: revisão judicial/negociada, conforme cláusula X' : 'Ex.: IGP-M acumulado 12 meses, conforme cláusula 5'}" class="w-full p-2 border rounded text-sm mt-1"></textarea></div>
                 <div class="mb-1"><label class="block text-xs font-bold text-gray-600">Documento ${ehRevisional ? 'da revisão' : 'do reajuste'}</label><input type="file" id="rj-arquivo" accept=".pdf,.jpg,.jpeg,.png,.docx" class="w-full text-sm mt-1"><p class="text-[10.5px] text-slate-500 mt-1">Aditivo, notificação ou cálculo. Vai pro Cofre, vinculado a este contrato.</p></div>`;
             abrirSheetForm({
@@ -1367,7 +1366,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                          (contrato.locatario texto, partes_papeis fiador,
                          divisao_repasse_contrato). -->
                     <div id="mdt-partes" class="flex flex-wrap gap-1.5 mb-3 pb-3" style="border-bottom:1px solid var(--line)">
-                        <span class="text-[11px]" style="color:var(--sage)">Carregando partes...</span>
+                        <span class="text-[length:var(--fs-sec,12px)]" style="color:var(--sage)">Carregando partes...</span>
                     </div>
                     <div style="display:flex;flex-direction:column;gap:8px;">
                         <div style="display:flex;gap:8px;">
@@ -1442,8 +1441,8 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                     dbAuth.from('partes_papeis').select('parte_id, partes(nome)').eq('entidade_tipo', 'contrato').eq('entidade_id', con.id).eq('papel', 'fiador').eq('ativo', true),
                     dbAuth.from('divisao_repasse_contrato').select('nome_externo, percentual, pessoas(nome)').eq('contrato_id', con.id)
                 ]);
-                const chipBtn = (rotulo, onclick) => `<button type="button" onclick="${onclick}" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-300">${rotulo}</button>`;
-                const chipSpan = (rotulo) => `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-300">${rotulo}</span>`;
+                const chipBtn = (rotulo, onclick) => `<button type="button" onclick="${onclick}" class="text-[length:var(--fs-sec,12px)] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-300">${rotulo}</button>`;
+                const chipSpan = (rotulo) => `<span class="text-[length:var(--fs-sec,12px)] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-300">${rotulo}</span>`;
                 const abrirParteJs = (parteId) => `window.dispatchEvent(new CustomEvent('cofre:abrir-ficha-parte', { detail: { id: '${parteId}' } }))`;
                 const chips = [];
                 if (con.locatario) {
@@ -1457,9 +1456,9 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                     const nome = d.pessoas?.nome || d.nome_externo;
                     if (nome) chips.push(chipBtn(`${escapeHtmlSaidas(nome)} · Recebe ${Number(d.percentual)}%`, `abrirAcoesDistribuicaoContrato('${con.id}')`));
                 });
-                mount.innerHTML = chips.length ? chips.join('') : `<span class="text-[11px]" style="color:var(--sage)">Nenhuma parte cadastrada ainda.</span>`;
+                mount.innerHTML = chips.length ? chips.join('') : `<span class="text-[length:var(--fs-sec,12px)]" style="color:var(--sage)">Nenhuma parte cadastrada ainda.</span>`;
             } catch (err) {
-                mount.innerHTML = `<span class="text-[11px] text-red-500">Não consegui carregar as partes agora.</span>`;
+                mount.innerHTML = `<span class="text-[length:var(--fs-sec,12px)] text-red-500">Não consegui carregar as partes agora.</span>`;
                 logScreen('Erro ao montar chips de partes do contrato: ' + err.message, true);
             }
         }
@@ -3698,7 +3697,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
 
                             <a href="${linkAbrir}" target="_blank" class="text-slate-700 underline truncate flex-1">📎 ${nome}</a>
 
-                            <button type="button" onclick="removerDocumentoContrato('${d.id}')" title="Remover" class="ml-2 text-red-600 font-bold text-[11px] flex-none"><svg data-lucide="x" style="width:14px;height:14px"></svg></button>
+                            <button type="button" onclick="removerDocumentoContrato('${d.id}')" title="Remover" class="ml-2 text-red-600 font-bold text-[length:var(--fs-sec,12px)] flex-none"><svg data-lucide="x" style="width:14px;height:14px"></svg></button>
 
                         </div>
 
@@ -5567,8 +5566,8 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
 
             if (historico.length === 0) {
                 lista.innerHTML = con
-                    ? '<p class="text-[11px] text-gray-400 italic">Nenhum histórico registrado ainda.</p>'
-                    : '<p class="text-[11px] text-gray-400 italic">O primeiro histórico ("assinatura") será criado automaticamente ao salvar este contrato.</p>';
+                    ? '<p class="text-[length:var(--fs-sec,12px)] text-gray-400 italic">Nenhum histórico registrado ainda.</p>'
+                    : '<p class="text-[length:var(--fs-sec,12px)] text-gray-400 italic">O primeiro histórico ("assinatura") será criado automaticamente ao salvar este contrato.</p>';
                 return;
             }
 
@@ -5585,10 +5584,10 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                 return `
                     <div class="border border-slate-200 rounded-lg overflow-hidden">
                         <button type="button" onclick="alternarHistoricoContratoItem(${index})" class="w-full flex items-center justify-between p-1.5 bg-white text-left">
-                            <span class="text-[11px] text-slate-600"><strong>${dataFormatada}</strong> — ${tituloResumo}${qtdAlteracoes > 1 ? ` +${qtdAlteracoes - 1}` : ''}</span>
-                            <span id="con-historico-seta-${index}" class="text-slate-400 text-[10px]">▼</span>
+                            <span class="text-[length:var(--fs-sec,12px)] text-slate-600"><strong>${dataFormatada}</strong> — ${tituloResumo}${qtdAlteracoes > 1 ? ` +${qtdAlteracoes - 1}` : ''}</span>
+                            <span id="con-historico-seta-${index}" class="text-slate-400 text-[length:var(--fs-sec,12px)]">▼</span>
                         </button>
-                        <div id="con-historico-corpo-${index}" class="hidden p-2 bg-slate-50 text-[11px] space-y-1">
+                        <div id="con-historico-corpo-${index}" class="hidden p-2 bg-slate-50 text-[length:var(--fs-sec,12px)] space-y-1">
                             <div class="text-slate-400">Vigente desde ${vigenciaFormatada}</div>
                             ${(h.alteracoes || []).map(a => `<div class="text-slate-700">• <strong>${a.campo}:</strong> ${a.de} → ${a.para}</div>`).join('')}
                         </div>

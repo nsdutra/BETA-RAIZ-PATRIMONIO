@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-validacoes.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 2.15.0 · 17/11/2026
+// Versão: 2.16.0 · 20/12/2026
+//
+// v2.16.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
+// LETRAS: 4 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
+// Campo de formulário fica em 16. Versão anterior: 2.15.0
 //
 // v2.15.0 (17/11/2026, sessão 20261117-2010-crm-3b; FICHA_TIPO_EM_MAIS_DE_UM_RAMO_RAIZ v1.4.0, de acordo do Nicola 17/11 20:09 e
 // 20:27) — a lista de tipos do cadastro considera os ramos extras do tipo: Casa aparece num plano só de Família, Fazenda num
@@ -16,15 +20,11 @@
 //
 // v2.12.0 (19/10/2026, sessão 20261019-1140-carga-silva-icones, demanda 9404081c, item 37) — pessoa com ícone pela idade
 // (criança < 18, adulto, idoso ≥ 65; desenhos próprios para criança e idoso); iconeHtmlDoAtivo devolve o HTML pronto.
-// Versão anterior: 2.11.0 · 19/10/2026
-//
-// v2.11.0 (19/10/2026, sessão 20261019-1125-carga-silva-ajustes, demanda 9404081c, item 34) — iconeDoAtivo(a): ícone pelo
-// tipo do catálogo (trator com trator, talhão com broto, secador com chama…), a categoria fica de reserva.
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.10.0 … v2.10.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.11.0 … v2.11.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.15.0'; // v-check (18/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '2.16.0'; // v-check (18/09/2026): lido por Dev › Versões — manter igual ao header
 export function escapeHtml(s) {
     return (s ?? '').toString().replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -493,15 +493,15 @@ export function aplicarIndicadorValidacaoCofre(indicadorId, resultado, rotuloOk)
     if (resultado.vazio || !resultado.ok) {
         if (resultado.ok === false) {
             indicador.innerText = '⚠️ ' + resultado.motivo;
-            indicador.className = 'raiz-indicador-inline text-[11px] mt-0.5 h-3 text-red-600 font-bold';
+            indicador.className = 'raiz-indicador-inline text-[length:var(--fs-sec,12px)] mt-0.5 h-3 text-red-600 font-bold';
             return;
         }
         indicador.innerText = '';
-        indicador.className = 'raiz-indicador-inline text-[11px] mt-0.5 h-3';
+        indicador.className = 'raiz-indicador-inline text-[length:var(--fs-sec,12px)] mt-0.5 h-3';
         return;
     }
     indicador.innerText = '✅ ' + rotuloOk;
-    indicador.className = 'raiz-indicador-inline text-[11px] mt-0.5 h-3 text-green-600 font-bold';
+    indicador.className = 'raiz-indicador-inline text-[length:var(--fs-sec,12px)] mt-0.5 h-3 text-green-600 font-bold';
 }
 
 // Garante DDI (55) no número antes de montar o link wa.me — pedido
@@ -523,7 +523,7 @@ export function numeroWhatsAppComDDI(valor) {
 // texto idêntico, copiado de montarCabecalhoImovelHtml()/badgeStatus de
 // contrato em index.html). `classe` agora já é a string completa
 // (formato + cor) — quem consome NÃO deve mais prefixar com "chip ".
-const RAIZ_BADGE = 'text-[11px] font-bold px-1.5 py-0.5 rounded';
+const RAIZ_BADGE = 'text-[length:var(--fs-sec,12px)] font-bold px-1.5 py-0.5 rounded';
 export const BADGE_NEUTRO = `${RAIZ_BADGE} bg-slate-100 text-slate-700`;   // "Demais/neutro" — tag de vínculo, não status
 export const BADGE_ALERTA = `${RAIZ_BADGE} bg-red-100 text-red-800`;      // vencido/restrito — mesmo par usado no badge de status "Cancelado" do Contrato (index.html)
 export const BADGE_PENDENTE = `${RAIZ_BADGE} bg-amber-100 text-amber-800`;

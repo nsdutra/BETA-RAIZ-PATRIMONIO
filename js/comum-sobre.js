@@ -1,6 +1,10 @@
 // ============================================================================
 // comum-sobre.js — Raiz Patrimônio · Administração compartilhada
-// Versão: 1.5.1 · 09/12/2026
+// Versão: 1.6.0 · 20/12/2026
+//
+// v1.6.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
+// LETRAS: 6 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
+// Campo de formulário fica em 16. Versão anterior: 1.5.1
 //
 // v1.5.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
 //   Versão anterior: 1.5.0
@@ -21,20 +25,11 @@
 // v1.3.1 (07/10/2026, sessão 20261007-1721-rolo-changelog, demanda 2507d554 — VER-06, "de acordo" do Nicola 07/10 17:21) — SÓ
 // CABEÇALHO: as versões além das 5 mais recentes rolaram para o CHANGELOG_MODULOS.md.
 // Nenhuma linha de código mudou — conferido token a token contra o publicado.
-//
-// Versão anterior: 1.3.0 · 13/09/2026
-//
-// v1.3.0 — pedido do Nicola: sugestão/feedback enviado pelo card "Dúvidas,
-// suporte ou sugestões?" agora TAMBÉM vira uma demanda de Suporte
-// (fn_demanda_criar, subtipo='suporte'), além de continuar gravando em
-// `feedback` como sempre. Escopo deliberadamente mínimo — só essa conexão;
-// o resto do Sistema de Demandas pro cliente (SLA, jornada completa) fica
-// no backlog.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.2.1 … v1.2.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.3.0 … v1.3.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.5.1'; // v-check (06/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.6.0'; // v-check (06/09/2026): lido por Dev › Versões — manter igual ao header
 import { buscarLicencaPrincipal, htmlContratarConvidar, ligarContratarConvidar, LINK_CONTATOS_RAIZ } from './comum-licenca.js';
 
 export const COMUM_SOBRE_VERSAO = '1.1.0';
@@ -243,26 +238,26 @@ export async function montarAbaSobre(mountEl, ctx) {
              restringe a fn_sou_master()) — ver montarVersoesBots(). -->
         <div id="comum-sobre-versoes-box" class="hidden rz-card">
             <div class="rz-card-h"><h3>Versões</h3></div>
-            <div id="comum-sobre-versoes-modulos" class="space-y-1 text-[12px]"></div>
+            <div id="comum-sobre-versoes-modulos" class="space-y-1 text-[length:var(--fs-sec,12px)]"></div>
             <div id="comum-sobre-versoes-bots-wrap" class="hidden mt-2 pt-2 border-t border-slate-100">
                 <p class="text-xs font-semibold mb-1" style="color:var(--muted)">Robô e functions</p>
-                <div id="comum-sobre-versoes-bots" class="space-y-1 text-[12px]"></div>
+                <div id="comum-sobre-versoes-bots" class="space-y-1 text-[length:var(--fs-sec,12px)]"></div>
             </div>
         </div>
 
         <div class="rz-card">
             <div class="rz-card-h"><h3>Dúvidas, suporte ou sugestões?</h3></div>
             <div class="grid grid-cols-2 gap-2 mb-2.5">
-                <a href="https://wa.me/${whatsappSuporte}" target="_blank" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl text-white font-bold text-[12px] shadow-sm active:scale-95 transition" style="background:var(--pine)">
+                <a href="https://wa.me/${whatsappSuporte}" target="_blank" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl text-white font-bold text-[length:var(--fs-sec,12px)] shadow-sm active:scale-95 transition" style="background:var(--pine)">
                     <svg data-lucide="message-circle" style="width:17px;height:17px"></svg>
                     WhatsApp
                 </a>
-                <a href="mailto:${emailSuporte}" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl font-bold text-[12px] border-2 active:scale-95 transition" style="border-color:var(--pine);color:var(--pine)">
+                <a href="mailto:${emailSuporte}" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl font-bold text-[length:var(--fs-sec,12px)] border-2 active:scale-95 transition" style="border-color:var(--pine);color:var(--pine)">
                     <svg data-lucide="mail" style="width:17px;height:17px"></svg>
                     E-mail
                 </a>
             </div>
-            <label class="block text-[10.5px] font-bold text-gray-500 mb-1">Ou escreve aqui direto:</label>
+            <label class="block text-[length:var(--fs-sec,12px)] font-bold text-gray-500 mb-1">Ou escreve aqui direto:</label>
             <textarea id="comum-sobre-feedback-texto" placeholder="Sugestão, dúvida ou algo travou..." rows="2" class="w-full p-2 border rounded-lg text-[12.5px] mb-1.5 box-border"></textarea>
             <button id="comum-sobre-btn-enviar-feedback" class="rz-btn rz-btn-1 rz-wide">Enviar</button>
         </div>
@@ -271,7 +266,7 @@ export async function montarAbaSobre(mountEl, ctx) {
             <svg data-lucide="log-out" style="width:14px;height:14px"></svg> Sair
         </button>
 
-        <p class="text-center text-[10.5px] text-gray-400 leading-relaxed pt-1 pb-2">
+        <p class="text-center text-[length:var(--fs-sec,12px)] text-gray-400 leading-relaxed pt-1 pb-2">
             Raiz Patrimônio <span class="font-mono font-bold">${appVersao}</span>
             · <a href="${SITE_PADRAO}" target="_blank" class="underline">raizpatrimonio.com.br</a>
         </p>

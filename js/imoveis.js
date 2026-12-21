@@ -1,7 +1,11 @@
 // ============================================================================
 // imoveis.js — Raiz Patrimônio · Imóveis (lista · ficha · formulário ·
 //               fotos do Cofre · seletor · status/step do cadastro)
-// Versão: 1.11.1 · 09/12/2026
+// Versão: 1.12.0 · 20/12/2026
+//
+// v1.12.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
+// LETRAS: 17 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
+// Campo de formulário fica em 16. Versão anterior: 1.11.1
 //
 // v1.11.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
 //   Versão anterior: 1.11.0
@@ -16,16 +20,11 @@
 // v1.9.0 (19/10/2026, sessão 20261019-1931-carga-silva-correcoes, demanda 9404081c item 52, de acordo do Nicola 19:31) — a
 // lista de Imóveis (renderImoveis: cards, filtro de empreendimento e os números) ignora as áreas rurais que o boot passou
 // a trazer em `imoveis` só para o contrato (areaRural, nucleo/porta.js v1.6.0). O seletor do contrato continua com elas.
-// Versão anterior: 1.8.0 · 14/10/2026
-//
-// v1.8.0 (14/10/2026, sessão 20261014-2145-onda9c-textos, demanda a05ad2ee; onda 9c do estudo PROTOTIPO_UX_DENSIDADE_RAMOS_RAIZ
-// v1.2.0, D6 seção 10) — textos no limite: ação até 24 caracteres, descrição até 28, aviso até 40 com o resultado e tela
-// vazia em 1 frase de até 40. A explicação longa fica na confirmação, quando existe. Nada de comportamento mudou.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.7.1 … v1.7.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.8.0 … v1.8.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.11.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.12.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 
         export function abrirSeletorImovel(callback, permiteTodos) {
@@ -1017,7 +1016,7 @@ export const VERSAO = '1.11.1'; // v-check: lido por ⚙️ › Conta › Versõ
 
                     const endExibivel = `${imo.enderecoRua || ''}, ${imo.enderecoNum || ''} ${imo.enderecoComp ? ' - ' + imo.enderecoComp : ''}, ${imo.enderecoBairro || ''}, ${imo.enderecoCidade || ''}`;
 
-                    const badgeEnergia = imo.energiaRumo === 'Sim' ? `<span class="text-[11px] font-bold px-1.5 py-0.5 rounded raiz-badge-atributo ml-1"><svg data-lucide="zap" style="width:11px;height:11px;display:inline;vertical-align:-1px"></svg></span>` : '';
+                    const badgeEnergia = imo.energiaRumo === 'Sim' ? `<span class="text-[length:var(--fs-sec,12px)] font-bold px-1.5 py-0.5 rounded raiz-badge-atributo ml-1"><svg data-lucide="zap" style="width:11px;height:11px;display:inline;vertical-align:-1px"></svg></span>` : '';
 
                     const linha2 = `${endExibivel}${imo.descricao ? ' — ' + imo.descricao : ''}`;
 
@@ -1156,7 +1155,7 @@ export const VERSAO = '1.11.1'; // v-check: lido por ⚙️ › Conta › Versõ
                             ${situacaoDireita ? `<span class="text-xs text-slate-700 flex-none">${situacaoDireita}</span>` : ''}
                         </div>
                     </div>
-                    <span class="text-[11px] font-bold px-1.5 py-0.5 rounded flex-none ${imo.status==='Vago'?'bg-amber-100 text-amber-800':(imo.status==='Assinando'?'bg-blue-100 text-blue-800':(imo.status==='Alugado'?'bg-green-100 text-green-800':'bg-slate-100 text-slate-700'))}">${imo.status}</span>
+                    <span class="text-[length:var(--fs-sec,12px)] font-bold px-1.5 py-0.5 rounded flex-none ${imo.status==='Vago'?'bg-amber-100 text-amber-800':(imo.status==='Assinando'?'bg-blue-100 text-blue-800':(imo.status==='Alugado'?'bg-green-100 text-green-800':'bg-slate-100 text-slate-700'))}">${imo.status}</span>
                 </div>`;
         }
 
@@ -1186,13 +1185,13 @@ export const VERSAO = '1.11.1'; // v-check: lido por ⚙️ › Conta › Versõ
                         <button onclick="alternarMaisAcoesFichaImovel()" class="text-xs font-bold text-slate-500 flex items-center gap-1">Mais ações <svg data-lucide="chevron-down" id="fi-mais-acoes-seta" style="width:13px;height:13px"></svg></button>
                     </div>
                     <div id="fi-mais-acoes" class="hidden mt-2 pt-2 border-t border-slate-100 flex flex-wrap gap-1.5 justify-end">
-                        <button onclick="abrirDetalhesImovel('${imo.id}')" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="file-text" style="width:11px;height:11px"></svg> Detalhes</button>
-                        <button onclick="copyResumo('${(`${imo.enderecoRua || ''}, ${imo.enderecoNum || ''}`).replace(/'/g, "")}', '${imo.tipo}', ${imo.valor}, ${imo.suites || 0}, ${imo.condominio || 0})" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="copy" style="width:11px;height:11px"></svg> Copiar resumo</button>
-                        ${imo.status === 'Vago' ? `<button onclick="criarContratoParaImovel('${imo.id}')" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="file-plus" style="width:11px;height:11px"></svg> Criar contrato</button>` : ''}
-                        ${imo.codigoIPTU ? `<button onclick="acionarZapIptuImovel('${imo.id}')" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="message-circle" style="width:11px;height:11px"></svg> Enviar IPTU</button>` : ''}
-                        <button onclick="abrirCofreDocumentos('imovel', '${imo.id}')" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="upload" style="width:11px;height:11px"></svg> Documentos</button>
-                        <label for="fi-foto-input" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1" style="cursor:pointer"><svg data-lucide="image-plus" style="width:11px;height:11px"></svg> Fotos</label>
-                        ${!contratos.some(c => c.imovelId === imo.id) ? `<button onclick="excluirImovel('${imo.id}')" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="trash-2" style="width:11px;height:11px"></svg> Excluir</button>` : ''}
+                        <button onclick="abrirDetalhesImovel('${imo.id}')" class="text-[length:var(--fs-sec,12px)] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="file-text" style="width:11px;height:11px"></svg> Detalhes</button>
+                        <button onclick="copyResumo('${(`${imo.enderecoRua || ''}, ${imo.enderecoNum || ''}`).replace(/'/g, "")}', '${imo.tipo}', ${imo.valor}, ${imo.suites || 0}, ${imo.condominio || 0})" class="text-[length:var(--fs-sec,12px)] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="copy" style="width:11px;height:11px"></svg> Copiar resumo</button>
+                        ${imo.status === 'Vago' ? `<button onclick="criarContratoParaImovel('${imo.id}')" class="text-[length:var(--fs-sec,12px)] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="file-plus" style="width:11px;height:11px"></svg> Criar contrato</button>` : ''}
+                        ${imo.codigoIPTU ? `<button onclick="acionarZapIptuImovel('${imo.id}')" class="text-[length:var(--fs-sec,12px)] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="message-circle" style="width:11px;height:11px"></svg> Enviar IPTU</button>` : ''}
+                        <button onclick="abrirCofreDocumentos('imovel', '${imo.id}')" class="text-[length:var(--fs-sec,12px)] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="upload" style="width:11px;height:11px"></svg> Documentos</button>
+                        <label for="fi-foto-input" class="text-[length:var(--fs-sec,12px)] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1" style="cursor:pointer"><svg data-lucide="image-plus" style="width:11px;height:11px"></svg> Fotos</label>
+                        ${!contratos.some(c => c.imovelId === imo.id) ? `<button onclick="excluirImovel('${imo.id}')" class="text-[length:var(--fs-sec,12px)] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="trash-2" style="width:11px;height:11px"></svg> Excluir</button>` : ''}
                     </div>
                 </div>`;
 
@@ -1532,7 +1531,7 @@ export const VERSAO = '1.11.1'; // v-check: lido por ⚙️ › Conta › Versõ
                         <button onclick="alternarMaisAcoesFinanceiroFicha()" class="text-xs font-bold text-slate-500 flex items-center gap-1">Mais ações <svg data-lucide="chevron-down" id="fi-financeiro-seta" style="width:13px;height:13px"></svg></button>
                     </div>
                     <div id="fi-financeiro-acoes" class="hidden mt-2 pt-2 border-t border-slate-100 flex flex-wrap gap-1.5 justify-end">
-                        <button onclick="abrirFinanceiroFiltradoImovel('${imo.id}', '${(imo.empreendimento || '-').replace(/'/g, "")}')" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="wallet" style="width:11px;height:11px"></svg> Financeiro</button>
+                        <button onclick="abrirFinanceiroFiltradoImovel('${imo.id}', '${(imo.empreendimento || '-').replace(/'/g, "")}')" class="text-[length:var(--fs-sec,12px)] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="wallet" style="width:11px;height:11px"></svg> Financeiro</button>
                     </div>
                 </div>`;
 
@@ -1560,7 +1559,7 @@ export const VERSAO = '1.11.1'; // v-check: lido por ⚙️ › Conta › Versõ
                         <button onclick="alternarMaisAcoesFotosImovel()" class="text-xs font-bold text-slate-500 flex items-center gap-1">Mais ações <svg data-lucide="chevron-down" id="fi-fotos-seta" style="width:13px;height:13px"></svg></button>
                     </div>
                     <div id="fi-fotos-acoes" class="hidden mt-2 pt-2 border-t border-slate-100 flex flex-wrap gap-1.5 justify-end">
-                        <label for="fi-foto-input" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1" style="cursor:pointer"><svg data-lucide="image-plus" style="width:11px;height:11px"></svg> Adicionar fotos</label>
+                        <label for="fi-foto-input" class="text-[length:var(--fs-sec,12px)] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1" style="cursor:pointer"><svg data-lucide="image-plus" style="width:11px;height:11px"></svg> Adicionar fotos</label>
                     </div>
                 </div>`;
 
@@ -1573,7 +1572,7 @@ export const VERSAO = '1.11.1'; // v-check: lido por ⚙️ › Conta › Versõ
                     <h3 class="font-bold text-sm raiz-text-pine">Documentos</h3>
                     <div id="ficha-imovel-doc-filtros" class="flex flex-wrap gap-1.5 mt-2"></div>
                     <div id="ficha-imovel-doc-lista" class="mt-2 space-y-1.5">
-                        <p class="text-[11px] text-slate-500">Carregando...</p>
+                        <p class="text-[length:var(--fs-sec,12px)] text-slate-500">Carregando...</p>
                     </div>
                 </div>`;
 
@@ -1590,9 +1589,9 @@ export const VERSAO = '1.11.1'; // v-check: lido por ⚙️ › Conta › Versõ
                     <h3 class="font-bold text-sm raiz-text-pine">Serviços</h3>
                     <div class="mt-2 space-y-2">
                         ${sind ? `
-                        <div class="min-w-0"><div class="text-xs font-bold truncate">${sind.nome}</div><div class="text-[11px] text-slate-500">Síndico${sind.whatsapp ? ' · ' + sind.whatsapp : ''}</div></div>` : ''}
+                        <div class="min-w-0"><div class="text-xs font-bold truncate">${sind.nome}</div><div class="text-[length:var(--fs-sec,12px)] text-slate-500">Síndico${sind.whatsapp ? ' · ' + sind.whatsapp : ''}</div></div>` : ''}
                         ${man ? `
-                        <div class="min-w-0 ${sind ? 'pt-2 border-t border-slate-100' : ''}"><div class="text-xs font-bold truncate">${man.nome}</div><div class="text-[11px] text-slate-500">Manutenção${man.whatsapp ? ' · ' + man.whatsapp : ''}</div></div>` : ''}
+                        <div class="min-w-0 ${sind ? 'pt-2 border-t border-slate-100' : ''}"><div class="text-xs font-bold truncate">${man.nome}</div><div class="text-[length:var(--fs-sec,12px)] text-slate-500">Manutenção${man.whatsapp ? ' · ' + man.whatsapp : ''}</div></div>` : ''}
                     </div>
                     <div class="flex justify-end mt-3 pt-3 border-t border-slate-100">
                         <button onclick="alternarMaisAcoesServicosFicha()" class="text-xs font-bold text-slate-500 flex items-center gap-1">Mais ações <svg data-lucide="chevron-down" id="fi-servicos-seta" style="width:13px;height:13px"></svg></button>
@@ -1601,9 +1600,9 @@ export const VERSAO = '1.11.1'; // v-check: lido por ⚙️ › Conta › Versõ
                         <!-- v1.51.0 — CORRIGIDO (pedido explícito): 1 botão
                              "Vincular prestadores serviços" virou 2 botões
                              separados. -->
-                        <button onclick="abrirVincularSindico()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="link" style="width:11px;height:11px"></svg> Vincular síndico</button>
-                        <button onclick="abrirVincularManutencista()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="link" style="width:11px;height:11px"></svg> Vincular manutencista</button>
-                        ${man && man.whatsapp ? `<button onclick="acionarManutencaoWhatsApp('${man.whatsapp}', '${(man.nome || '').replace(/'/g, "")}', '${(imo.empreendimento || '').replace(/'/g, "")}', '')" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="wrench" style="width:11px;height:11px"></svg> Chamar manutenção</button>` : ''}
+                        <button onclick="abrirVincularSindico()" class="text-[length:var(--fs-sec,12px)] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="link" style="width:11px;height:11px"></svg> Vincular síndico</button>
+                        <button onclick="abrirVincularManutencista()" class="text-[length:var(--fs-sec,12px)] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="link" style="width:11px;height:11px"></svg> Vincular manutencista</button>
+                        ${man && man.whatsapp ? `<button onclick="acionarManutencaoWhatsApp('${man.whatsapp}', '${(man.nome || '').replace(/'/g, "")}', '${(imo.empreendimento || '').replace(/'/g, "")}', '')" class="text-[length:var(--fs-sec,12px)] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1"><svg data-lucide="wrench" style="width:11px;height:11px"></svg> Chamar manutenção</button>` : ''}
                     </div>
                 </div>`;
 

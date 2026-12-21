@@ -1,6 +1,10 @@
 // ============================================================================
 // js/ativos/ativos-markup.js — Raiz Patrimônio · Módulo Único, fatia frontend 1
-// Versão: 1.69.1 · 09/12/2026
+// Versão: 1.70.0 · 20/12/2026
+//
+// v1.70.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
+// LETRAS: 7 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
+// Campo de formulário fica em 16. Versão anterior: 1.69.1
 //
 // v1.69.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
 //   Versão anterior: 1.69.0
@@ -14,14 +18,11 @@
 //
 // v1.67.0 (19/10/2026, sessão 20261019-1710-carga-silva-menu, demanda 9404081c, item 46) — o ⋮ de Patrimônio vai para a ponta
 // direita da linha dos chips, no padrão da ficha do ativo (rz-more).
-// Versão anterior: 1.66.0 · 19/10/2026
-//
-// v1.66.0 (19/10/2026, sessão 20261019-1250-carga-silva-patrimonio, demanda 9404081c) — item 43: o botão redondo "+" do topo de Patrimônio vira o ⋮ (mesmas opções).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.65.0 … v1.65.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.66.0 … v1.66.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.69.1'; // v-check (28/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.70.0'; // v-check (28/09/2026): lido por Dev › Versões — manter igual ao header
 export const ATIVOS_MARKUP = `<style>
     /* v1.94.1 (31/08/2026, pedido explícito: "anexo uma barra de
        rolagem que fica feia... ao rolar os chips não mostrar a barra")
@@ -107,10 +108,10 @@ export const ATIVOS_MARKUP = `<style>
         <div class="p-3 flex justify-between items-center">
             <div class="min-w-0">
                 <span class="text-lg font-black tracking-wider text-white/80 block leading-tight" id="cofre-nome-empresa">—</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-white/80 inline-block mt-0.5">Cofre</span>
+                <span class="text-[length:var(--fs-sec,12px)] font-bold px-2 py-0.5 rounded-full bg-white/10 text-white/80 inline-block mt-0.5">Cofre</span>
             </div>
             <div class="flex items-center gap-2 flex-none">
-                <span class="text-[10px] hidden sm:inline" style="color:var(--pine-light)" id="badge-versao-cofre">v1.2.0</span>
+                <span class="text-[length:var(--fs-sec,12px)] hidden sm:inline" style="color:var(--pine-light)" id="badge-versao-cofre">v1.2.0</span>
                 <button data-action="abrir-bot" title="Falar com a Raiz IA no WhatsApp" aria-label="Falar com a Raiz IA no WhatsApp" class="w-9 h-9 flex-none flex items-center justify-center bg-white/10 rounded-full active:scale-90 transition text-white">
                     <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M12 2v3"/>
@@ -316,7 +317,7 @@ export const ATIVOS_MARKUP = `<style>
                          com o sócio de maior % de cotas em 100%, mesmo
                          default que o formulário de imóvel antigo usava. -->
                     <div id="naf-pe-wrapper" class="sm:col-span-2">
-                        <p class="text-[11px] font-bold uppercase tracking-wide" style="color:var(--brass-deep)">Divisão societária</p>
+                        <p class="text-[length:var(--fs-sec,12px)] font-bold uppercase tracking-wide" style="color:var(--brass-deep)">Divisão societária</p>
                         <div id="naf-pe-linhas" class="space-y-2 mt-2"></div>
                         <button type="button" onclick="window.__peAdicionarLinha()" class="text-xs font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center gap-1 mt-2">
                             <i data-lucide="plus" style="width:11px;height:11px"></i> Adicionar sócio
@@ -1052,11 +1053,11 @@ export const ATIVOS_MARKUP = `<style>
                  próprio do Cofre, modal-sobre-cofre) foram absorvidos pelo
                  grupo Conta — modal-sobre-cofre continua no arquivo (não
                  apagado) mas não tem mais nenhum link pra ele. -->
-            <p class="text-[10px] font-bold uppercase tracking-wide px-2 pt-1 pb-0.5" style="color:var(--sage)">Cofre</p>
+            <p class="text-[length:var(--fs-sec,12px)] font-bold uppercase tracking-wide px-2 pt-1 pb-0.5" style="color:var(--sage)">Cofre</p>
             <button data-action="menu-conta-em-breve" data-rotulo="Prestadores de Serviço" class="w-full flex items-center gap-3 px-2 py-3 rounded-lg active:bg-gray-100 transition text-left">
                 <i data-lucide="wrench" style="width:18px;height:18px;color:var(--pine)"></i>
                 <span class="text-sm font-medium flex-1" style="color:var(--ink)">Prestadores de Serviço</span>
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full flex-none" style="background:var(--line);color:var(--sage)">Em breve</span>
+                <span class="text-[length:var(--fs-sec,12px)] font-bold px-1.5 py-0.5 rounded-full flex-none" style="background:var(--line);color:var(--sage)">Em breve</span>
             </button>
             <button data-action="abrir-configuracoes-catalogo" class="w-full flex items-center gap-3 px-2 py-3 rounded-lg active:bg-gray-100 transition text-left">
                 <i data-lucide="tags" style="width:18px;height:18px;color:var(--pine)"></i>
@@ -1075,7 +1076,7 @@ export const ATIVOS_MARKUP = `<style>
                 <span class="text-sm font-medium" style="color:var(--ink)">Documentos arquivados</span>
             </button>
 
-            <p class="text-[10px] font-bold uppercase tracking-wide px-2 pt-3 pb-0.5" style="color:var(--sage)">Conta</p>
+            <p class="text-[length:var(--fs-sec,12px)] font-bold uppercase tracking-wide px-2 pt-3 pb-0.5" style="color:var(--sage)">Conta</p>
             <!-- MERGE (pedido explícito, 26/08/2026) — Pessoas/Minha
                  Empresa/Licença/Sobre deixam de ser "Em breve"/modal
                  próprio: agora montam js/comum-pessoas.js,
@@ -1140,7 +1141,7 @@ export const ATIVOS_MARKUP = `<style>
             <h3 class="text-base font-bold">Documentos arquivados</h3>
             <button type="button" data-action="fechar-documentos-arquivados" style="background:#e2e8f0;border:none;border-radius:9999px;width:26px;height:26px;flex:none;">✕</button>
         </div>
-        <p class="text-[11px] mb-2" style="color:var(--sage)">Documentos excluídos na ficha continuam aqui, reversíveis, até você excluir de vez.</p>
+        <p class="text-[length:var(--fs-sec,12px)] mb-2" style="color:var(--sage)">Documentos excluídos na ficha continuam aqui, reversíveis, até você excluir de vez.</p>
         <div id="doc-arq-lista"></div>
     </div>
 </div>

@@ -1,31 +1,31 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-21T02:30:34",
+  "gerado_em": "2026-12-21T02:44:10",
   "arquivos": {
-    "index.html": "1.499.39",
+    "index.html": "1.499.40",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
-    "js/financeiro.js": "1.121.0",
+    "js/financeiro.js": "1.122.0",
     "js/fechamento.js": "1.16.0",
-    "js/contratos.js": "1.89.0",
+    "js/contratos.js": "1.90.0",
     "js/minutas.js": "1.9.0",
-    "js/vitrine.js": "1.8.1",
-    "js/imoveis.js": "1.11.1",
+    "js/vitrine.js": "1.9.0",
+    "js/imoveis.js": "1.12.0",
     "js/cofre-api.js": "1.59.0",
     "js/cofre-app.js": "1.53.0",
     "js/cofre-ativos.js": "1.183.1",
-    "js/cofre-controles.js": "1.103.1",
-    "js/cofre-documentos.js": "2.48.1",
+    "js/cofre-controles.js": "1.104.0",
+    "js/cofre-documentos.js": "2.49.0",
     "js/cofre-imagem.js": "1.2.0",
     "js/cofre-estado.js": "1.5.2",
     "js/cofre-navegacao.js": "1.10.0",
     "js/cofre-ui.js": "1.7.2",
-    "js/cofre-validacoes.js": "2.15.0",
+    "js/cofre-validacoes.js": "2.16.0",
     "js/comum-licenca.js": "1.17.0",
     "js/comum-renovacao.js": "1.6.1",
     "js/comum-minha-empresa.js": "1.25.0",
     "js/comum-pessoas.js": "1.219.0",
-    "js/comum-sobre.js": "1.5.1",
+    "js/comum-sobre.js": "1.6.0",
     "js/comum-endereco.js": "1.2.1",
     "js/comum-partes.js": "1.0.0",
     "js/resultados.js": "2.41.0",
@@ -37,7 +37,7 @@
     "js/raiz-ui.js": "1.14.0",
     "js/fiscal.js": "1.7.0",
     "js/ativos/ativos-boot.js": "1.4.0",
-    "js/ativos/ativos-markup.js": "1.69.1",
+    "js/ativos/ativos-markup.js": "1.70.0",
     "js/nucleo/porta.js": "1.12.0",
     "js/partes.js": "1.3.0",
     "js/conta.js": "1.8.0",
@@ -46,7 +46,7 @@
     "js/agenda.js": "1.26.0",
     "js/cofre-membros.js": "1.0.0",
     "js/cockpit-metas.js": "1.0.0",
-    "raiz.css": "1.47.0",
+    "raiz.css": "1.48.0",
     "js/nucleo/bibliotecas.js": "1.0.0",
     "icones-raiz.js": "1.2.0",
     "js/nucleo/calendario.js": "1.1.0",
@@ -74,7 +74,7 @@
     "js/nucleo/campos.js": "1.1.0",
     "js/investimentos-rv.js": "1.12.0",
     "js/busca-filtro.js": "1.0.1",
-    "js/cobranca-aviso.js": "1.2.1",
+    "js/cobranca-aviso.js": "1.3.0",
     "js/investimentos-print.js": "1.3.0",
     "js/nucleo/lista-agrupada.js": "1.1.0",
     "js/funcionarios-casa.js": "1.2.0",
@@ -84,7 +84,7 @@
     "js/alimentacao-casa.js": "1.6.1",
     "js/saude-pet.js": "1.3.0",
     "js/saude-vacinas.js": "1.0.0",
-    "js/saude-curva.js": "1.0.0",
+    "js/saude-curva.js": "1.1.0",
     "js/card-saude.js": "1.0.0",
     "js/relatorio-despesas.js": "1.2.0",
     "js/investimentos-rv-dia.js": "1.3.0",
@@ -98,12 +98,12 @@
     "js/financeiro-natureza.js": "1.0.1",
     "js/relatorio-aposentadoria.js": "1.0.0",
     "js/holerite.js": "1.0.0",
-    "tailwind-raiz.css": "1.0.1",
+    "tailwind-raiz.css": "1.0.2",
     "tailwind-raiz.fonte.css": "1.1.0"
   },
   "detalhes": {
     "index.html": {
-      "linhas": 15241,
+      "linhas": 15242,
       "funcoes": 80
     },
     "sw.js": {
@@ -115,7 +115,7 @@
       "funcoes": 7
     },
     "js/financeiro.js": {
-      "linhas": 8150,
+      "linhas": 8148,
       "funcoes": 308
     },
     "js/fechamento.js": {
@@ -123,7 +123,7 @@
       "funcoes": 30
     },
     "js/contratos.js": {
-      "linhas": 5901,
+      "linhas": 5900,
       "funcoes": 178
     },
     "js/minutas.js": {
@@ -131,11 +131,11 @@
       "funcoes": 46
     },
     "js/vitrine.js": {
-      "linhas": 946,
+      "linhas": 942,
       "funcoes": 43
     },
     "js/imoveis.js": {
-      "linhas": 1695,
+      "linhas": 1694,
       "funcoes": 47
     },
     "js/cofre-api.js": {
@@ -151,11 +151,11 @@
       "funcoes": 217
     },
     "js/cofre-controles.js": {
-      "linhas": 4367,
+      "linhas": 4365,
       "funcoes": 211
     },
     "js/cofre-documentos.js": {
-      "linhas": 3028,
+      "linhas": 3026,
       "funcoes": 184
     },
     "js/cofre-imagem.js": {
@@ -195,7 +195,7 @@
       "funcoes": 31
     },
     "js/comum-sobre.js": {
-      "linhas": 338,
+      "linhas": 333,
       "funcoes": 6
     },
     "js/comum-endereco.js": {
@@ -243,7 +243,7 @@
       "funcoes": 1
     },
     "js/ativos/ativos-markup.js": {
-      "linhas": 1242,
+      "linhas": 1243,
       "funcoes": 0
     },
     "js/nucleo/porta.js": {
@@ -279,7 +279,7 @@
       "funcoes": 8
     },
     "raiz.css": {
-      "linhas": 2623,
+      "linhas": 2626,
       "funcoes": 0
     },
     "js/nucleo/bibliotecas.js": {
@@ -391,7 +391,7 @@
       "funcoes": 9
     },
     "js/cobranca-aviso.js": {
-      "linhas": 231,
+      "linhas": 235,
       "funcoes": 7
     },
     "js/investimentos-print.js": {
@@ -431,7 +431,7 @@
       "funcoes": 5
     },
     "js/saude-curva.js": {
-      "linhas": 93,
+      "linhas": 97,
       "funcoes": 3
     },
     "js/card-saude.js": {

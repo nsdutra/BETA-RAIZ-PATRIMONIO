@@ -1,6 +1,9 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.47.0 · 20/12/2026
+   Versão: 1.48.0 · 20/12/2026
+
+   v1.48.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90, etapa E3) — número do dia na grade da Agenda (.rz-ag-cel small)
+   passa de 10,5 px solto para --fs-graf. Versão anterior: 1.47.0
 
    v1.47.0 (20/12/2026, sessão 20261220-2314-escala-letras, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.0.0, de acordo
    do Nicola 20/12 23:14; DIRETRIZES_UX 1.7.0 UXR-31, DESIGN_SYSTEM 2.52.0 §2) — ESCALA DE LETRAS, etapa E2: tokens --fs-heroi 20→18 ·
@@ -1773,7 +1776,7 @@
         .rz-ag-cel b{font-size:var(--fs-corpo);font-weight:600;line-height:1}
         .rz-ag-cel.rz-ag-fora{opacity:.4}
         .rz-ag-cel.rz-ag-cel-hoje b{color:var(--ramo-acc)}
-        .rz-ag-cel small{font-size:10.5px;font-weight:600;color:var(--muted)}
+        .rz-ag-cel small{font-size:var(--fs-graf);font-weight:600;color:var(--muted)}
         .rz-ag-cel.rz-on small{color:#fff}
         .rz-ag-cel.rz-on .rz-ag-pts i{box-shadow:0 0 0 1.5px #fff}
         /* v1.406.0 — status da Agenda (D7.10): crítico = --danger, atenção = --warning, informativo = --info */

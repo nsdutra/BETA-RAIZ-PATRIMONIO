@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-documentos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 2.48.1 · 09/12/2026
+// Versão: 2.49.0 · 20/12/2026
+//
+// v2.49.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
+// LETRAS: 5 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
+// Campo de formulário fica em 16. Versão anterior: 2.48.1
 //
 // v2.48.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
 //   Versão anterior: 2.48.0
@@ -20,17 +24,11 @@
 // 29/11 09:44) — na confirmação do upload: (1) documento de uma vida que traz CPF (CNH, RG/CIN, passaporte, CPF) garante o CPF da
 // vida (fn_vida_cpf_garantir: guarda o número e cria o item CPF se faltar; CPF diferente só avisa); (2) com o item criado, o Raiz
 // indica o programa que combina e a pessoa escolhe ou deixa fora (sugerirProgramaItem do cofre-controles.js). Versão anterior: 2.45.0
-//
-// v2.45.0 (28/11/2026, sessão 20261128-2052-comprovante-divisao, demanda 955d2336; pedido do Nicola 28/11 17:51, plano aprovado 20:52) —
-// COMPROVANTE VIRA RECEBIMENTO: quando a leitura parece um comprovante de PIX/transferência, a tela "Leitura concluída" ganha
-// "Lançar como recebimento". Ele manda o mesmo arquivo para o Financeiro (processarExtratoViaIA com tipo 'comprovante', a mesma
-// leitura do robô): concilia o recebimento esperado, sugere divisão em meses ou deixa a linha em "Para você decidir". O documento
-// continua indo para o Cofre pelo "Conferir e salvar", como hoje. Versão anterior: 2.44.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.44.0 … v2.44.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.45.0 … v2.45.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.48.1'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '2.49.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 // v2.3.1 — import TOLERANTE: na v2.2.0 isto era um import estático. Quando o
 // cofre-imagem.js não subiu no deploy (faltava a linha no manifesto), o import
@@ -206,7 +204,7 @@ export function alertaCardHtml(e) {
             <div class="w-9 h-9 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center flex-none"><i data-lucide="${iconeAtivo(e.tipoAtivo)}" style="width:16px;height:16px"></i></div>
             <div class="flex-1 min-w-0">
                 <div class="text-xs font-bold truncate">${descricao}</div>
-                <div class="text-[11px] ${corFraseVencimento(dias)}">${fraseVencimento(e.data_vencimento, dias)}</div>
+                <div class="text-[length:var(--fs-sec,12px)] ${corFraseVencimento(dias)}">${fraseVencimento(e.data_vencimento, dias)}</div>
             </div>
             <svg data-lucide="chevron-right" style="width:16px;height:16px;color:#94a3b8;flex-shrink:0"></svg>
         </button>
@@ -2663,12 +2661,12 @@ function renderizarArquivadosModal(el) {
         return `<div class="raiz-bloco-interno" style="margin-bottom:6px">
             <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0"><b class="text-xs block truncate">${escapeHtml(d.nome_exibicao)}</b>
-                    <span class="text-[10px]" style="color:var(--sage)">Arquivado em ${formatarDataBR((d.excluido_em || '').slice(0, 10))}${semVinculo ? ' · sem vínculo' : ''}</span></div>
+                    <span class="text-[length:var(--fs-sec,12px)]" style="color:var(--sage)">Arquivado em ${formatarDataBR((d.excluido_em || '').slice(0, 10))}${semVinculo ? ' · sem vínculo' : ''}</span></div>
             </div>
             <div class="flex gap-1.5 mt-1.5 flex-wrap">
-                <button type="button" data-action="restaurar-documento-arquivado" data-id="${d.id}" class="text-[11px] font-semibold px-2 py-1 rounded-lg" style="background:var(--pine);color:#fff">Restaurar</button>
-                ${semVinculo ? `<button type="button" data-action="vincular-documento-arquivado" data-id="${d.id}" class="text-[11px] font-semibold px-2 py-1 rounded-lg" style="background:var(--line);color:var(--ink)">Vincular</button>` : ''}
-                <button type="button" data-action="excluir-documento-arquivado-de-vez" data-id="${d.id}" class="text-[11px] font-semibold px-2 py-1 rounded-lg" style="background:#fef2f2;color:var(--danger)">Excluir de vez</button>
+                <button type="button" data-action="restaurar-documento-arquivado" data-id="${d.id}" class="text-[length:var(--fs-sec,12px)] font-semibold px-2 py-1 rounded-lg" style="background:var(--pine);color:#fff">Restaurar</button>
+                ${semVinculo ? `<button type="button" data-action="vincular-documento-arquivado" data-id="${d.id}" class="text-[length:var(--fs-sec,12px)] font-semibold px-2 py-1 rounded-lg" style="background:var(--line);color:var(--ink)">Vincular</button>` : ''}
+                <button type="button" data-action="excluir-documento-arquivado-de-vez" data-id="${d.id}" class="text-[length:var(--fs-sec,12px)] font-semibold px-2 py-1 rounded-lg" style="background:#fef2f2;color:var(--danger)">Excluir de vez</button>
             </div>
         </div>`;
     }).join('');

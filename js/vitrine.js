@@ -1,7 +1,11 @@
 // ============================================================================
 // vitrine.js — Raiz Patrimônio · Compartilhar imóveis (links públicos de imóveis, lightbox)
 //               e contratação pública (formulário do interessado via link)
-// Versão: 1.8.1 · 09/12/2026
+// Versão: 1.9.0 · 20/12/2026
+//
+// v1.9.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
+// LETRAS: 2 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
+// Campo de formulário fica em 16. Versão anterior: 1.8.1
 //
 // v1.8.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
 //   Versão anterior: 1.8.0
@@ -21,22 +25,14 @@
 // v1.6.0 (14/10/2026, sessão 20261014-2145-onda9c-textos, demanda a05ad2ee; onda 9c do estudo PROTOTIPO_UX_DENSIDADE_RAMOS_RAIZ
 // v1.2.0, D6 seção 10) — textos no limite: ação até 24 caracteres, descrição até 28, aviso até 40 com o resultado e tela
 // vazia em 1 frase de até 40. A explicação longa fica na confirmação, quando existe. Nada de comportamento mudou.
-// Versão anterior: 1.5.2 · 10/10/2026
-//
-// v1.5.2 (10/10/2026, sessão 20261010-0155-onda1-nucleo, demanda 6b11c602) — o catch do link público
-// grava o erro real no console antes de mostrar a mensagem genérica ao visitante. Sem isso, qualquer
-// falha (inclusive a de instalação do js/nucleo/porta.js na v1.342.0 do index) vira "link expirado" e
-// não deixa rastro nenhum para quem depura.
-// v1.5.1 (demandas 1f98c359, 43bc3cab e f0ab422d, sessão 20261003-1707-ux-base; plano aprovado pelo Nicola 09/10 22:3x ("De acordo, tudo numa entrega só")) —
-// a barra de "Compartilhar imóveis" ganha o × que limpa a busca em um toque.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.5.0 … v1.5.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.5.2 … v1.5.2): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { encontrarMinutaParaImovel } from './minutas.js'; // retorno usado de forma síncrona — import, não ponte
 import { rzCalendario } from './nucleo/calendario.js'; // v1.7.0 — calendário único, modo público
 
-export const VERSAO = '1.8.1'; // v-check: manter igual ao header
+export const VERSAO = '1.9.0'; // v-check: manter igual ao header
 
 /** Ponto de entrada do switchTab('tab-vitrine'). */
 export async function montarAbaVitrine() {
@@ -540,7 +536,7 @@ export async function montarAbaVitrine() {
             const indicador = document.getElementById(campoInvalido.indicadorId);
             if (indicador) {
                 indicador.innerText = '⚠️ ' + campoInvalido.msg;
-                indicador.className = 'raiz-indicador-inline text-[11px] mt-0.5 h-3 text-red-600 font-bold';
+                indicador.className = 'raiz-indicador-inline text-[length:var(--fs-sec,12px)] mt-0.5 h-3 text-red-600 font-bold';
             }
             const input = document.getElementById(campoInvalido.id);
             if (input) {
@@ -669,7 +665,7 @@ export async function montarAbaVitrine() {
                     <button onclick="navegarLightboxVitrine(-1)" class="absolute left-2 text-white px-3 py-6" aria-label="Foto anterior"><svg data-lucide="chevron-left" style="width:28px;height:28px"></svg></button>
                     <img id="lightbox-vitrine-img" class="max-h-[85vh] max-w-full rounded-lg object-contain" alt="">
                     <button onclick="navegarLightboxVitrine(1)" class="absolute right-2 text-white px-3 py-6" aria-label="Próxima foto"><svg data-lucide="chevron-right" style="width:28px;height:28px"></svg></button>
-                    <p id="lightbox-vitrine-contador" class="absolute bottom-4 text-white text-[13px]"></p>
+                    <p id="lightbox-vitrine-contador" class="absolute bottom-4 text-white text-[length:var(--fs-corpo,12.5px)]"></p>
                 </div>
             `;
             if (typeof lucide !== 'undefined') lucide.createIcons();

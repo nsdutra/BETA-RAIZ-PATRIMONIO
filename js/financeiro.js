@@ -1,7 +1,11 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.121.0 · 20/12/2026
+// Versão: 1.122.0 · 20/12/2026
+//
+// v1.122.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
+// LETRAS: 16 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
+// Campo de formulário fica em 16. Versão anterior: 1.121.0
 //
 // v1.121.0 (20/12/2026, sessão 20261220-2320-aposentadoria-p2b1, demanda 99d623d6; PLANO_EXECUCAO_P2B_HOLERITE_RAIZ v1.0.0, de acordo
 // do Nicola 20/12 23:16) — HOLERITE. Recebimentos: o holerite do contrato CLT é UMA linha com o líquido (js/holerite.js), no lugar dos
@@ -23,17 +27,11 @@
 //   dos totais de aplicado, resgatado, rendimentos e impostos. Versão anterior: 1.118.1
 //
 // v1.118.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
-//   Versão anterior: 1.118.0
-//
-// v1.118.0 (02/12/2026, sessão 20261202-2300-conciliacao-sem-pagador, demanda 37294770; FICHA_CONCILIACAO_SEM_PAGADOR_RAIZ v1.0.0, de
-//   acordo do Nicola 22:45: D1, D2, D3 = sim) — Extrato sem pagador: (1) a sugestão R17 do motor (valor + histórico) com 85% entra no
-//   "Aceitar todas"; a de 60% só um a um. (2) Reimportar o mesmo período com nome e CPF/CNPJ completa as linhas antigas (banco) e o
-//   resumo diz quantas. Versão anterior: 1.117.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.117.0 … v1.117.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.118.0 … v1.118.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.121.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.122.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -2785,10 +2783,10 @@ function financeiroRenderCabecalho(aba) {
 
             if (men.status === 'Pago') {
 
-                const log = men.envioLog ? `<p class="text-[11px] raiz-text-pine font-semibold"><svg data-lucide="mail" style="width:11px;height:11px;display:inline;vertical-align:-1px"></svg> Log: Notificado via ${men.envioLog.canal} (${men.envioLog.data})</p>` : `<p class="text-[11px] text-gray-400"><svg data-lucide="alert-triangle" style="width:11px;height:11px;display:inline;vertical-align:-1px"></svg> Envio pendente</p>`;
-                const txtObs = men.observacao ? `<p class="text-[11px] text-amber-800 italic bg-amber-50 p-1 rounded mt-1"><svg data-lucide="file-text" style="width:11px;height:11px;display:inline;vertical-align:-1px"></svg> Nota interna: ${men.observacao}</p>` : '';
-                const txtObsRecibo = men.observacaoRecibo ? `<p class="text-[11px] text-emerald-800 italic raiz-bg-sprout-light p-1 rounded mt-1"><svg data-lucide="receipt" style="width:11px;height:11px;display:inline;vertical-align:-1px"></svg> No recibo: ${men.observacaoRecibo}</p>` : '';
-                const txtEnergia = men.valorEnergia > 0 ? `<p class="text-[11px] text-yellow-700 font-semibold"><svg data-lucide="zap" style="width:11px;height:11px;display:inline;vertical-align:-1px"></svg> Energia (controle interno, fora do recibo): R$ ${fmtBR(men.valorEnergia)}</p>` : '';
+                const log = men.envioLog ? `<p class="text-[length:var(--fs-sec,12px)] raiz-text-pine font-semibold"><svg data-lucide="mail" style="width:11px;height:11px;display:inline;vertical-align:-1px"></svg> Log: Notificado via ${men.envioLog.canal} (${men.envioLog.data})</p>` : `<p class="text-[length:var(--fs-sec,12px)] text-gray-400"><svg data-lucide="alert-triangle" style="width:11px;height:11px;display:inline;vertical-align:-1px"></svg> Envio pendente</p>`;
+                const txtObs = men.observacao ? `<p class="text-[length:var(--fs-sec,12px)] text-amber-800 italic bg-amber-50 p-1 rounded mt-1"><svg data-lucide="file-text" style="width:11px;height:11px;display:inline;vertical-align:-1px"></svg> Nota interna: ${men.observacao}</p>` : '';
+                const txtObsRecibo = men.observacaoRecibo ? `<p class="text-[length:var(--fs-sec,12px)] text-emerald-800 italic raiz-bg-sprout-light p-1 rounded mt-1"><svg data-lucide="receipt" style="width:11px;height:11px;display:inline;vertical-align:-1px"></svg> No recibo: ${men.observacaoRecibo}</p>` : '';
+                const txtEnergia = men.valorEnergia > 0 ? `<p class="text-[length:var(--fs-sec,12px)] text-yellow-700 font-semibold"><svg data-lucide="zap" style="width:11px;height:11px;display:inline;vertical-align:-1px"></svg> Energia (controle interno, fora do recibo): R$ ${fmtBR(men.valorEnergia)}</p>` : '';
 
                 el.innerHTML = `
                     <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-green-500">
@@ -2833,48 +2831,48 @@ function financeiroRenderCabecalho(aba) {
                         </div>
                         <div class="grid grid-cols-2 gap-2 text-sm">
                             <div>
-                                <label class="block text-[11px] font-bold text-gray-500">Forma de Recebimento</label>
+                                <label class="block text-[length:var(--fs-sec,12px)] font-bold text-gray-500">Forma de Recebimento</label>
                                 <select id="banco-${men.id}" class="w-full border p-1.5 rounded bg-gray-50"><option value="PIX">PIX</option><option value="Boleto">Boleto</option><option value="Depósito">Depósito</option></select>
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-gray-500">Dia Recebimento</label>
+                                <label class="block text-[length:var(--fs-sec,12px)] font-bold text-gray-500">Dia Recebimento</label>
                                 <input type="date" id="data-${men.id}" value="${dataPadraoVenc}" class="w-full border p-1 rounded bg-gray-50 text-center">
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-2 text-sm">
                             <div>
-                                <label class="block text-[11px] font-bold text-gray-500">Líquido (R$)</label>
+                                <label class="block text-[length:var(--fs-sec,12px)] font-bold text-gray-500">Líquido (R$)</label>
                                 <div class="flex items-center gap-1">
                                     <input type="number" id="valor-${men.id}" value="${men.valorConfirmado || 0}" oninput="recalcularTotalBaixaExtra('${men.id}')" class="w-full border p-1.5 rounded bg-gray-50 font-bold raiz-text-pine">
-                                    <button type="button" id="btn-baixa-extra-${men.id}" onclick="alternarMenuBaixaExtra('${men.id}')" title="Energia, multa e taxa" class="raiz-btn-toggle-mini flex-none text-[10px] bg-slate-100 border border-slate-300 rounded-full w-7 h-7 flex items-center justify-center font-bold text-slate-600"><svg data-lucide="more-horizontal" style="width:13px;height:13px"></svg></button>
+                                    <button type="button" id="btn-baixa-extra-${men.id}" onclick="alternarMenuBaixaExtra('${men.id}')" title="Energia, multa e taxa" class="raiz-btn-toggle-mini flex-none text-[length:var(--fs-sec,12px)] bg-slate-100 border border-slate-300 rounded-full w-7 h-7 flex items-center justify-center font-bold text-slate-600"><svg data-lucide="more-horizontal" style="width:13px;height:13px"></svg></button>
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-gray-500">Observações Internas</label>
+                                <label class="block text-[length:var(--fs-sec,12px)] font-bold text-gray-500">Observações Internas</label>
                                 <input type="text" id="obs-${men.id}" placeholder="Ex: Desconto" class="w-full border p-1.5 rounded bg-gray-50">
                             </div>
                         </div>
                         <div id="menu-baixa-extra-${men.id}" class="hidden bg-slate-50 border border-slate-200 rounded-lg p-2 space-y-1.5">
                             ${imo && imo.energiaRumo === 'Sim' ? `
                             <div>
-                                <label class="block text-[11px] font-bold text-yellow-700"><svg data-lucide="zap" style="width:12px;height:12px;display:inline;vertical-align:-1px"></svg> Energia (controle interno)</label>
+                                <label class="block text-[length:var(--fs-sec,12px)] font-bold text-yellow-700"><svg data-lucide="zap" style="width:12px;height:12px;display:inline;vertical-align:-1px"></svg> Energia (controle interno)</label>
                                 <input type="number" id="energia-${men.id}" value="0" class="w-full border border-yellow-300 p-1 rounded bg-yellow-50 font-bold text-yellow-800 text-sm">
                             </div>` : ''}
                             <div>
-                                <label class="block text-[11px] font-bold text-red-700"><svg data-lucide="alert-triangle" style="width:12px;height:12px;display:inline;vertical-align:-1px"></svg> Multa (soma ao líquido)</label>
+                                <label class="block text-[length:var(--fs-sec,12px)] font-bold text-red-700"><svg data-lucide="alert-triangle" style="width:12px;height:12px;display:inline;vertical-align:-1px"></svg> Multa (soma ao líquido)</label>
                                 <input type="number" id="multa-${men.id}" value="0" data-multa-anterior="0" oninput="recalcularTotalBaixaExtra('${men.id}')" class="w-full border border-red-300 p-1 rounded bg-red-50 font-bold text-red-800 text-sm">
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-700">🏢 Taxa da Administradora</label>
+                                <label class="block text-[length:var(--fs-sec,12px)] font-bold text-slate-700">🏢 Taxa da Administradora</label>
                                 <input type="number" id="taxa-admin-${men.id}" value="${men.taxaAdmSugerida || 0}" oninput="recalcularTotalBaixaExtra('${men.id}')" class="w-full border border-slate-300 p-1 rounded bg-white font-bold text-slate-700 text-sm">
                             </div>
                             <div class="grid grid-cols-2 gap-2">
                                 <div>
-                                    <label class="block text-[11px] font-bold text-slate-500">IPTU (informativo)</label>
+                                    <label class="block text-[length:var(--fs-sec,12px)] font-bold text-slate-500">IPTU (informativo)</label>
                                     <input type="number" id="iptu-${men.id}" value="${men.valorIptu || 0}" class="w-full border border-slate-300 p-1 rounded bg-white text-slate-700 text-sm">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-bold text-slate-500">Condomínio (informativo)</label>
+                                    <label class="block text-[length:var(--fs-sec,12px)] font-bold text-slate-500">Condomínio (informativo)</label>
                                     <input type="number" id="condominio-${men.id}" value="${men.valorCondominio || 0}" class="w-full border border-slate-300 p-1 rounded bg-white text-slate-700 text-sm">
                                 </div>
                             </div>
@@ -6453,7 +6451,7 @@ function financeiroRenderCabecalho(aba) {
             if (corpoRecibo) corpoRecibo.insertAdjacentHTML('afterbegin', `
                 <div style="margin-bottom:10px">
                     <label class="block text-xs font-bold text-gray-600">Observações do recibo (opcional)</label>
-                    <p class="text-[10.5px] text-slate-500 mb-1">Completa a frase: <em>"Vale ressaltar que …"</em> · salva ao sair do campo.</p>
+                    <p class="text-[length:var(--fs-sec,12px)] text-slate-500 mb-1">Completa a frase: <em>"Vale ressaltar que …"</em> · salva ao sair do campo.</p>
                     <textarea id="modal-recibo-observacoes" rows="2" onblur="salvarObservacaoRecibo()" placeholder="Ex: não foi cobrada a taxa de limpeza este mês" class="w-full p-2 border rounded text-sm"></textarea>
                 </div>`);
 

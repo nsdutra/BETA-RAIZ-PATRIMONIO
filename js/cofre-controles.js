@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.103.1 · 20/12/2026
+// Versão: 1.104.0 · 20/12/2026
+//
+// v1.104.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
+// LETRAS: 10 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
+// Campo de formulário fica em 16. Versão anterior: 1.103.1
 //
 // v1.103.1 (20/12/2026, sessão 20261220-1710-controles-cartoes-fix, demanda 6380d824; prints e pedido do Nicola 20/12 17:06 "Ficou
 // estranho o agrupamento, coisa vencida com item acima de 30 dias. Além disto não tem como voltar depois que entrou num programa")
@@ -26,17 +30,11 @@
 // mais de 5 itens mostra 5 e "Ver os outros N"; (3) um status por linha: a data sai da linha de baixo e vai para a direita quando
 // o item está em dia (vence em mais de 30 dias); atrasado, hoje e até 30 dias seguem "Há Nd", "Vence hoje", "Em Nd"; (4) o
 // cabeçalho do grupo só mostra a pior situação quando está fechado. Sem banco novo. Versão anterior: 1.101.0
-//
-// v1.101.0 (19/12/2026, sessão 20261219-1445-programa-sugerido, demandas f7e19811 e b442dc45; pedido do Nicola 19/12 14:20 e 14:45) — (a) o card
-// "Programa sugerido" mostra a frase do catálogo com o que o programa controla (programas.descricao, ex.: Saúde → "Vacinas,
-// caderneta, medidas e consultas."); sem frase, a lista dos itens como antes — programa por ciclo vinha sem item e o card ficava
-// só com o nome. (b) item ligado a ciclo de outra vida agrupa pelo programa do ciclo (nome e ícone do catálogo): os ciclos
-// "Desenvolvimento" da Saúde caíam num segundo grupo "Viagens" com avião. Versão anterior: 1.100.1
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.100.1 … v1.100.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.101.0 … v1.101.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.103.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.104.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -3629,9 +3627,9 @@ function renderizarModelosSugeridosForm() {
     const modelos = (modelosCache || []).filter(m => modeloAplicaAoAtivo(m, ativo));
     if (!ativo || !modelos.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
     el.classList.remove('hidden');
-    el.innerHTML = `<p class="text-[11px] font-semibold mb-1" style="color:var(--sage)">Usar modelo</p>
+    el.innerHTML = `<p class="text-[length:var(--fs-sec,12px)] font-semibold mb-1" style="color:var(--sage)">Usar modelo</p>
         <div class="flex flex-wrap gap-1.5">
-            ${modelos.map(m => `<button type="button" data-action="usar-modelo-controle" data-id="${m.id}" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300">${escapeHtml(m.titulo_sugerido)}</button>`).join('')}
+            ${modelos.map(m => `<button type="button" data-action="usar-modelo-controle" data-id="${m.id}" class="text-[length:var(--fs-sec,12px)] font-bold px-2.5 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300">${escapeHtml(m.titulo_sugerido)}</button>`).join('')}
         </div>`;
 }
 
@@ -4130,11 +4128,11 @@ function renderizarSubtiposControle() {
         return `<div class="mb-3">
             <p class="rz-group">${escapeHtml(rotuloTipoControle(tipo))}</p>
             ${itens.map((s, idx) => `<div class="flex items-center justify-between gap-2 py-1.5 ${idx < itens.length - 1 ? 'border-b border-slate-50' : ''}">
-                <span class="text-xs font-bold">${escapeHtml(s.nome)} ${s.documento_esperado ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded raiz-badge-atributo" title="Documento anexo esperado">📎</span>` : ''}</span>
+                <span class="text-xs font-bold">${escapeHtml(s.nome)} ${s.documento_esperado ? `<span class="text-[length:var(--fs-sec,12px)] font-bold px-1.5 py-0.5 rounded raiz-badge-atributo" title="Documento anexo esperado">📎</span>` : ''}</span>
                 <div class="flex items-center gap-2 flex-none">
-                    ${s.cliente_id === null ? `<span class="text-[10px]" style="color:var(--sage)">padrão do sistema</span>` : ''}
-                    <button data-action="editar-subtipo-controle" data-id="${s.id}" class="text-[10px] font-bold" style="color:var(--pine)">Editar</button>
-                    <button data-action="excluir-subtipo-controle" data-id="${s.id}" class="text-[10px] font-bold text-slate-500">Excluir</button>
+                    ${s.cliente_id === null ? `<span class="text-[length:var(--fs-sec,12px)]" style="color:var(--sage)">padrão do sistema</span>` : ''}
+                    <button data-action="editar-subtipo-controle" data-id="${s.id}" class="text-[length:var(--fs-sec,12px)] font-bold" style="color:var(--pine)">Editar</button>
+                    <button data-action="excluir-subtipo-controle" data-id="${s.id}" class="text-[length:var(--fs-sec,12px)] font-bold text-slate-500">Excluir</button>
                 </div>
             </div>`).join('')}
         </div>`;
@@ -4346,12 +4344,12 @@ function renderizarModelosControle() {
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-bold">${escapeHtml(m.titulo_sugerido)}</span>
                     <div class="flex items-center gap-2 flex-none">
-                        ${m.cliente_id === null ? `<span class="text-[10px]" style="color:var(--sage)">padrão do sistema</span>` : ''}
-                        <button data-action="editar-modelo-controle" data-id="${m.id}" class="text-[10px] font-bold" style="color:var(--pine)">Editar</button>
-                        <button data-action="excluir-modelo-controle" data-id="${m.id}" class="text-[10px] font-bold text-slate-500">Excluir</button>
+                        ${m.cliente_id === null ? `<span class="text-[length:var(--fs-sec,12px)]" style="color:var(--sage)">padrão do sistema</span>` : ''}
+                        <button data-action="editar-modelo-controle" data-id="${m.id}" class="text-[length:var(--fs-sec,12px)] font-bold" style="color:var(--pine)">Editar</button>
+                        <button data-action="excluir-modelo-controle" data-id="${m.id}" class="text-[length:var(--fs-sec,12px)] font-bold text-slate-500">Excluir</button>
                     </div>
                 </div>
-                <p class="text-[11px]" style="color:var(--sage)">${escapeHtml(rotuloTipoControle(m.tipo))}${m.cofre_controle_subtipos?.nome ? ' · ' + escapeHtml(m.cofre_controle_subtipos.nome) : ''} · ${escapeHtml(rotuloFrequencia(m.frequencia_intervalo, m.frequencia_unidade))} · avisa ${m.antecedencia_alerta_dias}d antes</p>
+                <p class="text-[length:var(--fs-sec,12px)]" style="color:var(--sage)">${escapeHtml(rotuloTipoControle(m.tipo))}${m.cofre_controle_subtipos?.nome ? ' · ' + escapeHtml(m.cofre_controle_subtipos.nome) : ''} · ${escapeHtml(rotuloFrequencia(m.frequencia_intervalo, m.frequencia_unidade))} · avisa ${m.antecedencia_alerta_dias}d antes</p>
             </div>`).join('')}
         </div>`;
     }).join('') || `<p class="text-xs" style="color:var(--sage)">Nenhum modelo cadastrado ainda.</p>`;

@@ -1,6 +1,10 @@
 // ============================================================================
 // cobranca-aviso.js — Raiz Patrimônio · Financeiro › detalhe do recebimento › bloco "Cobrança"
-// Versão: 1.2.1 · 09/12/2026
+// Versão: 1.3.0 · 20/12/2026
+//
+// v1.3.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
+// LETRAS: 1 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
+// Campo de formulário fica em 16. Versão anterior: 1.2.1
 //
 // v1.2.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
 //   Versão anterior: 1.2.0
@@ -25,7 +29,7 @@
 //   · "Mensagem de cobrança": o texto como chega e o Pix (diario-eventos, modo cobranca_previa), com copiar e "Pedir ao robô para
 //     enviar" ao inquilino ou ao proprietário (modo cobranca_enviar, que confere o login e o perfil).
 // ============================================================================
-export const VERSAO = '1.2.1';
+export const VERSAO = '1.3.0';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const quando = (iso) => {
@@ -133,7 +137,7 @@ export async function cobrancaBlocoRender({ el, dbAuth, mensalidadeId, pago = fa
             <div class="rz-rt"><button type="button" class="rz-btn rz-btn-2 rz-sm" data-cob-ver="${esc(b.documento_id)}">Ver</button></div></div>`).join('');
     const vazio = !envios && !respostas && !comps && !emails && !boletos ? '<div class="rz-row"><div class="rz-tx"><span>Nenhuma cobrança enviada por WhatsApp.</span></div></div>' : '';
     el.innerHTML = `
-        <p class="text-[11px] font-bold text-gray-500" style="margin:4px 2px 6px">COBRANÇA</p>
+        <p class="text-[length:var(--fs-sec,12px)] font-bold text-gray-500" style="margin:4px 2px 6px">COBRANÇA</p>
         <div class="rz-card rz-list">${comps}${emails}${boletos}${respostas}${envios}${vazio}
             <div class="rz-row rz-link" role="button" tabindex="0" data-cob-msg="1">
                 <div class="rz-ic"><svg data-lucide="message-square"></svg></div>
