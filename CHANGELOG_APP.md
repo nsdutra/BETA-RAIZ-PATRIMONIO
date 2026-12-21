@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.38) — import map: financeiro 1.121.0 e holerite 1.0.0 (novo): holerite do contrato CLT em Recebimentos, com
+o líquido e os itens; descontos fora de Saídas; conciliação do holerite (dem 99d623d6).
+------------------------------------------------------------------
+Versões anteriores (v1.499.37 … v1.499.37): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.37) — cofre-ativos 1.183.1 (Patrimônio: bem sem empreendimento direto no ramo).
 ------------------------------------------------------------------
 Versões anteriores (v1.499.36 … v1.499.36): CHANGELOG_APP.md, na raiz do

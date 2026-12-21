@@ -1,8 +1,13 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/hoje-leve.js
-// VERSÃO: Beta v1.0.0 (10/12/2026 — Visão geral leve do Hoje)
+// VERSÃO: Beta v1.1.0 (21/12/2026 — molde dos cards, etapa E4a)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v1.1.0) (21/12/2026, sessão 20261221-0000-cards-e4a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0
+//   etapa E4a e DE_PARA_CARDS_RAIZ v1.4.0) — MOLDE DOS CARDS DO HOJE: herói com a barra do patrimônio por ramo (legenda com o valor;
+//   ramo sem valor pelas vidas) e o resultado do ano contra o anterior em duas barras com valor; "Entradas e saídas" com números
+//   sem caixa, cada um com a comparação; "Caixa · 30 dias" com entra, sai, saldo e a barra; "Próximos eventos" com o ponto do ramo e
+//   as contagens no pé. Leitura: valor_referencia dos ativos e saídas do ano anterior (já lidos). Versão anterior: 1.0.0
 // NOVIDADES (Beta v1.0.0) (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_HOJE_LEVE_RAIOX v1.0.0 e
 //   PROTOTIPO_HOJE_LEVE_RAIZ v1.1.0, de acordo do Nicola 10/12 08:20) — os 4 cards da Visão geral do Hoje, que valem para
 //   qualquer ramo: Patrimônio, Resultado do ano, Próximos 30 dias e Contratos e controles. Todas as leituras já existiam e
@@ -10,7 +15,7 @@
 //   Próximos 30 dias vem do fluxo de caixa, que não separa por ramo, e mostra o total com a etiqueta "todo o patrimônio".
 //   Quem desenha a página é js/resultados.js, que passa as peças de desenho comuns (kit) para não duplicar regra.
 // -----------------------------------------------------------------
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 
 const hojeIso = (d = 0) => { const h = new Date(); h.setDate(h.getDate() + d); return h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0'); };
 const umDe = r => (Array.isArray(r?.data) ? r.data[0] : r?.data) || null;
@@ -22,7 +27,7 @@ const seguro = p => Promise.resolve(p).then(r => r, error => ({ data: null, erro
 export async function lerVisaoLeve({ cliente, ano, ramos }) {
     const lista = ramos && ramos.length ? ramos : [null];
     const porRamo = (fn, args) => Promise.all(lista.map(r => seguro(dbAuth.rpc(fn, { ...args, p_ramo: r }))));
-    const ativosQ = seguro(dbAuth.from('cofre_ativos').select('id, ramo, tipo_ativo, modelo_repouso, tipo_detalhe:ativo_tipos(ramo)').eq('cliente_id', cliente).eq('status', 'ativo'));
+    const ativosQ = seguro(dbAuth.from('cofre_ativos').select('id, ramo, tipo_ativo, modelo_repouso, valor_referencia, tipo_detalhe:ativo_tipos(ramo)').eq('cliente_id', cliente).eq('status', 'ativo'));
     const [perf, resumo, ant, mensal, agenda, ativosR, fluxoR] = await Promise.all([
         porRamo('fn_performance_carteira', { p_cliente_id: cliente, p_uso: null, p_ano: ano }),
         porRamo('fn_resumo_resultados', { p_cliente_id: cliente, p_uso: null, p_ano: ano }),
@@ -41,10 +46,13 @@ export async function lerVisaoLeve({ cliente, ano, ramos }) {
     const contagem = await lerContagens(cliente, ramos && ramos.length ? ids : null);
     const soma = (rs, k) => rs.reduce((t, r) => t + num(umDe(r)?.[k]), 0);
     const meses = Array.from({ length: 12 }, (_, i) => mensal.reduce((t, r) => t + num(((r.data || []).find(m => Number(m.mes) === i + 1) || {}).resultado), 0));
-    const qtdPorRamo = {};
-    ativos.forEach(a => { const k = ramoDe(a); qtdPorRamo[k] = (qtdPorRamo[k] || 0) + 1; });
+    const qtdPorRamo = {}, valorPorRamo = {}, vidasPorRamo = {};
+    ativos.forEach(a => { const k = ramoDe(a); qtdPorRamo[k] = (qtdPorRamo[k] || 0) + 1;
+        if (ehVida(a)) vidasPorRamo[k] = (vidasPorRamo[k] || 0) + 1; else valorPorRamo[k] = (valorPorRamo[k] || 0) + num(a.valor_referencia); });
     const eventos = agenda.flatMap(r => r.error ? [] : (r.data || [])).filter(e => e.tipo !== 'feriado')
         .sort((a, b) => String(a.data).localeCompare(String(b.data)));
+    const ramoPorAtivo = Object.fromEntries(ativos.map(a => [a.id, ramoDe(a)]));
+    eventos.forEach(e => { if (e.ativo_id) e.ramo = ramoPorAtivo[e.ativo_id]; }); // v1.1.0 — ponto do ramo no evento
     const fluxo = !fluxoR.error && fluxoR.data?.ok !== false ? (fluxoR.data?.dados?.a_vencer || null) : null;
     return {
         temResumo: resumo.some(r => !r.error && umDe(r)),
@@ -52,7 +60,8 @@ export async function lerVisaoLeve({ cliente, ano, ramos }) {
         patrimonio: soma(perf, 'patrimonio'), totalAtivos: doRecorte.filter(a => !ehVida(a)).length, vidas: doRecorte.filter(ehVida).length,
         resultado: soma(resumo, 'resultado_liquido_ano'), saidas: soma(resumo, 'saidas_ano'),
         resultadoAnt: ant.some(r => umDe(r)) ? soma(ant, 'resultado_liquido_ano') : null,
-        meses, qtdPorRamo, eventos, fluxo, contagem,
+        saidasAnt: ant.some(r => umDe(r)) ? soma(ant, 'saidas_ano') : null,
+        meses, qtdPorRamo, valorPorRamo, vidasPorRamo, eventos, fluxo, contagem,
     };
 }
 
@@ -79,9 +88,32 @@ export function heroiLeve(d, kit) {
     const un = q => (kit.ramoInfo && !kit.varios ? (q === 1 ? kit.ramoInfo.unidade_singular : kit.ramoInfo.unidade_plural) : (q === 1 ? 'ativo' : 'ativos')) || 'ativos';
     const q = d ? (contagem ? d.vidas : d.totalAtivos) : null;
     const nomes = typeof rzNomeRamo === 'function' ? rzNomeRamo : (c => c);
-    const pilulas = d && !kit.ramoInfo && !kit.varios ? Object.entries(d.qtdPorRamo).sort((a, b) => b[1] - a[1])
-        .map(([k, n]) => `<span>${esc(nomes(k))} ${n}</span>`).join('') : '';
     const valor = !d ? '—' : contagem ? `${q} ${esc(un(q))}` : kit.compacto(d.patrimonio);
+    const rotulo = esc(kit.nomeRecorte) + (d && !contagem ? ` · ${q} ${esc(un(q))}${d.vidas && !kit.ramoInfo ? ` e ${d.vidas} ${d.vidas === 1 ? 'vida' : 'vidas'}` : ''}` : '');
+    // v1.1.0 (E4a) — de onde vem o patrimônio: barra por ramo (cor do ramo, UXR-60) e legenda com o valor; ramo sem valor pelas vidas
+    let compo = '';
+    if (d && !contagem && !kit.ramoInfo && !kit.varios) {
+        const comValor = Object.entries(d.valorPorRamo || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+        const tot = comValor.reduce((t, [, v]) => t + v, 0);
+        const cor = k => `var(--ramo-cor-${k}, var(--sage))`;
+        const vidasRamos = Object.entries(d.vidasPorRamo || {}).filter(([, n]) => n > 0);
+        if (comValor.length > 1 || vidasRamos.length) {
+            const barra = tot > 0 ? `<div class="rz-hl-cmp">${comValor.map(([k, v]) => `<i style="width:${(v / tot * 100).toFixed(1)}%;background:${cor(k)}"></i>`).join('')}</div>` : '';
+            const leg = comValor.map(([k, v]) => `<span><i style="background:${cor(k)}"></i>${esc(nomes(k))} ${esc(kit.compacto(v).replace(/^R\$\s?/, ''))}</span>`)
+                .concat(vidasRamos.map(([k, n]) => `<span><i style="background:${cor(k)}"></i>${esc(nomes(k))} ${n} ${n === 1 ? 'vida' : 'vidas'}</span>`)).join('');
+            compo = `${barra}<div class="rz-hl-leg">${leg}</div>`;
+        }
+    }
+    // v1.1.0 (E4a) — o resultado do ano entra no herói, comparado com o ano anterior em duas barras com o valor (UXR-58 v1.7.0)
+    let res = '';
+    if (d && !contagem && (d.temResumo || d.resultado)) {
+        const cmp = d.resultadoAnt == null ? '' : kit.comparar(d.resultado, d.resultadoAnt);
+        const mil = v => esc(kit.compacto(v).replace(/^R\$\s?/, ''));
+        const mx = Math.max(Math.abs(d.resultado), Math.abs(d.resultadoAnt || 0)) || 1;
+        const barra = (a, v, cls) => `<div><span>${a}</span><i class="${cls}" style="width:${Math.max(4, Math.abs(v) / mx * 100).toFixed(0)}%"></i><b>${mil(v)}</b></div>`;
+        const barras = d.resultadoAnt == null ? '' : `<div class="rz-hl-v25">${barra(ano - 1, d.resultadoAnt, 'rz-hl-ant')}${barra(ano, d.resultado, d.resultado < 0 ? 'rz-hl-neg' : '')}</div>`;
+        res = `<div class="rz-heroi-res rz-hl-res"><div class="rz-tq" role="button" tabindex="0" data-rz-compo aria-label="Ver a composição do resultado"><small>Resultado do ano</small><b>${esc(kit.compacto(d.resultado))}</b>${cmp}</div>${barras}</div>`;
+    }
     return `<div class="rz-heroi rz-hl-heroi"${d ? '' : ' aria-busy="true"'}>
         <div class="rz-heroi-top">
             <div class="rz-heroi-ano">
@@ -91,10 +123,10 @@ export function heroiLeve(d, kit) {
             </div>
             <button type="button" class="rz-heroi-exp" onclick="abrirResultadosExportar()" aria-label="Exportar"><svg data-lucide="share"></svg></button>
         </div>
-        <small>${esc(kit.nomeRecorte)}</small>
+        <small>${rotulo}</small>
         <b class="rz-heroi-pat">${valor}</b>
-        ${d && !contagem ? `<small>${q} ${esc(un(q))}${d.vidas && !kit.ramoInfo ? ` e ${d.vidas} ${d.vidas === 1 ? 'vida' : 'vidas'}` : ''}${pilulas ? ` em ${Object.keys(d.qtdPorRamo).length} ${Object.keys(d.qtdPorRamo).length === 1 ? 'ramo' : 'ramos'}` : ''}</small>` : ''}
-        ${pilulas ? `<div class="rz-hl-pilulas">${pilulas}</div>` : ''}
+        ${compo}
+        ${res}
     </div>`;
 }
 
@@ -102,19 +134,23 @@ export function cardsLeves(d, kit) {
     return [cardResultado(d, kit), cardProximos(d, kit), cardContratos(d, kit)].filter(Boolean);
 }
 
+// v1.1.0 (E4a) — números sem caixa, cada um com a comparação, valores compactos; colunas com o valor de cada mês
+const nums = cels => `<div class="rz-hl-nums">${cels.join('')}</div>`;
+const cel = (rot, val, extra = '', cls = '') => `<div><small>${rot}</small><b${cls ? ` class="${cls}"` : ''}>${val}</b>${extra}</div>`;
+
 function cardResultado(d, kit) {
     if (!d.temResumo && !d.meses.some(Boolean)) return '';
-    const { moeda, esc } = kit;
+    const { esc } = kit;
+    const c = v => esc(kit.compacto(v).replace(/^R\$\s?/, ''));
     const entrou = d.resultado + d.saidas;
-    const cmp = d.resultadoAnt == null ? '' : kit.comparar(d.resultado, d.resultadoAnt);
+    const entrouAnt = d.resultadoAnt == null || d.saidasAnt == null ? null : d.resultadoAnt + d.saidasAnt;
     return `<div class="rz-card rz-hl-card">
-        <h3 class="rz-plain-title">Resultado do ano · ${kit.ano}</h3>
-        <div class="rz-hl-3">
-            <div><small>Entrou</small><b>${esc(moeda(entrou))}</b></div>
-            <div><small>Saiu</small><b class="rz-neg">${esc(moeda(d.saidas))}</b></div>
-            <div class="rz-tq" role="button" tabindex="0" data-rz-compo aria-label="Ver a composição do resultado"><small>Resultado</small><b${d.resultado < 0 ? ' class="rz-neg"' : ''}>${esc(moeda(d.resultado))}</b></div>
-        </div>
-        ${cmp}
+        <div class="rz-hl-h"><h3 class="rz-plain-title">Entradas e saídas</h3><span>R$ · ${kit.ano}</span></div>
+        ${nums([
+            cel('Entrou', c(entrou), entrouAnt == null ? '' : kit.comparar(entrou, entrouAnt)),
+            cel('Saiu', c(d.saidas), d.saidasAnt == null ? '' : kit.comparar(d.saidas, d.saidasAnt, { bom: 'desce' })),
+            `<div class="rz-tq" role="button" tabindex="0" data-rz-compo aria-label="Ver a composição do resultado"><small>Resultado</small><b${d.resultado < 0 ? ' class="rz-neg"' : ''}>${c(d.resultado)}</b>${d.resultadoAnt == null ? '' : kit.comparar(d.resultado, d.resultadoAnt)}</div>`,
+        ])}
         ${d.meses.some(Boolean) ? kit.colunas(d.meses) : ''}
     </div>`;
 }
@@ -123,17 +159,17 @@ function cardProximos(d, kit) {
     const f = d.fluxo;
     if (!f || (!num(f.a_receber) && !num(f.a_pagar) && !(f.itens || []).length)) return '';
     const { moeda, esc } = kit;
+    const entra = num(f.a_receber), sai = num(f.a_pagar), saldo = entra - sai, tot = entra + sai;
     const itens = (f.itens || []).slice(0, 3).map(i => {
-        const sai = i.dir === 'saida';
-        return `<div class="rz-hl-linha"><span>${esc(i.descricao || (sai ? 'Pagamento' : 'Recebimento'))}<small>vence ${esc(diaMes(i.dia))}</small></span><b class="${sai ? 'rz-neg' : 'rz-hl-pos'}">${sai ? '− ' : ''}${esc(moeda(i.valor))}</b></div>`;
+        const s = i.dir === 'saida';
+        return `<div class="rz-hl-linha"><span>${esc(i.descricao || (s ? 'Pagamento' : 'Recebimento'))}<small>vence ${esc(diaMes(i.dia))}</small></span><b class="${s ? '' : 'rz-hl-pos'}">${s ? '−' : ''}${esc(moeda(i.valor))}</b></div>`;
     }).join('');
-    const todo = kit.ramoInfo || kit.varios ? ' <small class="rz-hl-etq">todo o patrimônio</small>' : '';
+    const todo = kit.ramoInfo || kit.varios ? 'todo o patrimônio' : 'R$';
+    const barra = tot > 0 ? `<div class="rz-hl-bar"><i class="rz-hl-in" style="width:${(entra / tot * 100).toFixed(1)}%"></i><i class="rz-hl-out" style="width:${(sai / tot * 100).toFixed(1)}%"></i></div>` : '';
     return `<div class="rz-card rz-hl-card">
-        <h3 class="rz-plain-title">Próximos 30 dias${todo}</h3>
-        <div class="rz-hl-2">
-            <div><small>A receber</small><b class="rz-hl-pos">${esc(moeda(f.a_receber))}</b></div>
-            <div><small>A pagar</small><b class="rz-neg">${esc(moeda(f.a_pagar))}</b></div>
-        </div>
+        <div class="rz-hl-h"><h3 class="rz-plain-title">Caixa · 30 dias</h3><span>${todo}</span></div>
+        ${nums([cel('Entra', esc(moeda(entra)), '', 'rz-hl-pos'), cel('Sai', esc(moeda(sai)), '', 'rz-neg'), cel('Saldo', esc(moeda(saldo)), '', saldo < 0 ? 'rz-neg' : '')])}
+        ${barra}
         ${itens}
     </div>`;
 }
@@ -142,11 +178,12 @@ function cardContratos(d, kit) {
     const c = d.contagem, { esc } = kit;
     const contratos = num(c.contratos) + num(c.usos);
     if (!contratos && !num(c.controles) && !num(c.documentos) && !d.eventos.length) return '';
-    const caixa = (n, rot) => n == null ? '' : `<div><b>${n}</b><small>${rot}</small></div>`;
-    const evs = d.eventos.slice(0, 3).map(e => `<div class="rz-hl-ev"><span class="rz-hl-dia">${esc(diaMes(e.data))}</span><span>${esc(e.titulo)}${e.sub ? `<small>${esc(e.sub)}</small>` : ''}</span></div>`).join('');
+    const pe = [contratos ? `${contratos} contratos e usos` : '', num(c.controles) ? `${c.controles} controles` : '', c.documentos ? `${c.documentos} documentos` : ''].filter(Boolean).join(' · ');
+    const cor = e => e.ramo ? `var(--ramo-cor-${e.ramo}, var(--sage))` : 'var(--sage)';
+    const evs = d.eventos.slice(0, 3).map(e => `<div class="rz-hl-ev"><span class="rz-hl-dia">${esc(diaMes(e.data))}</span><i class="rz-hl-pt" style="background:${cor(e)}"></i><span>${esc(e.titulo)}${e.sub ? `<small>${esc(e.sub)}</small>` : ''}</span></div>`).join('');
     return `<div class="rz-card rz-hl-card">
-        <h3 class="rz-plain-title">Contratos e controles</h3>
-        <div class="${c.documentos == null ? 'rz-hl-2' : 'rz-hl-3'} rz-hl-caixas">${caixa(contratos, 'contratos e usos ativos')}${caixa(c.controles, 'itens de controle')}${caixa(c.documentos, 'documentos no cofre')}</div>
-        ${d.eventos.length ? `<p class="rz-desc">Próximos eventos · ${d.eventos.length} nos próximos 30 dias</p>${evs}` : ''}
+        <div class="rz-hl-h"><h3 class="rz-plain-title">Próximos eventos</h3><span>${d.eventos.length ? `${d.eventos.length} em 30 dias` : 'nada em 30 dias'}</span></div>
+        ${evs}
+        ${pe ? `<p class="rz-hl-pe">${esc(pe)}</p>` : ''}
     </div>`;
 }
