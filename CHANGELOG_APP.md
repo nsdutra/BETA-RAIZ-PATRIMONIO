@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.39) — raiz.css 1.47.0 e tailwind-raiz 1.1.0: escala de letras menor (18 · 15 · 13 · 12,5 · 12 e 10,5 só
+nos rótulos de gráfico; dem e1736e90, etapa E2). Só o ?v= dos dois CSS muda aqui.
+------------------------------------------------------------------
+Versões anteriores (v1.499.38 … v1.499.38): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.38) — import map: financeiro 1.121.0 e holerite 1.0.0 (novo): holerite do contrato CLT em Recebimentos, com
 o líquido e os itens; descontos fora de Saídas; conciliação do holerite (dem 99d623d6).
 ------------------------------------------------------------------

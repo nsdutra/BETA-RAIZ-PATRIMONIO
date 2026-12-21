@@ -1,8 +1,14 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.41.0 (19/12/2026 — card Previdência e FGTS no Raio-X de Investimentos)
+// VERSÃO: Beta v2.42.0 (21/12/2026 — molde dos cards do Raio-X, etapa E4b)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.42.0) (21/12/2026, sessão 20261221-0010-cards-e4b, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0
+//   etapa E4b e DE_PARA_CARDS_RAIZ v1.4.0) — RAIO-X: Resultado por ramo sem a frase, a legenda e a nota (a nota só quando a soma não
+//   fecha), uma barra por ramo do tamanho do resultado na cor do ramo (vermelha quando é custo) e o custo da Família comparado pelo
+//   custo ("+6% no custo", não mais "−6%"); percentuais com vírgula (6,4%); Dependência de locatário com os 3 maiores + outros, sem o
+//   selo "Concentrada" (o vermelho já diz) e valores compactos; Performance sem Resultado líquido e Patrimônio, que estão no herói.
+//   Versão anterior: 2.41.0
 // NOVIDADES (Beta v2.41.0) (19/12/2026, sessão 20261219-0100-aposentadoria-p1, demanda 99d623d6; PLANO_EXECUCAO_P1_APOSENTADORIA_RAIZ v1.1.0,
 //   de acordo do Nicola 19/12 00:58) — card Previdência e FGTS (ramo.investimentos.previdencia) no Raio-X de Investimentos e nos
 //   favoritos: total, barras por tipo (FGTS, Fundo de pensão, PGBL/VGBL) e os planos com conta e "libera aos". Dados do bloco
@@ -177,20 +183,11 @@
 //   — Herói de Todo o patrimônio diz "Todo o patrimônio" (era "Patrimônio sob gestão").
 //   — No ramo Imóveis voltam os cards da carteira de imóveis: contratos por índice, concentração, reajustes
 //     e revisional (são de contrato de locação, logo de imóvel). Resultado mês a mês e por grupo esperam a F23.
-// Versão anterior: Beta v2.7.0
-// -----------------------------------------------------------------
-// NOVIDADES (Beta v2.7.0) — sessão 20261008-1231-pessoas-ativos; fichas F21/F22 ("De acordo" do Nicola 10/10 02:52):
-//   — O ramo sai do herói: quem escolhe é a lente do cabeçalho do app (index.html), e o Hoje recebe o ramo e o
-//     cadastro dele (ativo_ramos: nome, unidade, soma valor, tem uso). Em Todo o patrimônio o herói e os cards são
-//     os de sempre, sem seletor.
-//   — Num ramo, o herói mostra o valor e a quantidade do ramo (ou só a quantidade, quando o ramo não soma valor,
-//     como as vidas da Família) e, se o ramo tem uso, Todos · Comercial · Uso próprio. Os cards de Resultados
-//     ficam em Todo o patrimônio: as funções de resultado ainda não recortam por ramo (F23).
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.6.0 … v2.6.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.7.0 … v2.7.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.41.0';
+export const VERSAO = '2.42.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
@@ -223,7 +220,7 @@ function mesAnoCurto(iso) {
 }
 const NOMES_MES_LONGO = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
-function pctFmt(v) { return v == null ? '—' : `${v}%`; }
+function pctFmt(v) { return v == null ? '—' : `${Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`; } // v2.42.0 — vírgula (era 6.4%)
 
 // v1.5.0 (demanda 8ac32623) — "Patrimônio" em milhões (mesmo padrão
 // compacto "R$ 41,9 mi" que a Visão Geral já usa em formatarValorCompacto,
@@ -1346,6 +1343,9 @@ function montarResultadoPorRamo(pr, opc = {}) { // v2.24.0 — opc: { rotuloTot,
     const ramos = pr.ramos, g = pr.geral || {}, c = pr.consolidado || {};
     const escala = Math.max(1, ...ramos.flatMap(r => [Number(r.receita) || 0, Number(r.despesa) || 0]));
     const larg = v => Math.max(0, Math.min(100, (Number(v) || 0) / escala * 100)).toFixed(1);
+    // v2.42.0 (E4a/b) — uma barra só, do tamanho do resultado, na cor do ramo (vermelha quando é custo)
+    const escR2 = Math.max(1, ...ramos.map(r => Math.abs(Number(r.resultado) || 0)));
+    const largR = v => Math.max(2, Math.min(100, Math.abs(Number(v) || 0) / escR2 * 100)).toFixed(1);
     const corte = filtro.ano === ANO_ATUAL ? `jan–${MES_CURTO_IND[new Date().getMonth()]} ${filtro.ano}` : String(filtro.ano);
     const un = (r, q) => Number(q) === 1 ? (r.unidade_singular || 'ativo') : (r.unidade_plural || 'ativos');
     const linhas = ramos.map(r => {
@@ -1359,8 +1359,8 @@ function montarResultadoPorRamo(pr, opc = {}) { // v2.24.0 — opc: { rotuloTot,
         return `<button type="button" class="rz-rr" onclick="escolherGeralRamo('${cod}')" aria-label="Abrir ${escR(r.nome)}">
             <span class="rz-rr-pt" style="background:var(--ramo-cor-${cod}, var(--sage))"></span>
             <span class="rz-rr-nm">${escR(r.nome)}<small>${escR(sub)}</small></span>
-            <span class="rz-rr-vl${res < 0 ? ' rz-neg' : ''}">${moedaCurta(res)}<small>${vlSub}</small>${r.meta && r.meta.ate_mes != null ? comparar(res, r.meta.ate_mes, { rotulo: 'vs meta' }) : comparar(res, r.anterior?.resultado, { rotulo: 'vs ' + (filtro.ano - 1) })}</span>
-            <span class="rz-rr-bars"><span><i class="rz-rr-rec" style="width:${larg(r.receita)}%"></i></span><span><i class="rz-rr-desp" style="width:${larg(r.despesa)}%"></i></span></span>
+            <span class="rz-rr-vl${res < 0 ? ' rz-neg' : ''}">${moedaCurta(res)}<small>${vlSub}</small>${r.meta && r.meta.ate_mes != null ? comparar(res, r.meta.ate_mes, { rotulo: 'vs meta' }) : (r.soma_valor === false && res < 0 && r.anterior?.resultado != null ? comparar(-res, -r.anterior.resultado, { bom: 'desce', rotulo: 'no custo vs ' + (filtro.ano - 1) }) : comparar(res, r.anterior?.resultado, { rotulo: 'vs ' + (filtro.ano - 1) }))}</span>
+            <span class="rz-rr-bars"><span><i style="width:${largR(res)}%;background:${res < 0 ? 'var(--danger)' : `var(--ramo-cor-${cod}, var(--sage))`}"></i></span></span>
         </button>`;
     }).join('');
     const gRes = Number(g.resultado) || 0;
@@ -1379,10 +1379,8 @@ function montarResultadoPorRamo(pr, opc = {}) { // v2.24.0 — opc: { rotuloTot,
     const nota = opc.nota || (pr.soma_ok ? 'A soma das linhas é igual ao Consolidado e ao resultado do herói.' : 'A soma das linhas não fechou com o Consolidado: avise o suporte.');
     return `<div class="rz-card rz-ck">
         <div class="rz-card-h"><h3>Resultado por ramo</h3><span class="rz-sub">${corte}</span></div>
-        <p class="rz-desc">Receita, despesa e resultado de cada ramo. Toque para abrir a lente.</p>
-        <div class="rz-rr-leg"><span><i class="rz-rr-rec"></i>receita</span><span><i class="rz-rr-desp"></i>despesa</span></div>
         ${linhas}${linhaGeral}${linhaTot}
-        <p class="rz-desc rz-ck-nota">${nota} Família e Outros bens mostram o custo, sem margem.</p>
+        ${opc.nota || !pr.soma_ok ? `<p class="rz-desc rz-ck-nota">${nota}</p>` : ''}
     </div>`;
 }
 
@@ -1908,8 +1906,8 @@ function montarContratosPorIndice(r) {
 function montarConcentracao(linhas) {
     if (!linhas || !linhas.length) return '';
     const total = linhas.reduce((s, l) => s + Number(l.valor_ano || 0), 0);
-    const principais = linhas.slice(0, 6);
-    const resto = linhas.slice(6);
+    const principais = linhas.slice(0, 3); // v2.42.0 — 3 maiores + outros (era 6)
+    const resto = linhas.slice(3);
     const restoValor = resto.reduce((s, l) => s + Number(l.valor_ano || 0), 0);
     const restoPct = total > 0 ? Math.round((restoValor / total) * 1000) / 10 : 0;
     const concentrada = principais.some(l => l.concentrado);
@@ -1925,7 +1923,7 @@ function montarConcentracao(linhas) {
         <div style="margin-bottom:10px">
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:var(--fs-sec,12.5px);margin-bottom:3px">
                 <b style="font-weight:600;color:${l.concentrado ? 'var(--danger)' : 'var(--ink)'};flex:1;min-width:0">${rzEsc(l.locatario || '—')}</b>
-                <span style="color:${l.concentrado ? 'var(--danger)' : 'var(--muted)'};flex:none;white-space:nowrap">${l.percentual_pct}% · ${formatarMoedaBR(l.valor_ano, { semCentavos: true })}</span>
+                <span style="color:${l.concentrado ? 'var(--danger)' : 'var(--muted)'};flex:none;white-space:nowrap">${fmtNum(l.percentual_pct, 1)}% · ${moedaCurta(l.valor_ano)}</span>
             </div>
             <div class="rz-prog"><i style="width:${Math.min(100, l.percentual_pct)}%;${l.concentrado ? 'background:var(--danger)' : ''}"></i></div>
         </div>`).join('');
@@ -1933,13 +1931,13 @@ function montarConcentracao(linhas) {
         <div>
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:var(--fs-sec,12.5px);margin-bottom:3px">
                 <b style="font-weight:600;color:var(--muted);flex:1;min-width:0">Outros ${resto.length} locatário${resto.length > 1 ? 's' : ''}</b>
-                <span style="color:var(--muted);flex:none;white-space:nowrap">${restoPct}% · ${formatarMoedaBR(restoValor, { semCentavos: true })}</span>
+                <span style="color:var(--muted);flex:none;white-space:nowrap">${fmtNum(restoPct, 1)}% · ${moedaCurta(restoValor)}</span>
             </div>
             <div class="rz-prog"><i style="width:${Math.min(100, restoPct)}%;background:var(--sage)"></i></div>
         </div>` : '';
     return `<div class="rz-card">
         <div class="rz-card-h" style="justify-content:space-between">
-            <span style="display:flex;align-items:center;gap:8px"><b>Dependência de locatário</b>${concentrada ? '<span class="rz-st rz-bad">Concentrada</span>' : ''}</span>
+            <span style="display:flex;align-items:center;gap:8px"><b>Dependência de locatário</b></span>
             ${botaoInfoCard('abrirInfoConcentracao()')}
         </div>
         <div style="margin-top:10px">${rows}${rowOutros}</div>
@@ -2213,10 +2211,9 @@ function montarPerformanceGrid(perf) {
     const kv = (r, v) => `<div><small>${r}</small><b>${v}</b></div>`;
     const familia = filtro.contexto === 'familia';
     const linhas = [
-        kv('Resultado líquido', formatarMoedaBR(perf.resultado_liquido || 0, { semCentavos: true })),
+        // v2.42.0 — Resultado líquido e Patrimônio saem: já estão no herói
         familia ? '' : kv('Rentabilidade', pctFmt(perf.rentabilidade_pct)),
-        kv('Receita do ano', formatarMoedaBR(perf.receita_ano || 0, { semCentavos: true })),
-        kv('Patrimônio', formatarPatrimonioCompacto(perf.patrimonio)),
+        kv('Receita do ano', moedaCurta(perf.receita_ano || 0)),
         kv('Tempo médio alugado', perf.dias_alugado_medio != null ? `${Math.round(perf.dias_alugado_medio)} dias` : '—'),
         kv('Tempo médio vago', perf.dias_vago_medio != null ? `${Math.round(perf.dias_vago_medio)} dias` : '—'),
         kv('Tributos', formatarMoedaBR(perf.tributos || 0, { semCentavos: true })),
