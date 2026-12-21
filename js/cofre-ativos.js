@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.183.0 · 20/12/2026
+// Versão: 1.183.1 · 20/12/2026
+//
+// v1.183.1 (20/12/2026, sessão 20261220-2315-patrimonio-sem-emp, demanda 6380d824; PROTOTIPO_AGRUPAMENTO_LISTAS v1.3.0 aba
+//   Patrimônio, Nicola 20/12 23:14 "Faça apenas item 1") — bem sem empreendimento fica direto no ramo, sem o cabeçalho
+//   "Sem empreendimento" (no fim do ramo, como antes). Nada mais muda. Versão anterior: 1.183.0
 //
 // v1.183.0 (20/12/2026, sessão 20261220-2210-aposentadoria-p2a, demanda 99d623d6; PLANO_EXECUCAO_P2_TRABALHO_CLT_RAIZ v1.1.0, de acordo do
 //   Nicola 20/12 22:09 "Pode") — no "novo contrato" do bem, tipo com formulário por catálogo fora de Investimentos (contratos de
@@ -20,15 +24,11 @@
 // v1.180.0 (19/12/2026, sessão 20261219-2110-veiculo-km, demanda e6e83aa1; de acordo do Nicola 19/12 15:08) — no Resumo do veículo
 // (carro, moto, caminhão…) entra o card "Quilometragem" do módulo novo js/veiculo-km.js: leituras de km como medição, média por mês e
 // por ano, km no ano, próxima revisão por km e "Registrar km". Aqui só a chamada (o módulo desenha). Versão anterior: 1.179.2
-//
-// v1.179.2 (19/12/2026, sessão 20261219-1500-usos-veiculo, demanda e6e83aa1; de acordo do Nicola 19/12 14:57 "Uso ok, ajustar") — o pé da
-// barra de Usos só mostra "Ocupação" em imóvel ou em bem que já teve uso por contrato (locação): no carro em uso próprio o "0%" não
-// dizia nada. Versão anterior: 1.179.1
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.179.1 … v1.179.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.179.2 … v1.179.2): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.183.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.183.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -941,7 +941,7 @@ export function renderAtivosLista(filtroTipo = '', filtroTexto = '') {
         const g = {};
         l.forEach(a => { const k = nomeEmp(a) || SEM_EMP; (g[k] = g[k] || []).push(a); });
         const ks = Object.keys(g).sort((x, y) => x === SEM_EMP ? 1 : y === SEM_EMP ? -1 : x.localeCompare(y, 'pt-BR'));
-        return ks.length === 1 && ks[0] === SEM_EMP ? [{ nome: null, itens: l }] : ks.map(k => ({ nome: k, itens: g[k] }));
+        return ks.map(k => ({ nome: k === SEM_EMP ? null : k, itens: g[k] })); // v1.183.1 — sem empreendimento: direto no ramo, sem cabeçalho
     };
     // v1.124.0 (item 44, opção A do PROTOTIPO_PATRIMONIO_RAMOS_RAIZ v1.0.0, Nicola 19/10 12:44) — em Todo o patrimônio, um grupo
     // por ramo com o card que estava no Hoje: ícone do ramo, nome, "Ver só ›" e Valor (ou Vidas) · quantidade · Alertas; logo

@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.32) — import map: cofre-ativos 1.182.0 e raiz.css 1.46.0 (Patrimônio: empreendimento abre e fecha;
+acima de 13 bens, 12 e "Ver os outros N"; dem 6380d824).
+------------------------------------------------------------------
+Versões anteriores (v1.499.31 … v1.499.31): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.31) — import map: cofre-controles 1.103.0 e raiz.css 1.45.0 (aba Controles do bem em cartões a
 partir de 4 grupos; o cartão abre a lista por Quando; dem 6380d824).
 ------------------------------------------------------------------
