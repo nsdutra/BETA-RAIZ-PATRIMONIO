@@ -1,6 +1,11 @@
 // ============================================================================
 // investimentos-rv-dia.js — Raiz Patrimônio · Ramo Investimentos · renda variável no dia
-// Versão: 1.3.0 · 11/12/2026
+// Versão: 1.4.0 · 21/12/2026
+//
+// v1.4.0 (21/12/2026, sessão 20261221-0025-cards-e4d1, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0 E4, Nicola
+//   00:12 com o print do card) — molde novo no card: valores compactos (R$ 5,5 mil, sem quebrar linha), período em abas sublinhadas,
+//   mercado numa faixa sem caixas, proventos em 3 números sem caixa (não recebido em vermelho), avisos como texto, cabeçalho da
+//   tabela numa linha e o Atualizar só com o ícone. A tela ativo por ativo não muda. Versão anterior: 1.3.0
 //
 // v1.3.0 (11/12/2026, sessão 20261211-1830-rv-cotacao-agora, demanda 885410f9; relato do Nicola 11/12 18:20 "o card diz que o dia está
 //   negativo e a planilha diz positivo", de acordo 18:22 "Pode corrigir e implementar conforme sugerido") — o botão Atualizar busca antes o
@@ -24,7 +29,7 @@
 //   caíram), proventos em três números (recebido hoje, não recebido, a receber em 7 dias) e chips de diagnóstico. "Ver ativo por ativo"
 //   abre a tela cheia "Renda variável no dia" com abas FIIs · Ações, ordenação e o ativo que abre a ficha do contrato. Dados: fn_rv_dia.
 // ============================================================================
-export const VERSAO = '1.3.0';
+export const VERSAO = '1.4.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const db = () => (typeof dbAuth !== 'undefined' ? dbAuth : window.dbAuth);
@@ -72,9 +77,9 @@ function garantirCss() {
 .rd-l2{display:flex;justify-content:space-between;gap:8px;font-size:var(--fs-min);color:var(--muted)}
 .rd-bar{display:flex;height:6px;border-radius:6px;overflow:hidden;margin:6px 0 4px;background:var(--tile)}.rd-bar i{display:block;height:100%}
 .rd-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
-.rd-g3 div{background:var(--tile);border-radius:var(--r-md,12px);padding:8px}.rd-g3 b{display:block;font-size:var(--fs-corpo)}.rd-g3 span{font-size:var(--fs-min);color:var(--muted)}
+.rd-g3{border-top:1px solid var(--line);padding-top:8px}.rd-g3 div{min-width:0}.rd-g3 b{display:block;font-size:var(--fs-card);font-weight:600;white-space:nowrap}.rd-g3 small{display:block;font-size:var(--fs-sec);color:var(--muted)}
 .rd-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.rd-chip{font-size:var(--fs-min);border-radius:var(--r-pill);padding:4px 10px;background:var(--warning-bg);color:var(--warning)}.rd-chip.rd-n{background:var(--danger-bg);color:var(--danger)}
+.rd-chips{gap:2px 12px}.rd-chip{font-size:var(--fs-sec);color:var(--warning)}.rd-chip.rd-n{color:var(--danger)}
 .rd-mais{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;margin-top:12px;padding-top:12px;border:0;border-top:1px solid var(--line);background:none;color:var(--sprout);font-weight:600;font-size:var(--fs-corpo);min-height:44px}
 #rz-rvdia{position:fixed;inset:0;z-index:80;background:var(--paper);display:flex;flex-direction:column}
 #rz-rvdia .rd-top{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line)}
@@ -89,11 +94,11 @@ function garantirCss() {
 #rz-rvdia .rd-vl{text-align:right}#rz-rvdia .rd-vl b{display:block;font-size:var(--fs-corpo)}#rz-rvdia .rd-vl span{font-size:var(--fs-min)}
 #rz-rvdia .rd-tg{display:inline-block;font-size:var(--fs-min);border-radius:var(--r-pill);padding:1px 7px;margin-left:6px;background:var(--tile);color:var(--muted)}
 #rz-rvdia .rd-tg.rd-n{background:var(--danger-bg);color:var(--danger)}#rz-rvdia .rd-tg.rd-ia{background:var(--warning-bg);color:var(--warning)}
-.rd-per{display:flex;gap:6px;margin:2px 0 8px}.rd-per button{flex:1;min-height:36px;border:1px solid var(--line);background:var(--card);border-radius:var(--r-pill);font-size:var(--fs-min);color:var(--ink)}
-.rd-per button.rz-on{background:var(--pine);border-color:var(--pine);color:var(--card)}
+.rd-per{display:flex;gap:16px;margin:2px 0 8px;border-bottom:1px solid var(--line)}.rd-per button{min-height:36px;border:0;border-bottom:2px solid transparent;background:none;padding:0 2px;font-size:var(--fs-corpo);font-weight:600;color:var(--muted)}
+.rd-per button.rz-on{color:var(--ink);border-bottom-color:var(--ramo-acc,var(--sprout))}
 .rd-mk{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px}
-.rd-mk div{flex:none;background:var(--tile);border-radius:var(--r-md,12px);padding:6px 10px;min-width:84px}.rd-mk b{display:block;font-size:var(--fs-corpo)}.rd-mk span{font-size:var(--fs-min);color:var(--muted)}
-.rd-tb{width:100%;border-collapse:collapse;font-size:var(--fs-min)}.rd-tb th{font-weight:500;color:var(--muted);text-align:right;padding:4px 2px}.rd-tb th:first-child{text-align:left}
+.rd-mk{gap:14px}.rd-mk div{flex:none}.rd-mk b{display:block;font-size:var(--fs-corpo);font-weight:600}.rd-mk span{font-size:var(--fs-sec);color:var(--muted)}
+.rd-tb{width:100%;border-collapse:collapse;font-size:var(--fs-sec);font-variant-numeric:tabular-nums}.rd-tb td small{white-space:nowrap}.rd-tb td{padding-left:6px}.rd-tb td:first-child{padding-left:2px}.rd-tb th{white-space:nowrap}.rd-tb th{font-weight:500;color:var(--muted);text-align:right;padding:4px 2px}.rd-tb th:first-child{text-align:left}
 .rd-tb td{padding:7px 2px;border-top:1px solid var(--line);text-align:right;vertical-align:top}.rd-tb td:first-child{text-align:left;font-weight:600}
 .rd-tb td small{display:block;font-weight:400;color:var(--muted)}.rd-tb tr.rd-sub td{border-top:0;padding-top:0}.rd-tb tr.rd-sub td:first-child{font-weight:400;padding-left:10px}.rd-tb tr.rd-tot td{font-weight:700}`;
     s.textContent += `.rd-atu{margin-left:auto;display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);color:var(--pine);font-size:var(--fs-min);font-weight:600}
@@ -180,18 +185,32 @@ function desenharCard(el) {
     if (dg.abaixo_pm) chips.push(`<span class="rd-chip">${dg.abaixo_pm} abaixo do preço médio</span>`);
     const semCot = Object.values(ult.classes || {}).reduce((t, c) => t + (c.sem_cotacao || 0), 0);
     if (semCot) chips.push(`<span class="rd-chip">${semCot} sem cotação</span>`);
-    const quando = comparacao() + (ult.em ? ` · atualizado ${diaHora(ult.em)}` : '');   // v1.3.0
-    el.innerHTML = `<div class="rz-card-h"><h3>Renda variável hoje</h3><button type="button" class="rd-atu" data-rd-atualizar aria-label="Atualizar a renda variável"><svg data-lucide="refresh-cw"></svg> Atualizar</button></div>
+    const quando = comparacao().replace('pregão de ', 'pregão ').replace(' contra ', ' × ') + (ult.em ? ` · atualizado ${diaHora(ult.em)}` : '');   // v1.4.0 — mais curto
+    // v1.4.0 (E4d) — molde novo: valores compactos (sem quebrar linha), período em abas sublinhadas, mercado numa faixa sem caixas,
+    // proventos em 3 números sem caixa e o botão Atualizar só com o ícone
+    const curto = (v) => { const n = Number(v) || 0, a = Math.abs(n), s = n < 0 ? '−' : ''; return s + 'R$ ' + (a >= 1e6 ? br(a / 1e6, 2) + ' mi' : a >= 1e4 ? br(a / 1e3, 0) + ' mil' : a >= 1e3 ? br(a / 1e3, 1) + ' mil' : br(a, 0)); };
+    const curtoU = (v) => curto(v).replace('R$', 'US$');
+    const curtoS = (v, u) => (Number(v) > 0 ? '+' : '') + (u ? curtoU(v) : curto(v));
+    const linhaC = (nome, c, opt = {}) => {
+        if (!c?.n) return '';
+        const p = c.periodos?.[per] || {};
+        return `<tr class="${opt.cls || ''}"><td>${esc(nome)}${opt.sub === false ? '' : `<small>${opt.usd ? curtoU(c.valor) : curto(c.valor)}${opt.n === false ? '' : ' · ' + c.n}</small>`}</td>
+          <td class="${cor(p.var)}">${pctOu(p.pct)}<small>${p.var != null ? curtoS(p.var, opt.usd) : ''}</small></td>
+          <td class="${cor(c.acum_rs)}">${pctOu(c.acum_pct)}<small>${curtoS(c.acum_rs, opt.usd)}</small></td>
+          <td class="${cor(c.tir)}">${c.tir != null ? br(c.tir, 1) + '%' : '—'}</td>
+          <td>${c.dy_pm != null ? br(c.dy_pm, 1) + '%' : '—'}<small>${c.dy_vm != null ? br(c.dy_vm, 1) + '%' : ''}</small></td></tr>`;
+    };
+    el.innerHTML = `<div class="rz-card-h"><h3>Renda variável hoje</h3><button type="button" class="rd-atu" data-rd-atualizar aria-label="Atualizar a renda variável"><svg data-lucide="refresh-cw"></svg></button></div>
       <p class="rd-quando">${esc(quando)}</p>
       ${botoesPer()}
       ${mercado ? `<div class="rd-mk">${mercado}</div>` : ''}
-      <table class="rd-tb"><thead><tr><th></th><th>No período</th><th>Acumulado<br>s/ PM</th><th>TIR a.a.</th><th>DY 12m<br>PM · VM</th></tr></thead><tbody>
-        ${linha('Ações', rs.acao)}${linha('FIIs', rs.fii)}
-        ${rs.exterior?.n ? linha('Exterior em US$', rs.exterior, { usd: true }) + linha('em R$', rs.exterior_brl, { cls: 'rd-sub', n: false }) : ''}
-        ${linha('Total', rs.total, { cls: 'rd-tot' })}</tbody></table>
-      <div class="rd-g3"><div><b class="rd-up">${brl(pv.recebido_hoje)}</b><span>recebido hoje</span></div>
-        <div><b class="${pv.nao_recebido ? 'rd-warn' : ''}">${brl(pv.nao_recebido)}</b><span>não recebido${pv.nao_recebido_n ? ` (${pv.nao_recebido_n})` : ''}</span></div>
-        <div><b>${brl(pv.a_receber_7d)}</b><span>a receber em 7 dias</span></div></div>
+      <table class="rd-tb"><thead><tr><th></th><th>Período</th><th title="Acumulado sobre o preço médio">Acum.</th><th>TIR</th><th title="DY 12 meses: sobre o PM e, embaixo, sobre o valor de mercado">DY</th></tr></thead><tbody>
+        ${linhaC('Ações', rs.acao)}${linhaC('FIIs', rs.fii)}
+        ${rs.exterior?.n ? linhaC('Exterior', rs.exterior, { usd: true }) + linhaC('em R$', rs.exterior_brl, { cls: 'rd-sub', n: false }) : ''}
+        ${linhaC('Total', rs.total, { cls: 'rd-tot' })}</tbody></table>
+      <div class="rd-g3"><div><small>Recebido hoje</small><b>${curto(pv.recebido_hoje)}</b></div>
+        <div><small>Não recebido${pv.nao_recebido_n ? ` · ${pv.nao_recebido_n}` : ''}</small><b class="${pv.nao_recebido ? 'rd-dn' : ''}">${curto(pv.nao_recebido)}</b></div>
+        <div><small>A receber 7 dias</small><b>${curto(pv.a_receber_7d)}</b></div></div>
       ${chips.length ? `<div class="rd-chips">${chips.join('')}</div>` : ''}
       <button type="button" class="rd-mais" data-rd-abrir>Ver ativo por ativo<svg data-lucide="chevron-right" style="width:16px;height:16px"></svg></button>`;
     el.querySelectorAll('[data-rd-per]').forEach(b => b.addEventListener('click', () => { per = b.dataset.rdPer; desenharCard(el); }));

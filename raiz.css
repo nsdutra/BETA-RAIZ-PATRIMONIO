@@ -1,6 +1,9 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.50.0 · 21/12/2026
+   Versão: 1.51.0 · 21/12/2026
+
+   v1.51.0 (21/12/2026, sessão 20261221-0025-cards-e4d1, demanda e1736e90, E4d) — Exposição ao FGC (.rz-fgc-li, .rz-fgc-bar com o
+   traço do limite) e "Mostrar menos" no card longo aberto (.rz-hl-menos, no fim do card). Versão anterior: 1.50.0
 
    v1.50.0 (21/12/2026, sessão 20261221-0005-cards-e4b2, demanda e1736e90, E4b) — RAIO-X: total do gráfico como número (.rz-res-num),
    indicadores em tabela (.rz-ind-tab), Por grupo com cabeçalho de seção (.rz-pg-sec) e barra fina (.rz-pg-bar); herói com os 4
@@ -2685,3 +2688,17 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 .rz-heroi-3.rz-q4 div { background: none; padding: 0; }
 .rz-heroi-3.rz-q4 small { white-space: normal; }
 .rz-heroi-3.rz-q4 .rz-vs { white-space: normal; overflow: visible; }
+
+/* v1.51.0 (E4d) — Exposição ao FGC e card longo que recolhe */
+.rz-fgc-li { display: block; width: 100%; padding: 8px 0 10px; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.rz-fgc-li:first-of-type { border-top: 0; }
+.rz-fgc-l1 { display: flex; align-items: baseline; gap: 8px; }
+.rz-fgc-l1 b:first-child { flex: 1; min-width: 0; font-size: var(--fs-corpo); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rz-fgc-li > small { display: block; font-size: var(--fs-sec); color: var(--muted); }
+.rz-fgc-bar { position: relative; display: block; height: 5px; border-radius: 3px; background: var(--tile); margin-top: 6px; }
+.rz-fgc-bar i { display: block; height: 100%; border-radius: 3px; background: var(--sage); }
+.rz-fgc-bar i.rz-fgc-acima { background: var(--danger); }
+.rz-fgc-bar em { position: absolute; top: -3px; width: 2px; height: 11px; margin-left: -1px; background: var(--ink); }
+.rz-fgc-p { flex: none; font-size: var(--fs-card); font-weight: 600; white-space: nowrap; }
+.rz-fgc-p.rz-neg { color: var(--danger); }
+.rz-hl-mais.rz-hl-menos { position: static; transform: none; display: block; margin: 10px auto 0; box-shadow: none; }

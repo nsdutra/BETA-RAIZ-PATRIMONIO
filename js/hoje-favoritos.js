@@ -1,8 +1,11 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/hoje-favoritos.js
-// VERSÃO: Beta v1.2.0 (10/12/2026 — até 10 favoritos, escolhidos no Raio-X)
+// VERSÃO: Beta v1.3.0 (21/12/2026 — "Ver todos os ramos" também recolhe)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v1.3.0) (21/12/2026, sessão 20261221-0025-cards-e4d1, demanda e1736e90; pedido do Nicola 21/12 00:21 "nos cards que
+//   permitirem ver mais e abrir a cortina no final, devem tb permitir recolher") — "Ver todos os ramos" fica no fim do que abriu e vira
+//   "Recolher os ramos". Versão anterior: 1.2.0
 // NOVIDADES (Beta v1.2.0) (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_HOJE_LEVE_RAIOX v1.0.0, de
 //   acordo do Nicola 10/12 08:20) — os favoritos são escolhidos no Raio-X e aparecem na Visão geral, abaixo do resumo: o app trava
 //   em 10 (LIMITE) antes de ir ao banco, e a mensagem diz onde o card vai aparecer. A função do banco não mudou. Versão anterior: 1.1.0
@@ -18,7 +21,7 @@
 //   — montarSecaoFavoritos: "Seus favoritos" no topo de Todo o patrimônio, com "Ver todos os ramos" para abrir o
 //     Resultado por ramo. Favorito de ramo desligado ou sem dado não aparece e não é apagado.
 // -----------------------------------------------------------------
-export const VERSAO = '1.2.0';
+export const VERSAO = '1.3.0';
 export const LIMITE = 10; // favoritos na Visão geral do Hoje (v1.2.0)
 
 const toast = (m, t) => { if (typeof mostrarToast === 'function') mostrarToast(m, t); };
@@ -100,7 +103,7 @@ export function montarSecaoFavoritos(codigos, porRamoHtml) {
     const cards = codigos.map(c => mapa.get(c)).filter(Boolean);
     if (!cards.length) return '';
     const todos = porRamoHtml
-        ? `<button type="button" class="rz-btn rz-btn-2 rz-hf-todos" onclick="this.nextElementSibling.hidden=false;this.remove()">Ver todos os ramos</button><div hidden>${porRamoHtml}</div>`
+        ? `<div hidden>${porRamoHtml}</div><button type="button" class="rz-btn rz-btn-2 rz-hf-todos" aria-expanded="false" onclick="const d=this.previousElementSibling;d.hidden=!d.hidden;this.textContent=d.hidden?'Ver todos os ramos':'Recolher os ramos';this.setAttribute('aria-expanded',String(!d.hidden));if(d.hidden)this.scrollIntoView({block:'nearest',behavior:'smooth'})">Ver todos os ramos</button>`
         : '';
     return `<h3 class="rz-plain-title rz-hf-titulo"><svg data-lucide="star"></svg> Seus favoritos</h3>${cards.join('')}${todos}`;
 }

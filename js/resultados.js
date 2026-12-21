@@ -1,8 +1,12 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.43.0 (21/12/2026 — molde dos cards do Raio-X, etapa E4b parte 2)
+// VERSÃO: Beta v2.44.0 (21/12/2026 — molde dos cards, Investimentos, etapa E4d lote 1)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.44.0) (21/12/2026, sessão 20261221-0025-cards-e4d1, demanda e1736e90; plano v1.1.0 E4) — Exposição ao FGC no molde
+//   novo (uma linha por banco, nome sem caixa alta, % à direita, barra fina com o traço do limite, sem placa, legenda, frase e a linha
+//   final repetida); card longo recolhido: "Mostrar tudo" vira "Mostrar menos" e recolhe de novo (Nicola 21/12 00:21).
+//   Versão anterior: 2.43.0
 // NOVIDADES (Beta v2.43.0) (21/12/2026, sessão 20261221-0005-cards-e4b2, demanda e1736e90; plano v1.1.0 E4b e DE_PARA_CARDS v1.4.0) —
 //   RAIO-X parte 2: Resultado por mês e Reajustes/Revisional com título curto e o total como número (saem a frase de conclusão e a
 //   linha da fonte); Indicadores de mercado em tabela de 3 colunas; Por grupo com o total da seção maior que as linhas, sem placa de
@@ -181,17 +185,11 @@
 //     os cards de locação e a comparação com indicadores ficam em Todo o patrimônio e Imóveis.
 //   — Família (não soma valor): herói com as vidas, e os cards Resultado mês a mês e Por grupo das despesas das vidas.
 //   — Em Todo o patrimônio, um card "Geral · sem ativo": o que foi lançado sem ativo, que não entra em ramo nenhum.
-// Versão anterior: Beta v2.8.0
-// -----------------------------------------------------------------
-// NOVIDADES (Beta v2.8.0) — sessão 20261008-1231-pessoas-ativos; pedido do Nicola 10/10 10:22:
-//   — Herói de Todo o patrimônio diz "Todo o patrimônio" (era "Patrimônio sob gestão").
-//   — No ramo Imóveis voltam os cards da carteira de imóveis: contratos por índice, concentração, reajustes
-//     e revisional (são de contrato de locação, logo de imóvel). Resultado mês a mês e por grupo esperam a F23.
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.7.0 … v2.7.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.8.0 … v2.8.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.43.0';
+export const VERSAO = '2.44.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
@@ -997,7 +995,16 @@ function limitarAltura(card) {
         if (card.querySelector(':scope > .rz-hl-mais')) return;
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'rz-hl-mais'; b.textContent = 'Mostrar tudo';
-        b.addEventListener('click', ev => { ev.stopPropagation(); card._rzAberto = true; card.classList.remove('rz-hl-longo'); b.remove(); });
+        // v2.44.0 — aberto, o botão vira "Mostrar menos" no fim do card e recolhe de novo (pedido do Nicola 21/12 00:21)
+        b.addEventListener('click', ev => {
+            ev.stopPropagation();
+            const abrir = !card._rzAberto;
+            card._rzAberto = abrir;
+            card.classList.toggle('rz-hl-longo', !abrir);
+            b.classList.toggle('rz-hl-menos', abrir);
+            b.textContent = abrir ? 'Mostrar menos' : 'Mostrar tudo';
+            if (!abrir) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        });
         card.appendChild(b);
     };
     const checar = () => requestAnimationFrame(() => { // mede depois do layout (colunas)
@@ -1473,16 +1480,18 @@ function montarCardsDoRamo(ramo, ind) {
         const LIM = 250000, fgc = ind.fgc.slice(0, 5), varios = new Set(ind.fgc.map(x => x.titular_chave)).size > 1;
         const abrirR3 = "typeof abrirRelatorioExecutivo==='function'&&!(typeof rzMostrarBloqueio==='function'&&rzMostrarBloqueio('relatorios.investimentos_fgc'))&&abrirRelatorioExecutivo('fgc')";
         const dataBR = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
+        // v2.44.0 (E4d) — uma linha por banco: nome sem caixa alta, % do limite à direita, barra fina com o traço do limite e o valor
+        // numa linha só; sai a placa de ícone, a legenda da barra, a frase de instrução e a última linha que repetia o título
+        const nomeBanco = s => { const n = String(s || ''); return n === n.toUpperCase() ? n.split(/\s+/).map(w => /^(DO|DA|DE|DOS|DAS|E)$/.test(w) ? w.toLowerCase() : w.length <= 3 ? w : w[0] + w.slice(1).toLowerCase()).join(' ') : n; };
         const corpo = fgc.map(x => {
-            const tot = Number(x.total) || 0, exc = Number(x.excesso) || 0;
-            const sub = exc > 0 ? `${moedaCurta(exc)} acima${x.excesso_ate ? ' até ' + dataBR(x.excesso_ate) : ''}` : `cabem mais ${moedaCurta(LIM - tot)}`;
-            return linha({ ic: 'landmark', tit: x.emissor_nome + (varios ? ' · ' + (x.titular_nome || '') : ''), sub: x.sem_cnpj ? sub + ' · sem CNPJ' : sub,
-                rt: `${fmtNum(x.pct, 0)}%`, rtSub: 'do limite', toque: abrirR3,
-                extra: barraBala({ pago: tot, previsto: LIM, alerta: exc > 0, marcador: tot > LIM ? LIM / tot * 100 : null,
-                    esquerda: moedaCurta(tot), direita: 'limite R$ 250 mil' }) });
-        }).join('') + linha({ ic: 'file-text', tit: 'Exposição ao FGC', sub: 'Por banco e vencimento', toque: abrirR3 });
-        push('fgc', card('Exposição ao FGC', ind.fgc.length > 5 ? `5 de ${ind.fgc.length} bancos` : '', corpo,
-            'CDB, LCI, LCA e poupança do mesmo banco, em todas as contas. Traço = limite de R$ 250 mil por CPF.'));
+            const tot = Number(x.total) || 0, exc = Number(x.excesso) || 0, pctL = Math.min(100, tot / Math.max(tot, LIM) * 100), mk = tot > LIM ? LIM / tot * 100 : 100;
+            const sub = [moedaCurta(tot), exc > 0 ? `${moedaCurta(exc)} acima${x.excesso_ate ? ' até ' + dataBR(x.excesso_ate) : ''}` : `cabem ${moedaCurta(LIM - tot)}`, x.sem_cnpj ? 'sem CNPJ' : ''].filter(Boolean).join(' · ');
+            return `<button type="button" class="rz-fgc-li" onclick="${abrirR3}">
+                <span class="rz-fgc-l1"><b>${escR(nomeBanco(x.emissor_nome) + (varios ? ' · ' + (x.titular_nome || '') : ''))}</b><b class="rz-fgc-p${exc > 0 ? ' rz-neg' : ''}">${fmtNum(x.pct, 0)}%</b></span>
+                <small>${escR(sub)}</small>
+                <span class="rz-fgc-bar"><i class="${exc > 0 ? 'rz-fgc-acima' : ''}" style="width:${pctL.toFixed(1)}%"></i><em style="left:${mk.toFixed(1)}%"></em></span></button>`;
+        }).join('');
+        push('fgc', card('Exposição ao FGC', `${ind.fgc.length > 5 ? `5 de ${ind.fgc.length} · ` : ''}limite 250 mil`, corpo));
     }
 
     // Pecuária: rebanho, próximos avisos e vendas (D8-3, D8-5, D8-9)
