@@ -1,6 +1,10 @@
 // ============================================================================
 // js/contrato-catalogo.js — Raiz Patrimônio · contrato por catálogo (formulário e Condições pelo tipo)
-// Versão: 1.3.0 · 20/12/2026
+// Versão: 1.4.0 · 20/12/2026
+//
+// v1.4.0 (20/12/2026, sessão 20261220-2250-aposentadoria-patrocinador, demanda 99d623d6; de acordo do Nicola 20/12 22:45 "Sim") — formulário com mais de uma parte: partesDosCampos
+// carrega a lista de cada campo "parte" (pelos papéis dele) e papeisDoContratoGravar grava todas (ex.: fundo de pensão com a entidade,
+// papel emissor, e a empresa patrocinadora, papel pagador — a mesma parte do contrato de trabalho). Versão anterior: 1.3.0
 //
 // v1.3.0 (20/12/2026, sessão 20261220-2210-aposentadoria-p2a, demanda 99d623d6; PLANO_EXECUCAO_P2_TRABALHO_CLT_RAIZ v1.1.0, de acordo do
 //   Nicola 20/12 22:09 "Pode") — abrirNovoContratoCatalogo(a, tipo): o mesmo formulário do Editar, agora para criar contrato de tipo
@@ -26,7 +30,7 @@
 // ============================================================================
 import { mesclarCatalogo, camposHtml, ligarCampos, lerCampos, camposTexto } from './nucleo/campos.js';
 
-export const VERSAO = '1.3.0';
+export const VERSAO = '1.4.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -66,6 +70,21 @@ export async function partesParaCampo(clienteId, papeis = []) {
     const usados = new Set((pps || []).map(x => x.parte_id));
     const l = (pts || []).map(p => ({ ...p, usado: usados.has(p.id) }));
     return { usados: l.filter(p => p.usado), outras: l.filter(p => !p.usado) };
+}
+
+// v1.4.0 — listas de todos os campos "parte" do formulário: { partes (a do primeiro campo), partesPorCampo: { chave: { usados, outras } } }
+export async function partesDosCampos(clienteId, campos) {
+    const cps = campos.filter(c => c.tipo_dado === 'parte');
+    const listas = await Promise.all(cps.map(c => partesParaCampo(clienteId, c.opcoes?.papeis_lista || [])));
+    const partesPorCampo = {}; cps.forEach((c, i) => { partesPorCampo[c.chave] = listas[i]; });
+    return { partes: listas[0] || { usados: [], outras: [] }, partesPorCampo };
+}
+
+// v1.4.0 — grava os papéis de todas as partes lidas (cada campo com o seu papel)
+export async function papeisDoContratoGravar(contratoId, clienteId, r) {
+    for (const pt of (r?.partes?.length ? r.partes : (r?.parte ? [r.parte] : []))) {
+        try { await papelDoContratoGravar(contratoId, clienteId, pt); } catch (e) { console.warn('[contrato-catalogo] papel:', pt?.papel, e?.message || e); }
+    }
 }
 
 // acha a parte pelo documento (ou pelo nome) ou cria
@@ -145,9 +164,8 @@ export async function abrirEditarContratoCatalogo(contratoId, { aoSalvar } = {})
     if (error || !row) { toast(error?.message || 'Contrato não encontrado.', 'erro'); return; }
     let campos = [];
     try { campos = await camposDoTipo(row.tipo_contrato); } catch (e) { toast(e?.message || 'Não consegui ler os campos do tipo.', 'erro'); return; }
-    const campoParte = campos.find(c => c.tipo_dado === 'parte');
-    let partes = { usados: [], outras: [] };
-    if (campoParte) { try { partes = await partesParaCampo(row.cliente_id, campoParte.opcoes?.papeis_lista || []); } catch (e) { console.warn('[contrato-catalogo] partes:', e?.message || e); } }
+    let partes = { usados: [], outras: [] }, partesPorCampo = {};
+    try { ({ partes, partesPorCampo } = await partesDosCampos(row.cliente_id, campos)); } catch (e) { console.warn('[contrato-catalogo] partes:', e?.message || e); } // v1.4.0
     const tipoNome = (tiposCache || []).find(t => t.codigo === row.tipo_contrato)?.nome || 'Contrato';
     // v1.1.0 — aplicação com só a aplicação inicial: o valor aplicado pode ser corrigido aqui
     let inicial = null, notaInicial = '';
@@ -163,7 +181,7 @@ export async function abrirEditarContratoCatalogo(contratoId, { aoSalvar } = {})
             notaInicial = '<p class="rz-desc">O valor aplicado já tem outros movimentos: corrija no Financeiro da aplicação, tocando no lançamento.</p>';
         }
     }
-    const ctx = { novo: false, prefixo: 'cce-', row, partes, infoBtn };
+    const ctx = { novo: false, prefixo: 'cce-', row, partes, partesPorCampo, infoBtn };
     // v1.2.0 — T: Tesouro pelo título
     let inv = null, titulos = null;
     if (campos.some(c => c.chave === 'titulo')) { try { inv = await import('./investimentos.js'); titulos = await inv.prepararTitulo(campos, ctx); } catch (e) { console.warn('[contrato-catalogo] títulos:', e?.message || e); } }
@@ -177,7 +195,7 @@ export async function abrirEditarContratoCatalogo(contratoId, { aoSalvar } = {})
             Object.keys(dados).forEach(k => { if (dados[k] === null) delete dados[k]; });
             const { error: e1 } = await db().from('contratos').update({ ...r.colunas, dados_modelo: dados }).eq('id', row.id);
             if (e1) { toast(e1.message || 'Não consegui salvar.', 'erro'); return false; }
-            try { await papelDoContratoGravar(row.id, row.cliente_id, r.parte); } catch (e) { console.warn('[contrato-catalogo] papel:', e?.message || e); }
+            await papeisDoContratoGravar(row.id, row.cliente_id, r); // v1.4.0 — todas as partes
             if (inicial) {
                 try { await corrigirInicial(row, inicial, Number(dados.aplicado_inicial || 0), String(r.colunas.inicio || row.inicio || inicial.data).slice(0, 10)); }
                 catch (e) { toast(e?.message || 'Dados salvos, mas o valor aplicado não foi corrigido.', 'erro'); return false; }
@@ -196,14 +214,13 @@ export async function abrirEditarContratoCatalogo(contratoId, { aoSalvar } = {})
 export async function abrirNovoContratoCatalogo(a, tipo, { aoConcluir } = {}) {
     if (typeof abrirSheetForm !== 'function') { toast('Abra pelo app principal.', 'erro'); return; }
     if (typeof rzMostrarBloqueio === 'function' && rzMostrarBloqueio('contratos.criar')) return;
-    let campos = [], partes = { usados: [], outras: [] };
+    let campos = [], partes = { usados: [], outras: [] }, partesPorCampo = {};
     try {
         campos = await camposDoTipo(tipo.codigo);
-        const cp = campos.find(c => c.tipo_dado === 'parte');
-        if (cp) partes = await partesParaCampo(a.cliente_id, cp.opcoes?.papeis_lista || []);
+        ({ partes, partesPorCampo } = await partesDosCampos(a.cliente_id, campos)); // v1.4.0
     } catch (e) { toast(e?.message || 'Não consegui ler os campos do tipo.', 'erro'); return; }
     if (!campos.length) { toast('Este tipo ainda não tem campos no catálogo.', 'erro'); return; }
-    const ctx = { novo: true, prefixo: 'ccn-', row: {}, partes, infoBtn };
+    const ctx = { novo: true, prefixo: 'ccn-', row: {}, partes, partesPorCampo, infoBtn };
     abrirSheetForm({
         titulo: tipo.nome, sub: a.nome_exibicao || '', rotuloSalvar: 'Salvar contrato',
         corpo: camposHtml(campos, ctx),
@@ -219,7 +236,7 @@ export async function abrirNovoContratoCatalogo(a, tipo, { aoConcluir } = {}) {
                     cliente_id: a.cliente_id, ativo_id: a.id, modelo: tipo.modelo, tipo_contrato: tipo.codigo, status: 'ativo', ...r.colunas, dados_modelo: dados,
                 }).select('id').single();
                 if (error) throw error;
-                try { await papelDoContratoGravar(con.id, a.cliente_id, r.parte); } catch (e) { console.warn('[contrato-catalogo] papel:', e?.message || e); }
+                await papeisDoContratoGravar(con.id, a.cliente_id, r); // v1.4.0
                 toast('Contrato salvo', 'sucesso');
                 try { if (typeof window.carregarContratosSupabase === 'function' && typeof contratos !== 'undefined') contratos = await window.carregarContratosSupabase(); } catch (_) { /* a ficha relê do banco */ } // eslint-disable-line no-global-assign
                 window.dispatchEvent(new CustomEvent('cofre:recarregar-eventos'));

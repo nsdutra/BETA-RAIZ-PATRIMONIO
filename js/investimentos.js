@@ -1,6 +1,10 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.28.0 · 19/12/2026
+// Versão: 1.29.0 · 20/12/2026
+//
+// v1.29.0 (20/12/2026, sessão 20261220-2250-aposentadoria-patrocinador, demanda 99d623d6; de acordo do Nicola 20/12 22:45 "Sim") — aplicação nova com mais de uma parte no formulário
+// (fundo de pensão e FGTS: entidade + empresa patrocinadora, papel pagador): carrega a lista de cada campo e grava todos os papéis
+// (contrato-catalogo 1.4.0, campos 1.1.0). Versão anterior: 1.28.0
 //
 // v1.28.0 (19/12/2026, sessão 20261219-1430-lancamento-ficha, demanda 3298491f; de acordo do Nicola 19/12 14:28 "Isto deveria ser um
 //   padrão evitando múltiplas telas espalhadas pra mesma coisa") — porta única abrirLancamentoSeInvestimento: Recebimentos, Saídas e
@@ -32,15 +36,11 @@
 // (fn_bancos_cnpj_completar, nunca troca CNPJ já preenchido). A chave "Atualizar sozinho os bancos novos" é a própria rotina "CNPJ dos bancos"
 // da empresa (fn_rotina_empresa_ligar / fn_rotina_empresa_desligar); com ela ligada, a rotina mensal preenche só as propostas únicas e elas
 // aparecem em "Preenchidos sozinho". Versão anterior: 1.22.0
-//
-// v1.22.0 (06/12/2026, sessão 20261206-1440-leitura-gerencial, demanda 885410f9; F70 v2 do PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.16.0, de acordo
-//   do Nicola 06/12 14:36) — ⋮ do card Valor do FII: Ler relatório do gestor (Raiz IA), Projeção dos rendimentos e Leitura automática
-//   (liga/desliga do FII). Versão anterior: 1.21.1
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.21.1 … v1.21.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.22.0 … v1.22.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.28.0';
+export const VERSAO = '1.29.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -342,14 +342,13 @@ const nucleoCampos = () => import('./nucleo/campos.js');
 // A (F10) — formulário pelo catálogo do tipo
 async function abrirFormAplicacao(a, t, aoConcluir, pre = null) { // v1.12.0 — pre: campos já preenchidos (aplicação nova lida do print)
     if (typeof abrirSheetForm !== 'function') { toast('Abra pelo app principal.', 'erro'); return; }
-    let cat, nc, campos = [], partes = { usados: [], outras: [] };
+    let cat, nc, campos = [], partes = { usados: [], outras: [] }, partesPorCampo = {};
     try {
         [cat, nc] = await Promise.all([catalogo(), nucleoCampos()]);
         campos = await cat.camposDoTipo(t.codigo);
-        const cp = campos.find(c => c.tipo_dado === 'parte');
-        if (cp) partes = await cat.partesParaCampo(a.cliente_id, cp.opcoes?.papeis_lista || []);
+        ({ partes, partesPorCampo } = await cat.partesDosCampos(a.cliente_id, campos)); // v1.29.0 — todas as partes do formulário
     } catch (e) { toast(e?.message || 'Não consegui ler os campos do tipo.', 'erro'); return; }
-    const ctx = { novo: true, prefixo: 'inv-', row: pre || {}, partes, infoBtn: cat.infoBtn };
+    const ctx = { novo: true, prefixo: 'inv-', row: pre || {}, partes, partesPorCampo, infoBtn: cat.infoBtn };
     const titulos = await prepararTitulo(campos, ctx); // v1.10.0 — T
     if (EH_RV(t.codigo)) { // v1.4.0 — I2a: começa pela posição que já tem ou por uma compra
         const rv = await moduloRV();
@@ -400,7 +399,7 @@ async function criarAplicacao(a, cod, r, contaId = null) {
     }).select('id').single();
     if (error) throw error;
     // emissor (papel do contrato) — falha aqui não desfaz a aplicação: aparece em Partes para completar
-    try { await cat.papelDoContratoGravar(con.id, clienteId, r.parte); } catch (e) { console.warn('[investimentos] emissor:', e?.message || e); }
+    await cat.papeisDoContratoGravar(con.id, clienteId, r); // v1.29.0 — emissor e patrocinador
     try { await herdarDivisaoDaConta(a.id, con.id); } catch (e) { console.warn('[investimentos] divisão:', e?.message || e); }
     // itens do tipo (automáticos): "Atualizar valor"
     try {

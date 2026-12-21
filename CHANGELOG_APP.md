@@ -4,6 +4,15 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.31) — import map: cofre-controles 1.103.0 e raiz.css 1.45.0 (aba Controles do bem em cartões a
+partir de 4 grupos; o cartão abre a lista por Quando; dem 6380d824).
+------------------------------------------------------------------
+Versões anteriores (v1.499.30 … v1.499.30): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.30) — import map: cofre-controles 1.102.1 e raiz.css 1.44.1 (evento passado em cinza; sem
 "N encerrados" no cabeçalho; número dos encerrados legível; dem 6380d824).
 ------------------------------------------------------------------

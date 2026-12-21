@@ -1,6 +1,10 @@
 // ============================================================================
 // js/nucleo/campos.js — Raiz Patrimônio · campos montados por catálogo (formulário e leitura)
-// Versão: 1.0.0 · 25/11/2026
+// Versão: 1.1.0 · 20/12/2026
+//
+// v1.1.0 (20/12/2026, sessão 20261220-2250-aposentadoria-patrocinador, demanda 99d623d6; de acordo do Nicola 20/12 22:45 "Sim") — mais de um campo "parte" no mesmo formulário
+// (fundo de pensão: entidade + empresa patrocinadora). ctx.partesPorCampo[chave] dá a lista de cada campo (agrupada pelos papéis
+// dele); lerCampos devolve também partes: [todas as partes lidas]; parte continua sendo a primeira (compatível). Versão anterior: 1.0.0
 //
 // v1.0.0 (25/11/2026, sessão 20261125-1954-investimentos-i1-2, demanda 09dff31b; FICHA_F10_CATALOGO_CAMPOS_CONTRATO_RAIZ v1.0.0,
 // fase 1, de acordo do Nicola 25/11 19:54 "F10 ok") — criação. Desenha, liga e lê os campos de um catálogo (hoje o de contratos,
@@ -11,7 +15,7 @@
 // (não aparece em Condições), sufixo/prefixo e ate_desde <chave> (texto em Condições), valor/texto (oculto), papel, papeis_lista,
 // doc_destino, rotulo_doc, novo e padrao_nome (parte).
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hojeIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -66,7 +70,7 @@ export function camposHtml(campos, ctx = {}) {
                 ctl = `<input type="number" id="${cid}" data-cc-chave="${esc(c.chave)}" step="${c.tipo_dado === 'number' && o.inteiro || c.tipo_dado === 'dia' ? '1' : '0.01'}"${o.min != null ? ` min="${o.min}"` : ' min="0"'}${o.max != null && o.max !== 'hoje' ? ` max="${o.max}"` : ''} inputmode="decimal"${o.placeholder ? ` placeholder="${esc(o.placeholder)}"` : ''} value="${val != null && val !== '' ? esc(val) : ''}">`;
                 break;
             case 'parte': {
-                const pts = ctx.partes || { usados: [], outras: [] };
+                const pts = (ctx.partesPorCampo || {})[c.chave] || ctx.partes || { usados: [], outras: [] }; // v1.1.0 — lista do campo
                 const todas = [...pts.usados, ...pts.outras];
                 const atualNome = String(val || o.padrao_nome || '').toLowerCase();
                 const achada = atualNome ? todas.find(x => String(x.nome).toLowerCase() === atualNome) : null;
@@ -91,7 +95,7 @@ export function camposHtml(campos, ctx = {}) {
 // Liga mostrar_se e o seletor de parte. Chamar depois que o formulário estiver na tela.
 export function ligarCampos(raiz, campos, ctx = {}) {
     const p = ctx.prefixo || 'cc-';
-    const pts = ctx.partes || { usados: [], outras: [] }, todas = [...pts.usados, ...pts.outras];
+    const pts = ctx.partes || { usados: [], outras: [] }, todasGeral = [...pts.usados, ...pts.outras];
     const atualizar = () => {
         campos.forEach(c => {
             const cond = visivelPor(c); if (!cond) return;
@@ -102,6 +106,7 @@ export function ligarCampos(raiz, campos, ctx = {}) {
     campos.forEach(c => raiz.querySelector(`#${id(p, c)}`)?.addEventListener('change', atualizar));
     campos.filter(c => c.tipo_dado === 'parte').forEach(c => {
         const sel = raiz.querySelector(`#${id(p, c)}`); if (!sel) return;
+        const ptc = (ctx.partesPorCampo || {})[c.chave], todas = ptc ? [...ptc.usados, ...ptc.outras] : todasGeral; // v1.1.0
         const mostrar = () => {
             const v = sel.value, pt = todas.find(x => x.id === v);
             raiz.querySelector(`#${id(p, c)}-nova`)?.classList.toggle('hidden', v !== '__nova__');
@@ -113,12 +118,12 @@ export function ligarCampos(raiz, campos, ctx = {}) {
     atualizar();
 }
 
-// Lê e valida. Devolve { ok, erro, colunas: {}, dados: {}, parte: { campo, id, nome, doc } | null }
+// Lê e valida. Devolve { ok, erro, colunas: {}, dados: {}, parte: { campo, id, nome, doc, papel } | null, partes: [ ...todas ] }
 export function lerCampos(raiz, campos, ctx = {}) {
     const p = ctx.prefixo || 'cc-';
     const pts = ctx.partes || { usados: [], outras: [] }, todas = [...pts.usados, ...pts.outras];
     const colunas = {}, dados = {};
-    let parte = null;
+    let parte = null; const partesLidas = []; // v1.1.0
     const grava = (destino, v) => { const [onde, nome] = String(destino).split(':'); if (onde === 'coluna') colunas[nome] = v; else dados[nome] = v; };
     const lido = {};
     for (const c of campos) {
@@ -134,13 +139,15 @@ export function lerCampos(raiz, campos, ctx = {}) {
         let v = String(el.value ?? '').trim();
         if (c.tipo_dado === 'parte') {
             if (!v) { if (obrig) return { ok: false, erro: `Escolha ${c.label.toLowerCase()} ou cadastre.` }; continue; }
-            const pt = todas.find(x => x.id === v);
+            const ptc = (ctx.partesPorCampo || {})[c.chave];
+            const pt = (ptc ? [...ptc.usados, ...ptc.outras] : todas).find(x => x.id === v);
             const nome = pt ? pt.nome : String(raiz.querySelector(`#${id(p, c)}-nome`)?.value || '').trim();
             const doc = pt ? (pt.documento || '') : String(raiz.querySelector(`#${id(p, c)}-doc`)?.value || '').trim();
             if (!nome) return { ok: false, erro: `Informe o nome (${c.label.toLowerCase()}).` };
             grava(c.destino, nome);
             if (o.doc_destino) grava(o.doc_destino, doc || null);
-            parte = { campo: c, id: pt ? pt.id : null, nome, doc, papel: o.papel || null };
+            const lida = { campo: c, id: pt ? pt.id : null, nome, doc, papel: o.papel || null };
+            if (!parte) parte = lida; partesLidas.push(lida); // v1.1.0 — a primeira continua em parte
             lido[c.chave] = nome;
             continue;
         }
@@ -160,7 +167,7 @@ export function lerCampos(raiz, campos, ctx = {}) {
         }
         grava(c.destino, v); lido[c.chave] = v;
     }
-    return { ok: true, colunas, dados, parte };
+    return { ok: true, colunas, dados, parte, partes: partesLidas };
 }
 
 // Texto de cada campo para o card Condições: [{ chave, rotulo, texto, ajuda, cheio }]
