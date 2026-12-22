@@ -1,6 +1,13 @@
 // ============================================================================
 // js/holerite.js — Raiz Patrimônio · holerite do contrato de trabalho (Recebimentos)
-// Versão: 1.4.0 · 22/12/2026
+// Versão: 1.5.0 · 22/12/2026
+//
+// v1.5.0 (22/12/2026, sessão 20261222-2015-aposentadoria-p2c2, demanda 99d623d6; PLANO_EXECUCAO_P2C_HOLERITE_REEMBOLSO_RAIZ v1.0.0, de acordo
+// do Nicola 22/12 20:13, R1–R4) — a máscara da foto sai do holerite e vai para a Raiz IA (importarHoleriteIA, funcionalidade
+// holerite.reembolso: ramo Família, plano Patrimônio ou acima). Só com o programa Reembolso de saúde ligado e do mês em que foi ligado em
+// diante (fn_holerite_reembolso_pode); grava no Cofre SÓ a imagem mascarada do mês (fn_holerite_reembolso_gravar; o mesmo mês substitui).
+// A mesma leitura preenche INSS, IR, plano de saúde e coparticipação do holerite do mês, com conferência antes de gravar. O holerite
+// ganha "Imagem do reembolso do mês" quando ela existe. Versão anterior: 1.4.0
 //
 // v1.4.0 (22/12/2026, sessão 20261222-1750-aposentadoria-p2c, demanda 99d623d6; pedido do Nicola 22/12 17:46 com o exemplo mascarado) —
 // "Esconder valores da foto": escolhe a foto do holerite, lê o texto no próprio aparelho (tesseract, nucleo/bibliotecas 1.1.0; a foto não
@@ -19,17 +26,13 @@
 //
 // v1.1.0 (21/12/2026, sessão 20261221-0000-aposentadoria-p2b2, demanda 99d623d6; PLANO_EXECUCAO_P2B2_13O_FERIAS_RAIZ v1.1.0, de acordo do Nicola 20/12 23:54) — holerite do 13º e de férias como o mensal (título e ícone pelo tipo); "+ Adicionar desconto" (INSS, IR, outros
 // descontos e créditos: fn_holerite_item_incluir); abrirHoleriteId (ficha da pessoa abre o holerite pelo id). Versão anterior: 1.0.0
-//
-// v1.0.0 (20/12/2026, sessão 20261220-2320-aposentadoria-p2b1, demanda 99d623d6; PLANO_EXECUCAO_P2B_HOLERITE_RAIZ v1.0.0, de acordo do
-// Nicola 20/12 23:16 "Va em frente") — criação. O contrato CLT gera todo mês o "Holerite de <mês>" (ocorrência do item Holerite, regra
-// no banco: fn_holerite_garantir_cliente, fn_holerite_montar, fn_holerite_listar). Em Recebimentos ele é UMA linha com o líquido; os
-// itens (salário bruto, PLR e cada desconto) são lançamentos previstos com a sua categoria. Os descontos não aparecem soltos em
-// Saídas (H1). Tocar abre os itens (valor editável enquanto aberto: fn_holerite_item_valor) e "Conciliar com o extrato"
-// (fn_holerite_conciliar; a diferença vira "Ajuste do holerite", H2). A Conciliação também sugere (regra HL01).
-// ============================================================================
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 import { rzToast, rzConfirmar } from './raiz-ui.js';
 
-export const VERSAO = '1.4.0';
+export const VERSAO = '1.5.0';
 
 const db = () => (typeof dbAuth !== 'undefined' ? dbAuth : window.dbAuth);
 const cliente = () => (typeof CLIENTE_ID_SUPABASE !== 'undefined' ? CLIENTE_ID_SUPABASE : window.CLIENTE_ID_SUPABASE);
@@ -127,7 +130,7 @@ export async function abrirHolerite(id) { // v1.3.0: async (resumo de saúde)
     if (aberto) acoes.push({ icone: 'plus', titulo: 'Adicionar desconto', sub: 'INSS, IR, coparticipação ou outro valor do holerite', aoTocar: () => adicionarItem(h) }); // v1.1.0
     if (aberto) acoes.push({ icone: 'link', titulo: 'Conciliar com o extrato', sub: 'Opcional: escolha o crédito do salário e os itens ficam recebidos', aoTocar: () => conciliarPeloExtrato(h) });
     // v1.3.0 (P2b-4) — saúde
-    acoes.push({ icone: 'eye-off', titulo: 'Esconder valores da foto do holerite', sub: 'Escolha a foto: só a saúde fica à mostra, para mandar ao reembolso', aoTocar: () => mascararFoto() }); // v1.4.0
+    if (h.reembolso_doc) acoes.push({ icone: 'eye-off', titulo: 'Imagem do reembolso do mês', sub: 'Holerite com só a saúde à mostra, para mandar', aoTocar: () => compartilharReembolso(h) }); // v1.5.0
     if ((h.itens || []).some(i => SAUDE.includes(i.categoria))) acoes.push({ icone: 'image', titulo: 'Imagem para reembolso (montada pelo Raiz)', sub: 'Holerite só com os valores de saúde, para mandar', aoTocar: () => imagemReembolso(h) });
     acoes.push({ icone: 'heart-pulse', titulo: 'Lançar reembolso recebido', sub: await resumoSaudeTexto(), aoTocar: () => lancarReembolso(h) });
     abrirSheetAcoes({
@@ -294,7 +297,7 @@ const SAUDE_TXT = /ASSIST|MEDIC|SAUDE|COPART|ODONT|UNIMED|AMIL|SULAMER|HAPVIDA|P
 // Regiões a cobrir, a partir das palavras lidas (bbox em px da imagem). null = não achou as colunas.
 export function regioesMascara(words, W, H) {
     const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    const ws = words.map(w => ({ t: norm(w.text), x0: w.bbox.x0, y0: w.bbox.y0, x1: w.bbox.x1, y1: w.bbox.y1 })).filter(w => w.t);
+    const ws = words.map(w => ({ t: norm(w.text), raw: String(w.text || '').replace(/[^0-9.,]/g, ''), x0: w.bbox.x0, y0: w.bbox.y0, x1: w.bbox.x1, y1: w.bbox.y1 })).filter(w => w.t);
     const alt = ws.length ? ws.map(w => w.y1 - w.y0).sort((a, b) => a - b)[Math.floor(ws.length / 2)] : 12;
     const valores = ws.filter(w => w.t === 'VALOR').sort((a, b) => a.x0 - b.x0);
     if (!valores.length) return null;
@@ -314,10 +317,12 @@ export function regioesMascara(words, W, H) {
     const aCol = linhaCab.find(w => w.t === 'A' && w.x0 > divisor && w.x1 < vDesc.x0);
     const xIni = aCol ? aCol.x1 + alt * 0.6 : vDesc.x0 - alt * 3;
     const lin = [];
-    ws.filter(w => w.y0 > topo && w.y1 < fim && w.x0 > divisor && w.x1 < xIni).forEach(w => {
+    const VAL = /^\d{1,3}(\.?\d{3})*,\d{2}$/;
+    ws.filter(w => w.y0 > topo && w.y1 < fim && w.x0 > divisor).forEach(w => {
         const c = (w.y0 + w.y1) / 2; let l = lin.find(x => Math.abs(x.c - c) < alt * 0.7);
-        if (!l) { l = { c, y0: w.y0, y1: w.y1, t: '' }; lin.push(l); }
-        l.t += w.t; l.y0 = Math.min(l.y0, w.y0); l.y1 = Math.max(l.y1, w.y1);
+        if (!l) { l = { c, y0: w.y0, y1: w.y1, t: '', v: null }; lin.push(l); }
+        if (w.x1 < xIni) { l.t += w.t; l.y0 = Math.min(l.y0, w.y0); l.y1 = Math.max(l.y1, w.y1); }
+        else if (w.x0 >= xIni - alt * 2 && VAL.test(w.raw)) l.v = Number(w.raw.replace(/\./g, '').replace(',', '.')); // v1.5.0
     });
     const livres = lin.filter(l => SAUDE_TXT.test(l.t)).map(l => [l.y0 - alt * 0.5, l.y1 + alt * 0.5]).sort((a, b) => a[0] - b[0]);
     let y = topo; // descontos: a coluna do valor inteira, menos as linhas de saúde
@@ -328,15 +333,25 @@ export function regioesMascara(words, W, H) {
         const prox = ws.filter(z => Math.abs(z.y0 - sb.y0) < alt && z.x0 > sb.x1 + alt * 4).sort((a, b) => a.x0 - b.x0)[0];
         rects.push([sb.x0 - alt * 0.5, sb.y1 + alt * 0.3, (prox ? prox.x0 : sb.x1 + alt * 12) - alt * 0.6, sb.y1 + alt * 2.6]);
     }
-    return { rects, saude: livres.length };
+    // v1.5.0 — valores dos descontos (INSS, IR, plano, coparticipação) e a competência (mm/aaaa abaixo de "Competência")
+    const valores2 = { inss: 0, irrf: 0, plano: 0, copart: 0 };
+    lin.filter(l => l.v > 0 && l.t).forEach(l => {
+        const k = /COPART/.test(l.t) ? 'copart' : /INSS/.test(l.t) ? 'inss' : /(IMPOSTODERENDA|IRRF)/.test(l.t) ? 'irrf' : SAUDE_TXT.test(l.t) ? 'plano' : null;
+        if (k) valores2[k] = Math.round((valores2[k] + l.v) * 100) / 100;
+    });
+    let competencia = null;
+    const cab = words.find(w => /^COMPET/.test(norm(w.text)));
+    if (cab) {
+        const abaixo = words.filter(w => w.bbox.y0 > cab.bbox.y1 && w.bbox.y0 < cab.bbox.y1 + alt * 3 && w.bbox.x0 > cab.bbox.x0 - alt * 3 && w.bbox.x0 < cab.bbox.x1 + alt * 6)
+            .sort((a, b) => a.bbox.x0 - b.bbox.x0).map(w => w.text).join(' ');
+        const m = abaixo.match(/(\d{1,2})\s*\/\s*(20\d{2})/);
+        if (m && Number(m[1]) >= 1 && Number(m[1]) <= 12) competencia = `${m[2]}-${String(m[1]).padStart(2, '0')}`;
+    }
+    return { rects, saude: livres.length, valores: valores2, competencia };
 }
 
-async function mascararFoto() {
-    const dev = window.RaizDevice;
-    const esc1 = dev ? await dev.escolherArquivo({ aceitar: 'image/*' }) : { ok: false };
-    const arq = esc1.ok && esc1.arquivos && esc1.arquivos[0];
-    if (!arq) return;
-    rzToast('Lendo a foto no aparelho… pode levar alguns segundos');
+// v1.5.0 — lê a foto no aparelho e devolve { blob, r } com a máscara aplicada (null = não achou as colunas)
+async function lerEMascarar(arq) {
     let worker = null;
     try {
         const img = new Image(); const url = URL.createObjectURL(arq); img.src = url; await img.decode(); URL.revokeObjectURL(url);
@@ -352,28 +367,104 @@ async function mascararFoto() {
         const words = [];
         (data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => (l.words || []).forEach(w => words.push(w)))));
         const r = regioesMascara(words, W, H);
-        if (!r || !r.rects.length) { rzToast('Não achei as colunas de valores do holerite. Tente uma foto reta, inteira e nítida.', { tipo: 'danger' }); return; }
+        if (!r || !r.rects.length) return null;
         g.fillStyle = '#2EE59D';
         r.rects.forEach(([x0, y0, x1, y1]) => { g.beginPath(); (g.roundRect ? g.roundRect(x0, y0, x1 - x0, y1 - y0, 8) : g.rect(x0, y0, x1 - x0, y1 - y0)); g.fill(); });
         const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.9));
-        const prev = URL.createObjectURL(blob);
-        const nome = 'holerite-reembolso.jpg';
-        abrirSheetForm({ titulo: 'Foto com os valores escondidos', sub: r.saude ? `${r.saude} linha(s) de saúde à mostra` : 'Nenhuma linha de saúde encontrada: confira antes de mandar',
-            rotuloSalvar: 'Compartilhar', empilhar: true,
-            corpo: `<img src="${prev}" alt="Holerite com valores escondidos" style="width:100%;border-radius:8px;border:1px solid var(--line, #e3e7e3)">
-                    <p class="rz-desc">Confira se nada ficou à mostra além da saúde. A foto foi lida no seu aparelho e não foi enviada ao Raiz.</p>`,
-            aoSalvar: async () => {
-                const f = new File([blob], nome, { type: 'image/jpeg' });
-                const s = dev ? await dev.share({ titulo: 'Holerite para reembolso', arquivos: [f] }) : { ok: false };
-                if (!s.ok && s.motivo !== 'cancelado') {
-                    const a = document.createElement('a'); a.href = prev; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
-                    rzToast('Imagem salva: ' + nome);
-                }
-                return true;
-            } });
-    } catch (e) {
-        rzToast('Não consegui ler a foto: ' + (e?.message || e), { tipo: 'danger' });
+        return blob ? { blob, r } : null;
     } finally { if (worker) worker.terminate().catch(() => {}); }
+}
+
+async function compartilharArquivo(blob, nome) {
+    const dev = window.RaizDevice;
+    const f = new File([blob], nome, { type: 'image/jpeg' });
+    const s = dev ? await dev.share({ titulo: 'Holerite para reembolso', arquivos: [f] }) : { ok: false };
+    if (s.ok || s.motivo === 'cancelado') return;
+    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    rzToast('Imagem salva: ' + nome);
+}
+
+async function compartilharReembolso(h) {
+    try {
+        const api = await import('./cofre-api.js');
+        const blob = await api.baixarArquivoDocumento(h.reembolso_doc.path);
+        await compartilharArquivo(blob, `holerite-reembolso-${String(h.competencia || '').slice(0, 7)}.jpg`);
+    } catch (e) { rzToast('Não consegui abrir a imagem: ' + (e?.message || e), { tipo: 'danger' }); }
+}
+
+// v1.5.0 — Raiz IA › Importar com IA › Holerite (programa Reembolso de saúde)
+export async function importarHoleriteIA() {
+    const cli = cliente();
+    const { data: pode, error } = await db().rpc('fn_holerite_reembolso_pode', { p_cliente_id: cli, p_competencia: null });
+    if (error) { rzToast('Não consegui abrir: ' + error.message, { tipo: 'danger' }); return; }
+    if (!pode?.acesso) { rzToast('Disponível no ramo Família, no plano Patrimônio ou acima.'); return; }
+    const pessoas = pode.pessoas || [];
+    if (!pessoas.length) {
+        abrirSheetAcoes({ titulo: 'Holerite para reembolso', sub: 'Primeiro ligue o programa', acoes: [
+            { icone: 'heart-pulse', titulo: 'Ligue o programa Reembolso de saúde', sub: 'Na ficha da pessoa › Programas. Vale do mês em que ligar em diante.', aoTocar: () => {} }] });
+        return;
+    }
+    if (pessoas.length > 1) {
+        abrirSheetAcoes({ titulo: 'De quem é o holerite?', acoes: pessoas.map(p => ({ icone: 'user', titulo: p.nome, sub: 'Programa desde ' + p.desde.split('-').reverse().join('/'), aoTocar: () => importarPara(p) })) });
+        return;
+    }
+    return importarPara(pessoas[0]);
+}
+
+async function importarPara(p) {
+    const dev = window.RaizDevice;
+    const esc1 = dev ? await dev.escolherArquivo({ aceitar: 'image/*' }) : { ok: false };
+    const arq = esc1.ok && esc1.arquivos && esc1.arquivos[0];
+    if (!arq) return;
+    rzToast('Lendo a foto no aparelho… pode levar alguns segundos');
+    let res = null;
+    try { res = await lerEMascarar(arq); } catch (e) { rzToast('Não consegui ler a foto: ' + (e?.message || e), { tipo: 'danger' }); return; }
+    if (!res) { rzToast('Não achei as colunas de valores do holerite. Tente uma foto reta, inteira e nítida.', { tipo: 'danger' }); return; }
+    const { blob, r } = res;
+    const prev = URL.createObjectURL(blob);
+    const hoje = new Date(); const compPadrao = r.competencia || `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+    const v = r.valores || {};
+    const ROT = [['inss', 'INSS'], ['irrf', 'IR retido'], ['plano', 'Plano de saúde'], ['copart', 'Coparticipação']];
+    const linhasVal = ROT.map(([k, nome]) => `<label class="rz-row rz-chk"><input type="checkbox" id="hrb-c-${k}" ${v[k] > 0 ? 'checked' : ''}>
+        <span style="flex:1">${nome}</span><input type="number" id="hrb-v-${k}" step="0.01" min="0" inputmode="decimal" value="${v[k] > 0 ? v[k] : ''}" style="max-width:9rem"></label>`).join('');
+    abrirSheetForm({ titulo: 'Holerite para reembolso', sub: p.nome + (r.saude ? ` · ${r.saude} linha(s) de saúde à mostra` : ' · nenhuma linha de saúde achada: confira'),
+        rotuloSalvar: 'Gravar no Cofre', empilhar: true,
+        corpo: `<img src="${prev}" alt="Holerite com valores escondidos" style="width:100%;border-radius:8px;border:1px solid var(--line, #e3e7e3)">
+            <div class="rz-f"><label for="hrb-comp">Mês do holerite</label><input type="month" id="hrb-comp" value="${compPadrao}" min="${p.desde}"></div>
+            <p class="rz-desc">Valores lidos para o holerite do mês (marque o que confere; os marcados trocam a estimativa):</p>${linhasVal}
+            <p class="rz-desc">Confira a imagem: só a saúde deve estar à mostra. A foto original foi lida no aparelho e não é gravada.</p>`,
+        aoSalvar: async () => {
+            const comp = document.getElementById('hrb-comp')?.value;
+            if (!comp) { rzToast('Informe o mês do holerite.', { tipo: 'danger' }); return false; }
+            if (comp < p.desde) { rzToast(`O programa vale de ${p.desde.split('-').reverse().join('/')} em diante: holerite anterior não é aceito.`, { tipo: 'danger' }); return false; }
+            const api = await import('./cofre-api.js');
+            const cli = cliente(); const docId = crypto.randomUUID();
+            const path = `${cli}/${comp.slice(0, 4)}/${comp.slice(5, 7)}/${docId}/holerite_reembolso_${comp.replace('-', '_')}.jpg`;
+            const arqM = new File([blob], `holerite_reembolso_${comp}.jpg`, { type: 'image/jpeg' });
+            try { await api.uploadArquivoDocumento(path, arqM); } catch (e) { rzToast('Não consegui enviar a imagem: ' + (e?.message || e), { tipo: 'danger' }); return false; }
+            let hash = null; try { hash = await api.calcularHashSha256(arqM); } catch (_) { /* segue */ }
+            const { data: g, error } = await db().rpc('fn_holerite_reembolso_gravar', { p_cliente_id: cli, p_ativo_id: p.ativo_id, p_competencia: comp + '-01',
+                p_documento_id: docId, p_storage_path: path, p_tamanho: blob.size, p_hash: hash });
+            if (error) { api.removerArquivoDocumento(path).catch(() => {}); rzToast(error.message, { tipo: 'danger' }); return false; }
+            if (g?.apagar_arquivo) api.removerArquivoDocumento(g.apagar_arquivo).catch(() => {});
+            // valores reais no holerite do mês (só os marcados; holerite já conciliado não muda)
+            let n = 0;
+            if (g?.holerite_id) {
+                for (const [k] of ROT) {
+                    if (!document.getElementById('hrb-c-' + k)?.checked) continue;
+                    const val = Number(String(document.getElementById('hrb-v-' + k)?.value || '').replace(',', '.'));
+                    if (!(val > 0)) continue;
+                    const { error: eI } = await db().rpc('fn_holerite_item_incluir', { p_ocorrencia_id: g.holerite_id, p_tipo: k, p_valor: val });
+                    if (!eI) n++;
+                }
+            }
+            recarregarTela();
+            rzToast('Imagem gravada no Cofre' + (n ? ` · ${n} valor(es) no holerite` : ''));
+            setTimeout(() => abrirSheetAcoes({ titulo: 'Imagem pronta', sub: 'Holerite com só a saúde à mostra', acoes: [
+                { icone: 'share-2', titulo: 'Compartilhar', sub: 'WhatsApp, e-mail ou outro app', aoTocar: () => compartilharArquivo(blob, `holerite-reembolso-${comp}.jpg`) }] }), 300);
+            return true;
+        } });
 }
 
 window.rzAbrirHolerite = (id) => abrirHolerite(id);
