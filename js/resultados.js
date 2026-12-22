@@ -1,8 +1,11 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.48.0 (22/12/2026 — herói do Raio-X com 2025 × 2026 em barras, etapa E4d)
+// VERSÃO: Beta v2.49.0 (22/12/2026 — herói e cabeçalhos de gráfico mais leves)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.49.0) (22/12/2026, sessão 20261222-1755-cards-e4e, demanda e1736e90; prints e pedido do Nicola 22/12 17:51) — herói com 4 números: valor
+//   em 13 e a comparação curta ("−86,4 p.p.", o "vs 2025" já está no resultado); contador de favoritos numa linha; Resultado,
+//   Investido e Reajustes por mês sem a linha "R$ mil · 2026" acima do número (a unidade vai ao lado do total). Versão anterior: 2.48.0
 // NOVIDADES (Beta v2.48.0) (22/12/2026, sessão 20261222-1620-cards-e4d4, demanda e1736e90; plano v1.1.0 E4, "Vamos avançar" 16:16)
 //   — herói do Raio-X e da lente: a linha do ano sai e entram duas barras com o valor, ano anterior × ano (UXR-58), como no Hoje.
 //   Versão anterior: 2.47.0
@@ -54,7 +57,7 @@
 // Versões anteriores (v2.37.0 … v2.37.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.48.0';
+export const VERSAO = '2.49.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
@@ -339,7 +342,7 @@ function montarHeroi(resumo, perf, carregando, ctx = {}) {
         ${ativosTxt ? `<small>${ativosTxt}</small>` : ''}
         <div class="rz-heroi-res">
             <div class="rz-heroi-resl"><div${tem && !familia ? ' class="rz-tq" role="button" tabindex="0" data-rz-compo aria-label="Ver a composição do resultado"' : ''}><small>${resRotulo}${tem && !familia ? ' <svg data-lucide="chevron-right" class="rz-tq-ic"></svg>' : ''}</small><b${resNeg}>${resValor}</b>${resCmp}</div></div>${spark}${metaHtml}
-            <div class="rz-heroi-3${celulas.length === 1 ? ' rz-um' : celulas.length === 4 ? ' rz-q4' : ''}">${celulas.join('')}</div>
+            <div class="rz-heroi-3${celulas.length === 1 ? ' rz-um' : celulas.length === 4 ? ' rz-q4' : ''}">${celulas.length === 4 ? celulas.join('').replace(/ vs \d{4}<\/em>/g, '</em>') : celulas.join('')}</div>
         </div>
         ${seg}
     </div>`;
@@ -1026,7 +1029,8 @@ function atualizarContadorFav() {
     const el = document.getElementById('raiox-contador');
     if (!el) return;
     const n = favoritosHoje().length;
-    el.innerHTML = `<div class="rz-rx-contador"><span>Favoritos na Visão geral: <b>${Math.min(n, LIMITE_FAV)} de ${LIMITE_FAV}</b></span><span>${n >= LIMITE_FAV ? 'limite atingido' : n < 3 ? 'sugestão: escolha ao menos 3' : 'aparecem na Visão geral'}</span></div>`;
+    // v2.49.0 — uma linha: o que é à esquerda, o número à direita; aviso só no limite ou abaixo de 3
+    el.innerHTML = `<div class="rz-rx-contador"><span>Favoritos na Visão geral${n >= LIMITE_FAV ? ' · limite' : n < 3 ? ' · escolha ao menos 3' : ''}</span><b>${Math.min(n, LIMITE_FAV)} de ${LIMITE_FAV}</b></div>`;
 }
 // Raio-X: os cards de cada ramo (sel = ramos marcados; null = todos os contratados). Imóveis já está nos cards de sempre.
 async function secaoDosRamos(sel, minha) {
@@ -1498,8 +1502,8 @@ function colunasExecutivasSvg(valores, { destaque = -1, alerta = -1, unidade, cl
     return colunasSvg(valores, { rotulos: NOMES_MES, unidade, destaque, alerta, classeBarra, rotuloAria,
         futuroAPartir: mesesFechadosNoAno(), dados: (i) => `data-mes="${i + 1}"` });
 }
-function cabecalhoGrafico(titulo, sub, infoOnclick) {
-    return `<div class="rz-card-h"><h3 class="rz-res-titulo">${rzEsc(titulo)}</h3>${botaoInfoCard(infoOnclick)}</div><p class="rz-res-sub">${rzEsc(sub)}</p>`;
+function cabecalhoGrafico(titulo, sub, infoOnclick) { // v2.49.0 — sem sub, sem a linha vazia
+    return `<div class="rz-card-h"><h3 class="rz-res-titulo">${rzEsc(titulo)}</h3>${botaoInfoCard(infoOnclick)}</div>${sub ? `<p class="rz-res-sub">${rzEsc(sub)}</p>` : ''}`;
 }
 
 function montarGraficoMensal(mensal) {
@@ -1517,8 +1521,8 @@ function montarGraficoMensal(mensal) {
     const titulo = 'Resultado por mês';
     const unidade = unidadeColunas(valores);
     return `<div class="rz-card">
-        ${cabecalhoGrafico(titulo, `${unidade.rotulo} · ${filtro.ano}`, 'abrirInfoResultadoMensal()')}
-        <p class="rz-res-num"><b${total < 0 ? ' class="rz-neg"' : ''}>${somaTxt}</b><span>no ano${corte}</span></p>
+        ${cabecalhoGrafico(titulo, '', 'abrirInfoResultadoMensal()')}
+        <p class="rz-res-num"><b${total < 0 ? ' class="rz-neg"' : ''}>${somaTxt}</b><span>no ano${corte} · barras em ${unidade.rotulo}</span></p>
         ${colunasExecutivasSvg(valores, { destaque: melhor, unidade, rotuloAria: titulo })}
     </div>`;
 }
@@ -1535,8 +1539,8 @@ function montarGraficoInvestido(ind) {
     const titulo = 'Investido por mês'; // v2.46.0 (E4d) — título curto, total como número, sem a fonte
     const unidade = unidadeColunas(valores);
     return `<div class="rz-card">
-        ${cabecalhoGrafico(titulo, `${unidade.rotulo} · ${filtro.ano}`, 'abrirInfoResultadoMensal()')}
-        <p class="rz-res-num"><b>${formatarPatrimonioCompacto(total)}</b><span>no ano${corte}</span></p>
+        ${cabecalhoGrafico(titulo, '', 'abrirInfoResultadoMensal()')}
+        <p class="rz-res-num"><b>${formatarPatrimonioCompacto(total)}</b><span>no ano${corte} · barras em ${unidade.rotulo}</span></p>
         ${colunasExecutivasSvg(valores, { unidade, rotuloAria: titulo })}
     </div>`;
 }
@@ -1900,8 +1904,8 @@ function montarCalendario12Meses(meses, { titulo, classeBarra, infoOnclick, umCo
     const conclusao = `${titulo} no ano`;
     const unidade = unidadeColunas(valores);
     return `<div class="rz-card">
-        ${cabecalhoGrafico(conclusao, `${unidade.rotulo} · ${filtro.ano}`, infoOnclick)}
-        <p class="rz-res-num"><b>${total ? formatarPatrimonioCompacto(total) : '—'}</b><span>${qtd} ${qtd === 1 ? 'contrato' : 'contratos'}</span></p>
+        ${cabecalhoGrafico(conclusao, '', infoOnclick)}
+        <p class="rz-res-num"><b>${total ? formatarPatrimonioCompacto(total) : '—'}</b><span>${qtd} ${qtd === 1 ? 'contrato' : 'contratos'} · barras em ${unidade.rotulo}</span></p>
         ${colunasExecutivasSvg(valores, { destaque, alerta: iAlerta, unidade, classeBarra, rotuloAria: conclusao })}
     </div>`;
 }

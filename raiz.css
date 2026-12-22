@@ -1,6 +1,9 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.55.0 · 22/12/2026
+   Versão: 1.56.0 · 22/12/2026
+
+   v1.56.0 (22/12/2026, sessão 20261222-1755-cards-e4e, demanda e1736e90) — herói: os 4 números em --fs-card e comparação numa
+   linha; contador de favoritos do Raio-X numa linha. Versão anterior: 1.55.0
 
    v1.55.0 (22/12/2026, sessão 20261222-1620-cards-e4d4, demanda e1736e90, E4d) — barras ano × ano no herói do Raio-X
    (.rz-rx-v25). Versão anterior: 1.54.0
@@ -2745,3 +2748,10 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 
 /* v1.55.0 (E4d) — herói do Raio-X: ano anterior × ano em barras */
 .rz-rx-v25 { margin: 8px 0 2px; }
+
+/* v1.56.0 — herói com 4 números mais leve e contador de favoritos numa linha (Nicola 22/12 17:51) */
+.rz-heroi-3.rz-q4 b { font-size: var(--fs-card); }
+.rz-heroi-3.rz-q4 .rz-vs { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rz-rx-contador { align-items: baseline; }
+.rz-rx-contador span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rz-rx-contador b { white-space: nowrap; }

@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.184.0 · 20/12/2026
+// Versão: 1.185.0 · 22/12/2026
+//
+// v1.185.0 (22/12/2026, sessão 20261222-1755-cards-e4e, demanda e1736e90; prints e pedido do Nicola 22/12 17:51 "queria deixar o histórico dentro do menu 3 pontos do uso") — FICHA DO ATIVO
+// › Usos e contratos: o card Histórico sai da tela e vira a ação "Histórico" no ⋮ de cada uso (abre num sheet, com o Desfazer de
+// sempre); todo uso passa a ter ⋮ (o de contrato só com Histórico). Versão anterior: 1.184.0
 //
 // v1.184.0 (20/12/2026, sessão 20261220-2350-clt-ficha, demanda 99d623d6; de acordo do Nicola 20/12 23:49) — FICHA DA PESSOA › Contratos: contrato de trabalho mostra cargo e
 // empregador ("Gerente Projetos · Claro SA") no lugar de "Locatário não informado". Versão anterior: 1.183.1
@@ -19,15 +23,11 @@
 // abre e fecha no toque (estado guardado enquanto o app está aberto) e mostra nome, quantidade e total; empreendimento com mais
 // de 13 bens mostra 12 e "Ver os outros N". Ramo, sub-ativo (quantidade no canto do ícone e ▸ dentro da linha) e o resto: como
 // estavam. Sem banco novo. Versão anterior: 1.181.0
-//
-// v1.181.0 (19/12/2026, sessão 20261219-2250-veiculo-fipe, demanda e6e83aa1; de acordo do Nicola 19/12 22:47) — veículo: o ⋮ do card
-// "Valor do bem" ganha "Tabela FIPE" (módulo js/veiculo-fipe.js: escolher a versão, valor do mês, histórico de atualizações, atualizar
-// agora); o histórico de valores mostra a fonte "Tabela FIPE". Versão anterior: 1.180.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.180.0 … v1.180.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.181.0 … v1.181.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.184.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.185.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -2642,24 +2642,23 @@ function acoesSubativos(a, e) {
     ] };
 }
 
-// Card Histórico (chip Usos e contratos): o que mudou no ativo, com Desfazer quando a mudança permite
-async function montarHistoricoStatusAtivo(a) {
-    const usos = document.getElementById('fa-card-usos'); if (!usos) return;
-    let card = document.getElementById('fa-card-historico');
-    if (!card) {
-        card = document.createElement('div'); card.className = 'rz-card'; card.id = 'fa-card-historico';
-        card.innerHTML = '<div class="rz-card-h"><h3>Histórico</h3></div><div id="fa-historico-lista"></div>';
-        usos.insertAdjacentElement('afterend', card);
-    }
-    const lista = card.querySelector('#fa-historico-lista');
+// v1.185.0 — Histórico sai do chip Usos e contratos e vai para o ⋮ do uso (pedido do Nicola 22/12 17:51): abre num sheet
+function abrirHistoricoAtivo(a) {
+    if (typeof window.abrirSheet !== 'function') { mostrarToast('Abra pelo app principal.', 'erro'); return; }
+    const cab = typeof window.rzSheetCabecalho === 'function' ? window.rzSheetCabecalho('Histórico', a.nome_exibicao || '') : '<div class="rz-sh-h"><b>Histórico</b></div>';
+    const sh = window.abrirSheet(cab + `<div class="rz-sh-b"><div class="rz-card rz-list"><div data-hist-lista>${typeof window.rzSkeleton === 'function' ? window.rzSkeleton('linhas', 3) : ''}</div></div></div>`, { empilhar: true });
+    montarHistoricoStatusAtivo(a, (sh || document).querySelector('[data-hist-lista]'));
+}
+// Lista do Histórico: o que mudou no ativo, com Desfazer quando a mudança permite
+async function montarHistoricoStatusAtivo(a, lista) {
+    if (!lista) return;
     try {
         const { data, error } = await api.dbAuth.from('status_historico').select('id, de, para, gatilho, motivo, pessoa_id, canal, criado_em, desfaz_id, dados')
             .eq('entidade', 'ativo').eq('entidade_id', a.id).order('criado_em', { ascending: false }).limit(20);
         if (error) throw error;
         if (ativoAtualId && ativoAtualId !== a.id) return;
         const linhas = data || [];
-        card.classList.toggle('hidden', !linhas.length);
-        if (!linhas.length) { lista.innerHTML = ''; return; }
+        if (!linhas.length) { lista.innerHTML = '<div class="rz-row"><div class="rz-tx"><span>Nenhuma mudança registrada.</span></div></div>'; return; }
         const desfeitas = new Set(linhas.map(h => h.desfaz_id).filter(Boolean));
         const ids = [...new Set(linhas.map(h => h.pessoa_id).filter(Boolean))];
         const nomes = {};
@@ -2896,7 +2895,7 @@ export async function montarUsosAtivo(a) {
     } catch (err) {
         console.warn('[cofre-ativos] montarUsosAtivo falhou:', err?.message || err);
     } finally {
-        if (!ativoAtualId || ativoAtualId === a.id) montarHistoricoStatusAtivo(a); // v1.99.0 — card Histórico
+        document.getElementById('fa-card-historico')?.remove(); // v1.185.0 — o Histórico agora abre pelo ⋮ do uso
         if (!ativoAtualId || ativoAtualId === a.id) montarPlanoPagamentoAtivo(a).catch(e => console.warn('[cofre-ativos] plano:', e?.message || e)); // dem 83968339
     }
 }
@@ -3004,12 +3003,11 @@ async function desenharUsosAno(a, vig) {
     if (doAno.length) {
         const vigenteHoje = (u) => u.inicio <= hoje && (!u.fim || u.fim >= hoje);
         const linhas = doAno.map((u, i) => {
-            const acao = !u.contrato_id && ((u.acoes || []).length > 0 || usoTemAgenda(u)); // v1.99.0 (+ v1.155.0 Disponibilidade) — o que a máquina deixa (Concluir, Excluir)
             const per = `${formatarDataBR(u.inicio)} → ${fimTxt(u)}${vigenteHoje(u) ? ' · hoje' : (u.inicio > hoje ? ' · a começar' : '')}`;
             return `<div class="rz-row" data-uso-i="${i}">
                 <div class="rz-ic"><i data-lucide="${u.contrato_id ? 'file-text' : 'user-check'}"></i></div>
                 <div class="rz-tx"><b>${escapeHtml(u.nome)}</b><span>${escapeHtml(per)}</span>${u.observacao && !u.contrato_id ? `<span>${escapeHtml(u.observacao)}</span>` : ''}</div>
-                ${acao ? `<button type="button" class="rz-more" data-uso-mais="${i}" aria-label="Ações do uso"><i data-lucide="ellipsis-vertical"></i></button>` : ''}
+                <button type="button" class="rz-more" data-uso-mais="${i}" aria-label="Ações do uso"><i data-lucide="ellipsis-vertical"></i></button>
             </div>`; }).join('');
         painel.insertAdjacentHTML('beforeend', `<div class="rz-list" style="margin-top:8px">${linhas}</div>`);
         painel.querySelectorAll('[data-uso-i]').forEach(el => {
@@ -3018,7 +3016,8 @@ async function desenharUsosAno(a, vig) {
         });
         painel.querySelectorAll('[data-uso-mais]').forEach(b => b.addEventListener('click', (ev) => {
             ev.stopPropagation(); const u = doAno[Number(b.dataset.usoMais)];
-            sheetOuAviso({ titulo: u.nome, sub: `${formatarDataBR(u.inicio)} → ${fimTxt(u)}`, acoes: acoesDoUso(a, u) });
+            sheetOuAviso({ titulo: u.nome, sub: `${formatarDataBR(u.inicio)} → ${fimTxt(u)}`, acoes: (u.contrato_id ? [] : acoesDoUso(a, u))
+                .concat([{ icone: 'history', titulo: 'Histórico', sub: 'O que mudou nos usos do ativo', aoTocar: () => abrirHistoricoAtivo(a) }]) }); // v1.185.0
         }));
     }
     painel.closest('.rz-card')?.querySelectorAll('[data-uso-ano]').forEach(b => b.addEventListener('click', (ev) => {
