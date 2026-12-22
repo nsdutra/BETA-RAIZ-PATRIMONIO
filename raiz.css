@@ -1,6 +1,9 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.51.0 · 21/12/2026
+   Versão: 1.52.0 · 21/12/2026
+
+   v1.52.0 (21/12/2026, sessão 20261221-2130-cards-e4d1b, demanda e1736e90, E4d) — Carteira e Previdência no molde (.rz-sec-t,
+   .rz-inv-lg, .rz-inv-rel, .rz-prev-pl, .rz-pos). Versão anterior: 1.51.0
 
    v1.51.0 (21/12/2026, sessão 20261221-0025-cards-e4d1, demanda e1736e90, E4d) — Exposição ao FGC (.rz-fgc-li, .rz-fgc-bar com o
    traço do limite) e "Mostrar menos" no card longo aberto (.rz-hl-menos, no fim do card). Versão anterior: 1.50.0
@@ -2702,3 +2705,19 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 .rz-fgc-p { flex: none; font-size: var(--fs-card); font-weight: 600; white-space: nowrap; }
 .rz-fgc-p.rz-neg { color: var(--danger); }
 .rz-hl-mais.rz-hl-menos { position: static; transform: none; display: block; margin: 10px auto 0; box-shadow: none; }
+
+/* v1.52.0 (E4d) — Carteira e Previdência e FGTS */
+.rz-pos { color: var(--success); }
+.rz-sec-t { margin: 14px 0 0; font-size: var(--fs-sec); font-weight: 600; color: var(--muted); }
+.rz-inv-lgs { display: grid; gap: 4px; margin-top: 8px; }
+.rz-inv-lg { display: grid; grid-template-columns: 10px 1fr auto 38px; align-items: baseline; gap: 8px; font-size: var(--fs-corpo); }
+.rz-inv-lg i { width: 10px; height: 10px; border-radius: 2px; align-self: center; }
+.rz-inv-lg b { font-weight: 600; white-space: nowrap; }
+.rz-inv-lg small, .rz-prev-pl > small { font-size: var(--fs-sec); color: var(--muted); text-align: right; }
+.rz-inv-rel { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; margin-top: 12px; padding-top: 12px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--sprout); font-weight: 600; font-size: var(--fs-corpo); min-height: 44px; }
+.rz-prev-pl { display: grid; grid-template-columns: 1fr auto 38px; align-items: baseline; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.rz-sec-t + .rz-prev-pl { border-top: 0; }
+.rz-prev-pl span { min-width: 0; }
+.rz-prev-pl span b { display: block; font-size: var(--fs-corpo); font-weight: 500; }
+.rz-prev-pl span small { display: block; font-size: var(--fs-sec); color: var(--muted); }
+.rz-prev-pl > b { font-size: var(--fs-corpo); font-weight: 600; white-space: nowrap; }

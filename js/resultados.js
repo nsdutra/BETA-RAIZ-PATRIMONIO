@@ -1,8 +1,11 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.44.0 (21/12/2026 — molde dos cards, Investimentos, etapa E4d lote 1)
+// VERSÃO: Beta v2.45.0 (21/12/2026 — molde dos cards Carteira e Previdência, etapa E4d lote 1)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.45.0) (21/12/2026, sessão 20261221-2130-cards-e4d1b, demanda e1736e90; plano v1.1.0 E4, "Vamos evoluir" 21:27)
+//   — Carteira e Previdência e FGTS no molde novo: título curto, total como número, legenda da barra de risco numa linha por faixa,
+//   títulos de seção pequenos, plano numa linha; saem a manchete longa e as linhas de fonte. Versão anterior: 2.44.0
 // NOVIDADES (Beta v2.44.0) (21/12/2026, sessão 20261221-0025-cards-e4d1, demanda e1736e90; plano v1.1.0 E4) — Exposição ao FGC no molde
 //   novo (uma linha por banco, nome sem caixa alta, % à direita, barra fina com o traço do limite, sem placa, legenda, frase e a linha
 //   final repetida); card longo recolhido: "Mostrar tudo" vira "Mostrar menos" e recolhe de novo (Nicola 21/12 00:21).
@@ -189,7 +192,7 @@
 // Versões anteriores (v2.8.0 … v2.8.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.44.0';
+export const VERSAO = '2.45.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
@@ -1766,26 +1769,28 @@ function montarCardInvestimentos(h) {
     const faixas = [['Garantido', f.garantido, 'var(--pine)'], ['Crédito sem garantia', f.credito, 'var(--brass, #b7791f)'], ['Renda variável e fundos', f.rv_fundos, 'var(--sage)']]
         .filter(x => Number(x[1]) > 0);
     let x0 = 0;
-    const barra = `<svg class="rz-idx-t" style="height:14px;margin-top:12px" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" aria-label="Carteira por risco">${
+    const barra = `<svg class="rz-idx-t" style="height:10px;margin-top:10px" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" aria-label="Carteira por risco">${
         faixas.map(([, v, c]) => { const w = total ? Number(v) / total * 100 : 0; const r = `<rect x="${Math.round(x0 * 100) / 100}" width="${Math.round(w * 100) / 100}" height="14" style="fill:${c}"/>`; x0 += w; return r; }).join('')}</svg>`;
-    const leg = faixas.map(([n, v, c]) => `<div class="rz-idx-l" style="grid-template-columns:14px 1fr auto;gap:8px"><svg viewBox="0 0 10 10" style="width:10px;height:10px"><rect width="10" height="10" rx="2" style="fill:${c}"/></svg>
-        <span class="rz-idx-n" style="font-weight:500">${rzEsc(n)}</span><span class="rz-idx-v"><b>${moedaCurta(v)}</b> · ${pct(v)}%</span></div>`).join('');
+    // v2.45.0 (E4d) — legenda numa linha por faixa: ponto · nome · valor · %
+    const leg = faixas.map(([n, v, c]) => `<div class="rz-inv-lg"><i style="background:${c}"></i><span>${rzEsc(n)}</span><b>${moedaCurta(v)}</b><small>${pct(v)}%</small></div>`).join('');
     const idx = (h.por_indice || []).filter(g => Number(g.valor) > 0);
     const maior = idx.reduce((m, g) => (g.grupo !== 'rv' && (!m || Number(g.valor) > Number(m.valor)) ? g : m), null);
     const linhas = idx.map(g => `<div class="rz-idx-l" style="grid-template-columns:92px 1fr auto">
         <span class="rz-idx-n">${rzEsc(INV_NOME_CURTO[g.grupo] || g.nome)}</span>
         <svg class="rz-idx-t" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><rect class="rz-idx-fundo" width="100" height="12" rx="2"/><rect class="${g === maior ? 'rz-idx-hl' : 'rz-idx-b'}" width="${Math.max(1, Math.min(100, Number(g.pct) || 0)).toFixed(1)}" height="12" rx="2"/></svg>
         <span class="rz-idx-v"><b>${fmtNum(g.pct, 1)}%</b> · ${Number(g.qtd)}</span></div>`).join('');
-    const mesTxt = ms && ms.ganho != null ? ` · ${NOMES_MES_LONGO[(ms.m || 1) - 1]}: ${Number(ms.ganho) >= 0 ? '+' : ''}${moedaCurta(ms.ganho)}${ms.rent != null ? ` (${fmtNum(Number(ms.rent) * 100, 2)}%)` : ''}` : '';
-    const titulo = maior ? `${INV_NOME_CURTO[maior.grupo] || maior.nome} é ${fmtNum(maior.pct, 0)}% da carteira de ${formatarPatrimonioCompacto(total)}` : `Carteira de ${formatarPatrimonioCompacto(total)}`;
+    // v2.45.0 (E4d) — molde novo: título curto, o total como número, o mês numa linha com cor, sem a manchete longa e sem a fonte
+    const mesLinha = ms && ms.ganho != null ? `<p class="rz-res-sub">${NOMES_MES_LONGO[(ms.m || 1) - 1]}: <b class="${Number(ms.ganho) >= 0 ? 'rz-pos' : 'rz-neg'}">${Number(ms.ganho) >= 0 ? '+' : ''}${moedaCurta(ms.ganho)}</b>${ms.rent != null ? ` · ${fmtNum(Number(ms.rent) * 100, 2)}%` : ''}</p>` : '';
+    const nc = Number(h.contas), na = Number(h.aplicacoes);
     return `<div class="rz-card" id="rz-card-inv">
-        ${cabecalhoGrafico(titulo, `${Number(h.contas)} ${Number(h.contas) === 1 ? 'conta' : 'contas'} · ${Number(h.aplicacoes)} aplicações${mesTxt}`, 'abrirInfoInvestimentosHoje()')}
+        <div class="rz-card-h"><h3 class="rz-res-titulo">Carteira</h3>${botaoInfoCard('abrirInfoInvestimentosHoje()')}</div>
+        <p class="rz-res-num"><b>${formatarPatrimonioCompacto(total)}</b><span>${nc} ${nc === 1 ? 'conta' : 'contas'} · ${na} ${na === 1 ? 'aplicação' : 'aplicações'}</span></p>
+        ${mesLinha}
         ${botaoPessoaInv()}
-        ${barra}<div class="rz-idx" style="gap:6px;margin-top:8px">${leg}</div>
-        <p class="rz-res-sub" style="margin-top:14px;font-weight:600;color:var(--ink)">Por índice</p>
-        <div class="rz-idx" style="margin-top:8px">${linhas}</div>
-        <p class="rz-res-fonte">Fonte: Raiz · valor de cada aplicação · FGC por banco e titular</p>
-        <button type="button" onclick="abrirRelatoriosInvestimentos()" style="display:flex;align-items:center;justify-content:center;gap:4px;width:100%;margin-top:12px;padding-top:12px;border:0;border-top:1px solid var(--line);background:none;color:var(--sprout);font-weight:600;font-size:var(--fs-corpo,14px);min-height:44px">Relatórios de investimentos<svg data-lucide="chevron-right" style="width:16px;height:16px"></svg></button>
+        ${barra}<div class="rz-inv-lgs">${leg}</div>
+        <p class="rz-sec-t">Por índice</p>
+        <div class="rz-idx" style="margin-top:6px">${linhas}</div>
+        <button type="button" onclick="abrirRelatoriosInvestimentos()" class="rz-inv-rel">Relatórios de investimentos<svg data-lucide="chevron-right" style="width:16px;height:16px"></svg></button>
     </div>`;
 }
 window.abrirInfoInvestimentosHoje = () => {
@@ -1807,17 +1812,18 @@ function montarCardPrevidencia(h) {
         <span class="rz-idx-n">${rzEsc(g.nome || 'Previdência')}</span>
         <svg class="rz-idx-t" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><rect class="rz-idx-fundo" width="100" height="12" rx="2"/><rect class="${i === 0 ? 'rz-idx-hl' : 'rz-idx-b'}" width="${Math.max(1, Math.min(100, pct(g.valor)))}" height="12" rx="2"/></svg>
         <span class="rz-idx-v"><b>${moedaCurta(g.valor)}</b> · ${pct(g.valor)}%</span></div>`).join('');
-    const planos = (p.planos || []).map(x => `<div class="rz-row"><div class="rz-tx"><b>${rzEsc(x.nome || 'Plano')}</b><span>${rzEsc(x.conta || '')}${x.libera_idade ? ` · libera aos ${Number(x.libera_idade)}` : ''}</span></div>
-        <div class="rz-rt"><b>${moedaCurta(x.valor)}</b><small style="display:block;text-align:right;color:var(--muted)">${pct(x.valor)}%</small></div></div>`).join('');
+    // v2.45.0 (E4d) — molde novo: título curto, o total como número, "Por tipo" e "Planos" em título pequeno, plano numa linha, sem a fonte
+    const planos = (p.planos || []).map(x => `<div class="rz-prev-pl"><span><b>${rzEsc(x.nome || 'Plano')}</b><small>${rzEsc([x.conta || '', x.libera_idade ? `libera aos ${Number(x.libera_idade)}` : ''].filter(Boolean).join(' · '))}</small></span>
+        <b>${moedaCurta(x.valor)}</b><small>${pct(x.valor)}%</small></div>`).join('');
     const n = (p.planos || []).length;
-    const at = p.atualizado_em && typeof formatarDataBR === 'function' ? ` · atualizado até ${formatarDataBR(p.atualizado_em)}` : '';
+    const at = p.atualizado_em && typeof formatarDataBR === 'function' ? ` · até ${formatarDataBR(p.atualizado_em)}` : '';
     return `<div class="rz-card" id="rz-card-prev">
-        ${cabecalhoGrafico(`${formatarPatrimonioCompacto(total)} em previdência e FGTS`, `${n} ${n === 1 ? 'plano' : 'planos'}${at}`, 'abrirInfoPrevidenciaHoje()')}
-        <p class="rz-res-sub" style="margin-top:12px;font-weight:600;color:var(--ink)">Por tipo</p>
-        <div class="rz-idx" style="margin-top:8px">${tipos}</div>
-        <p class="rz-res-sub" style="margin-top:14px;font-weight:600;color:var(--ink)">Planos</p>
+        <div class="rz-card-h"><h3 class="rz-res-titulo">Previdência e FGTS</h3>${botaoInfoCard('abrirInfoPrevidenciaHoje()')}</div>
+        <p class="rz-res-num"><b>${formatarPatrimonioCompacto(total)}</b><span>${n} ${n === 1 ? 'plano' : 'planos'}${at}</span></p>
+        <p class="rz-sec-t">Por tipo</p>
+        <div class="rz-idx" style="margin-top:6px">${tipos}</div>
+        <p class="rz-sec-t">Planos</p>
         ${planos}
-        <p class="rz-res-fonte">Fonte: Raiz · saldo de cada plano (print, extrato ou digitado) · fora da carteira líquida</p>
     </div>`;
 }
 window.abrirInfoPrevidenciaHoje = () => {

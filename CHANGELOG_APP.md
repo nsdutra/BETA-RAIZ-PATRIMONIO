@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.45) — Raio-X parte 2 no molde novo (resultados 2.43.0; dem e1736e90, E4b).
+------------------------------------------------------------------
+Versões anteriores (v1.499.44 … v1.499.44): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.44) — Raio-X no molde novo (resultados 2.42.0; dem e1736e90, E4b).
 ------------------------------------------------------------------
 Versões anteriores (v1.499.43 … v1.499.43): CHANGELOG_APP.md, na raiz do

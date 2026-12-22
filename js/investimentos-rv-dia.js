@@ -1,6 +1,9 @@
 // ============================================================================
 // investimentos-rv-dia.js — Raiz Patrimônio · Ramo Investimentos · renda variável no dia
-// Versão: 1.4.0 · 21/12/2026
+// Versão: 1.4.1 · 21/12/2026
+//
+// v1.4.1 (21/12/2026, sessão 20261221-2130-cards-e4d1b, demanda e1736e90; print do Nicola 21:27) — a faixa do mercado rola sem a
+//   barra de rolagem cinza embaixo. Versão anterior: 1.4.0
 //
 // v1.4.0 (21/12/2026, sessão 20261221-0025-cards-e4d1, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0 E4, Nicola
 //   00:12 com o print do card) — molde novo no card: valores compactos (R$ 5,5 mil, sem quebrar linha), período em abas sublinhadas,
@@ -29,7 +32,7 @@
 //   caíram), proventos em três números (recebido hoje, não recebido, a receber em 7 dias) e chips de diagnóstico. "Ver ativo por ativo"
 //   abre a tela cheia "Renda variável no dia" com abas FIIs · Ações, ordenação e o ativo que abre a ficha do contrato. Dados: fn_rv_dia.
 // ============================================================================
-export const VERSAO = '1.4.0';
+export const VERSAO = '1.4.1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const db = () => (typeof dbAuth !== 'undefined' ? dbAuth : window.dbAuth);
@@ -97,7 +100,7 @@ function garantirCss() {
 .rd-per{display:flex;gap:16px;margin:2px 0 8px;border-bottom:1px solid var(--line)}.rd-per button{min-height:36px;border:0;border-bottom:2px solid transparent;background:none;padding:0 2px;font-size:var(--fs-corpo);font-weight:600;color:var(--muted)}
 .rd-per button.rz-on{color:var(--ink);border-bottom-color:var(--ramo-acc,var(--sprout))}
 .rd-mk{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px}
-.rd-mk{gap:14px}.rd-mk div{flex:none}.rd-mk b{display:block;font-size:var(--fs-corpo);font-weight:600}.rd-mk span{font-size:var(--fs-sec);color:var(--muted)}
+.rd-mk{gap:14px;scrollbar-width:none}.rd-mk::-webkit-scrollbar{display:none}.rd-mk div{flex:none}.rd-mk b{display:block;font-size:var(--fs-corpo);font-weight:600}.rd-mk span{font-size:var(--fs-sec);color:var(--muted)}
 .rd-tb{width:100%;border-collapse:collapse;font-size:var(--fs-sec);font-variant-numeric:tabular-nums}.rd-tb td small{white-space:nowrap}.rd-tb td{padding-left:6px}.rd-tb td:first-child{padding-left:2px}.rd-tb th{white-space:nowrap}.rd-tb th{font-weight:500;color:var(--muted);text-align:right;padding:4px 2px}.rd-tb th:first-child{text-align:left}
 .rd-tb td{padding:7px 2px;border-top:1px solid var(--line);text-align:right;vertical-align:top}.rd-tb td:first-child{text-align:left;font-weight:600}
 .rd-tb td small{display:block;font-weight:400;color:var(--muted)}.rd-tb tr.rd-sub td{border-top:0;padding-top:0}.rd-tb tr.rd-sub td:first-child{font-weight:400;padding-left:10px}.rd-tb tr.rd-tot td{font-weight:700}`;
