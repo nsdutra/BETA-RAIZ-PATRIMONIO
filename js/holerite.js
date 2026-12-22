@@ -1,6 +1,12 @@
 // ============================================================================
 // js/holerite.js — Raiz Patrimônio · holerite do contrato de trabalho (Recebimentos)
-// Versão: 1.2.0 · 21/12/2026
+// Versão: 1.3.0 · 22/12/2026
+//
+// v1.3.0 (22/12/2026, sessão 20261222-1615-aposentadoria-p2b3, demanda 99d623d6; PLANO_EXECUCAO_P2B3_PREVIDENCIA_FOLHA_RAIZ v1.2.0, de acordo do
+// Nicola 22/12 16:15) — P2b-3: a contribuição da empresa à previdência e o aporte no plano ficam fora da linha do holerite (foraDoLiquido):
+// aparecem em Recebimentos e em Saídas por conta própria; no holerite não mudam o líquido. P2b-4 (saúde): "Coparticipação" em Adicionar;
+// "Imagem para reembolso" (holerite só com os valores de saúde, o resto escondido, para compartilhar); "Lançar reembolso recebido"
+// (fn_saude_reembolso_lancar) e o gasto de saúde do ano (fn_saude_resumo). Versão anterior: 1.2.0
 //
 // v1.2.0 (21/12/2026, sessão 20261221-0020-aposentadoria-inss-ir, demanda 99d623d6; PLANO_EXECUCAO_P2B2_13O_FERIAS_RAIZ v1.3.0 §7, de acordo
 // do Nicola 21/12 00:18) — INSS e IR estimados pelo banco (tabelas de 2026): o item mostra "estimado"; ao mudar o valor ele vira manual e
@@ -18,7 +24,7 @@
 // ============================================================================
 import { rzToast, rzConfirmar } from './raiz-ui.js';
 
-export const VERSAO = '1.2.0';
+export const VERSAO = '1.3.0';
 
 const db = () => (typeof dbAuth !== 'undefined' ? dbAuth : window.dbAuth);
 const cliente = () => (typeof CLIENTE_ID_SUPABASE !== 'undefined' ? CLIENTE_ID_SUPABASE : window.CLIENTE_ID_SUPABASE);
@@ -51,10 +57,15 @@ export async function listar(competencia, forcar = false) {
     return carregando[cli + k];
 }
 
+// v1.3.0 — contribuição da empresa e aporte no plano: não passam pela conta e aparecem por conta própria (Recebimentos e Saídas)
+const FORA_LIQ = ['pes_contrib_empregador', 'inv_aplicacao'];
+export function foraDoLiquido(i) { return FORA_LIQ.includes(i?.categoria || i?.codCat); }
+const SAUDE = ['pes_plano_saude'];
+
 // Ids dos itens dos holerites já carregados da competência (null = ainda não carregou)
 export function idsItens(competencia) {
     const l = cache[(cliente() || '') + compIso(competencia)];
-    return l ? new Set(l.flatMap(h => (h.itens || []).map(i => i.id))) : null;
+    return l ? new Set(l.flatMap(h => (h.itens || []).filter(i => !foraDoLiquido(i)).map(i => i.id))) : null;
 }
 
 export function statusDe(h) {
@@ -95,7 +106,7 @@ function recarregarTela() {
 }
 
 // Itens do holerite (tocar no item aberto muda o valor)
-export async function abrirHolerite(id) {
+export async function abrirHolerite(id) { // v1.3.0: async (resumo de saúde)
     const h = achar(id);
     if (!h || typeof abrirSheetAcoes !== 'function') return;
     const aberto = h.status === 'aberto';
@@ -108,8 +119,11 @@ export async function abrirHolerite(id) {
         aoTocar: aberto ? () => editarItem(h, i) : () => {},
     });
     const acoes = [...entradas.map(item), ...saidas.map(item)];
-    if (aberto) acoes.push({ icone: 'plus', titulo: 'Adicionar desconto', sub: 'INSS, IR retido ou outro valor do holerite', aoTocar: () => adicionarItem(h) }); // v1.1.0
-    if (aberto) acoes.push({ icone: 'link', titulo: 'Conciliar com o extrato', sub: 'Escolha o crédito do salário: todos os itens ficam recebidos', aoTocar: () => conciliarPeloExtrato(h) });
+    if (aberto) acoes.push({ icone: 'plus', titulo: 'Adicionar desconto', sub: 'INSS, IR, coparticipação ou outro valor do holerite', aoTocar: () => adicionarItem(h) }); // v1.1.0
+    if (aberto) acoes.push({ icone: 'link', titulo: 'Conciliar com o extrato', sub: 'Opcional: escolha o crédito do salário e os itens ficam recebidos', aoTocar: () => conciliarPeloExtrato(h) });
+    // v1.3.0 (P2b-4) — saúde
+    if ((h.itens || []).some(i => SAUDE.includes(i.categoria))) acoes.push({ icone: 'image', titulo: 'Imagem para reembolso', sub: 'Holerite só com os valores de saúde, para mandar', aoTocar: () => imagemReembolso(h) });
+    acoes.push({ icone: 'heart-pulse', titulo: 'Lançar reembolso recebido', sub: await resumoSaudeTexto(), aoTocar: () => lancarReembolso(h) });
     abrirSheetAcoes({
         titulo: tituloDe(h),
         sub: `${h.empregador ? h.empregador + ' · ' : ''}líquido ${moeda(h.liquido)} · ${aberto ? 'previsto para ' + dataBR(h.data) : 'recebido'}`,
@@ -119,7 +133,7 @@ export async function abrirHolerite(id) {
 
 // v1.1.0 — "+ Adicionar desconto": escolhe o tipo e o valor (mesmo nome já no holerite troca o valor)
 function adicionarItem(h) {
-    const tipos = [['inss', 'INSS', 'minus'], ['irrf', 'IR retido', 'minus'], ['outros_desc', 'Outro desconto', 'minus'], ['outros_cred', 'Outro crédito', 'plus']];
+    const tipos = [['inss', 'INSS', 'minus'], ['irrf', 'IR retido', 'minus'], ['copart', 'Coparticipação do plano de saúde', 'heart-pulse'], ['outros_desc', 'Outro desconto', 'minus'], ['outros_cred', 'Outro crédito', 'plus']]; // v1.3.0 copart
     abrirSheetAcoes({ titulo: 'Adicionar ao holerite', sub: tituloDe(h), acoes: tipos.map(([k, nome, ic]) => ({ icone: ic, titulo: nome,
         aoTocar: () => abrirSheetForm({ titulo: nome, sub: tituloDe(h), rotuloSalvar: 'Adicionar', empilhar: true,
             corpo: `<div class="rz-f"><label for="hol-add">Valor (R$)</label><input type="number" id="hol-add" step="0.01" min="0.01" inputmode="decimal"></div>`,
@@ -191,6 +205,79 @@ export async function conciliar(fingerprintId, ocorrenciaId) {
     if (typeof fecharSheet === 'function') fecharSheet();
     if (h) recarregarTela(); else Object.keys(cache).forEach(k => delete cache[k]);
     return true;
+}
+
+// ---------------------------------------------------------------------------
+// v1.3.0 (P2b-4) — saúde: imagem para reembolso, reembolso recebido e gasto do ano
+// ---------------------------------------------------------------------------
+async function resumoSaudeTexto() {
+    try {
+        const { data, error } = await db().rpc('fn_saude_resumo', { p_cliente_id: cliente(), p_ano: new Date().getFullYear() });
+        if (error || !data) return 'Valor repassado do reembolso de saúde';
+        return `Saúde em ${data.ano}: pago ${moeda(data.pago)} · reembolsado ${moeda(data.reembolsado)} · custo ${moeda(data.custo)}`;
+    } catch (_) { return 'Reembolso que caiu na conta'; }
+}
+
+function lancarReembolso(h) {
+    if (typeof abrirSheetForm !== 'function') return;
+    abrirSheetForm({ titulo: 'Reembolso recebido', sub: 'Entra como recebido em Recebimentos e abate o gasto de saúde do ano', rotuloSalvar: 'Lançar', empilhar: true,
+        corpo: `<div class="rz-f"><label for="hol-re-v">Valor (R$)</label><input type="number" id="hol-re-v" step="0.01" min="0.01" inputmode="decimal"></div>
+                <div class="rz-f"><label for="hol-re-d">Data em que caiu</label><input type="date" id="hol-re-d" value="${hojeIso()}" max="${hojeIso()}"></div>
+                <div class="rz-f"><label for="hol-re-o">De onde veio (opcional)</label><input type="text" id="hol-re-o" maxlength="80" placeholder="Ex.: reembolso do convênio"></div>`,
+        aoSalvar: async () => {
+            const v = Number(String(document.getElementById('hol-re-v')?.value || '').replace(',', '.'));
+            const d = document.getElementById('hol-re-d')?.value || hojeIso();
+            if (!(v > 0)) { rzToast('Informe um valor maior que zero.', { tipo: 'danger' }); return false; }
+            const { error } = await db().rpc('fn_saude_reembolso_lancar', { p_cliente_id: cliente(), p_ativo_id: h.ativo_id || null, p_valor: v, p_data: d,
+                p_obs: document.getElementById('hol-re-o')?.value || null });
+            if (error) { rzToast('Não consegui lançar: ' + error.message, { tipo: 'danger' }); return false; }
+            rzToast('Reembolso lançado'); recarregarTela(); if (typeof fecharSheet === 'function') fecharSheet(); return true;
+        } });
+}
+
+// Desenha o holerite com os rótulos de todos os itens, mas só os valores de saúde à mostra
+async function imagemReembolso(h) {
+    const itens = (h.itens || []).filter(i => !foraDoLiquido(i));
+    const W = 1080, pad = 64, lh = 64, n = itens.length;
+    const H = pad * 2 + 260 + n * lh + 140;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    const cs = getComputedStyle(document.documentElement);
+    const cor = (v, alt) => (cs.getPropertyValue(v) || '').trim() || alt;
+    const tinta = cor('--ink', '#1f2a24'), suave = cor('--sage', '#6b7b70'), linha = '#d9dfd9';
+    const fonte = (peso, px) => `${peso} ${px}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    let y = pad + 40;
+    g.fillStyle = tinta; g.font = fonte(700, 40); g.fillText('Demonstrativo de pagamento', pad, y);
+    y += 52; g.font = fonte(400, 30); g.fillStyle = suave;
+    g.fillText([h.empregador, tituloDe(h).replace(/^Holerite de /, '')].filter(Boolean).join(' · '), pad, y);
+    y += 44; g.fillText('Funcionário: ' + (h.funcionario || ''), pad, y);
+    y += 40; g.fillText('Data de pagamento: ' + dataBR(h.data), pad, y);
+    y += 36; g.strokeStyle = linha; g.lineWidth = 2; g.beginPath(); g.moveTo(pad, y); g.lineTo(W - pad, y); g.stroke();
+    y += 24;
+    let totalSaude = 0;
+    itens.forEach(i => {
+        y += lh;
+        const ehSaude = SAUDE.includes(i.categoria);
+        if (ehSaude) totalSaude += Number(i.valor || 0);
+        g.font = fonte(ehSaude ? 700 : 400, 32); g.fillStyle = ehSaude ? tinta : suave; g.textAlign = 'left';
+        g.fillText(String(i.descricao || '').split(' · ')[0], pad, y);
+        g.textAlign = 'right';
+        g.fillText(ehSaude ? (i.direcao === 'entrada' ? '+' : '−') + ' ' + moeda(i.valor) : '••••••', W - pad, y);
+    });
+    y += 40; g.textAlign = 'left'; g.beginPath(); g.moveTo(pad, y); g.lineTo(W - pad, y); g.stroke();
+    y += 64; g.font = fonte(700, 34); g.fillStyle = tinta; g.fillText('Total descontado de saúde', pad, y);
+    g.textAlign = 'right'; g.fillText(moeda(totalSaude), W - pad, y); g.textAlign = 'left';
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    if (!blob) { rzToast('Não consegui gerar a imagem.', { tipo: 'danger' }); return; }
+    const nome = `holerite-saude-${String(h.competencia || h.data || '').slice(0, 7)}.png`;
+    const arq = new File([blob], nome, { type: 'image/png' });
+    const dev = window.RaizDevice;
+    const r = dev ? await dev.share({ titulo: 'Holerite para reembolso', arquivos: [arq] }) : { ok: false };
+    if (r.ok || r.motivo === 'cancelado') return;
+    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    rzToast('Imagem salva: ' + nome);
 }
 
 window.rzAbrirHolerite = (id) => abrirHolerite(id);

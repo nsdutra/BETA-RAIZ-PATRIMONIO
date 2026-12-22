@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.49) — E4d1.
+------------------------------------------------------------------
+Versões anteriores (v1.499.48 … v1.499.48): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.48) — import map: holerite 1.2.0 (INSS e IR estimados no holerite aparecem como "estimado"; dem 99d623d6).
 ------------------------------------------------------------------
 Versões anteriores (v1.499.47 … v1.499.47): CHANGELOG_APP.md, na raiz do

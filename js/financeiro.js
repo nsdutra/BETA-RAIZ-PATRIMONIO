@@ -1,7 +1,11 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.123.0 · 21/12/2026
+// Versão: 1.124.0 · 22/12/2026
+//
+// v1.124.0 (22/12/2026, sessão 20261222-1615-aposentadoria-p2b3, demanda 99d623d6; PLANO_EXECUCAO_P2B3_PREVIDENCIA_FOLHA_RAIZ v1.2.0, de acordo
+// do Nicola 22/12 16:15) — a contribuição da empresa à previdência (recebimento) e o aporte no plano (saída) do holerite não entram na linha
+// do líquido: aparecem por conta própria em Recebimentos, em Saídas e no Financeiro da ficha (holerite.foraDoLiquido). Versão anterior: 1.123.0
 //
 // v1.123.0 (21/12/2026, sessão 20261221-0000-aposentadoria-p2b2, demanda 99d623d6; pedido do Nicola 20/12 23:58 "Nao deveria aqui tb ter a
 // visão líquida?", print do Financeiro da ficha da pessoa) — Financeiro da ficha (fcDesenharAtivo): os itens de um holerite (mesma
@@ -25,16 +29,11 @@
 //   ramos) e trocar a lente redesenha a aba aberta; os chips de status contam também as receitas sem contrato e filtram as duas
 //   listas; baixa automática aparece como "Automática"; ficha da receita avulsa: origem certa, "sem contrato" só quando não tem, e
 //   sem Divisão na movimentação. Versão anterior: 1.119.0
-//
-// v1.119.0 (19/12/2026, sessão 20261219-1430-lancamento-ficha, demanda 3298491f; de acordo do Nicola 19/12 14:28) — lançamento de
-//   aplicação (inv_*) tocado em Recebimentos ou em Saídas abre a ficha do movimento (investimentos.js abrirLancamentoSeInvestimento), não o
-//   editor de receita/despesa; na lista aparece como "Investimento". No Financeiro da aplicação, o previsto aparece marcado e fica fora
-//   dos totais de aplicado, resgatado, rendimentos e impostos. Versão anterior: 1.118.1
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.118.1 … v1.118.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.119.0 … v1.119.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.123.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.124.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -7074,7 +7073,7 @@ export async function renderOutrasReceitas() {
     try {
         const hm = await import('./holerite.js'); window.__rzHoleriteMod = hm;
         holerites = (await hm.listar(comp)).filter(h => (h.itens || []).some(i => linhas.some(l => l.id === i.id)) || !(h.itens || []).length);
-        const idsHol = new Set(holerites.flatMap(h => (h.itens || []).map(i => i.id)));
+        const idsHol = new Set(holerites.flatMap(h => (h.itens || []).filter(i => !hm.foraDoLiquido?.(i)).map(i => i.id))); // v1.124.0
         linhas = linhas.filter(l => !idsHol.has(l.id));
     } catch (e) { console.warn('[financeiro] holerite:', e?.message || e); }
     const hojeIso = new Date().toISOString().slice(0, 10);
@@ -8008,9 +8007,10 @@ function fcDesenharAtivo(el) {
     // v1.123.0 — holerite: itens com a mesma ocorrência de origem (salário, 13º ou férias) viram uma linha com o líquido
     const HOL_CAT = ['pes_salario', 'pes_13_salario', 'pes_ferias'];
     const porOri = new Map();
-    itBase.forEach(i => { if (i.k === 'lanc' && i.origemId) { const g = porOri.get(i.origemId) || []; g.push(i); porOri.set(i.origemId, g); } });
+    const FORA_HOL = ['pes_contrib_empregador', 'inv_aplicacao']; // v1.124.0 — contribuição e aporte da empresa ficam soltos
+    itBase.forEach(i => { if (i.k === 'lanc' && i.origemId && !FORA_HOL.includes(i.codCat)) { const g = porOri.get(i.origemId) || []; g.push(i); porOri.set(i.origemId, g); } });
     const holGr = new Map([...porOri.entries()].filter(([, g]) => g.length > 1 && g.some(i => HOL_CAT.includes(i.codCat))));
-    const it = !holGr.size ? itBase : [...itBase.filter(i => !(i.k === 'lanc' && holGr.has(i.origemId))), ...[...holGr.entries()].map(([ori, g]) => {
+    const it = !holGr.size ? itBase : [...itBase.filter(i => !(i.k === 'lanc' && holGr.has(i.origemId) && !FORA_HOL.includes(i.codCat))), ...[...holGr.entries()].map(([ori, g]) => {
         const emp = String(g[0].titulo || '').split(' · ')[1] || '';
         const nome = g.some(i => i.codCat === 'pes_ferias') ? 'Holerite de férias' : g.some(i => i.codCat === 'pes_13_salario') && !g.some(i => i.codCat === 'pes_salario') ? '13º salário' : 'Holerite';
         const prev = g.some(i => i.status === 'Previsto');

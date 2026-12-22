@@ -1,6 +1,10 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.29.0 · 20/12/2026
+// Versão: 1.30.0 · 22/12/2026
+//
+// v1.30.0 (22/12/2026, sessão 20261222-1615-aposentadoria-p2b3, demanda 99d623d6; PLANO_EXECUCAO_P2B3_PREVIDENCIA_FOLHA_RAIZ v1.2.0, de acordo do
+// Nicola 22/12 16:15) — "Aplicado" da aplicação e o custo do resgate contam a previdência descontada no holerite (pes_previdencia_folha) e só o
+// que já foi baixado (previsto do holerite futuro não conta). Versão anterior: 1.29.0
 //
 // v1.29.0 (20/12/2026, sessão 20261220-2250-aposentadoria-patrocinador, demanda 99d623d6; de acordo do Nicola 20/12 22:45 "Sim") — aplicação nova com mais de uma parte no formulário
 // (fundo de pensão e FGTS: entidade + empresa patrocinadora, papel pagador): carrega a lista de cada campo e grava todos os papéis
@@ -23,24 +27,11 @@
 //   Nicola 19/12 00:20) — movimento de provento baixado sozinho na data de pagamento (regra PV01): a ficha mostra a baixa automática e
 //   quando foi registrada, e ganha "Voltar para previsto" (fn_provento_baixa_desfazer). Amortização baixada sozinha abre esta ficha, não
 //   a do evento. Versão anterior: 1.24.0
-//
-// v1.24.0 (14/12/2026, sessão 20261214-1930-rv-ganho-mes, demanda 885410f9; relato do Nicola 14/12 19:16 "o que seriam os 43 mil de dezembro?"
-//   na ALOS3, de acordo 19:29) — no gráfico Ganho por mês e nos Indicadores, ação e FII (inv_rv_*) passam a valer em cada mês a quantidade
-//   daquele fim de mês (eventos da renda variável, mesma conta da fn_rv_calcular_interno) × o fechamento do mês (investimento_cotacoes, até
-//   10 dias antes do fim do mês); sem cotação, vale o valor guardado do mês ou, sem ele, o custo. Antes, o mês sem valor guardado contava
-//   zero: a posição "nascia" no mês da primeira cotação gravada (ALOS3: dezembro com R$ 43 mil de ganho). Só cálculo, nada é gravado.
-// v1.23.0 (06/12/2026, sessão 20261206-1625-cnpj-bancos, demanda 885410f9; F47 v2 do PLANO_EXECUCAO_INVESTIMENTOS_I5, de acordo do Nicola
-// 06/12 14:36 com a F70 v2, e a regra de 16:16 "uma etapa só") — tela Bancos (menu › Cadastros e regras › Bancos): os bancos da empresa com o
-// CNPJ de hoje e o CNPJ da lista oficial do Banco Central (BrasilAPI, pela edge cotacoes-captura 1.8.0, modo bancos_lista). Proposta única vem
-// marcada para conferir; mais de um banco com o mesmo nome → escolher; sem correspondência → só informa. Gravar passa só os marcados
-// (fn_bancos_cnpj_completar, nunca troca CNPJ já preenchido). A chave "Atualizar sozinho os bancos novos" é a própria rotina "CNPJ dos bancos"
-// da empresa (fn_rotina_empresa_ligar / fn_rotina_empresa_desligar); com ela ligada, a rotina mensal preenche só as propostas únicas e elas
-// aparecem em "Preenchidos sozinho". Versão anterior: 1.22.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.22.0 … v1.22.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.24.0 … v1.24.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.29.0';
+export const VERSAO = '1.30.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -517,7 +508,7 @@ const modoValor = new Map();
 async function montarValorAplicacao(con) {
     const card = document.getElementById('fc-card-apl-valor'); if (!card) return;
     const hist = (await historicoValores([con.id])).map(h => ({ tipo: 'mercado', data_base: h.data_base, valor: h.valor, fonte: h.origem, criado_em: h.criado_em, obs: h.obs }));
-    const { data: lap } = await db().from('lancamentos').select('categoria, valor').eq('contrato_id', con.id).eq('categoria', 'inv_aplicacao');
+    const { data: lap } = await db().from('lancamentos').select('categoria, valor').eq('contrato_id', con.id).in('categoria', ['inv_aplicacao', 'pes_previdencia_folha']).eq('status', 'realizado'); // v1.30.0
     const aplicado = (lap || []).reduce((s, l) => s + Number(l.valor || 0), 0);
     // v1.19.0 — ação e FII: o custo da posição (quantidade × preço médio) no lugar do total de compras
     const rv = EH_RV(con.tipoContrato) ? await moduloRV() : null;
@@ -685,9 +676,10 @@ async function abrirFormAporte(con, pre = null) {
 // F — resgate: Bruto, IR, IOF, Taxa e Líquido; dois lados fecham o terceiro
 async function abrirFormResgate(con, tipo, pre = null) {
     const total = tipo === 'resgate_total';
-    const { data: lanc } = await db().from('lancamentos').select('categoria, valor').eq('contrato_id', con.id).in('categoria', ['inv_aplicacao', 'inv_resgate', 'inv_amortizacao']);
-    const aplicado = (lanc || []).filter(l => l.categoria === 'inv_aplicacao').reduce((s, l) => s + Number(l.valor || 0), 0);
-    const tirado = (lanc || []).filter(l => l.categoria !== 'inv_aplicacao').reduce((s, l) => s + Number(l.valor || 0), 0);
+    const { data: lanc } = await db().from('lancamentos').select('categoria, valor').eq('contrato_id', con.id).in('categoria', ['inv_aplicacao', 'pes_previdencia_folha', 'inv_resgate', 'inv_amortizacao']).eq('status', 'realizado'); // v1.30.0
+    const APL = ['inv_aplicacao', 'pes_previdencia_folha'];
+    const aplicado = (lanc || []).filter(l => APL.includes(l.categoria)).reduce((s, l) => s + Number(l.valor || 0), 0);
+    const tirado = (lanc || []).filter(l => !APL.includes(l.categoria)).reduce((s, l) => s + Number(l.valor || 0), 0);
     const custo = Math.max(aplicado - tirado, 0), valorAtual = Number(con.valor || 0);
     const isento = !!con.dadosModelo?.isento_ir, dias = diasDesde(con.inicio), aliq = aliqTabela(dias);
     const contasInfo = await contasDoMovimento(con.clienteId, con.ativoId); // v1.8.0 — P2
