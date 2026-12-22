@@ -1,6 +1,9 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.52.0 · 21/12/2026
+   Versão: 1.53.0 · 21/12/2026
+
+   v1.53.0 (21/12/2026, sessão 20261221-2140-cards-e4d2, demanda e1736e90, E4d) — linha com barra dos cards dos ramos (.rz-lb).
+   Versão anterior: 1.52.0
 
    v1.52.0 (21/12/2026, sessão 20261221-2130-cards-e4d1b, demanda e1736e90, E4d) — Carteira e Previdência no molde (.rz-sec-t,
    .rz-inv-lg, .rz-inv-rel, .rz-prev-pl, .rz-pos). Versão anterior: 1.51.0
@@ -2721,3 +2724,13 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 .rz-prev-pl span b { display: block; font-size: var(--fs-corpo); font-weight: 500; }
 .rz-prev-pl span small { display: block; font-size: var(--fs-sec); color: var(--muted); }
 .rz-prev-pl > b { font-size: var(--fs-corpo); font-weight: 600; white-space: nowrap; }
+
+/* v1.53.0 (E4d) — linha com barra (Por vida, Casa, Custo por bem) */
+.rz-lb { display: block; width: 100%; padding: 8px 0 10px; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.rz-res-num + .rz-lb { border-top: 0; }
+.rz-lb-l1 { display: flex; align-items: baseline; gap: 8px; }
+.rz-lb-l1 b:first-child { flex: 1; min-width: 0; font-size: var(--fs-corpo); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rz-lb-l1 b:last-child { font-size: var(--fs-corpo); font-weight: 600; white-space: nowrap; }
+.rz-lb > small { display: block; font-size: var(--fs-sec); color: var(--muted); }
+.rz-lb-bar { display: block; height: 5px; border-radius: 3px; background: var(--tile); margin-top: 6px; }
+.rz-lb-bar i { display: block; height: 100%; border-radius: 3px; background: var(--ramo-acc, var(--sage)); }

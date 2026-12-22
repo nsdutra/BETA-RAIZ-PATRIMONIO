@@ -1,8 +1,14 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.45.0 (21/12/2026 — molde dos cards Carteira e Previdência, etapa E4d lote 1)
+// VERSÃO: Beta v2.46.0 (21/12/2026 — molde dos cards dos ramos e correções do Raio-X, etapa E4d lotes 2–3)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.46.0) (21/12/2026, sessão 20261221-2140-cards-e4d2, demanda e1736e90; plano v1.1.0 E4, prints do Nicola 21:36)
+//   — cards dos ramos sem placa de ícone e sem frase de instrução (Obras, Custo por bem, Casa, Ciclos, Safra, Rebanho…); Por vida,
+//   Casa e Custo por bem com o total como número e barra por linha, do maior para o menor; "Investido por mês", "Carteira × índices"
+//   e "Aluguel por índice" com título curto e o número embaixo (sai "Todo o aluguel reajusta pelo Sem índice reconhecido" e as
+//   fontes); Investimentos no patrimônio sem a taxa absurda (19.857%) e sem o parágrafo; Obras no Resultado por ramo mostra "—"
+//   fora do resultado em vez de "R$ 0,00 investido"; abertura do Raio-X em uma linha e botão primário. Versão anterior: 2.45.0
 // NOVIDADES (Beta v2.45.0) (21/12/2026, sessão 20261221-2130-cards-e4d1b, demanda e1736e90; plano v1.1.0 E4, "Vamos evoluir" 21:27)
 //   — Carteira e Previdência e FGTS no molde novo: título curto, total como número, legenda da barra de risco numa linha por faixa,
 //   títulos de seção pequenos, plano numa linha; saem a manchete longa e as linhas de fonte. Versão anterior: 2.44.0
@@ -192,7 +198,7 @@
 // Versões anteriores (v2.8.0 … v2.8.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.45.0';
+export const VERSAO = '2.46.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
@@ -686,10 +692,12 @@ async function preencherCardInvestimentos(minha, el = document.getElementById('h
     if (error || !data?.ok) { el.remove(); return; }
     const k = data.kpis || {};
     if (!Number(k.reinvestido) && !Number(k.reinvestido_anterior)) { el.remove(); return; } // v2.32.0 (dem bb8a8267) — sem investimento, sem card
-    el.innerHTML = `<h3 class="rz-plain-title">Investimentos no patrimônio · ${filtro.ano}</h3>
-        <div class="rz-kv"><div><small>Reinvestido</small><b>${escR(moedaCurta(k.reinvestido))}</b><small>${Number(k.reinvestido_anterior) ? escR((filtro.ano - 1) + ': ' + moedaCurta(k.reinvestido_anterior)) : ''}</small></div>
-        <div><small>Taxa de reinvestimento</small><b>${k.taxa_pct != null ? escR(fmtNum(k.taxa_pct) + '%') : '—'}</b><small>do gerado na operação</small></div></div>
-        ${data.leitura?.manchete ? `<p class="rz-desc">${escR(data.leitura.manchete)}</p>` : ''}`;
+    // v2.46.0 (E4d) — molde novo: o reinvestido como número com o ano anterior; a taxa só quando faz sentido (até 300% do gerado;
+    // acima disso o dinheiro veio de fora da operação e o número, como 19.857%, não diz nada); sai o parágrafo da manchete
+    const taxa = k.taxa_pct != null && Number(k.taxa_pct) <= 300 ? `${fmtNum(k.taxa_pct, 0)}% do gerado na operação` : (k.taxa_pct != null ? 'mais que o gerado na operação' : '');
+    el.innerHTML = `<div class="rz-card-h"><h3 class="rz-res-titulo">Investimentos no patrimônio</h3></div>
+        <p class="rz-res-num"><b>${escR(moedaCurta(k.reinvestido))}</b><span>reinvestido em ${filtro.ano}${Number(k.reinvestido_anterior) ? ' · ' + escR((filtro.ano - 1) + ': ' + moedaCurta(k.reinvestido_anterior)) : ''}</span></p>
+        ${taxa ? `<p class="rz-res-sub">${escR(taxa)}</p>` : ''}`;
     reestrelar(el); // v2.32.0
 }
 
@@ -1122,10 +1130,8 @@ export function abrirRaioX() {
     raioXChave = null;
     const todo = !lenteAtual();
     m.innerHTML = `<div class="rz-card rz-rx-intro"><h3 class="rz-plain-title">Raio-X ${todo ? 'do patrimônio' : 'de ' + escR(kitLeve().nomeRecorte)}</h3>
-        <p class="rz-desc">${todo ? 'Uma leitura completa, ramo por ramo: o resultado de cada ramo, a carteira contra os índices, reajustes, revisionais e os números de cada ramo contratado.'
-            : 'Uma leitura completa: os números da operação, o resultado por mês e por grupo e os indicadores.'}</p>
-        <p class="rz-desc">Toque na estrela das análises que quer ver na Visão geral, logo abaixo do resumo: de 3 a ${LIMITE_FAV}.</p>
-        <button type="button" class="rz-btn" onclick="rzFazerRaioX()">Fazer a análise</button></div>`;
+        <p class="rz-desc">${todo ? 'Todos os ramos, ramo por ramo.' : 'Os números do ramo.'} A estrela leva o card para a Visão geral (até ${LIMITE_FAV}).</p>
+        <button type="button" class="rz-btn rz-btn-1" onclick="rzFazerRaioX()">Fazer a análise</button></div>`; // v2.46.0 (E4d) — texto curto e botão primário
 }
 async function fazerRaioX() {
     const m = document.getElementById('hoje-raiox-mount');
@@ -1368,12 +1374,13 @@ function montarResultadoPorRamo(pr, opc = {}) { // v2.24.0 — opc: { rotuloTot,
         const patr = r.soma_valor !== false && Number(r.patrimonio) > 0 ? moedaCurta(r.patrimonio) : '';
         const sub = r.soma_valor === false ? `${r.qtd} ${un(r, r.qtd)} · custo de vida`
             : [r.margem != null ? `margem ${fmtNum(r.margem, 0)}%` : (cod === 'obras' ? 'em construção' : 'sem receita'), patr].filter(Boolean).join(' · ');
-        const vlSub = (rec > 0 ? `de ${moedaCurta(rec)}` : (cod === 'obras' ? 'investido' : 'custo'))
+        const obraSemRes = cod === 'obras' && !rec && !res; // v2.46.0 — obra não tem resultado: o investido fica no card Investido por mês
+        const vlSub = (rec > 0 ? `de ${moedaCurta(rec)}` : (cod === 'obras' ? (obraSemRes ? 'fora do resultado' : 'custo') : 'custo'))
             + (r.meta && r.meta.ate_mes != null ? ` · meta ${moedaCurta(r.meta.ate_mes)}` : ''); // v2.12.0 — meta do período
         return `<button type="button" class="rz-rr" onclick="escolherGeralRamo('${cod}')" aria-label="Abrir ${escR(r.nome)}">
             <span class="rz-rr-pt" style="background:var(--ramo-cor-${cod}, var(--sage))"></span>
             <span class="rz-rr-nm">${escR(r.nome)}<small>${escR(sub)}</small></span>
-            <span class="rz-rr-vl${res < 0 ? ' rz-neg' : ''}">${moedaCurta(res)}<small>${vlSub}</small>${r.meta && r.meta.ate_mes != null ? comparar(res, r.meta.ate_mes, { rotulo: 'vs meta' }) : (r.soma_valor === false && res < 0 && r.anterior?.resultado != null ? comparar(-res, -r.anterior.resultado, { bom: 'desce', rotulo: 'no custo vs ' + (filtro.ano - 1) }) : comparar(res, r.anterior?.resultado, { rotulo: 'vs ' + (filtro.ano - 1) }))}</span>
+            <span class="rz-rr-vl${res < 0 ? ' rz-neg' : ''}">${obraSemRes ? '—' : moedaCurta(res)}<small>${vlSub}</small>${r.meta && r.meta.ate_mes != null ? comparar(res, r.meta.ate_mes, { rotulo: 'vs meta' }) : (r.soma_valor === false && res < 0 && r.anterior?.resultado != null ? comparar(-res, -r.anterior.resultado, { bom: 'desce', rotulo: 'no custo vs ' + (filtro.ano - 1) }) : comparar(res, r.anterior?.resultado, { rotulo: 'vs ' + (filtro.ano - 1) }))}</span>
             <span class="rz-rr-bars"><span><i style="width:${largR(res)}%;background:${res < 0 ? 'var(--danger)' : `var(--ramo-cor-${cod}, var(--sage))`}"></i></span></span>
         </button>`;
     }).join('');
@@ -1409,12 +1416,15 @@ function montarCardsDoRamo(ramo, ind) {
     const linha = ({ ic, tit, sub, rt, rtSub, rtCls, toque, extra = '' }) => {
         const tag = toque ? 'button' : 'div';
         return `<${tag}${toque ? ` type="button" onclick="${toque}"` : ''} class="rz-row rz-ck-li">
-            ${ic ? `<span class="rz-ic"><i data-lucide="${escR(ic)}"></i></span>` : ''}
             <div class="rz-tx"><b>${escR(tit)}</b>${sub ? `<span>${escR(sub)}</span>` : ''}${extra}</div>
             ${rt != null ? `<div class="rz-rt"><b${rtCls ? ` class="${rtCls}"` : ''}>${rt}</b>${rtSub ? `<small>${escR(rtSub)}</small>` : ''}</div>` : ''}
         </${tag}>`;
     };
-    const card = (titulo, sub, corpo, desc = '') => `<div class="rz-card rz-ck"><div class="rz-card-h"><h3>${escR(titulo)}</h3>${sub ? `<span class="rz-sub">${escR(sub)}</span>` : ''}</div>${desc ? `<p class="rz-desc">${escR(desc)}</p>` : ''}${corpo}</div>`;
+    // v2.46.0 (E4d) — molde novo nos cards dos ramos: sem placa de ícone nas linhas e sem frase de instrução embaixo do título
+    // (o parâmetro desc fica e é ignorado). Total de lista vira número com totalNum(); linha com barra pela fração, em linhaBar().
+    const card = (titulo, sub, corpo, desc = '') => `<div class="rz-card rz-ck"><div class="rz-card-h"><h3>${escR(titulo)}</h3>${sub ? `<span class="rz-sub">${escR(sub)}</span>` : ''}</div>${corpo}</div>`;
+    const totalNum = (v, txt) => `<p class="rz-res-num"><b>${moedaCurta(v)}</b><span>${escR(txt)}</span></p>`;
+    const linhaBar = (tit, sub, v, max, toque) => `<button type="button" class="rz-lb" onclick="${toque}"><span class="rz-lb-l1"><b>${escR(tit)}</b><b>${moedaInteira(v)}</b></span>${sub ? `<small>${escR(sub)}</small>` : ''}<span class="rz-lb-bar"><i style="width:${Math.max(2, Math.min(100, (Number(v) || 0) / Math.max(1, max) * 100)).toFixed(1)}%"></i></span></button>`;
     const idAtivo = id => `abrirAtivoHoje('${String(id || '').replace(/[^0-9a-f-]/gi, '')}')`;
     const porAtivo = Array.isArray(ind.por_ativo) ? ind.por_ativo : [];
 
@@ -1540,14 +1550,20 @@ function montarCardsDoRamo(ramo, ind) {
         if (ramo === 'familia') {
             // v2.38.0 (dem 451197ba) — Por vida só com vidas; o bem de moradia vai para o card Casa
             const vidasL = porAtivo.filter(a => a.vida !== false), casasL = porAtivo.filter(a => a.vida === false);
-            if (vidasL.length) push('por_vida', card('Por vida', String(filtro.ano), vidasL.map(a => linha({ ic: 'user', tit: a.nome, sub: a.principal || '', rt: moedaInteira(a.despesa), rtSub: 'custo no ano', toque: idAtivo(a.id) })).join('')));
-            if (casasL.length) push('casa', card(casasL.length === 1 ? 'Casa' : 'Casas', String(filtro.ano), casasL.map(a => linha({ ic: 'home', tit: a.nome, sub: 'custo de morar', rt: moedaInteira(a.despesa), rtSub: 'custo no ano', toque: idAtivo(a.id) })).join(''),
-                'As despesas da casa contam aqui; o valor do imóvel conta em Imóveis.'));
+            // v2.46.0 (E4d) — total como número, do maior custo para o menor, barra pela fração
+            const ordem = L => [...L].sort((x, y) => (Number(y.despesa) || 0) - (Number(x.despesa) || 0));
+            const soma = L => L.reduce((s, a) => s + (Number(a.despesa) || 0), 0);
+            if (vidasL.length) { const L = ordem(vidasL), mx = Number(L[0].despesa) || 0;
+                push('por_vida', card('Por vida', '', totalNum(soma(L), `custo em ${filtro.ano} · ${L.length} ${L.length === 1 ? 'vida' : 'vidas'}`) + L.map(a => linhaBar(a.nome, a.principal || '', a.despesa, mx, idAtivo(a.id))).join(''))); }
+            if (casasL.length) { const L = ordem(casasL), mx = Number(L[0].despesa) || 0;
+                push('casa', card(casasL.length === 1 ? 'Casa' : 'Casas', '', totalNum(soma(L), `custo de morar em ${filtro.ano}`) + (L.length > 1 ? L.map(a => linhaBar(a.nome, '', a.despesa, mx, idAtivo(a.id))).join('') : L.map(a => linha({ tit: a.nome, rt: moedaInteira(a.despesa), toque: idAtivo(a.id) })).join(''))));
+            }
         } else if (ramo === 'outros') {
             const L = [...porAtivo].sort((x, y) => (Number(y.despesa) || 0) - (Number(x.despesa) || 0));
-            push('custo_por_bem', card('Custo por bem', String(filtro.ano), L.map(a => linha({ ic: 'gem', tit: a.nome,
-                sub: a.custo_pct_valor != null ? `${fmtNum(a.custo_pct_valor)}% do valor` : 'sem valor cadastrado', rt: moedaInteira(a.despesa), rtSub: Number(a.receita) ? `receita ${moedaCurta(a.receita)}` : '', toque: idAtivo(a.id) })).join(''),
-                'Quanto cada bem custa no ano e quanto isso pesa no valor dele.'));
+            const mx = Number(L[0].despesa) || 0, tot = L.reduce((s, a) => s + (Number(a.despesa) || 0), 0); // v2.46.0 (E4d)
+            push('custo_por_bem', card('Custo por bem', '', totalNum(tot, `custo em ${filtro.ano} · ${L.length} ${L.length === 1 ? 'bem' : 'bens'}`) + L.map(a => linhaBar(a.nome,
+                [a.custo_pct_valor != null ? `${fmtNum(a.custo_pct_valor)}% do valor ao ano` : 'sem valor cadastrado', Number(a.receita) ? `receita ${moedaCurta(a.receita)}` : ''].filter(Boolean).join(' · '),
+                a.despesa, mx, idAtivo(a.id))).join('')));
         } else {
             const tit = ramo === 'pecuaria' ? 'Resultado por lote' : ramo === 'agro' ? 'Resultado por talhão e ativo' : 'Resultado por ativo';
             push('por_ativo', card(tit, String(filtro.ano), porAtivo.map(a => {
@@ -1652,12 +1668,12 @@ function montarGraficoInvestido(ind) {
     const ate = mesesFechadosNoAno();
     const corte = filtro.ano === ANO_ATUAL && ate >= 1 ? ` até ${NOMES_MES_LONGO[ate - 1]}` : '';
     if (!total) return ''; // v2.32.0 (dem bb8a8267) — nada investido, sem card
-    const titulo = `Investido em ${filtro.ano}: ${formatarPatrimonioCompacto(total)}${corte}`;
+    const titulo = 'Investido por mês'; // v2.46.0 (E4d) — título curto, total como número, sem a fonte
     const unidade = unidadeColunas(valores);
     return `<div class="rz-card">
-        ${cabecalhoGrafico(titulo, `Investido por mês · ${unidade.rotulo} · ${filtro.ano}`, 'abrirInfoResultadoMensal()')}
+        ${cabecalhoGrafico(titulo, `${unidade.rotulo} · ${filtro.ano}`, 'abrirInfoResultadoMensal()')}
+        <p class="rz-res-num"><b>${formatarPatrimonioCompacto(total)}</b><span>no ano${corte}</span></p>
         ${colunasExecutivasSvg(valores, { unidade, rotuloAria: titulo })}
-        <p class="rz-res-fonte">Fonte: Raiz · saídas realizadas dos ativos do ramo, com as parcelas de aquisição</p>
     </div>`;
 }
 
@@ -1744,12 +1760,12 @@ function montarGraficoIndicador(series) {
     const compTxt = comps.length === 2 && comps[0].lado === comps[1].lado
         ? `${comps[0].lado} ${comps[0].txt} e ${comps[1].txt}`
         : comps.map(c => `${c.lado} ${c.txt}`).join(' e ');
-    const titulo = `Sua carteira rendeu ${pctTxt(vc)} em ${filtro.ano}` + (compTxt ? `, ${compTxt}` : '');
+    const titulo = 'Carteira × índices'; // v2.46.0 (E4d) — título curto; a conclusão vira número e linha
+    const numCmp = `<p class="rz-res-num"><b${vc < 0 ? ' class="rz-neg"' : ''}>${pctTxt(vc)}</b><span>${compTxt ? escR(compTxt) : 'em ' + filtro.ano}</span></p>`;
     const ultimoInd = linhasInd.filter(l => l.pts.length).map(l => `${l.nome} até ${NOMES_MES[l.pts.length - 1].toLowerCase()}`).join(' · ');
     return `<div class="rz-card" id="res-card-carteira-ind">
-        ${cabecalhoGrafico(titulo, `Base 100 em jan · carteira até ${NOMES_MES[ate - 1].toLowerCase()}${ultimoInd ? ' · ' + ultimoInd : ''}`, 'abrirInfoGraficoIndicador()')}
-        ${chips}${svg}
-        <p class="rz-res-fonte">Fonte: Raiz · resultado da carteira; índices do Banco Central · escolha até 2 para comparar</p>
+        ${cabecalhoGrafico(titulo, `carteira até ${NOMES_MES[ate - 1].toLowerCase()}${ultimoInd ? ' · ' + ultimoInd : ''}`, 'abrirInfoGraficoIndicador()')}
+        ${numCmp}${chips}${svg}
     </div>`;
 }
 
@@ -1898,12 +1914,10 @@ function montarContratosPorIndice(r) {
     const d = r && r.data;
     const grupos = (d && Array.isArray(d.grupos)) ? d.grupos : [];
     if (!grupos.length || !Number(d.receita)) return '';
-    const nome = (g) => NOME_CURTO_INDICADOR[g.codigo] || String(g.nome || 'Sem índice').split(' — ')[0];
+    const nome = (g) => NOME_CURTO_INDICADOR[g.codigo] || (/sem .ndice/i.test(g.nome || '') ? 'Sem índice' : String(g.nome || 'Sem índice').split(' — ')[0]);
     const topo = grupos[0];
     const pctFmt1 = (v) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 1 }) + '%';
-    const titulo = grupos.length === 1
-        ? `Todo o aluguel da carteira reajusta pelo ${nome(topo)}`
-        : `${nome(topo)} reajusta ${pctFmt1(topo.pct_receita)} do aluguel da carteira`;
+    const titulo = 'Aluguel por índice'; // v2.46.0 (E4d) — título curto (antes "Todo o aluguel reajusta pelo Sem índice reconhecido")
     const linhas = grupos.map((g, i) => `<div class="rz-idx-l">
         <span class="rz-idx-n">${rzEsc(nome(g))}</span>
         <svg class="rz-idx-t" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><rect class="rz-idx-fundo" width="100" height="12" rx="2"/><rect class="${i === 0 ? 'rz-idx-hl' : 'rz-idx-b'}" width="${Math.max(1, Math.min(100, Number(g.pct_receita || 0))).toFixed(1)}" height="12" rx="2"/></svg>
@@ -1911,10 +1925,10 @@ function montarContratosPorIndice(r) {
     </div>`).join('');
     const pond = d.ponderado && d.ponderado.a12 != null ? `<p class="rz-res-sub rz-idx-pond">Reajuste médio ponderado da carteira em 12 meses: <b>${pctSinal(d.ponderado.a12)}</b></p>` : '';
     return `<div class="rz-card">
-        ${cabecalhoGrafico(titulo, `Aluguel mensal por índice · ${Number(d.contratos)} contratos ativos · ${formatarPatrimonioCompacto(Number(d.receita))}/mês`, 'abrirInfoContratosIndice()')}
+        ${cabecalhoGrafico(titulo, '', 'abrirInfoContratosIndice()').replace('<p class="rz-res-sub"></p>', '')}
+        <p class="rz-res-num"><b>${formatarPatrimonioCompacto(Number(d.receita))}/mês</b><span>${Number(d.contratos)} ${Number(d.contratos) === 1 ? 'contrato ativo' : 'contratos ativos'}</span></p>
         <div class="rz-idx">${linhas}</div>
         ${pond}
-        <p class="rz-res-fonte">Fonte: Raiz · contratos ativos com valor</p>
         ${atalho}
     </div>`;
 }
