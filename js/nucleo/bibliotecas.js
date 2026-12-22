@@ -2,7 +2,11 @@
 // nucleo/bibliotecas.js — Raiz Patrimônio · Núcleo de plataforma
 //                         carregador único das bibliotecas pesadas (planilha,
 //                         PDF, zip e captura de tela), sob demanda
-// Versão: 1.0.0 · 21/10/2026
+// Versão: 1.1.0 · 22/12/2026
+//
+// v1.1.0 (22/12/2026, sessão 20261222-1750-aposentadoria-p2c, demanda 99d623d6; pedido do Nicola 22/12 17:46) — tesseract (leitura do texto
+// de uma foto no próprio aparelho, sem enviar a imagem): usada para esconder os valores da foto do holerite (holerite.js 1.4.0).
+// Versão anterior: 1.0.0
 //
 // v1.0.0 (21/10/2026, sessão 20261021-0857-libs-sob-demanda, demanda 6b11c602; de acordo do Nicola 21/10 08:57) — criação.
 // xlsx, jsPDF, pdf.js, JSZip e html2canvas saem do <head> do index (1,9 MB de JavaScript processados em toda abertura)
@@ -16,7 +20,7 @@
 // As URLs com versão exata vivem só aqui.
 // ============================================================================
 
-export const VERSAO = '1.0.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.1.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 const PDF_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
@@ -27,6 +31,7 @@ const CATALOGO = {
     pdfjs:       { url: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', pronta: () => window.pdfjsLib || null },
     jszip:       { url: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', pronta: () => window.JSZip || null },
     html2canvas: { url: 'https://cdn.jsdelivr.net/npm/html2canvas-pro@2.2.4/dist/html2canvas-pro.min.js', pronta: () => window.html2canvas || null },
+    tesseract:   { url: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', pronta: () => window.Tesseract || null }, // v1.1.0
 };
 
 const emAndamento = {};
