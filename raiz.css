@@ -1,6 +1,9 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.54.0 · 22/12/2026
+   Versão: 1.55.0 · 22/12/2026
+
+   v1.55.0 (22/12/2026, sessão 20261222-1620-cards-e4d4, demanda e1736e90, E4d) — barras ano × ano no herói do Raio-X
+   (.rz-rx-v25). Versão anterior: 1.54.0
 
    v1.54.0 (22/12/2026, sessão 20261222-0850-cards-e4d3, demanda e1736e90, E4d) — Família: manchete menor (.rz-fam-man) e valor
    em cima das barras das diárias (.rz-fam-barras span/small). Versão anterior: 1.53.0
@@ -2739,3 +2742,6 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 .rz-lb > small { display: block; font-size: var(--fs-sec); color: var(--muted); }
 .rz-lb-bar { display: block; height: 5px; border-radius: 3px; background: var(--tile); margin-top: 6px; }
 .rz-lb-bar i { display: block; height: 100%; border-radius: 3px; background: var(--ramo-acc, var(--sage)); }
+
+/* v1.55.0 (E4d) — herói do Raio-X: ano anterior × ano em barras */
+.rz-rx-v25 { margin: 8px 0 2px; }

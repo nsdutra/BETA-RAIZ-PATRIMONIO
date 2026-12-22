@@ -1,8 +1,11 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.47.0 (22/12/2026 — Performance só com o que tem número, etapa E4d)
+// VERSÃO: Beta v2.48.0 (22/12/2026 — herói do Raio-X com 2025 × 2026 em barras, etapa E4d)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v2.48.0) (22/12/2026, sessão 20261222-1620-cards-e4d4, demanda e1736e90; plano v1.1.0 E4, "Vamos avançar" 16:16)
+//   — herói do Raio-X e da lente: a linha do ano sai e entram duas barras com o valor, ano anterior × ano (UXR-58), como no Hoje.
+//   Versão anterior: 2.47.0
 // NOVIDADES (Beta v2.47.0) (22/12/2026, sessão 20261222-0850-cards-e4d3, demanda e1736e90; print do Nicola 21/12 21:35) — o card
 //   Performance mostra só os campos com número: sai "R$ 0" de Tributos, Manutenção e Inadimplência e o "—" dos tempos sem contrato.
 //   Versão anterior: 2.46.0
@@ -47,35 +50,11 @@
 // NOVIDADES (Beta v2.38.0) (11/12/2026, sessão 20261211-1825-bem-dois-ramos, demanda 451197ba; FICHA_BEM_EM_DOIS_RAMOS_RAIZ v1.0.0,
 //   de acordo do Nicola 10/12 08:18) — na lente Família, o "Por vida" fica só com vidas e o bem de moradia (Casa RSVP) vai para o card
 //   "Casa" (ramo.familia.casa), com o custo de morar; o valor do imóvel conta em Imóveis (fn_ramo_do_ativo visão 'bem').
-//   Versão anterior: 2.37.0
-// NOVIDADES (Beta v2.37.0) (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; pedido do Nicola 11:46, de acordo 12:59) —
-//   o card Renda variável hoje só é preenchido depois de estar na tela (antes, o favorito que entrava ao rolar ficava carregando para
-//   sempre); a leitura (fn_rv_dia) deixa de sair a cada desenho do ramo Investimentos: o card usa o guardado no aparelho e o botão
-//   Atualizar (js/investimentos-rv-dia.js 1.2.0). Versão anterior: 2.36.0
-// NOVIDADES (Beta v2.36.0) (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_HOJE_LEVE_RAIOX v1.0.0 e
-//   PROTOTIPO_HOJE_LEVE_RAIZ v1.1.0, de acordo do Nicola 10/12 08:20) — (a) a Visão geral do Hoje passa a ter 4 cards genéricos
-//   (js/hoje-leve.js), que pedem cerca de 0,3 s ao banco; (b) os favoritos (até 10, de qualquer ramo) vêm logo abaixo e cada um só
-//   lê o banco quando aparece na tela; (c) o conteúdo de antes de Resultados vai para o Raio-X (#hoje-raiox-mount), calculado só
-//   ao tocar "Fazer a análise", com barra de progresso, o contador de favoritos e, em Todo o patrimônio, os cards de cada ramo
-//   contratado; (d) com ramo na lente, tudo segue o ramo. Versão anterior: 2.35.0
-// NOVIDADES (Beta v2.35.0) (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_PERFORMANCE_CARGA v1.0.0) —
-//   a segunda leva de leituras do Hoje (ano anterior, fn_hoje_por_ramo, indicadores do ramo) sai junto com a primeira, em vez de
-//   esperar ela terminar. O Resultado por ramo chega cerca de 0,5 s antes no 4G. Mesmo resultado. Versão anterior: 2.34.0
-// NOVIDADES (Beta v2.34.0) (09/12/2026, sessão 20261209-2235-familia-retrospectiva, demanda 29ada4f1; FICHA_RETROSPECTIVA_FAMILIA_RAIZ
-//   v1.0.0, de acordo do Nicola 09/12 22:32) — na lente Família, antes do Por vida, a seção "Seu ano em família" (js/hoje-familia.js):
-//   seletor Ano · Mês · Semana e os cards ramo.familia.viagens, crescimento, saude, diarias, calendario e documentos, que também vão
-//   para "Seus favoritos". O Hoje passa a vigiar as estrelas (vigiarEstrelas): card que se redesenha sozinho, como Renda variável hoje,
-//   não perde mais a estrela. Versão anterior: 2.33.0
-// NOVIDADES (Beta v2.33.0) (09/12/2026, sessão 20261209-2225-hoje-favoritos-3, demanda a707c5b7; pedido do Nicola 22:20 "todo card
-//   deveria ter estrela; se é o mesmo card, traga já com status da estrela") — a estrela vale em toda lente: Resultado mês a mês, Por
-//   grupo, Performance, Carteira × indicadores e os de locação levam o MESMO código de Todo o patrimônio (hoje.*), então a estrela já vem
-//   acesa onde o card é favorito; Resultado por ramo da lente de 2+ ramos é o hoje.por_ramo; Investido por mês de Obras vira
-//   ramo.obras.investido e Indicadores de mercado (Fique por dentro) vira hoje.indicadores_mercado, os dois também em "Seus favoritos".
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.32.1 … v2.32.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.37.0 … v2.37.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.47.0';
+export const VERSAO = '2.48.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
@@ -163,6 +142,14 @@ function comparar(atual, anterior, { pp = false, bom = 'sobe', rotulo } = {}) {
 const notaCmp = (t, cls = '') => t ? `<em class="rz-vs${cls ? ' ' + cls : ''}">${escR(t)}</em>` : '';
 
 // Linha do ano: resultado acumulado mês a mês até o mês corrente (só o desenho; o número está ao lado).
+// v2.48.0 (E4d, UXR-58) — no herói, o ano contra o anterior em duas barras com o valor (no lugar da linha do ano, que ninguém lia)
+function barrasAno(atual, anterior) {
+    if (anterior == null || atual == null) return '';
+    const a = Number(atual) || 0, b = Number(anterior) || 0, mx = Math.max(Math.abs(a), Math.abs(b)) || 1;
+    const mil = v => formatarPatrimonioCompacto(v).replace(/^R\$\s?/, '');
+    const br = (ano, v, cls) => `<div><span>${ano}</span><i class="${cls}" style="width:${Math.max(4, Math.abs(v) / mx * 100).toFixed(0)}%"></i><b>${v < 0 ? '−' : ''}${mil(Math.abs(v))}</b></div>`;
+    return `<div class="rz-hl-v25 rz-rx-v25">${br(filtro.ano - 1, b, 'rz-hl-ant')}${br(filtro.ano, a, a < 0 ? 'rz-hl-neg' : '')}</div>`;
+}
 function sparkSvg(mensal, campo = 'resultado') {
     if (!Array.isArray(mensal) || !mensal.length) return '';
     const ate = filtro.ano === ANO_ATUAL ? new Date().getMonth() + 1 : 12;
@@ -327,7 +314,7 @@ function montarHeroi(resumo, perf, carregando, ctx = {}) {
         : celulasHeroiRamo({ tem, resumo, ant, ind, moeda, pctBR, rentabilidade, ocupacao, inadimplencia, celula });
     const resCmp = ant && !familia ? comparar(resultadoAno, ant.resultado_liquido_ano)
         : (ant && familia ? comparar(saidasAno, ant.saidas_ano, { bom: 'desce' }) : '');
-    const spark = tem && ctx.mensal ? sparkSvg(ctx.mensal) : '';
+    const spark = !tem || !ant ? '' : familia ? barrasAno(saidasAno, ant.saidas_ano) : barrasAno(resultadoAno, ant.resultado_liquido_ano); // v2.48.0
     const metaHtml = tem && !familia ? metaHeroiHtml(resultadoAno, ctx.meta, moeda) : ''; // v2.12.0 (cockpit C1)
     let ativosTxt = totalAtivos == null ? '' : `${totalAtivos} ${Number(totalAtivos) === 1 ? 'ativo' : 'ativos'}`;
     if (filtro.ramo !== 'tudo' && ind && ind.qtd != null) { // v2.11.0 — na lente, a unidade do ramo (lotes, talhões, bens)
@@ -351,7 +338,7 @@ function montarHeroi(resumo, perf, carregando, ctx = {}) {
         <b class="rz-heroi-pat">${tem ? formatarPatrimonioCompacto(patrimonio) : traco}</b>
         ${ativosTxt ? `<small>${ativosTxt}</small>` : ''}
         <div class="rz-heroi-res">
-            <div class="rz-heroi-resl"><div${tem && !familia ? ' class="rz-tq" role="button" tabindex="0" data-rz-compo aria-label="Ver a composição do resultado"' : ''}><small>${resRotulo}${tem && !familia ? ' <svg data-lucide="chevron-right" class="rz-tq-ic"></svg>' : ''}</small><b${resNeg}>${resValor}</b>${resCmp}</div>${spark}</div>${metaHtml}
+            <div class="rz-heroi-resl"><div${tem && !familia ? ' class="rz-tq" role="button" tabindex="0" data-rz-compo aria-label="Ver a composição do resultado"' : ''}><small>${resRotulo}${tem && !familia ? ' <svg data-lucide="chevron-right" class="rz-tq-ic"></svg>' : ''}</small><b${resNeg}>${resValor}</b>${resCmp}</div></div>${spark}${metaHtml}
             <div class="rz-heroi-3${celulas.length === 1 ? ' rz-um' : celulas.length === 4 ? ' rz-q4' : ''}">${celulas.join('')}</div>
         </div>
         ${seg}
@@ -489,7 +476,7 @@ function montarHeroiRamo(d, carregando) {
         const cel = (r, v, cmp) => `<div><small>${r}</small><b>${v}</b>${cmp || ''}</div>`;
         const venc = Number(ind.vencidos) || 0;
         kpis = `<div class="rz-heroi-res">
-            <div class="rz-heroi-resl"><div><small>Custo · ${filtro.ano}</small><b>${moeda(ind.despesa)}</b>${comparar(ind.despesa, ind.anterior?.despesa, { bom: 'desce' })}</div>${sparkSvg(d.mensal, 'saidas')}</div>
+            <div class="rz-heroi-resl"><div><small>Custo · ${filtro.ano}</small><b>${moeda(ind.despesa)}</b>${comparar(ind.despesa, ind.anterior?.despesa, { bom: 'desce' })}</div></div>${barrasAno(ind.despesa, ind.anterior?.despesa)}
             <div class="rz-heroi-3 rz-q4">
                 ${cel('Por vida, ao mês', ind.custo_por_vida_mes != null ? moeda(ind.custo_por_vida_mes) : '—', notaCmp(`${ind.meses} ${Number(ind.meses) === 1 ? 'mês' : 'meses'} no ano`))}
                 ${cel('A pagar 30 dias', moeda(ind.a_pagar_30?.valor), notaCmp(`${Number(ind.a_pagar_30?.qtd) || 0} ${Number(ind.a_pagar_30?.qtd) === 1 ? 'conta' : 'contas'}`))}

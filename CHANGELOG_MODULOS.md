@@ -341,6 +341,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/alimentacao-casa.js`
 
 //
@@ -357,6 +359,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // Tudo em cofre_ativos.dados_especificos.alimentacao (sem tabela nem função nova; nada no catálogo comercial). Compras por
 // fornecedor e "Sugerir prato novo" (IA) ficam para a próxima versão.
 // ============================================================================
+
+---
 
 ---
 
@@ -1085,6 +1089,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // sem este ícone, Home/Alertas/"Em triagem"/"Comece pelo documento"
 // ficariam sem NENHUMA porta de entrada dentro da aba Ativos.
 // ============================================================================
+
+---
 
 ---
 
@@ -2955,6 +2961,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-app.js`
 
 //
@@ -3400,6 +3408,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // cofre-ativos.js). Prefere addEventListener a onclick inline em todo
 // código novo (Diretriz Arquitetural — Passo 2).
 // ============================================================================
+
+---
 
 ---
 
@@ -6771,6 +6781,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-controles.js`
 
 //
@@ -7955,6 +7967,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // não está implementado (geração automática de ocorrências recorrentes,
 // Central de Alertas consolidada).
 // ============================================================================
+
+---
 
 ---
 
@@ -10079,6 +10093,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-estado.js`
 
 //
@@ -10224,6 +10240,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // v1.21.6 (Arquivar/RLS, sessão paralela) nem esta entrega — fechado
 // agora. Ver changelog completo em cofre.html v1.22.0 (merge das 2
 // sessões paralelas + badge fix + form fix + função Vendido).
+
+---
 
 ---
 
@@ -11712,6 +11730,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-ui.js`
 
 //
@@ -11743,6 +11763,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // genérica, template de card, indicador de "liga/desliga" (Design System
 // v1.43.0 §2). Não importa cofre-api.js — não sabe nada de Supabase.
 // ============================================================================
+
+---
 
 ---
 
@@ -12635,6 +12657,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // pilha; os demais (cofre-ui, cofre-documentos, cofre-ativos) importam
 // daqui, nunca o contrário.
 // ============================================================================
+
+---
 
 ---
 
@@ -14223,6 +14247,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/comum-minha-empresa.js`
 
 // Versão anterior: 1.20.0 · 15/10/2026
@@ -14474,6 +14500,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // `dbAuth` já autenticado do host, por parâmetro (ver nota completa em
 // comum-licenca.js).
 // ============================================================================
+
+---
 
 ---
 
@@ -16222,6 +16250,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/comum-renovacao.js`
 
 //
@@ -16317,6 +16347,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // jsdelivr (mesma origem já usada pelo app); se não carregar, o "copia e cola"
 // continua funcionando sozinho.
 // ============================================================================
+
+---
 
 ---
 
@@ -17767,6 +17799,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/conta.js`
 
 // Versão anterior: 1.3.0 · 19/10/2026
@@ -17822,6 +17856,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 //    virar assíncrona poderia deixar o primeiro render com o filtro errado. Não vale o risco
 //    por 345 bytes — é a mesma classe de armadilha do montarBoxDivisaoSocietaria.
 // ============================================================================
+
+---
 
 ---
 
@@ -20126,6 +20162,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/fechamento.js`
 
 //
@@ -20469,6 +20507,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // window.jspdf, CONFIG_CLIENTE (todos já globais no index.html clássico —
 // mesmo acesso que financeiro.js já faz).
 // ============================================================================
+
+---
 
 ---
 
@@ -23854,6 +23894,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/fiscal.js`
 
 //
@@ -23950,6 +23992,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // abrirSheet, abrirSheetAcoes, abrirSheetForm, rzSheetCabecalho, fecharSheet,
 // mostrarToast, switchTab, rzIcones, podeUsar, window.fechamentoAbrirChecklistFiscalAtualizado.
 // ============================================================================
+
+---
 
 ---
 
@@ -25463,6 +25507,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/investimentos-rv.js`
 
 //
@@ -25549,6 +25595,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 //   · Compra, venda e amortização caem no Financeiro (lançamentos com o mesmo origem_id); tocar na linha abre o evento.
 // Chamado por js/investimentos.js (import dinâmico); não mexe no index.
 // ============================================================================
+
+---
 
 ---
 
@@ -26125,6 +26173,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/minutas.js`
 
 // Versão anterior: 1.4.0 · 08/10/2026
@@ -26231,6 +26281,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // pessoaIdLogada. Exclusivo (`__minzEstado`) virou nível de módulo.
 // Indentação de origem mantida (template literals). Strict verificado.
 // ============================================================================
+
+---
 
 ---
 
@@ -27295,6 +27347,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/partes.js`
 
 //
@@ -27329,6 +27383,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // Chamadas de fora chegam pela ponte window[nome] do index (bloco "PARTES"), que é o
 // mesmo rzPonteModulo dos outros módulos R8.
 // ============================================================================
+
+---
 
 ---
 
@@ -27771,6 +27827,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/raiz-ui.js`
 
 // Versão anterior: 1.9.0 · 23/10/2026
@@ -27916,6 +27974,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // 'warning' (UXR-35). Também publica window.rzToast/rzConfirmar/rzEscolher/
 // rzAviso para código inline do index.html.
 // ============================================================================
+
+---
 
 ---
 
@@ -29378,7 +29438,38 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/resultados.js`
+
+//   Versão anterior: 2.37.0
+// NOVIDADES (Beta v2.37.0) (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; pedido do Nicola 11:46, de acordo 12:59) —
+//   o card Renda variável hoje só é preenchido depois de estar na tela (antes, o favorito que entrava ao rolar ficava carregando para
+//   sempre); a leitura (fn_rv_dia) deixa de sair a cada desenho do ramo Investimentos: o card usa o guardado no aparelho e o botão
+//   Atualizar (js/investimentos-rv-dia.js 1.2.0). Versão anterior: 2.36.0
+// NOVIDADES (Beta v2.36.0) (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_HOJE_LEVE_RAIOX v1.0.0 e
+//   PROTOTIPO_HOJE_LEVE_RAIZ v1.1.0, de acordo do Nicola 10/12 08:20) — (a) a Visão geral do Hoje passa a ter 4 cards genéricos
+//   (js/hoje-leve.js), que pedem cerca de 0,3 s ao banco; (b) os favoritos (até 10, de qualquer ramo) vêm logo abaixo e cada um só
+//   lê o banco quando aparece na tela; (c) o conteúdo de antes de Resultados vai para o Raio-X (#hoje-raiox-mount), calculado só
+//   ao tocar "Fazer a análise", com barra de progresso, o contador de favoritos e, em Todo o patrimônio, os cards de cada ramo
+//   contratado; (d) com ramo na lente, tudo segue o ramo. Versão anterior: 2.35.0
+// NOVIDADES (Beta v2.35.0) (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_PERFORMANCE_CARGA v1.0.0) —
+//   a segunda leva de leituras do Hoje (ano anterior, fn_hoje_por_ramo, indicadores do ramo) sai junto com a primeira, em vez de
+//   esperar ela terminar. O Resultado por ramo chega cerca de 0,5 s antes no 4G. Mesmo resultado. Versão anterior: 2.34.0
+// NOVIDADES (Beta v2.34.0) (09/12/2026, sessão 20261209-2235-familia-retrospectiva, demanda 29ada4f1; FICHA_RETROSPECTIVA_FAMILIA_RAIZ
+//   v1.0.0, de acordo do Nicola 09/12 22:32) — na lente Família, antes do Por vida, a seção "Seu ano em família" (js/hoje-familia.js):
+//   seletor Ano · Mês · Semana e os cards ramo.familia.viagens, crescimento, saude, diarias, calendario e documentos, que também vão
+//   para "Seus favoritos". O Hoje passa a vigiar as estrelas (vigiarEstrelas): card que se redesenha sozinho, como Renda variável hoje,
+//   não perde mais a estrela. Versão anterior: 2.33.0
+// NOVIDADES (Beta v2.33.0) (09/12/2026, sessão 20261209-2225-hoje-favoritos-3, demanda a707c5b7; pedido do Nicola 22:20 "todo card
+//   deveria ter estrela; se é o mesmo card, traga já com status da estrela") — a estrela vale em toda lente: Resultado mês a mês, Por
+//   grupo, Performance, Carteira × indicadores e os de locação levam o MESMO código de Todo o patrimônio (hoje.*), então a estrela já vem
+//   acesa onde o card é favorito; Resultado por ramo da lente de 2+ ramos é o hoje.por_ramo; Investido por mês de Obras vira
+//   ramo.obras.investido e Indicadores de mercado (Fique por dentro) vira hoje.indicadores_mercado, os dois também em "Seus favoritos".
+// --------------------------------------------------------------------------
+// Versões anteriores (v2.32.1 … v2.32.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 //   Versão anterior: 2.32.1
 // NOVIDADES (Beta v2.32.1) (09/12/2026, sessão 20261209-2220-hoje-favoritos-2, demanda bb8a8267; achado no teste do Nicola 22:16) — a nota
@@ -30488,6 +30579,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/viagem-roteiro.js`
 
 //
@@ -30578,6 +30671,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // vez (fn_ciclo_trechos_salvar). O dia em que se muda de cidade é do trecho que começa nele (regra do banco). As regras são do
 // banco; aqui só se monta, colhe e manda. Aberto por cofre-controles.js (botão "Roteiro" e ⋮ do trecho).
 // ============================================================================
+
+---
 
 ---
 
@@ -30962,6 +31057,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // CLIENTE_ID_SUPABASE, dbAuth. Exclusivo (4) virou nível de módulo.
 // Indentação de origem mantida. Strict verificado.
 // ============================================================================
+
+---
 
 ---
 
