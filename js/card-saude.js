@@ -1,6 +1,10 @@
 // ============================================================================
 // card-saude.js — Raiz Patrimônio · Card Saúde (medições das vidas) no Raio-X da lente Família
-// Versão: 1.0.0 · 14/12/2026
+// Versão: 1.1.0 · 22/12/2026
+//
+// v1.1.0 (22/12/2026, sessão 20261222-0850-cards-e4d3, demanda e1736e90; prints do Nicola 21/12 21:36) — molde novo: a medida
+// principal vira o número do card com a faixa embaixo e não se repete na lista; variação zero diz "estável desde 06/12" (era "0 kg
+// desde 06/12 · estável"); sem variação no mês, a linha dos 30 dias não aparece (era um traço solto). Versão anterior: 1.0.0
 //
 // v1.0.0 (14/12/2026, sessão 20261214-2110-saude-c3a; FICHA_SAUDE_C3A_RESUMO_E_CARD_RAIZ v1.0.0, de acordo do Nicola 14/12 21:09, com o
 // ajuste "informar a variação da última medição registrada, qualquer que seja a medição") — criação. O card ramo.familia.medicoes
@@ -10,7 +14,7 @@
 // vida: curva (saude-curva.js), histórico com a variação de cada medida, parâmetros com a fonte e o botão Registrar (formulário
 // pelo catálogo de campos, gravação por fn_registro_lancar). Dados: fn_saude_resumo (a mesma do robô). Sem vida, o card não aparece.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 import * as api from './cofre-api.js';
 import { montarCurva } from './saude-curva.js';
 
@@ -41,6 +45,7 @@ function vidaAtual() { return vidas.find(v => v.id === escolhida) || vidas[0] ||
 
 function variacaoTxt(i) {
     if (i.anterior == null) return 'primeira medida';
+    if (!Number(i.variacao)) return `estável desde ${ddmm(i.data_anterior)}`; // v1.1.0 — era "0 kg desde 06/12 · estável"
     return `${sinal(i.variacao)}${un(i)} desde ${ddmm(i.data_anterior)}${i.variacao_estavel ? ' · estável' : ''}`;
 }
 function faixaTag(i) {
@@ -52,6 +57,7 @@ function faixaTag(i) {
 function linhaSerie(pts) {
     if (!pts || pts.length < 2) return '';
     const vs = pts.map(p => Number(p.valor)), mn = Math.min(...vs), mx = Math.max(...vs), w = 120, h = 30;
+    if (mn === mx) return ''; // v1.1.0 — tudo igual virava um traço solto no card
     const xy = vs.map((y, k) => `${(k / (vs.length - 1) * w).toFixed(1)},${(h - 3 - (y - mn) / ((mx - mn) || 1) * (h - 6)).toFixed(1)}`).join(' ');
     return `<svg class="rz-fam-sp" viewBox="0 0 ${w} ${h}" aria-label="Peso nos últimos 30 dias" role="img"><polyline points="${xy}"/></svg>`;
 }
@@ -68,10 +74,11 @@ function corpoCard(v) {
     const principal = inds.find(i => i.indicador === 'peso') || inds[0];
     const outros = inds.filter(i => i !== principal);
     const man = principal
-        ? `<p class="rz-fam-man"><b>${num(principal.ultimo)}${esc(un(principal))}</b> · ${esc(variacaoTxt(principal))}</p>`
+        ? `<p class="rz-res-num"><b>${num(principal.ultimo)}${esc(un(principal))}</b><span>${esc(principal.rotulo)} · ${esc(variacaoTxt(principal))}</span></p>${faixaTag(principal)}` // v1.1.0 — número no molde
           + `<p class="rz-desc">${[principal.media != null && Number(principal.n_media) >= 2 ? `média ${v.janela_dias} dias ${num(principal.media)}${esc(un(principal))}${principal.vs_media === 'na_media' ? ' · na média' : principal.vs_media === 'acima' ? ' · acima da média' : principal.vs_media === 'abaixo' ? ' · abaixo da média' : ''}` : '', `em ${dataBR(v.ultima_data)}`].filter(Boolean).map(esc).join(' · ')}</p>`
         : `<p class="rz-fam-man">Nenhuma medida ainda</p><p class="rz-desc">Toque em Registrar para a primeira.</p>`;
-    const linhas = [principal, ...outros].filter(Boolean).map(i => `<div class="rz-row rz-ck-li"><div class="rz-tx"><b>${esc(i.rotulo)} ${num(i.ultimo)}${esc(un(i))}</b><span>${esc(variacaoTxt(i))}</span></div>${faixaTag(i)}</div>`).join('');
+    // v1.1.0 — a principal já está no número
+    const linhas = outros.map(i => `<div class="rz-row rz-ck-li"><div class="rz-tx"><b>${esc(i.rotulo)} ${num(i.ultimo)}${esc(un(i))}</b><span>${esc(variacaoTxt(i))}</span></div>${faixaTag(i)}</div>`).join('');
     const seq = sequenciaTxt(v);
     return `${chips}<div class="rz-cs-v" role="button" tabindex="0" onclick="rzSaudeAbrir('${v.id}')">${man}${linhaSerie(v.serie30)}${linhas}`
         + `${v.falta_altura ? '<p class="rz-desc">Registre a altura uma vez para ver o IMC.</p>' : ''}${seq ? `<p class="rz-desc">${esc(seq)}</p>` : ''}</div>`

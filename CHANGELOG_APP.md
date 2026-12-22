@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.47) — Financeiro no molde novo (fin-natureza 1.1.0, E4c).
+------------------------------------------------------------------
+Versões anteriores (v1.499.46 … v1.499.46): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.46) — import map: holerite 1.1.0, ferias 1.0.0 (novo), financeiro 1.123.0, cofre-controles 1.105.0: 13º e
 férias (programa Férias), "+ Adicionar desconto" no holerite e o holerite líquido no Financeiro da ficha (dem 99d623d6).
 ------------------------------------------------------------------

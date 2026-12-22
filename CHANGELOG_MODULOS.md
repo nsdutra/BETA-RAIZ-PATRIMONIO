@@ -339,6 +339,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/alimentacao-casa.js`
 
 //
@@ -355,6 +357,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // Tudo em cofre_ativos.dados_especificos.alimentacao (sem tabela nem função nova; nada no catálogo comercial). Compras por
 // fornecedor e "Sugerir prato novo" (IA) ficam para a próxima versão.
 // ============================================================================
+
+---
 
 ---
 
@@ -1081,6 +1085,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // sem este ícone, Home/Alertas/"Em triagem"/"Comece pelo documento"
 // ficariam sem NENHUMA porta de entrada dentro da aba Ativos.
 // ============================================================================
+
+---
 
 ---
 
@@ -2947,6 +2953,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-app.js`
 
 //
@@ -3392,6 +3400,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // cofre-ativos.js). Prefere addEventListener a onclick inline em todo
 // código novo (Diretriz Arquitetural — Passo 2).
 // ============================================================================
+
+---
 
 ---
 
@@ -6759,6 +6769,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-controles.js`
 
 //
@@ -7943,6 +7955,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // não está implementado (geração automática de ocorrências recorrentes,
 // Central de Alertas consolidada).
 // ============================================================================
+
+---
 
 ---
 
@@ -10063,6 +10077,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-estado.js`
 
 //
@@ -10208,6 +10224,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // v1.21.6 (Arquivar/RLS, sessão paralela) nem esta entrega — fechado
 // agora. Ver changelog completo em cofre.html v1.22.0 (merge das 2
 // sessões paralelas + badge fix + form fix + função Vendido).
+
+---
 
 ---
 
@@ -11692,6 +11710,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-ui.js`
 
 //
@@ -11723,6 +11743,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // genérica, template de card, indicador de "liga/desliga" (Design System
 // v1.43.0 §2). Não importa cofre-api.js — não sabe nada de Supabase.
 // ============================================================================
+
+---
 
 ---
 
@@ -12613,6 +12635,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // pilha; os demais (cofre-ui, cofre-documentos, cofre-ativos) importam
 // daqui, nunca o contrário.
 // ============================================================================
+
+---
 
 ---
 
@@ -14197,6 +14221,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/comum-minha-empresa.js`
 
 // Versão anterior: 1.20.0 · 15/10/2026
@@ -14448,6 +14474,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // `dbAuth` já autenticado do host, por parâmetro (ver nota completa em
 // comum-licenca.js).
 // ============================================================================
+
+---
 
 ---
 
@@ -16192,6 +16220,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/comum-renovacao.js`
 
 //
@@ -16287,6 +16317,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // jsdelivr (mesma origem já usada pelo app); se não carregar, o "copia e cola"
 // continua funcionando sozinho.
 // ============================================================================
+
+---
 
 ---
 
@@ -17733,6 +17765,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/conta.js`
 
 // Versão anterior: 1.3.0 · 19/10/2026
@@ -17788,6 +17822,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 //    virar assíncrona poderia deixar o primeiro render com o filtro errado. Não vale o risco
 //    por 345 bytes — é a mesma classe de armadilha do montarBoxDivisaoSocietaria.
 // ============================================================================
+
+---
 
 ---
 
@@ -20088,6 +20124,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/fechamento.js`
 
 //
@@ -20431,6 +20469,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // window.jspdf, CONFIG_CLIENTE (todos já globais no index.html clássico —
 // mesmo acesso que financeiro.js já faz).
 // ============================================================================
+
+---
 
 ---
 
@@ -23812,6 +23852,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/fiscal.js`
 
 //
@@ -23908,6 +23950,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // abrirSheet, abrirSheetAcoes, abrirSheetForm, rzSheetCabecalho, fecharSheet,
 // mostrarToast, switchTab, rzIcones, podeUsar, window.fechamentoAbrirChecklistFiscalAtualizado.
 // ============================================================================
+
+---
 
 ---
 
@@ -25417,6 +25461,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/investimentos-rv.js`
 
 //
@@ -25503,6 +25549,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 //   · Compra, venda e amortização caem no Financeiro (lançamentos com o mesmo origem_id); tocar na linha abre o evento.
 // Chamado por js/investimentos.js (import dinâmico); não mexe no index.
 // ============================================================================
+
+---
 
 ---
 
@@ -26075,6 +26123,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/minutas.js`
 
 // Versão anterior: 1.4.0 · 08/10/2026
@@ -26181,6 +26231,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // pessoaIdLogada. Exclusivo (`__minzEstado`) virou nível de módulo.
 // Indentação de origem mantida (template literals). Strict verificado.
 // ============================================================================
+
+---
 
 ---
 
@@ -27241,6 +27293,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/partes.js`
 
 //
@@ -27275,6 +27329,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // Chamadas de fora chegam pela ponte window[nome] do index (bloco "PARTES"), que é o
 // mesmo rzPonteModulo dos outros módulos R8.
 // ============================================================================
+
+---
 
 ---
 
@@ -27713,6 +27769,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/raiz-ui.js`
 
 // Versão anterior: 1.9.0 · 23/10/2026
@@ -27858,6 +27916,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // 'warning' (UXR-35). Também publica window.rzToast/rzConfirmar/rzEscolher/
 // rzAviso para código inline do index.html.
 // ============================================================================
+
+---
 
 ---
 
@@ -29316,7 +29376,140 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/resultados.js`
+
+//   Versão anterior: 2.32.1
+// NOVIDADES (Beta v2.32.1) (09/12/2026, sessão 20261209-2220-hoje-favoritos-2, demanda bb8a8267; achado no teste do Nicola 22:16) — a nota
+//   "…entram com os registros do dia" de Agro e Pecuária só aparece junto de algum card do ramo; sozinha ela contava como card e
+//   escondia o convite de primeiro cadastro (Pecuária sem animal mostrava só a nota). Versão anterior: 2.32.0
+// NOVIDADES (Beta v2.32.0) (09/12/2026, sessão 20261209-2155-hoje-favoritos, demandas a707c5b7 e bb8a8267; FICHA_HOJE_FAVORITOS_E_VAZIOS_RAIZ
+//   v1.0.0, de acordo do Nicola 09/12 21:54) — (a) cada card do Hoje ganha código estável e estrela (js/hoje-favoritos.js): em Todo o
+//   patrimônio "hoje.*" e, na lente de um ramo, os cards do ramo "ramo.<ramo>.*"; (b) com favoritos, Todo o patrimônio abre com "Seus
+//   favoritos" no lugar do Resultado por ramo ("Ver todos os ramos" abre), sem repetir o card abaixo; favorito de ramo desligado ou sem
+//   dado não aparece; (c) card sem informação não aparece: Resultado mês a mês, Investido por mês, Carteira × indicadores, Reajustes,
+//   Revisional, Performance, Indicadores de mercado, Obras em andamento e Investimentos no patrimônio deixam de mostrar o estado vazio;
+//   (d) lente de ramo sem nenhum card mostra o convite de primeiro cadastro. Versão anterior: 2.31.1
+// NOVIDADES (Beta v2.31.1) (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
+// NOVIDADES (Beta v2.31.0) (08/12/2026, sessão 20261208-1925-rv-dia, demanda 885410f9; F71 do PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.18.0,
+//   de acordo do Nicola 08/12 19:25) — na lente Investimentos, depois do card Investimentos, o card "Renda variável hoje"
+//   (js/investimentos-rv-dia.js): FIIs e Ações no dia, proventos e diagnóstico, com a mesma pessoa do card; trocar a pessoa redesenha
+//   os dois. Versão anterior: 2.30.0
+// NOVIDADES (Beta v2.30.0) (06/12/2026, sessão 20261206-0010-rv-relatorios, demanda 885410f9; F66 do PLANO_EXECUCAO_INVESTIMENTOS_I5
+//   v1.12.0, de acordo do Nicola 05/12 23:48) — "Relatórios de investimentos" ganha "Dividendos e cotas" e "Carteira por dentro"
+//   (js/investimentos-rv-relatorios.js), com a pessoa escolhida no card. Versão anterior: 2.29.0
+// NOVIDADES (Beta v2.29.0) (03/12/2026, sessão 20261203-1840-filtro-pessoa, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.6.0,
+//   F53, de acordo do Nicola 03/12 18:39) — o card Investimentos ganha o botão "Pessoa": mostra a carteira de uma pessoa (dona da conta
+//   pela Propriedade do ativo, da empresa ou externa), pela parte dela quando a conta tem mais de um dono. Versão anterior: 2.28.0
+// NOVIDADES (Beta v2.28.0) (03/12/2026, sessão 20261203-0850-investimentos-h-p, demanda 885410f9; PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.5.0,
+//   F42, PROTOTIPO_INVESTIMENTOS_I5_H_P v1.1.0; de acordo do Nicola 03/12 09:28 e 09:34) — na lente Investimentos, o card
+//   "Investimentos" antes do Exposição ao FGC: manchete com o total e o último mês fechado, a barra de risco em três faixas
+//   (garantido, crédito sem garantia, renda variável e fundos), o gráfico "Por índice" no padrão do Contratos por índice e o
+//   atalho "Relatórios de investimentos ›" (sheet com os relatórios do ramo). Sem linhas de alerta: FGC acima, vencimentos e
+//   cupons ficam na Minha gestão. Dados de fn_investimentos_hoje. Versão anterior: 2.27.0
+// NOVIDADES (Beta v2.27.0) (27/11/2026, sessão 20261127-2210-busca-filtro, pedido do Nicola 27/11 22:05) — card "Por grupo" do Hoje:
+//   receitas, despesas e fora do resultado em ordem decrescente de valor. Versão anterior: 2.26.0
+// NOVIDADES (Beta v2.26.0) (26/11/2026, sessão 20261126-1215-investimentos-i4, demanda 885410f9; PLANO_EXECUCAO_I2_I3_I4_INVESTIMENTOS_RAIZ
+//   v1.2.0, I4, e PROTOTIPO_INVESTIMENTOS_I2_I4_POSICAO_FGC v1.1.0; de acordo do Nicola 26/11 12:12, com o card gráfico) — na lente
+//   Investimentos, o card "Exposição ao FGC": os 5 bancos com mais aplicações cobertas, barra do total contra o limite de R$ 250 mil
+//   (traço no limite quando passa), % do limite e o excesso até quando (fn_fgc_exposicao). Tocar abre o relatório Exposição ao
+//   FGC (relatorios-executivos, tipo fgc). Versão anterior: 2.25.0
+// NOVIDADES (Beta v2.25.0) (25/11/2026, sessão 20261125-0000-investimentos-i0, demandas e5d269c2 e fd3898f7; PLANO_EXECUCAO_I0_CARD_VALOR_DO_BEM_RAIZ v1.0.0,
+//   de acordo do Nicola 24/11 23:59) — o desenho de colunas (colunasExecutivasSvg, unidadeColunas, numeroNaUnidade e rzDesk) sai
+//   deste arquivo para o módulo comum js/nucleo/colunas.js, que o card Valor do bem também usa. O Resultado mês a mês, o Investido
+//   por mês e os reajustes/revisionais desenham igual: mesma largura, mesmas classes, mesmo data-mes. Versão anterior: 2.24.0
+// NOVIDADES (Beta v2.24.0) (18/11/2026, sessão 20261118-1850-financeiro-lente-5bc, demanda 679b2700; LEVANTAMENTO_LENTE_MULTI_RAMO_RAIZ v1.0.0 fatias 5b e 5c, de acordo do Nicola 18/11 14:36 e 18:45; Q1 caminho a) — Hoje com 2+ ramos marcados na lente
+// (window.RZ_RAMOS_LENTE): o painel "Resultado por ramo" (fn_hoje_por_ramo) só com as linhas dos ramos marcados e, no fim, a soma
+// delas; o herói de performance e os cards de Todo o patrimônio (ocupação, inadimplência, reajustes, por mês, por grupo) não
+// aparecem, porque as funções de resultado ainda recebem um ramo só. Tocar num ramo abre a lente nele. Versão anterior: 2.23.0
+// NOVIDADES (Beta v2.23.0) (16/11/2026, sessão 20261114-2342-investimentos-patrimonio, demanda fd3898f7; decisão do Nicola 15/11 16:53:
+//   "card pra todos sim") — Todo o patrimônio ganha o card "Investimentos no patrimônio": reinvestido no ano, taxa de reinvestimento
+//   e a leitura, lidos de fn_relatorio_investimentos_patrimonio; tocar abre o relatório. Fora do Premium, o card aparece com cadeado.
+// Versão anterior (Beta v2.22.1):
+// NOVIDADES (Beta v2.22.1) (15/11/2026, sessão 20261115-1020-renda-contagem, demanda 285a0058; de acordo do Nicola 15/11 10:21)
+//   — na lente com Renda ou Uso próprio, o topo conta só os ativos daquele uso (Rumo: 50 e 2, não 52 nos dois).
+// Versão anterior (Beta v2.22.0):
+// NOVIDADES (Beta v2.22.0) (14/11/2026, sessão 20261114-0830-ficha-receita, demanda 285a0058; de acordo do Nicola 14/11 22:19)
+//   — o uso "Comercial" do Hoje e do Resultado passa a se chamar "Renda" (Todos · Renda · Uso próprio), porque Comercial é o nome do novo ramo.
+// Versão anterior (Beta v2.21.0):
+// NOVIDADES (Beta v2.21.0) (11/11/2026, sessão 20261111-2330-agro-receita-safra, demanda 3cd0817a; de acordo do Nicola 11/11 23:30)
+//   — lente Agro do Hoje: cada safra aberta mostra o recebido e o resultado (recebido − pago) quando houver receita com destino
+//   nela; a última safra fechada mostra receita e resultado ao lado do custo, das sacas e do custo por saca.
+// Versão anterior (Beta v2.20.0):
+// NOVIDADES (Beta v2.20.0) (23/10/2026, sessão 20261023-0955-computador-ajustes, demanda 15146a34; prints do Nicola 23/10 09:49
+//   "quando muda de ramo nem todos se encaixam nas 3 colunas") — numa lente, o anel "<Ramo> por segmento" sai da largura toda
+//   e vai para o topo da 3ª coluna (como a Sua árvore); a lente Família (ramo de contagem) também abre em 3 colunas.
+// Versão anterior (Beta v2.19.0):
+// NOVIDADES (Beta v2.19.0) (23/10/2026, sessão 20261023-0915-computador-c6, demanda 15146a34; PROTOTIPO_COMPUTADOR_RAIZ v1.1.0 §11, de acordo do Nicola 23/10 08:51) — C6 · escala de letras: 12 tamanhos de letra escritos em número (font-size:var(--fs-sec) etc.) trocados pelos da escala (--fs-mini 11 · --fs-sec 12,5 · --fs-corpo 14 · --fs-titulo 17; 16 px fica, por causa do zoom do iPhone em campo, e 18 px ou mais também — herói e números grandes). Nada muda de lugar; só o tamanho passa a ser o mesmo em todas as telas.
+// Versão anterior (Beta v2.18.0):
+// NOVIDADES (Beta v2.18.0) (23/10/2026, sessão 20261023-0855-computador-c5, demanda 15146a34; PROTOTIPO_COMPUTADOR_RAIZ v1.1.0 §3,
+//   de acordo do Nicola 23/10 08:51) — Hoje no computador em 3 colunas iguais: Como vai (resultado por ramo, cards do ramo,
+//   mês a mês, por grupo, performance) · O que vem (reajustes, revisionais, contratos por índice, dependência de locatário) ·
+//   O contexto (Sua árvore, carteira × indicadores, Geral · sem ativo). A Sua árvore (#hoje-ramos-mount, desenhada pelo index)
+//   é movida para o topo da 3ª coluna e devolvida ao lugar antes de cada redesenho. Coluna vazia não aparece. Entre 1.024 e
+//   1.279 px a 3ª coluna desce para baixo da 2ª (raiz.css 1.15.0). Gráfico de colunas com 360 de largura no computador.
+// Versão anterior (Beta v2.17.0):
+// NOVIDADES (Beta v2.17.0) (22/10/2026, sessão 20261022-1035-computador-c1, demanda 15146a34; PROTOTIPO_COMPUTADOR_RAIZ v1.0.0,
+//   de acordo do Nicola 22/10 10:32) — Hoje no computador (≥ 1024 px) em 2 colunas: à esquerda o que responde "como vai"
+//   (Resultado por ramo, mês a mês, por grupo, concentração, reajustes, revisional); à direita o apoio (contratos por
+//   índice, carteira × indicadores, performance). O gráfico de colunas desenha com 640 de largura no computador (antes 320
+//   esticado: os números chegavam a 40 px). No celular nada muda.
+// Versão anterior (Beta v2.16.0):
+// NOVIDADES (Beta v2.16.0) (20/10/2026, sessão 20261018-2336-usos-lotes, demanda 87ff1a11; Nicola 13:38, de acordo 14:01) — lente
+//   Obras: sem obra com etapas, o box "Avanço físico · Entrega dez/27" vira "Falta pagar": saldo somado dos planos de pagamento e
+//   as parcelas que faltam ("6 parcelas"; com mais de um plano, "· N obras"). A data de entrega fica só em Obras em andamento.
+//   Obra com etapas continua com o Avanço físico em %.
+// Versão anterior (Beta v2.15.0):
+// NOVIDADES (Beta v2.15.0) (20/10/2026, sessão 20261018-2336-usos-lotes, demanda 87ff1a11; de acordo do Nicola 20/10 13:13) —
+//   lente Obras com imóvel em construção por plano de pagamento (Construção coletiva, Compra na planta): Investido no ano soma
+//   as parcelas de aquisição (fn_hoje_ramo_indicadores.investido_ano, migration hoje_obras_plano_v1); Avanço financeiro sem
+//   etapas = pago ÷ total do plano ("N de M pagas"); Avanço físico sem etapas mostra a entrega prevista; o card Obras em
+//   andamento lista os planos (pago × total, entrega); o gráfico vira "Investido por mês"; "Carteira × indicadores" e
+//   Performance saem da lente Obras.
+// Versão anterior (Beta v2.14.0):
+// NOVIDADES (Beta v2.14.0) (19/10/2026, sessão 20261018-2336-usos-lotes, demanda 63649288; FICHA_COCKPIT_METAS_RELATORIO_RAIZ v1.0.0,
+//   de acordo do Nicola 18/10 23:36) — cockpit C3: Exportar ganha "Relatório executivo" do ramo da lente e do consolidado
+//   (js/relatorios-executivos.js 1.6.0, código relatorios.executivo).
+// Versão anterior (Beta v2.13.0):
+// NOVIDADES (Beta v2.13.0) (19/10/2026, sessão 20261018-2336-usos-lotes, demanda 63649288; FICHA_COCKPIT_METAS_RELATORIO_RAIZ v1.0.0,
+//   de acordo do Nicola 18/10 23:36) — cockpit C2, toque no número: tocar no resultado do herói abre a Composição, com a
+//   trilha Todo o patrimônio › Ramo › Ativo principal › Ativo ("‹" volta um nível) e três vistas: Por grupo (com a variação
+//   sobre o ano anterior; tocar num grupo abre os lançamentos dele), Por mês e Lançamentos (tocar abre o detalhe). Em Todo
+//   o patrimônio, a lista dos ramos desce um nível; na lente, a lista dos ativos (fn_hoje_ramo_indicadores.por_ativo).
+//   Sem função nova: fn_resultado_por_grupo, fn_resultado_mensal e a leitura de lancamentos (RLS da empresa).
+// Versão anterior (Beta v2.12.0):
+// NOVIDADES (Beta v2.12.0) (18/10/2026, sessão 20261018-2336-usos-lotes, demanda 63649288; FICHA_COCKPIT_METAS_RELATORIO_RAIZ v1.0.0,
+//   de acordo do Nicola 18/10 23:36) — cockpit C1, metas do ano: o herói mostra a barra real × meta e "meta até <mês> · faltam"
+//   (lente: fn_hoje_ramo_indicadores.meta; Todo o patrimônio: fn_hoje_por_ramo.consolidado.meta); a margem da lente compara
+//   com a da meta; o Resultado por ramo mostra a meta do período de cada ramo e do Consolidado. Exportar ganha "Metas de
+//   <ano>" (js/cockpit-metas.js). Sem meta, nada muda.
+// Versão anterior (Beta v2.11.1):
+// NOVIDADES (Beta v2.11.1) (16/10/2026) — comparação em .rz-vs (a .rz-cmp é do gráfico Carteira × indicador).
+// Versão anterior (Beta v2.11.0):
+// NOVIDADES (Beta v2.11.0) (16/10/2026, sessão 20261016-0945-usos-fatia8, demanda 3022603b; FICHA_FATIA8_HOJE_POR_RAMO_RAIZ v1.2.0 e
+//   PROTOTIPO_HOJE_COCKPIT_RAMOS_RAIZ v1.0.0, de acordo do Nicola 16/10 01:09 e 09:43) — o Hoje responde "qual ramo dá resultado":
+//   — Todo o patrimônio: card Resultado por ramo (fn_hoje_por_ramo), uma linha por ramo com receita × despesa, margem e
+//     patrimônio, a linha Geral · sem ativo e o Consolidado; tocar no ramo abre a lente. Sai o card Geral separado (D8-1).
+//   — Herói: todo número compara com o ano anterior (% ou p.p.; verde e vermelho só dizem bom e ruim) e o resultado tem a
+//     linha do ano (sparkline). Cada ramo tem os seus números no herói (D8-2 revista, D8-8, D8-9).
+//   — Lentes: Família (por vida), Outros bens (custo por bem), Agro (safras abertas, sacas, custo por saca e por hectare),
+//     Obras (avanço físico × financeiro), Pecuária (rebanho, prenhez, partos, avisos, vendas) e o resultado por ativo
+//     (fn_hoje_ramo_indicadores). Tocar num ativo abre a ficha; num aviso, a ficha do animal.
+// Versão anterior (Beta v2.10.0):
+// NOVIDADES (Beta v2.10.0) (14/10/2026, sessão 20261014-2145-onda9c-textos, demanda a05ad2ee; onda 9c do estudo, D6 seção 10) — textos no
+//   limite: ação até 24, descrição até 28, aviso e tela vazia até 40 caracteres. Nada de comportamento mudou.
+// Versão anterior (Beta v2.9.0):
+// NOVIDADES (Beta v2.9.0) — F23 (resultados por ramo; Nicola 10/10 10:45, "opção b"):
+//   — As funções de resultado recebem p_ramo. Num ramo que soma valor (Imóveis, Outros bens) o Hoje volta a ter
+//     o herói completo (patrimônio, resultado do ano, rentabilidade, ocupação, inadimplência) e os cards do ramo;
+//     os cards de locação e a comparação com indicadores ficam em Todo o patrimônio e Imóveis.
+//   — Família (não soma valor): herói com as vidas, e os cards Resultado mês a mês e Por grupo das despesas das vidas.
+//   — Em Todo o patrimônio, um card "Geral · sem ativo": o que foi lançado sem ativo, que não entra em ramo nenhum.
+// --------------------------------------------------------------------------
+// Versões anteriores (v2.8.0 … v2.8.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 // Versão anterior: Beta v2.8.0
 // -----------------------------------------------------------------
@@ -30293,6 +30486,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/viagem-roteiro.js`
 
 //
@@ -30383,6 +30578,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // vez (fn_ciclo_trechos_salvar). O dia em que se muda de cidade é do trecho que começa nele (regra do banco). As regras são do
 // banco; aqui só se monta, colhe e manda. Aberto por cofre-controles.js (botão "Roteiro" e ⋮ do trecho).
 // ============================================================================
+
+---
 
 ---
 
@@ -30765,6 +30962,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // CLIENTE_ID_SUPABASE, dbAuth. Exclusivo (4) virou nível de módulo.
 // Indentação de origem mantida. Strict verificado.
 // ============================================================================
+
+---
 
 ---
 

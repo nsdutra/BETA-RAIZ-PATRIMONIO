@@ -1,8 +1,12 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/hoje-familia.js
-// VERSÃO: Beta v1.0.1 (10/12/2026 — vacina atrasada no Saúde em dia)
+// VERSÃO: Beta v1.1.0 (22/12/2026 — cards da família no molde novo)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v1.1.0) (22/12/2026, sessão 20261222-0850-cards-e4d3, demanda e1736e90; plano v1.1.0 E4, prints do Nicola 21/12 21:36 e
+//   "Bora fazer os próximos" 22/12 08:48) — manchete menor, sem palavra repetida em cada linha
+//   (aniversário, feita, pago), Crescimento sem a manchete que repetia a primeira linha, barras das diárias com o valor, e o ano do
+//   nascimento não conta mais como aniversário (Harry "0 anos"). Versão anterior: 1.0.1
 // NOVIDADES (Beta v1.0.1) (10/12/2026, sessão 20261210-0720-familia-vacina-atrasada, demanda 29ada4f1; achado do Nicola 07:19 "faltou
 //   vacina 09.12?") — no card Saúde em dia, a vacina prevista que passou da data sem baixa sumia (não era feita nem futura); agora
 //   aparece como "atrasada", no topo e na manchete. Versão anterior: 1.0.0
@@ -12,7 +16,7 @@
 //   Diárias, Calendário, Documentos), cada um com código ramo.familia.* (estrela e "Seus favoritos") e que some sem dado no período.
 //   Dados: listas datadas de fn_hoje_ramo_indicadores (migration hoje_familia_ano_v1); a tela só corta o período.
 // -----------------------------------------------------------------
-export const VERSAO = '1.0.1';
+export const VERSAO = '1.1.0';
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const moeda = v => (typeof formatarMoedaBR === 'function' ? formatarMoedaBR(Number(v) || 0, { semCentavos: true }) : 'R$ ' + Math.round(Number(v) || 0));
@@ -44,16 +48,16 @@ const dentro = (s, j) => s >= j.ini && s <= j.fim;
 
 function card(titulo, manchete, corpo, sub = '') {
     return `<div class="rz-card rz-ck rz-fam"><div class="rz-card-h"><h3>${esc(titulo)}</h3>${sub ? `<span class="rz-sub">${esc(sub)}</span>` : ''}</div>`
-        + `<p class="rz-fam-man">${manchete}</p>${corpo}</div>`;
+        + `${manchete ? `<p class="rz-fam-man">${manchete}</p>` : ''}${corpo}</div>`;
 }
 function linha(tit, sub, rt, rtSub = '') {
     return `<div class="rz-row rz-ck-li"><div class="rz-tx"><b>${esc(tit)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div>`
         + `${rt != null ? `<div class="rz-rt"><b>${esc(rt)}</b>${rtSub ? `<small>${esc(rtSub)}</small>` : ''}</div>` : ''}</div>`;
 }
-function barras(valores, rotulos) {
+function barras(valores, rotulos) { // v1.1.0 — valor em cima de cada barra com dado
     const mx = Math.max(...valores, 0);
     if (!mx) return '';
-    return `<div class="rz-fam-barras">${valores.map((v, i) => `<i class="${v === mx ? 'rz-on' : ''}" style="height:${Math.max(4, Math.round(v / mx * 100))}%" title="${esc(rotulos[i])}: ${v}"></i>`).join('')}</div>`
+    return `<div class="rz-fam-barras">${valores.map((v, i) => `<span><small>${v || ''}</small><i class="${v === mx ? 'rz-on' : ''}" style="height:${Math.max(4, Math.round(v / mx * 100))}%" title="${esc(rotulos[i])}: ${v}"></i></span>`).join('')}</div>`
         + `<div class="rz-fam-rot">${rotulos.map(r => `<span>${esc(r)}</span>`).join('')}</div>`;
 }
 function linhaEvolucao(vals) {
@@ -70,7 +74,7 @@ function cViagens(ind, j) {
     const dias = v.reduce((s, x) => s + (Number(x.dias) || 0), 0), pago = v.reduce((s, x) => s + (Number(x.pago) || 0), 0);
     return card('Viagens', `${v.length} ${v.length === 1 ? 'viagem' : 'viagens'} · ${dias} ${dias === 1 ? 'dia' : 'dias'} fora`,
         v.map(x => linha(x.nome, `${ddmm(x.inicio)} a ${ddmm(x.fim)}${(x.viajantes || []).length ? ' · ' + x.viajantes.join(', ') : ''}`,
-            Number(x.pago) ? moeda(x.pago) : null, Number(x.pago) ? 'pago' : '')).join(''), pago ? `${moeda(pago)} pago` : '');
+            Number(x.pago) ? moeda(x.pago) : null)).join(''), pago ? `${moeda(pago)} pago` : ''); // v1.1.0 — "pago" só no cabeçalho
 }
 function cCrescimento(ind, j) {
     const m = (ind.medidas || []).filter(x => x.valor != null && x.data <= j.fim);
@@ -83,9 +87,7 @@ function cCrescimento(ind, j) {
         const d = base ? Number(ult.valor) - Number(base.valor) : null;
         return { n, ult, d, un, base, sp: linhaEvolucao(s.map(x => Number(x.valor))) };
     });
-    const top = linhas.find(l => l.d) || linhas[0];
-    const man = top.d ? `${esc(primeiroNome(top.n))}: ${top.d > 0 ? '+' : '−'}${num(Math.abs(top.d))} ${esc(top.un)} desde ${ddmm(top.base.data)}`
-        : `${esc(primeiroNome(top.n))}: ${num(top.ult.valor)} ${esc(top.un)} em ${ddmm(top.ult.data)}`;
+    const man = ''; // v1.1.0 — sem manchete: repetia a primeira linha
     return card('Crescimento', man, linhas.map(l => `<div class="rz-row rz-ck-li"><div class="rz-tx"><b>${esc(primeiroNome(l.n))}</b>`
         + `<span>${l.d ? `${l.d > 0 ? '+' : '−'}${num(Math.abs(l.d))} ${esc(l.un)} desde ${ddmm(l.base.data)}` : 'primeira medida'}</span></div>`
         + `${l.sp}<div class="rz-rt"><b>${num(l.ult.valor)} ${esc(l.un)}</b><small>${ddmm(l.ult.data)}</small></div></div>`).join(''));
@@ -98,7 +100,7 @@ function cSaude(ind, j) {
     if (!feitas.length && !prev.length && !atras.length) return '';
     const p = (n, s, pl) => `${n} ${n === 1 ? s : pl}`;
     return card('Saúde em dia', [atras.length ? p(atras.length, 'atrasada', 'atrasadas') : '', feitas.length ? p(feitas.length, 'vacina feita', 'vacinas feitas') : '', prev.length ? p(prev.length, 'prevista', 'previstas') : ''].filter(Boolean).join(' · '),
-        [...atras.map(x => linha(primeiroNome(x.vida), x.titulo, ddmm(x.data), 'atrasada')), ...prev.map(x => linha(primeiroNome(x.vida), x.titulo, ddmm(x.data), 'prevista')), ...feitas.slice(-3).reverse().map(x => linha(primeiroNome(x.vida), x.titulo, ddmm(x.data), 'feita'))].join(''),
+        [...atras.map(x => linha(primeiroNome(x.vida), x.titulo, ddmm(x.data), 'atrasada')), ...prev.map(x => linha(primeiroNome(x.vida), x.titulo, ddmm(x.data), 'prevista')), ...feitas.slice(-3).reverse().map(x => linha(primeiroNome(x.vida), x.titulo, ddmm(x.data)))].join(''),
         'vacinas');
 }
 function cDiarias(ind, j) {
@@ -119,15 +121,15 @@ function cDiarias(ind, j) {
 function cCalendario(ind, j) {
     const anos = j.p === 'ano' ? [j.ano] : [...new Set([dt(j.ini).getFullYear(), dt(j.fim).getFullYear()])];
     const aniv = [];
-    (ind.aniversarios || []).forEach(a => anos.forEach(y => { const s = y + String(a.nascimento).slice(4, 10); if (dentro(s, j)) aniv.push({ ...a, quando: s, idade: y - Number(String(a.nascimento).slice(0, 4)) }); }));
+    (ind.aniversarios || []).forEach(a => anos.forEach(y => { const s = y + String(a.nascimento).slice(4, 10); const idade = y - Number(String(a.nascimento).slice(0, 4)); if (idade >= 1 && dentro(s, j)) aniv.push({ ...a, quando: s, idade }); })); // v1.1.0 — o ano do nascimento não é aniversário (Harry "0 anos")
     aniv.sort((a, b) => (a.quando < b.quando ? -1 : 1));
     const ev = (ind.eventos || []).filter(x => dentro(x.data, j) && x.data <= j.hoje);
     if (!aniv.length && !ev.length) return '';
     const porTipo = {}; ev.forEach(x => { porTipo[x.tipo_nome || 'Evento'] = (porTipo[x.tipo_nome || 'Evento'] || 0) + 1; });
     const man = [aniv.length ? `${aniv.length} ${aniv.length === 1 ? 'aniversário' : 'aniversários'}` : '', ev.length ? `${ev.length} ${ev.length === 1 ? 'evento' : 'eventos'}` : ''].filter(Boolean).join(' · ');
     const futuros = aniv.filter(a => a.quando >= j.hoje), lista = (futuros.length ? futuros : aniv).slice(0, 4);
-    return card('Calendário', man, lista.map(a => linha(primeiroNome(a.vida), a.quando >= j.hoje ? 'próximo aniversário' : 'aniversário',
-        ddmm(a.quando), a.pet ? `${a.idade} ${a.idade === 1 ? 'ano' : 'anos'}` : `faz ${a.idade}`)).join('')
+    return card('Calendário', man, lista.map(a => linha(primeiroNome(a.vida), a.pet ? `${a.idade} ${a.idade === 1 ? 'ano' : 'anos'}` : `faz ${a.idade}`,
+        ddmm(a.quando))).join('') // v1.1.0 — sem "aniversário" repetido em cada linha
         + (ev.length ? `<div class="rz-fam-tags">${Object.entries(porTipo).map(([k, n]) => `<span>${esc(k)} ${n}</span>`).join('')}</div>` : ''));
 }
 function cDocumentos(ind, j) {
