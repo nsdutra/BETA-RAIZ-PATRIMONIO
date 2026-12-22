@@ -1,6 +1,11 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.36.0 · 20/12/2026
+// Versão: 1.37.0 · 22/12/2026
+//
+// v1.37.0 (22/12/2026, sessão 20261222-2025-aposentadoria-p5-2, demanda 99d623d6; PLANO_EXECUCAO_P5_INFORME_IR_RAIZ v1.1.0, D1–D6 de acordo
+//   do Nicola 20/12 23:08, "Pode fazer" 22/12 20:22) — relatório novo "Informe para o IR" (tipo informe_ir, relatorios.informe_ir) no
+//   grupo novo Fiscal de Geral: dados de fn_relatorio_informe_ir, páginas em js/relatorio-informe-ir.js (carregado só ao abrir). Na
+//   barra: chip do ano-calendário e da pessoa (quando há mais de uma). Versão anterior: 1.36.0
 //
 // v1.36.0 (20/12/2026, sessão 20261220-1600-aposentadoria-p4a, demanda 99d623d6; PLANO_EXECUCAO_P4A_RENDA_APOSENTADORIA_RAIZ v1.2.0, de acordo
 //   do Nicola 20/12 15:52 e 15:56) — relatório novo "Renda na aposentadoria" (tipo aposentadoria, relatorios.aposentadoria) no grupo
@@ -20,26 +25,15 @@
 //   não quebrar campo nenhum") — no celular as tabelas quebravam palavras e datas no meio (02/04/ | 2027) porque a célula usava
 //   overflow-wrap:anywhere. Passa a quebrar só entre palavras (break-word) e as células de data ganham a classe dt (não quebram).
 //   Vale para todos os relatórios deste módulo. Versão anterior: 1.34.0
-//
-// v1.34.0 (16/12/2026, sessão 20261216-2010-rel-proventos, demanda 885410f9; pedido do Nicola 16/12 19:58–20:05, protótipos
-//   PROTOTIPO_RELATORIO_PROVENTOS_MES_A_MES_RAIZ v1.2.0 e PROTOTIPO_RELATORIOS_POR_RAMO_RAIZ v1.0.0, de acordo 20:06 "pode fazer") —
-//   (1) "Proventos e rendimentos" (R5) evolui: dados da fn_relatorio_proventos (nova, só leitura); recebido e a receber (já anunciado)
-//   mês a mês por grupo (Ações, FIIs, Exterior, Renda fixa e outros), % do ano já recebido, quanto rende do que você pagou e do valor de
-//   hoje (custo e valor médios do ano, mês a mês), ativo por ativo com ordenação, os 12 meses ao tocar e filtro pelo mês, e ano a ano.
-//   (2) O catálogo da tela Relatórios sai do index e mora aqui (renderCatalogoRelatorios): botões Geral · Imóveis · Investimentos ·
-//   Comercial · Família no topo, só os ramos ligados na empresa, escolha guardada no aparelho; dentro, os grupos de sempre.
-// v1.33.0 (11/12/2026, sessão 20261211-1530-fgc-valor, demanda 885410f9; pedido do Nicola 11/12 15:30 "pode incluir próximo às barras o
-//   valor do investimento em cada banco?") — Exposição ao FGC: cada barra de "Quanto de cada banco está coberto" mostra o valor aplicado no
-//   banco (compacto, ex.: R$ 280 mil) antes do % do limite.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.32.1 … v1.32.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.34.0 … v1.34.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.36.0';
+export const VERSAO = '1.37.0';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -1912,7 +1906,9 @@ const AUX_DESPESAS = { esc, num, nf, brl, tab, compacto, mil, pct, comp, dma, kp
 // Renda na aposentadoria (v1.36.0): páginas, conta e painel "Ajustar" moram em relatorio-aposentadoria.js
 let modApos = null;
 const AUX_APOS = { esc, num, nf, brl, tab, compacto, pct, dma, kpi, figura, secao, pontosHtml, qtdTxt };
+let modIr = null; // v1.37.0 — Informe para o IR (relatorio-informe-ir.js)
 const RELATORIOS = {
+    informe_ir: { codigo: 'relatorios.informe_ir', nome: 'Informe para o IR', arquivo: 'informe_ir', montar: d => modIr.montarInformeIr(d, AUX_APOS) }, // v1.37.0
     aposentadoria: { codigo: 'relatorios.aposentadoria', nome: 'Renda na aposentadoria', arquivo: 'renda_aposentadoria', montar: d => modApos.montarAposentadoria(d, AUX_APOS) }, // v1.36.0
     despesas: { codigo: 'relatorios.analise_despesas', nome: 'Despesas e onde economizar', arquivo: 'despesas_onde_economizar', montar: d => modDespesas.montarDespesas(d, AUX_DESPESAS) },
     viagem: { codigo: 'ciclos.ver', nome: 'Relatório de viagem', arquivo: 'viagem', montar: montarViagem }, // v1.22.0
@@ -1957,6 +1953,7 @@ function filtroPadrao(tipo, opcoes = {}) {
     if (tipo === 'viagem') return { cicloId: opcoes.cicloId || null, semValores: !!opcoes.semValores }; // v1.22.0
     if (tipo === 'viagens') return { ano: opcoes.ano || null }; // v1.22.0 — todas as viagens
     if (tipo === 'aposentadoria') return { pessoaId: opcoes.pessoaId || null, ajuste: null }; // v1.36.0 — situação de hoje
+    if (tipo === 'informe_ir') return { pessoaId: opcoes.pessoaId || null, ano: opcoes.ano || (hoje.getMonth() < 2 ? hoje.getFullYear() - 1 : hoje.getFullYear()) }; // v1.37.0
     if (tipo === 'despesas') return { de: iso(somaMeses(m0, -2)), ate: iso(m0), rotulo: 'Últimos 3 meses' };
     if (tipo === 'executivo' || tipo === 'investimentos') return { ano: opcoes.ano || hoje.getFullYear(), ramo: opcoes.ramo || null, ramoNome: opcoes.ramoNome || null }; // v1.6.0 · v1.13.0
     if (ehComercial(tipo)) return { competencia: iso(m0), ativoId: opcoes.ativoId || null, ativoNome: opcoes.ativoNome || null }; // v1.14.0 — mês atual
@@ -1971,6 +1968,7 @@ function rotuloFiltro() {
     if (estado.tipo === 'balanco_analitico') return estado.filtro.competencia ? comp(estado.filtro.competencia) : 'Desde o início'; // v1.16.0
     if (estado.tipo === 'ativos_pessoa' || estado.tipo === 'fgc' || estado.tipo === 'rv' || estado.tipo === 'viagem' || estado.tipo === 'inv_indices' || estado.tipo === 'aposentadoria') return 'Hoje'; // v1.30.0 · v1.36.0
     if (estado.tipo === 'viagens') return estado.filtro.ano ? String(estado.filtro.ano) : 'Todas'; // v1.22.0
+    if (estado.tipo === 'informe_ir') return `Ano ${estado.filtro.ano}`; // v1.37.0
     if (estado.tipo === 'executivo' || estado.tipo === 'investimentos' || ehInv(estado.tipo)) return String(estado.filtro.ano); // v1.6.0 · v1.13.0 · v1.29.0
     return comp(estado.filtro.competencia);
 }
@@ -1990,6 +1988,18 @@ async function buscar() {
         const { data, quem } = estado.cacheApos;
         const empresa = (typeof CONFIG_CLIENTE === 'object' && CONFIG_CLIENTE?.nomeEmpresa) || 'Empresa';
         return { ...data, ajuste: f.ajuste || null, empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: 'fn_relatorio_aposentadoria', versao: Number(data?.versao) || 1, visao: 'situacao' };
+    }
+    if (estado.tipo === 'informe_ir') { // v1.37.0 — a busca fica guardada por pessoa e ano (o chip da pessoa já vem na 1ª tela)
+        const k = `${f.pessoaId || ''}|${f.ano}`;
+        if (!estado.cacheIr || estado.cacheIrK !== k) {
+            const [mod, { data, error }, quem] = await Promise.all([import('./relatorio-informe-ir.js'),
+                dbAuth.rpc('fn_relatorio_informe_ir', { p_cliente_id: CLIENTE_ID_SUPABASE, p_pessoa_id: f.pessoaId || null, p_ano: f.ano }), quemGera()]);
+            if (error) throw new Error(error.message);
+            modIr = mod; estado.cacheIr = data || {}; estado.cacheIrK = k; estado.cacheIrQ = quem;
+        }
+        const data = estado.cacheIr, quem = estado.cacheIrQ;
+        const empresa = (typeof CONFIG_CLIENTE === 'object' && CONFIG_CLIENTE?.nomeEmpresa) || 'Empresa';
+        return { ...(data || {}), empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: 'fn_relatorio_informe_ir', versao: Number(data?.versao) || 1, visao: 'caixa' };
     }
     if (estado.tipo === 'despesas') {
         const [mod, { data, error }, quem] = await Promise.all([import('./relatorio-despesas.js'),
@@ -2131,6 +2141,7 @@ function telaHtml() {
         <span class="rx-sp"></span>
         ${estado.tipo === 'viagem' ? `<button type="button" data-rx="valores"><svg data-lucide="${estado.filtro.semValores ? 'eye-off' : 'eye'}"></svg>${estado.filtro.semValores ? 'Sem valores' : 'Com valores'}</button>` : ''}
         ${estado.tipo === 'ativos_pessoa' || estado.tipo === 'fgc' || estado.tipo === 'rv' || estado.tipo === 'viagem' || estado.tipo === 'inv_indices' || estado.tipo === 'aposentadoria' ? '' : `<button type="button" data-rx="periodo"><svg data-lucide="calendar"></svg>${esc(rotuloFiltro())}<svg data-lucide="chevron-down"></svg></button>`}
+        ${estado.tipo === 'informe_ir' && (estado.cacheIr?.pessoas || []).length > 1 ? `<button type="button" data-rx="irpessoa"><svg data-lucide="user"></svg>${esc(estado.cacheIr.pessoa?.nome || 'Pessoa')}<svg data-lucide="chevron-down"></svg></button>` : ''}
         ${estado.tipo === 'aposentadoria' ? `${(estado.cacheApos?.data?.pessoas || []).length > 1 ? `<button type="button" data-rx="apopessoa"><svg data-lucide="user"></svg>${esc(estado.cacheApos.data.pessoa?.nome || 'Pessoa')}<svg data-lucide="chevron-down"></svg></button>` : ''}<button type="button" data-rx="apoajustar"><svg data-lucide="sliders-horizontal"></svg>Ajustar</button>` : ''}
         ${contaChip}${(ehInv(estado.tipo) || estado.tipo === 'inv_indices' || estado.tipo === 'patrimonio') ? `<button type="button" data-rx="titular"><svg data-lucide="user"></svg>${esc(estado.filtro.titularNome || 'Todas as pessoas')}<svg data-lucide="chevron-down"></svg></button>` : ''}
       </div>
@@ -2146,6 +2157,7 @@ function aplicarVista() {
 async function carregar() {
     const el = document.getElementById('rz-relexec'); if (!el) return;
     if (estado.tipo === 'aposentadoria' && !estado.cacheApos) { try { await buscar(); } catch (e) { /* o erro aparece no corpo, abaixo */ } } // v1.36.0 — chip da pessoa já na 1ª tela
+    if (estado.tipo === 'informe_ir' && !estado.cacheIr) { try { await buscar(); } catch (e) { /* o erro aparece no corpo, abaixo */ } } // v1.37.0
     if (!document.getElementById('rz-relexec')) return;
     el.innerHTML = telaHtml();
     ligar(el);
@@ -2183,6 +2195,8 @@ function ligar(el) {
         else if (acao === 'pessoa') { Object.assign(estado.filtro, { pessoaId: null, pessoaNome: null }); carregar(); }
         else if (acao === 'valores') { estado.filtro.semValores = !estado.filtro.semValores; carregar(); } // v1.22.0
         else if (acao === 'apoajustar') { if (modApos && estado.dados) modApos.abrirAjuste(estado.dados, estado.filtro.ajuste, aj => { estado.filtro.ajuste = aj; carregar(); }, AUX_APOS); } // v1.36.0
+        else if (acao === 'irpessoa') abrirSheetAcoes({ titulo: 'Pessoa', sub: RELATORIOS[estado.tipo].nome, acoes: (estado.cacheIr?.pessoas || []).map(x => ({ // v1.37.0
+            icone: 'user', titulo: x.nome, aoTocar: () => { estado.filtro.pessoaId = x.id; carregar(); } })) });
         else if (acao === 'apopessoa') abrirSheetAcoes({ titulo: 'Pessoa', sub: RELATORIOS[estado.tipo].nome, acoes: (estado.cacheApos?.data?.pessoas || []).map(x => ({ // v1.36.0
             icone: 'user', titulo: x.nome, aoTocar: () => { Object.assign(estado.filtro, { pessoaId: x.id, ajuste: null }); carregar(); } })) });
         else if (acao === 'pdf') imprimir();
@@ -2192,6 +2206,12 @@ function ligar(el) {
 
 function escolherPeriodo() {
     const hoje = new Date(), m0 = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+    if (estado.tipo === 'informe_ir') { // v1.37.0 — ano-calendário
+        const a0 = hoje.getFullYear();
+        abrirSheetAcoes({ titulo: 'Ano-calendário', sub: 'Informe para o IR', acoes: [a0, a0 - 1, a0 - 2].map(a => ({ icone: 'calendar', titulo: String(a),
+            sub: `declaração de ${a + 1}`, aoTocar: () => { estado.filtro.ano = a; carregar(); } })) });
+        return;
+    }
     if (estado.tipo === 'viagens') { // v1.22.0 — ano da viagem
         const anos = ((estado.dados && estado.dados.anos) || []).map(Number).sort((a, b) => b - a);
         abrirSheetAcoes({ titulo: 'Ano', sub: 'Viagens', acoes: [{ icone: 'layers', titulo: 'Todas', aoTocar: () => { estado.filtro.ano = null; carregar(); } },
@@ -2279,6 +2299,7 @@ function imprimir() {
         : (estado.tipo === 'ativos_pessoa' || estado.tipo === 'aposentadoria') ? new Date().toISOString().slice(0, 10) // v1.36.0
         : estado.tipo === 'viagem' ? String(estado.dados.ciclo?.nome || 'viagem').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') // v1.22.0
         : estado.tipo === 'viagens' ? (estado.filtro.ano ? String(estado.filtro.ano) : 'todas')
+        : estado.tipo === 'informe_ir' ? `${String(estado.dados.pessoa?.nome || 'pessoa').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}_${estado.filtro.ano}` // v1.37.0
         : estado.tipo === 'patrimonio' ? `${estado.filtro.ramo || 'todos'}_${estado.filtro.de.slice(0, 7)}_${estado.filtro.ate.slice(0, 7)}` // v1.31.0
         : estado.tipo === 'inv_indices' ? `${estado.filtro.conta ? String(estado.filtro.contaNome || 'conta').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') : 'todas'}_${new Date().toISOString().slice(0, 10)}` // v1.30.0
         : ehInv(estado.tipo) ? `${estado.filtro.conta ? String(estado.filtro.contaNome || 'conta').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') : 'todas'}_${estado.filtro.ano}` // v1.29.0
@@ -3996,7 +4017,7 @@ async function baixarPlanilhaFichaImovel() {
 // A escolha fica guardada no aparelho. Dentro de cada botão, os grupos de sempre; o código de cada linha decide o cadeado.
 // ---------------------------------------------------------------------------
 const CAT_RAMOS = [['geral', 'Geral'], ['imoveis', 'Imóveis'], ['investimentos', 'Investimentos'], ['comercial', 'Comercial'], ['familia', 'Família']];
-const CAT_GRUPOS = [['M', 'Acompanhamento'], ['R', 'Resultados e caixa'], ['C', 'Cadastros'], ['S', 'Sócios e retiradas'], ['V', 'Comercial']];
+const CAT_GRUPOS = [['M', 'Acompanhamento'], ['R', 'Resultados e caixa'], ['F', 'Fiscal'], ['C', 'Cadastros'], ['S', 'Sócios e retiradas'], ['V', 'Comercial']]; // v1.37.0 Fiscal
 const CAT_CHAVE = 'rz_relatorios_ramo';
 const glob = nome => (typeof window !== 'undefined' && typeof window[nome] === 'function' ? window[nome] : null);
 function catalogoItens() {
@@ -4020,6 +4041,7 @@ function catalogoItens() {
         { r: 'investimentos', g: 'R', codigo: 'relatorios.investimentos', icone: 'receipt', titulo: 'Custos dos investimentos', sub: 'IR, IOF e taxas', acao: ex('inv_custos') },
         { r: 'investimentos', g: 'R', codigo: 'relatorios.aposentadoria', icone: 'hourglass', titulo: 'Renda na aposentadoria', sub: 'Previdência e FGTS na meta', acao: ex('aposentadoria') }, // v1.36.0
         { r: 'investimentos', g: 'R', codigo: 'relatorios.investimentos', icone: 'pie-chart', titulo: 'Índices, liquidez e projeção', sub: 'Índice, prazo e rendimento', acao: ex('inv_indices') },
+        { r: 'geral', g: 'F', codigo: 'relatorios.informe_ir', icone: 'landmark', titulo: 'Informe para o IR', sub: 'Roteiro da declaração, ficha a ficha', acao: ex('informe_ir') }, // v1.37.0
         { r: 'geral', g: 'S', codigo: 'relatorios.retiradas_extraordinarias', icone: 'sparkles', titulo: 'Retiradas extraordinárias', sub: 'Por pessoa, mês e ano', acao: ex('retiradas') },
         { r: 'geral', g: 'S', codigo: 'relatorios.balanco_analitico', icone: 'scale', titulo: 'Balanço entre pessoas · analítico', sub: 'Saldo e extrato item a item', acao: ex('balanco_analitico') },
         { r: 'geral', g: 'C', codigo: 'relatorios.ativos_por_pessoa', icone: 'building-2', titulo: 'Ativos e contratos por pessoa', sub: 'Parte no valor e na receita', acao: ex('ativos_pessoa') },
