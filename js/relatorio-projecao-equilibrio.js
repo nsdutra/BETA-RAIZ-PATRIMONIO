@@ -1,13 +1,19 @@
 // ============================================================================
 // relatorio-projecao-equilibrio.js — Raiz Patrimônio · relatório "Projeção de equilíbrio" (ramo Investimentos)
-// Versão: 1.0.0 · 22/12/2026
+// Versão: 1.1.0 · 22/12/2026
+//
+// v1.1.0 (22/12/2026, sessão 20261222-2140-aposentadoria-p4b-2, demanda 99d623d6; pedido do Nicola 22/12 21:36: "nos 55 anos parece que eu
+//   continuo recebendo salário… incluir um gráfico… o que continua entrando, o que continua saindo") — página nova "Entradas e saídas":
+//   colunas ano a ano por tipo (salário e bônus, aluguéis, rendimento dos investimentos; custo de vida, crianças, gastos extras e aportes)
+//   com a linha da meta, e o quadro "antes × depois da meta" (média por ano). Resumo diz quando o salário para e do que a família vive
+//   depois; o Detalhe abre entradas e saídas por tipo. Versão anterior: 1.0.0
 //
 // v1.0.0 (22/12/2026, sessão 20261222-2105-aposentadoria-p4b, demanda 99d623d6; PLANO_EXECUCAO_P4B_PROJECAO_EQUILIBRIO_RAIZ v1.0.0, E1–E6 de
 //   acordo do Nicola 22/12 21:01; protótipo PROTOTIPO_RELATORIO_PROJECAO_EQUILIBRIO_RAIZ v1.0.2, aprovado 18/12 23:32) — criação. Monta as
 //   páginas a partir de fn_relatorio_projecao_equilibrio, dentro da moldura do relatorios-executivos.js, e o painel "Ajustar" (nada é
 //   gravado). O motor ano a ano (do protótipo) mora aqui e só aqui: tela e PDF leem o mesmo resultado (REL-02).
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 
 const CORES = { c: '#9aa9a2', b: '#1e3a32', o: '#3f8163' };
 const CSS = `
@@ -107,7 +113,7 @@ export function simular(P, r, alvoOverride) {
         const ent = salario + bonus + alug + rendLivre, sai = vida + kids + ext + aportes, saldo = ent - sai;
         pool = pool + saldo + liberado;
         const prev = pl.reduce((s, p) => s + p.bal, 0);
-        rows.push({ y, age, work, salario, bonus, alug, rendLivre, rendPrev, vida, kids, ext, aportes, ent, sai, saldo, liberado, pool, prev, total: pool + prev, marcos, planBals: pl.map(p => p.bal) });
+        rows.push({ sb: salario + bonus, outros: ext + aportes, y, age, work, salario, bonus, alug, rendLivre, rendPrev, vida, kids, ext, aportes, ent, sai, saldo, liberado, pool, prev, total: pool + prev, marcos, planBals: pl.map(p => p.bal) });
     }
     return rows;
 }
@@ -152,6 +158,32 @@ function svgColunas(rows, H) {
     });
     return s + '</svg>';
 }
+// v1.1.0 — entradas (para cima) e saídas (para baixo) de cada ano, empilhadas por tipo
+const TIPOS_E = [['sb', 'Salário e bônus', '#1e3a32'], ['alug', 'Aluguéis', '#6b857a'], ['rendLivre', 'Rendimento dos investimentos', '#7fb89a']];
+const TIPOS_S = [['vida', 'Custo de vida', '#c1463a'], ['kids', 'Crianças', '#e08a5a'], ['outros', 'Gastos extras e aportes', '#b7791f']];
+function svgEntradasSaidas(rows, metaAge, H) {
+    const W = 820, Hh = 320, L = 70, R = 10, T = 14, B = 30;
+    const maxE = Math.max(1, ...rows.map(x => x.sb + x.alug + Math.max(x.rendLivre, 0)));
+    const maxS = Math.max(1, ...rows.map(x => x.vida + x.kids + Math.max(x.outros, 0)));
+    const ys = eixoY(-maxS, maxE), bw = (W - L - R) / rows.length, Y = v => T + (ys.b - v) / (ys.b - ys.a) * (Hh - T - B);
+    let s = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Entradas e saídas de cada ano por tipo">`;
+    ys.t.forEach(v => { s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? '#17211e' : '#e6e3da'}" stroke-width="${v === 0 ? 1 : 0.6}"/><text x="${L - 6}" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="#6f7a76">${H.esc(H.compacto(Math.abs(v)))}</text>`; });
+    rows.forEach((x, i) => {
+        const x0 = L + i * bw + bw * .12, w = bw * .76;
+        let topo = 0;
+        TIPOS_E.forEach(([k, , cor]) => { const v = Math.max(x[k], 0); if (v <= 0) return; s += `<rect x="${x0}" y="${Y(topo + v)}" width="${w}" height="${Math.max(0.3, Y(topo) - Y(topo + v))}" fill="${cor}"/>`; topo += v; });
+        let fundo = 0;
+        TIPOS_S.forEach(([k, , cor]) => { const v = Math.max(x[k], 0); if (v <= 0) return; s += `<rect x="${x0}" y="${Y(fundo)}" width="${w}" height="${Math.max(0.3, Y(fundo - v) - Y(fundo))}" fill="${cor}"/>`; fundo -= v; });
+        if (x.liberado > 0) s += `<circle cx="${x0 + w / 2}" cy="${Y(topo) - 8}" r="4" fill="#1e3a32"/>`;
+        if (x.age % 5 === 0) s += `<text x="${x0 + w / 2}" y="${Hh - 10}" font-size="11" text-anchor="middle" fill="#6f7a76">${x.age}</text>`;
+    });
+    const im = rows.findIndex(x => x.age === +metaAge);
+    if (im >= 0) { const xm = L + im * bw; s += `<line x1="${xm}" x2="${xm}" y1="${T}" y2="${Hh - B}" stroke="#17211e" stroke-dasharray="4 3"/><text x="${xm + 4}" y="${T + 10}" font-size="11" fill="#17211e">meta · ${metaAge} anos: o salário para</text>`; }
+    s += `<text x="${L + 4}" y="${Y(maxE * 0.92)}" font-size="11" fill="#6f7a76">entra ↑</text><text x="${L + 4}" y="${Y(-maxS * 0.92)}" font-size="11" fill="#6f7a76">sai ↓</text>`;
+    return s + '</svg>';
+}
+const legES = () => `<div class="leg">${[...TIPOS_E, ...TIPOS_S].map(([, n, c]) => `<span><i style="background:${c};height:8px"></i>${n}</span>`).join('')}<span><i style="background:#1e3a32;height:8px;width:8px;border-radius:4px"></i>previdência ou FGTS liberado</span></div>`;
+
 function svgBarras(itens, H) {
     const W = 820, rowH = 34, L = 260, R = 120, Hh = itens.length * rowH + 8, max = Math.max(...itens.map(i => i.v), 1);
     let s = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Composição do patrimônio">`;
@@ -192,6 +224,25 @@ export function montarProjecao(d, H) {
         { a: pico.kids > 0 ? `O pico de custo das crianças é ${pico.y} (${pico.age} anos), com ${H.compacto(pico.kids)} no ano` : 'Sem custo de crianças na simulação', b: `O pior saldo do ano é ${H.compacto(pior.saldo)}, aos ${pior.age} anos.` },
         { a: rup.b === null ? 'O resultado depende da rentabilidade real' : 'O risco está na rentabilidade e na renda-alvo', b: cenTxt }
     ];
+    // v1.1.0 — antes × depois da meta (média por ano, cenário base)
+    const antes = B.filter(x => x.work), depois = B.filter(x => !x.work);
+    const media = (lst, k) => lst.length ? lst.reduce((t, x) => t + x[k], 0) / lst.length : 0;
+    const libTot = B.reduce((t, x) => t + x.liberado, 0), anoLib = B.find(x => x.liberado > 0);
+    pts.unshift({ a: `Até os ${+P.meta - 1} anos entra o salário; a partir dos ${P.meta}, ele para`,
+        b: `Depois da meta, a família vive do rendimento dos investimentos (${H.compacto(media(depois, 'rendLivre'))}/ano em média)${n0(P.aluguel) ? ' e dos aluguéis' : ''}${libTot > 0 ? `; aos ${anoLib.age}, previdência e FGTS liberam ${H.compacto(libTot)} para os investimentos` : ''}.` });
+    pts.length = 3;
+    const linhaAD = (nome, k, sinal) => `<tr><td class="w">${nome}</td><td class="n">${sinal}${H.tab(media(antes, k))}</td><td class="n">${sinal}${H.tab(media(depois, k))}</td></tr>`;
+    const pES = `<div class="peq">
+      ${H.figura(`Aos ${P.meta}, o salário sai e o rendimento dos investimentos passa a sustentar a casa`, 'Cada coluna é um ano · para cima o que entra, para baixo o que sai · cenário base · R$ de hoje', svgEntradasSaidas(B, +P.meta, H), fonte).replace('</svg>', '</svg>' + legES())}
+      ${H.secao('Antes e depois da meta', `Média por ano · cenário base · R$ de hoje · antes = até os ${+P.meta - 1}, depois = dos ${P.meta} aos ${P.fim}`)}
+      <div class="tw"><table><thead><tr><th class="w">O que entra e o que sai</th><th class="n">Antes da meta</th><th class="n">Depois da meta</th></tr></thead><tbody>
+      ${linhaAD('Salário e bônus', 'sb', '+')}${linhaAD('Aluguéis', 'alug', '+')}${linhaAD('Rendimento dos investimentos', 'rendLivre', '+')}
+      <tr class="meta"><td>Total que entra</td><td class="n">+${H.tab(media(antes, 'ent'))}</td><td class="n">+${H.tab(media(depois, 'ent'))}</td></tr>
+      ${linhaAD('Custo de vida', 'vida', '−')}${linhaAD('Crianças', 'kids', '−')}${linhaAD('Gastos extras e aportes', 'outros', '−')}
+      <tr class="meta"><td>Total que sai</td><td class="n">−${H.tab(media(antes, 'sai'))}</td><td class="n">−${H.tab(media(depois, 'sai'))}</td></tr>
+      <tr class="meta"><td>Sobra (ou falta) por ano</td><td class="n">${H.tab(media(antes, 'saldo'))}</td><td class="n">${H.tab(media(depois, 'saldo'))}</td></tr>
+      </tbody></table></div>
+      ${libTot > 0 ? `<p class="mut">Previdência e FGTS não entram como renda do ano: quando liberam (aos ${anoLib.age}), ${H.compacto(libTot)} já sem o IR estimado vão para os investimentos e passam a render.</p>` : ''}</div>`;
     const series = [{ nome: 'Conservador', rows: C, cor: CORES.c, w: 1.4, dash: true }, { nome: 'Base', rows: B, cor: CORES.b, w: 2.4 }, { nome: 'Otimista', rows: O, cor: CORES.o, w: 1.4, dash: true }];
     const leg = `<div class="leg">${series.map(s => `<span><i style="background:${s.cor}"></i>${s.nome}</span>`).join('')}</div>`;
     const capa = `<div class="peq">
@@ -224,8 +275,8 @@ export function montarProjecao(d, H) {
 
     const det = `<div class="peq">
       ${H.secao('Ano a ano', 'Cenário base · R$ de hoje · patrimônio = investimentos livres + previdência + FGTS')}
-      <div class="tw"><table><thead><tr><th>Ano</th><th>Idade</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Saldo do ano</th><th class="n">Liberado</th><th class="n">Patrimônio</th><th class="w">Marcos</th></tr></thead><tbody>
-      ${B.map(x => `<tr${x.age === +P.meta ? ' class="meta"' : ''}><td>${x.y}</td><td>${x.age}</td><td class="n">${H.tab(x.ent)}</td><td class="n">${H.tab(x.sai)}</td><td class="n">${H.tab(x.saldo)}</td><td class="n">${x.liberado ? H.tab(x.liberado) : ''}</td><td class="n">${H.tab(x.total)}</td><td class="w">${H.esc(x.marcos.join(' · '))}</td></tr>`).join('')}
+      <div class="tw"><table><thead><tr><th>Ano</th><th>Idade</th><th class="n">Salário e bônus</th><th class="n">Aluguéis</th><th class="n">Rendimento</th><th class="n">Custo de vida</th><th class="n">Crianças</th><th class="n">Extras e aportes</th><th class="n">Saldo do ano</th><th class="n">Liberado</th><th class="n">Patrimônio</th><th class="w">Marcos</th></tr></thead><tbody>
+      ${B.map(x => `<tr${x.age === +P.meta ? ' class="meta"' : ''}><td>${x.y}</td><td>${x.age}</td><td class="n">${x.sb ? H.tab(x.sb) : '—'}</td><td class="n">${x.alug ? H.tab(x.alug) : '—'}</td><td class="n">${H.tab(x.rendLivre)}</td><td class="n">${H.tab(x.vida)}</td><td class="n">${x.kids ? H.tab(x.kids) : '—'}</td><td class="n">${x.outros ? H.tab(x.outros) : '—'}</td><td class="n">${H.tab(x.saldo)}</td><td class="n">${x.liberado ? H.tab(x.liberado) : ''}</td><td class="n">${H.tab(x.total)}</td><td class="w">${H.esc(x.marcos.join(' · '))}</td></tr>`).join('')}
       </tbody></table></div></div>`;
 
     const notas = `<div class="peq">
@@ -244,7 +295,7 @@ export function montarProjecao(d, H) {
     return {
         cfg,
         linhas3: [`${cfg.nome} · ${nome}`, `Meta aos ${P.meta}: ${H.compacto(naMeta.total)} · sustenta até ${rup.b === null ? P.fim + '+' : rup.b} anos (base)`, manchete],
-        paginas: [[capa, ['Resumo']], [p2, ['Evolução']], [p3, ['Composição']], [det, ['Detalhe']], [notas, ['Notas']]]
+        paginas: [[capa, ['Resumo']], [pES, ['Entradas e saídas']], [p2, ['Evolução']], [p3, ['Composição']], [det, ['Detalhe']], [notas, ['Notas']]]
     };
 }
 
