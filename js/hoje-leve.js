@@ -1,8 +1,11 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/hoje-leve.js
-// VERSÃO: Beta v1.2.0 (23/12/2026 — um número principal em Entradas e saídas e em Caixa)
+// VERSÃO: Beta v1.2.1 (23/12/2026 — o grupo da família não conta como vida)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v1.2.1) (23/12/2026, sessão 20261223-2100-e5d-patrimonio, demanda e1736e90) — a contagem de vidas segue a regra única
+//   (dem df13dba3): o grupo "Família …" é agrupamento e não conta; antes o Hoje dizia uma vida a mais que o cabeçalho e o Patrimônio.
+//   Versão anterior: 1.2.0
 // NOVIDADES (Beta v1.2.0) (23/12/2026, sessão 20261223-2045-hoje-cards, demanda e1736e90; de acordo do Nicola 23/12 20:42) — "Entradas e
 //   saídas": o número principal é o que entrou, com a comparação, e "saiu" menor ao lado; sai o Resultado (o herói já mostra) e as
 //   colunas ganham o rótulo "Resultado por mês" com a unidade. "Caixa · 30 dias": o saldo é o principal, com entra e sai embaixo, em
@@ -19,7 +22,7 @@
 //   Próximos 30 dias vem do fluxo de caixa, que não separa por ramo, e mostra o total com a etiqueta "todo o patrimônio".
 //   Quem desenha a página é js/resultados.js, que passa as peças de desenho comuns (kit) para não duplicar regra.
 // -----------------------------------------------------------------
-export const VERSAO = '1.2.0';
+export const VERSAO = '1.2.1';
 
 const hojeIso = (d = 0) => { const h = new Date(); h.setDate(h.getDate() + d); return h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0'); };
 const umDe = r => (Array.isArray(r?.data) ? r.data[0] : r?.data) || null;
@@ -31,7 +34,7 @@ const seguro = p => Promise.resolve(p).then(r => r, error => ({ data: null, erro
 export async function lerVisaoLeve({ cliente, ano, ramos }) {
     const lista = ramos && ramos.length ? ramos : [null];
     const porRamo = (fn, args) => Promise.all(lista.map(r => seguro(dbAuth.rpc(fn, { ...args, p_ramo: r }))));
-    const ativosQ = seguro(dbAuth.from('cofre_ativos').select('id, ramo, tipo_ativo, modelo_repouso, valor_referencia, tipo_detalhe:ativo_tipos(ramo)').eq('cliente_id', cliente).eq('status', 'ativo'));
+    const ativosQ = seguro(dbAuth.from('cofre_ativos').select('id, ramo, tipo_ativo, modelo_repouso, valor_referencia, tipo_detalhe:ativo_tipos(ramo, codigo)').eq('cliente_id', cliente).eq('status', 'ativo'));
     const [perf, resumo, ant, mensal, agenda, ativosR, fluxoR] = await Promise.all([
         porRamo('fn_performance_carteira', { p_cliente_id: cliente, p_uso: null, p_ano: ano }),
         porRamo('fn_resumo_resultados', { p_cliente_id: cliente, p_uso: null, p_ano: ano }),
@@ -45,13 +48,14 @@ export async function lerVisaoLeve({ cliente, ano, ramos }) {
     const ramoDe = typeof rzRamoDoAtivo === 'function' ? rzRamoDoAtivo : (x => x?.ramo || x?.tipo_detalhe?.ramo || 'outros');
     const semValor = new Set((typeof RZ_RAMOS !== 'undefined' && Array.isArray(RZ_RAMOS) ? RZ_RAMOS : []).filter(x => x.soma_valor === false).map(x => x.codigo));
     const ehVida = a => semValor.has(ramoDe(a));
+    const ehGrupo = a => a.tipo_detalhe?.codigo === 'familia'; // v1.2.1 — agrupamento, não é vida
     const doRecorte = ramos && ramos.length ? ativos.filter(a => ramos.includes(ramoDe(a))) : ativos;
     const ids = doRecorte.map(a => a.id);
     const contagem = await lerContagens(cliente, ramos && ramos.length ? ids : null);
     const soma = (rs, k) => rs.reduce((t, r) => t + num(umDe(r)?.[k]), 0);
     const meses = Array.from({ length: 12 }, (_, i) => mensal.reduce((t, r) => t + num(((r.data || []).find(m => Number(m.mes) === i + 1) || {}).resultado), 0));
     const qtdPorRamo = {}, valorPorRamo = {}, vidasPorRamo = {};
-    ativos.forEach(a => { const k = ramoDe(a); qtdPorRamo[k] = (qtdPorRamo[k] || 0) + 1;
+    ativos.filter(a => !ehGrupo(a)).forEach(a => { const k = ramoDe(a); qtdPorRamo[k] = (qtdPorRamo[k] || 0) + 1;
         if (ehVida(a)) vidasPorRamo[k] = (vidasPorRamo[k] || 0) + 1; else valorPorRamo[k] = (valorPorRamo[k] || 0) + num(a.valor_referencia); });
     const eventos = agenda.flatMap(r => r.error ? [] : (r.data || [])).filter(e => e.tipo !== 'feriado')
         .sort((a, b) => String(a.data).localeCompare(String(b.data)));
@@ -61,7 +65,7 @@ export async function lerVisaoLeve({ cliente, ano, ramos }) {
     return {
         temResumo: resumo.some(r => !r.error && umDe(r)),
         // contagem pela regra única (dem df13dba3): arquivado não conta; pai e filhos contam; vidas (ramo que não soma valor) à parte
-        patrimonio: soma(perf, 'patrimonio'), totalAtivos: doRecorte.filter(a => !ehVida(a)).length, vidas: doRecorte.filter(ehVida).length,
+        patrimonio: soma(perf, 'patrimonio'), totalAtivos: doRecorte.filter(a => !ehVida(a)).length, vidas: doRecorte.filter(a => ehVida(a) && !ehGrupo(a)).length,
         resultado: soma(resumo, 'resultado_liquido_ano'), saidas: soma(resumo, 'saidas_ano'),
         resultadoAnt: ant.some(r => umDe(r)) ? soma(ant, 'resultado_liquido_ano') : null,
         saidasAnt: ant.some(r => umDe(r)) ? soma(ant, 'saidas_ano') : null,

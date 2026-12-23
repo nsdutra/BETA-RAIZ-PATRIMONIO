@@ -1,6 +1,13 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.187.0 · 22/12/2026
+// Versão: 1.188.0 · 23/12/2026
+//
+// v1.188.0 (23/12/2026, sessão 20261223-2100-e5d-patrimonio, demanda e1736e90; DE_PARA_TELAS_RAIZ v1.5.0 aprovado pelo Nicola 22/12
+// 20:33, etapa E5d, execução 23/12 20:42) — PATRIMÔNIO no visual novo, no celular (computador sem mudança): (1) card no topo com o valor,
+// a contagem, a barra por ramo e os filtros; (2) a lista num card só, com uma seção por ramo; (3) empreendimento numa linha que abre e
+// fecha: total de ativos, % de ocupação com a barra (Imóveis) e valor somado; (4) Família em lista: o núcleo e as pessoas recuadas, com
+// iniciais e idade; (5) placa na cor do ramo, bem livre em vinho; situação e locatário numa linha, valor e aluguel à direita.
+// Carteira com mais de 20 bens abre com os grupos fechados. Filtros novos: Vidas, Alugados, Livres e Sem valor. Versão anterior: 1.187.0
 //
 // v1.187.0 (22/12/2026, sessão 20261222-2225-usos-cor, demanda e1736e90; Nicola 22/12 22:19: "ajustar o código de cores coerente com
 // ramo") — o anel de ocupação do card Usos usa a cor do ramo do uso de hoje (a mesma da barra e da etiqueta); sem uso hoje, a do
@@ -18,15 +25,11 @@
 //
 // v1.184.0 (20/12/2026, sessão 20261220-2350-clt-ficha, demanda 99d623d6; de acordo do Nicola 20/12 23:49) — FICHA DA PESSOA › Contratos: contrato de trabalho mostra cargo e
 // empregador ("Gerente Projetos · Claro SA") no lugar de "Locatário não informado". Versão anterior: 1.183.1
-//
-// v1.183.1 (20/12/2026, sessão 20261220-2315-patrimonio-sem-emp, demanda 6380d824; PROTOTIPO_AGRUPAMENTO_LISTAS v1.3.0 aba
-//   Patrimônio, Nicola 20/12 23:14 "Faça apenas item 1") — bem sem empreendimento fica direto no ramo, sem o cabeçalho
-//   "Sem empreendimento" (no fim do ramo, como antes). Nada mais muda. Versão anterior: 1.183.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.183.0 … v1.183.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.183.1 … v1.183.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.187.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.188.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -878,6 +881,7 @@ export function renderAtivosLista(filtroTipo = '', filtroTexto = '') {
         document.getElementById('ativos-chips-tipo')?.classList.remove('hidden');
         const alvo = document.getElementById('ativos-lista');
         alvo?.classList.remove('hidden');
+        montarTopoPat(false);
         renderChipsAtivos();
         if (alvo && GRUPOS_CHIP_TIPO[chipAtivoAtual]?.bloqueado) { // v1.164.0 — sem Comercial: convite + oferta do ramo
             alvo.innerHTML = `<div class="rz-card"><div class="rz-card-h"><h3><svg data-lucide="lock" style="width:14px;height:14px;vertical-align:-2px"></svg> Itens à venda</h3><span class="rz-sub">Raiz Comercial</span></div>
@@ -939,6 +943,7 @@ export function renderAtivosLista(filtroTipo = '', filtroTexto = '') {
         return filtroAlerta === 'com' ? temAlerta : !temAlerta;
     };
 
+    const sitChip = GRUPOS_CHIP_TIPO[chipAtivoAtual]?.situacao || null; // v1.188.0
     const soComAlerta = !!GRUPOS_CHIP_TIPO[chipAtivoAtual]?.alerta; // v1.75.0 (F2.2)
     const comAlerta = soComAlerta ? ativosComAlerta(ocorrenciasPorAtivo) : null;
     // v1.120.0 (L5-5) — chip Arquivados: a lista vira a dos arquivados da lente (tocar abre a ficha; Reativar no ⋮)
@@ -949,6 +954,7 @@ export function renderAtivosLista(filtroTipo = '', filtroTexto = '') {
         if (segmentoChip && segmentoDoAtivo(a) !== segmentoChip) return false; // v1.85.0 (F22)
         if (tiposFiltro && tiposFiltro.length && !tiposFiltro.includes(a.tipo_ativo)) return false;
         if (comAlerta && !comAlerta.has(a.id)) return false;
+        if (sitChip && !bateSituacao(a, sitChip)) return false; // v1.188.0
         // v1.41.0 (16/09/2026, achado no teste real — "Casa de Campo cai
         // em Outros ativos") — ehCategoriaImovel(a.tipo_ativo) no lugar
         // de entidade_origem_tipo==='imovel': cobre imóvel nativo (Onda
@@ -1052,7 +1058,9 @@ export function renderAtivosLista(filtroTipo = '', filtroTexto = '') {
         return `<div class="rz-group rz-group-t rz-emp-tog" role="button" tabindex="0" aria-expanded="${aberto}" onclick="window.__rzAlternarEmp && window.__rzAlternarEmp('${kq}')"><span><svg data-lucide="${aberto ? 'chevron-down' : 'chevron-right'}"></svg>${escapeHtml(e.nome)} <i class="rz-gn">${contarItens(e.itens).total}</i></span>${totalGrupo(e.itens) ? `<b>${totalGrupo(e.itens)}</b>` : ''}</div>`
             + (aberto ? `<div class="rz-card rz-list">${e.itens.slice(0, lim).map(linhaDe).join('')}${e.itens.length > lim ? `<button type="button" class="rz-ver-mais" onclick="window.__rzVerTodosEmp && window.__rzVerTodosEmp('${kq}')">Ver os outros ${e.itens.length - lim}</button>` : ''}</div>` : '');
     }).join('');
-    container.innerHTML = blocos.map(bl => (bl.ramo ? cardRamo(bl.ramo, bl.itens) + (ramosRecolhidos.has(bl.ramo.replace(/[^a-z_]/g, '')) ? '' : listaHtml(bl.itens, bl.ramo)) : listaHtml(bl.itens, ''))).join('') + (soArquivados ? '' : cardConvite);
+    const visualNovo = patNovo() && comCards; // v1.188.0 (E5d)
+    if (visualNovo) container.innerHTML = lista.length ? listaPatHtml(blocos, porEmp, compacto, !!(termo || chipAtivoAtual > 0 || filtroStatus || filtroAlerta)) + cardConvite : '';
+    else container.innerHTML = blocos.map(bl => (bl.ramo ? cardRamo(bl.ramo, bl.itens) + (ramosRecolhidos.has(bl.ramo.replace(/[^a-z_]/g, '')) ? '' : listaHtml(bl.itens, bl.ramo)) : listaHtml(bl.itens, ''))).join('') + (soArquivados ? '' : cardConvite);
 
     // v1.121.0 (item 33, Nicola 19/10 11:19) — lente de um ramo sem nenhum ativo mostra o card de cadastro daquele ramo (antes:
     // "Todos 0" e um card vazio). Com ativo mas sem resultado na busca/chip, uma linha de texto, nunca um card em branco.
@@ -1063,6 +1071,7 @@ export function renderAtivosLista(filtroTipo = '', filtroTexto = '') {
     container.classList.toggle('hidden', semNadaNaLente);
     document.getElementById('ativos-chips-tipo')?.classList.toggle('hidden', semNadaNaLente && !(ativosArquivados || []).length);
     if (semNadaNaLente) desenharVazioAtivos(vazio);
+    montarTopoPat(visualNovo && !semNadaNaLente, compacto);
     renderChipsAtivos();
     refrescarIcones();
 }
@@ -1254,7 +1263,10 @@ const ativosDoRamo = () => { const r = ramoDaLente(); return r === 'tudo' && !ra
 function recalcularGruposChip() {
     if (typeof rzRamoInfo !== 'function' || typeof RZ_RAMOS === 'undefined') return; // cofre.html avulso: chips de sempre
     const r = ramoDaLente();
-    const base = [{ rotulo: 'Todos', tipos: null }, { rotulo: 'Com alerta', tipos: [], alerta: true }];
+    // v1.188.0 (E5d) — filtros de situação; só aparecem com bem naquela situação
+    const sit = [...(r === 'tudo' ? [['Vidas', 'vida']] : []), ...(r === 'tudo' || r === 'imoveis' ? [['Alugados', 'alugado'], ['Livres', 'livre']] : []), ...(r === 'familia' ? [] : [['Sem valor', 'semvalor']])]
+        .map(([rotulo, situacao]) => ({ rotulo, tipos: [], situacao }));
+    const base = [{ rotulo: 'Todos', tipos: null }, ...sit, { rotulo: 'Com alerta', tipos: [], alerta: true }];
     if (r === 'tudo') {
         // v1.121.0 (item 31, Nicola 19/10 11:19: "não quero que os chips filtrem os ramos") — em Todo o patrimônio, sem chip
         // de ramo (o ramo se escolhe na lente do cabeçalho): Todos, Com alerta e Arquivados
@@ -1348,6 +1360,7 @@ function renderChipsAtivos() {
         if (g.comercial) return `<button type="button" data-action="filtrar-ativos-chip" data-chip-indice="${i}" class="rz-chip${i === chipAtivoAtual ? ' rz-on' : ''}${g.bloqueado ? ' rz-off' : ''}">${escapeHtml(g.rotulo)}</button>`; // v1.162.0 · v1.164.0 cadeado
         const qtd = g.arquivados ? arquivadosDaLente().length // v1.120.0 (L5-5) — só aparece com arquivado
             : g.alerta ? base.filter(a => comAlerta.has(a.id)).length
+            : g.situacao ? (g.situacao === 'vida' ? contarItens(base.filter(a => bateSituacao(a, 'vida'))).vidas : base.filter(a => bateSituacao(a, g.situacao)).length) // v1.188.0
             : g.ramo ? contarItens(principais().filter(a => ramoDoAtivoLista(a) === g.ramo)).total // v1.85.0 (F21) — chip de ramo · df13dba3: pais e filhos
             : g.segmento ? contarItens(base.filter(a => segmentoDoAtivo(a) === g.segmento)).total // v1.85.0 (F22) — chip de segmento
             : contarItens(g.tipos ? base.filter(a => g.tipos.includes(a.tipo_ativo)) : base).total; // df13dba3 — pais e filhos; vida só pessoa
@@ -1355,7 +1368,7 @@ function renderChipsAtivos() {
         if (g.sair) return `<button type="button" data-action="filtrar-ativos-chip" data-chip-indice="${i}" class="rz-chip${g.sair === 'arquivados' ? ' rz-on' : ''}" aria-label="${g.sair === 'ramo' ? 'Ver todos os ramos' : 'Fechar arquivados'}"><svg data-lucide="x" style="width:13px;height:13px;vertical-align:-2px"></svg> ${escapeHtml(g.rotulo)}${g.sair === 'arquivados' ? ` <span class="rz-n">${qtd}</span>` : ''}</button>`;
         if ((g.alerta || g.arquivados) && !qtd && !ativo) return ''; // chip de ação só aparece com contador > 0 (UXR-15)
         if (g.tipos && g.tipos.length && !qtd && !ativo) return ''; // recorte vazio vira convite (abaixo)
-        if ((g.ramo || g.segmento) && !qtd && !ativo) return ''; // v1.85.0 — ramo/segmento vazio não aparece
+        if ((g.ramo || g.segmento || g.situacao) && !qtd && !ativo) return ''; // v1.85.0 — ramo/segmento vazio não aparece
         const ponto = g.alerta && qtd ? `<span class="rz-pt ${pt}" aria-hidden="true"></span>` : '';
         return `<button type="button" data-action="filtrar-ativos-chip" data-chip-indice="${i}" class="rz-chip${ativo ? ' rz-on' : ''}">${ponto}${escapeHtml(g.rotulo)} <span class="rz-n">${qtd}</span></button>`;
     }).join('');
@@ -1599,15 +1612,8 @@ function esperarAlertasDoMotor() {
     }, 1500);
 }
 
-function ativoCardHtml(a) {
-    // v1.168.0 (D5) — na lente do ramo prioritário, bem que hoje está em outro ramo (pelo uso/contrato) ganha o selo "hoje no <ramo>"
-    const html = ativoCardHtmlBase(a), lente = ramoDaLente(), vig = ramoVigenteLista(a);
-    if (lente === 'tudo' || !vig || vig === lente || ramoDoAtivoLista(a) !== lente) return html;
-    const nome = typeof window !== 'undefined' && typeof window.rzNomeRamo === 'function' ? window.rzNomeRamo(vig) : vig;
-    const selo = `<span class="rz-st rz-neu" title="Pelo uso ou contrato de hoje">hoje em ${escapeHtml(nome)}</span> `;
-    return html.includes('<div class="rz-tx-st">') ? html.replace('<div class="rz-tx-st">', '<div class="rz-tx-st">' + selo) : html;
-}
-function ativoCardHtmlBase(a) {
+// v1.188.0 — extraídas do card do ativo, sem mudar a regra: o alerta da linha e a situação do imóvel
+function alertaDaLinha(a) {
     const ocorrenciasDoAtivo = estado.ocorrenciasAbertas.filter(oc => oc.cofre_itens_controle?.ativo_id === a.id);
     const proximo = ocorrenciasDoAtivo.map(oc => diasAte(oc.data_prevista_atual)).filter(d => d !== null).sort((x, y) => x - y)[0];
     // v1.21.0 — alerta de vencimento na MESMA linguagem do status (Nicola:
@@ -1646,6 +1652,169 @@ function ativoCardHtmlBase(a) {
         const texto = nome ? `${nome} · ${quando}` : quando.charAt(0).toUpperCase() + quando.slice(1);
         return `<span class="rz-al rz-al-${x.d < 0 ? 'bad' : 'warn'}">${escapeHtml(texto + mais)}</span>`;
     })();
+    return { chip, alertaLinha, dias: proximo };
+}
+function situacaoDoImovel(a, resumoImovel) {
+        const principal = resumoImovel.contratoPrincipal;
+        const usoProprio = resumoImovel.finalidadeUso === 'uso_proprio';
+        // v1.21.0 — BUG: o status do contrato no resumo vem MINÚSCULO do banco
+        // ('ativo'); a comparação com 'Ativo' deixava tudo "Vago".
+        const stPrincipal = String(principal?.status || '').toLowerCase();
+        // v1.97.0 (usos fatia 0) — sem contrato vigente, a etiqueta vem do uso de hoje (fn_entidade_status, ativo_usos):
+        // "Vago" passa a "Disponível"; Uso próprio e Uso férias aparecem pelo nome, em cinza.
+        const stHoje = typeof window.rzStatusDoAtivo === 'function' ? window.rzStatusDoAtivo(a.id) : null;
+        const usoHoje = stHoje && !stHoje.contrato_id && stHoje.modelo && stHoje.modelo !== 'vago' ? stHoje.nome : null;
+        // sem status carregado, cai na Situação gravada (derivada do uso no banco), nunca em "Disponível" por omissão
+        const semStatus = { disponivel: 'Disponível', em_uso: 'Em uso', alugado: 'Alugado', assinando: 'Assinando' }[a.situacao_uso] || '';
+        const situacao = (stPrincipal === 'ativo') ? 'Alugado'
+            : (stPrincipal === 'assinando') ? 'Assinando'
+            : usoHoje ? usoHoje
+            : stHoje ? 'Disponível'
+            : semStatus || (usoProprio ? 'Em uso' : '');
+        return situacao;
+}
+// ============================================================================
+// PATRIMÔNIO NO VISUAL NOVO (v1.188.0, E5d) — só no celular; o computador segue com a lista em colunas
+// ============================================================================
+const mqDesk = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(min-width:1024px)') : null;
+const patNovo = () => !!mqDesk && !mqDesk.matches && typeof rzRamoInfo === 'function';
+if (mqDesk && mqDesk.addEventListener) mqDesk.addEventListener('change', () => { if (document.getElementById('ativos-lista')?.innerHTML) redesenharComFiltros(); });
+const patAbertos = new Map(); // grupo (empreendimento ou principal com integrantes) → aberto, enquanto o app está aberto
+if (typeof window !== 'undefined') window.__rzPatAlternar = (el) => { patAbertos.set(el.dataset.pat, el.getAttribute('aria-expanded') !== 'true'); redesenharComFiltros(); };
+const filhosDe = (a) => estado.ativos.filter(x => x.ativo_principal_id === a.id && (x.status || 'ativo') === 'ativo')
+    .sort((x, y) => String(x.nome_exibicao).localeCompare(String(y.nome_exibicao), 'pt-BR'));
+const corDoRamo = (r) => `var(--ramo-cor-${String(r || 'outros').replace(/[^a-z_]/g, '')}, var(--sage))`;
+// situação de hoje para a linha e os filtros: { txt, livre, alugado }
+function situacaoPat(a) {
+    if (a.tipo_ativo === 'vida') return { txt: '', livre: false, alugado: false };
+    const resumo = ehCategoriaImovel(a.tipo_ativo) ? resumoImoveisPorId.get(a.id) : null;
+    let txt;
+    if (resumo) txt = situacaoDoImovel(a, resumo);
+    else {
+        const st = typeof window.rzStatusDoAtivo === 'function' ? window.rzStatusDoAtivo(a.id) : null;
+        txt = st ? (st.contrato_status === 'assinando' ? 'Assinando' : st.modelo === 'vago' ? 'Disponível' : st.nome)
+            : ({ disponivel: 'Disponível', em_uso: 'Em uso', alugado: 'Alugado', assinando: 'Assinando' }[a.situacao_uso] || '');
+    }
+    return { txt, livre: txt === 'Disponível', alugado: txt === 'Alugado' };
+}
+const ehImoveisPat = (a) => ramoDoAtivoLista(a) === 'imoveis';
+const bateSituacao = (a, sit) => sit === 'vida' ? a.tipo_ativo === 'vida' : sit === 'semvalor' ? a.tipo_ativo !== 'vida' && a.valor_referencia == null
+    : ehImoveisPat(a) && (sit === 'livre' ? situacaoPat(a).livre : situacaoPat(a).alugado);
+// ocupação: conta as unidades (o principal com unidades vale pelas unidades dele)
+function ocupacaoPat(itens) {
+    const un = itens.flatMap(a => { const f = filhosDe(a); return f.length ? f : [a]; });
+    const oc = un.filter(a => !situacaoPat(a).livre).length;
+    return { oc, n: un.length, pct: un.length ? Math.round(oc / un.length * 100) : 0 };
+}
+function idadePat(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); if (!m) return '';
+    const h = new Date(); let meses = (h.getFullYear() - m[1]) * 12 + (h.getMonth() + 1 - m[2]); if (h.getDate() < Number(m[3])) meses--;
+    if (meses < 0) return '';
+    if (meses < 12) return `${meses} ${meses === 1 ? 'mês' : 'meses'}`;
+    const an = Math.floor(meses / 12); return `${an} ${an === 1 ? 'ano' : 'anos'}`;
+}
+const iniciaisPat = (n) => { const w = String(n || '').trim().split(/\s+/).filter(x => x.length > 2); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); };
+function linhaPat(a, { filhos = null, aberto = false, chave = '' } = {}) {
+    const d = a.dados_especificos || {}, tipo = tipoDoCatalogo(a.tipo_detalhe_id), vida = a.tipo_ativo === 'vida';
+    const pessoa = vida && tipo?.codigo !== 'pet' && !filhos && ehVidaPessoa(a);
+    const ramo = ramoDoAtivoLista(a), sit = situacaoPat(a), livre = sit.livre && ramo === 'imoveis';
+    const resumo = ehCategoriaImovel(a.tipo_ativo) ? resumoImoveisPorId.get(a.id) : null, con = resumo?.contratoPrincipal;
+    const { alertaLinha, dias } = alertaDaLinha(a);
+    let sub = [], dir = '', dir2 = '';
+    if (vida && filhos) { sub = ['núcleo']; dir = `${filhos.length} ${filhos.length === 1 ? 'pessoa' : 'pessoas'}`; }
+    else if (vida) {
+        const par = String(d.grau_parentesco || '').toLowerCase().replace('(a)', /^f/i.test(d.sexo || '') ? 'X' : /^m/i.test(d.sexo || '') ? '' : '(a)').replace('filhoX', 'filha');
+        sub = tipo?.codigo === 'pet' ? ['pet', d.raca || d.especie] : [par, d.serie];
+        dir = idadePat(d.data_nascimento);
+    } else {
+        const alug = sit.alugado && con, inv = ramo === 'investimentos';
+        const st = inv || (ramo === 'obras' && sit.livre) ? '' : sit.txt ? (livre ? '<em class="rz-pat-livre">livre</em>' : escapeHtml(sit.txt.toLowerCase())) : '';
+        const id = identificadorDocumentoAtivo(a);
+        sub = [{ h: st }, alug ? (con.locatario || 'locatário não informado') : (d.modelo || (tipo?.nome || '').toLowerCase()), !resumo && id && !String(a.nome_exibicao).includes(id) ? id : ''];
+        const v = a.valor_referencia;
+        dir = v != null ? `<span title="${escapeHtml(Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))}">${escapeHtml(valorCompactoLinha(v))}</span>` : `<i class="rz-pat-sv">${inv ? 'sem saldo' : 'sem valor'}</i>`;
+        if (alug && con.valor != null) dir2 = `${Number(con.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}/mês`;
+        if (filhos) { const info = rzRamoInfo(a.ramo); sub.push(`${filhos.length} ${(filhos.length === 1 ? info?.nome_subativo_singular : info?.nome_subativo_plural)?.toLowerCase() || (filhos.length === 1 ? 'subativo' : 'subativos')}`); }
+    }
+    const prox = dias != null && dias > 0 && dias <= 30 ? `<span class="rz-pat-prox">vence em ${dias} ${dias === 1 ? 'dia' : 'dias'}</span>` : '';
+    const lente = ramoDaLente(), vig = ramoVigenteLista(a);
+    if (lente !== 'tudo' && vig && vig !== lente && ramo === lente) sub.push('hoje em ' + (window.rzNomeRamo ? window.rzNomeRamo(vig) : vig));
+    const subHtml = sub.map(x => x && typeof x === 'object' ? x.h : escapeHtml(x || '')).filter(Boolean).join(' · ');
+    const placa = pessoa ? `<span class="rz-pat-av">${escapeHtml(iniciaisPat(a.nome_exibicao))}</span>`
+        : `<div class="rz-ic rz-ic-ramo${livre ? ' rz-pat-warn' : ''}">${resumo?.foto ? `<img src="${resumo.foto}" alt="">` : tipo?.codigo === 'conta_investimento' ? '<svg data-lucide="landmark"></svg>' : iconeHtmlDoAtivo(a)}</div>`;
+    const seta = filhos ? `<button type="button" class="rz-pat-tg" data-pat="${escapeHtml(chave)}" aria-expanded="${aberto}" aria-label="${aberto ? 'Fechar' : 'Mostrar'} ${escapeHtml(a.nome_exibicao)}" onclick="event.stopPropagation(); window.__rzPatAlternar(this)"><svg data-lucide="${aberto ? 'chevron-up' : 'chevron-down'}"></svg></button>` : '';
+    return `<div class="rz-row rz-link rz-pat-l${filhos ? ' rz-pat-g' : ''}" style="--c:${corDoRamo(ramo)}" role="button" tabindex="0" data-action="abrir-ativo" data-id="${a.id}" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault(); this.click();}">
+        ${placa}<div class="rz-tx"><b>${escapeHtml(a.nome_exibicao)}</b>${subHtml ? `<span>${subHtml}</span>` : ''}${alertaLinha}${prox}</div>
+        ${dir || dir2 ? `<div class="rz-rt">${dir ? `<b>${dir}</b>` : ''}${dir2 ? `<small>${escapeHtml(dir2)}</small>` : ''}</div>` : ''}${seta}</div>`;
+}
+// lista: um card, uma seção por ramo; empreendimento e principal com integrantes abrem e fecham
+function listaPatHtml(blocos, porEmp, compacto, filtrando) {
+    const muitos = contarItens(blocos.flatMap(b => b.itens)).total > 20;
+    const estaAberto = (k) => patAbertos.has(k) ? patAbertos.get(k) : (filtrando || !muitos);
+    const item = (a) => {
+        const f = filhosDe(a); if (!f.length) return linhaPat(a);
+        const k = 'a|' + a.id, ab = estaAberto(k);
+        return linhaPat(a, { filhos: f, aberto: ab, chave: k }) + (ab ? `<div class="rz-pat-f" style="--c:${corDoRamo(ramoDoAtivoLista(a))}">${f.map(x => linhaPat(x)).join('')}</div>` : '');
+    };
+    const comLimite = (its, k) => {
+        const lim = empsVerTodos.has(k) || its.length <= 13 ? its.length : 12;
+        return its.slice(0, lim).map(item).join('') + (its.length > lim ? `<button type="button" class="rz-ver-mais" onclick="window.__rzVerTodosEmp && window.__rzVerTodosEmp('${escapeHtml(k).replace(/'/g, '&#39;')}')">Ver os outros ${its.length - lim}</button>` : '');
+    };
+    return `<div class="rz-card rz-pat">` + blocos.map(({ ramo, itens }) => {
+        const info = rzRamoInfo(ramo) || { nome: ramo }, cod = ramo.replace(/[^a-z_]/g, ''), fechado = ramosRecolhidos.has(cod);
+        const c = contarItens(itens), valor = itens.reduce((t, x) => t + Number(x.valor_referencia || 0), 0), soVidas = info.soma_valor === false;
+        const topo = `<div class="rz-pat-sec" id="rz-ramo-faixa-${cod}" style="--c:${corDoRamo(ramo)}" role="button" tabindex="0" aria-expanded="${!fechado}" onclick="window.__rzAlternarRamo && window.__rzAlternarRamo('${cod}')"><i></i><h3>${escapeHtml(info.nome)} <span>· ${soVidas ? `${c.vidas} ${c.vidas === 1 ? 'vida' : 'vidas'}` : c.total}</span></h3>${!soVidas && valor ? `<b>${escapeHtml(compacto(valor))}</b>` : ''}<svg data-lucide="${fechado ? 'chevron-down' : 'chevron-up'}"></svg></div>`;
+        if (fechado) return topo;
+        let grupos = porEmp(itens);
+        if (ramo !== 'imoveis') { // fora de Imóveis, empreendimento com um bem só não vira grupo
+            const soltos = grupos.filter(g => !g.nome || g.itens.length < 2).flatMap(g => g.itens);
+            grupos = grupos.filter(g => g.nome && g.itens.length >= 2); if (soltos.length) grupos.push({ nome: null, itens: soltos });
+        }
+        return topo + grupos.map(g => {
+            if (!g.nome) return comLimite([...g.itens].sort((x, y) => (filhosDe(y).length > 0) - (filhosDe(x).length > 0)), ramo + '|'); // com integrantes primeiro
+            const k = ramo + '|' + g.nome, ab = estaAberto(k), n = contarItens(g.itens).total, v = g.itens.reduce((t, x) => t + Number(x.valor_referencia || 0), 0);
+            const oc = ramo === 'imoveis' && !filtrando ? ocupacaoPat(g.itens) : null, terra = g.itens.every(x => x.tipo_ativo === 'imovel_territorial' || x.tipo_ativo === 'terreno');
+            return `<div class="rz-row rz-link rz-pat-l rz-pat-g rz-pat-e" style="--c:${corDoRamo(ramo)}" role="button" tabindex="0" data-pat="${escapeHtml(k)}" aria-expanded="${ab}" onclick="window.__rzPatAlternar(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); this.click();}">
+                <div class="rz-ic rz-ic-ramo"><svg data-lucide="${terra ? 'map' : 'building'}"></svg></div><div class="rz-tx"><b>${escapeHtml(g.nome)}</b><span>${n} ${n === 1 ? 'ativo' : 'ativos'}</span></div>
+                <div class="rz-rt"><b>${v ? escapeHtml(compacto(v)) : '<i class="rz-pat-sv">sem valor</i>'}</b>${oc ? `<small>${oc.pct}% ocupado</small>` : ''}</div><span class="rz-pat-tg"><svg data-lucide="${ab ? 'chevron-up' : 'chevron-down'}"></svg></span>
+                ${oc ? `<span class="rz-pat-bar">${oc.oc ? `<i style="flex:${oc.oc}"></i>` : ''}${oc.n - oc.oc ? `<i class="rz-pat-v" style="flex:${oc.n - oc.oc}"></i>` : ''}</span>` : ''}</div>`
+                + (ab ? `<div class="rz-pat-f" style="--c:${corDoRamo(ramo)}">${comLimite(g.itens, k)}</div>` : '');
+        }).join('');
+    }).join('') + `</div>`;
+}
+// card do topo: valor, contagem, barra por ramo e os filtros (a fileira de chips muda para dentro dele)
+function montarTopoPat(ligado, compacto) {
+    const linha = document.getElementById('ativos-chips-tipo')?.parentElement; if (!linha) return;
+    let topo = document.getElementById('ativos-topo');
+    if (!ligado) { if (topo) { topo.before(linha); topo.remove(); } return; }
+    if (!topo) {
+        topo = document.createElement('div'); topo.id = 'ativos-topo'; topo.className = 'rz-card';
+        linha.before(topo); topo.innerHTML = '<div></div>'; topo.appendChild(linha);
+    }
+    const base = ativosDoRamo(), c = contarItens(base), r = ramoDaLente(), porRamo = {};
+    base.forEach(a => { if (a.tipo_ativo !== 'vida') { const k = ramoDoAtivoLista(a) || 'outros'; porRamo[k] = (porRamo[k] || 0) + Number(a.valor_referencia || 0); } });
+    const ordem = typeof RZ_RAMOS !== 'undefined' ? RZ_RAMOS.map(x => x.codigo) : [];
+    const total = Object.values(porRamo).reduce((t, v) => t + v, 0);
+    const partes = Object.entries(porRamo).filter(([, v]) => v > 0).sort((x, y) => (ordem.indexOf(x[0]) + 1 || 99) - (ordem.indexOf(y[0]) + 1 || 99));
+    const nomeR = (k) => rzRamoInfo(k)?.nome || k, pct = (v) => { const p = v / total * 100; return p < 1 ? '<1' : Math.round(p); };
+    const qtd = [c.ativos && `${c.ativos} ${c.ativos === 1 ? 'ativo' : 'ativos'}`, c.vidas && `${c.vidas} ${c.vidas === 1 ? 'vida' : 'vidas'}`].filter(Boolean).join(' · ');
+    const soImoveis = base.length && base.every(ehImoveisPat), oc = soImoveis ? ocupacaoPat(base) : null;
+    topo.firstElementChild.innerHTML = `<div class="rz-card-h"><h3>${escapeHtml(r === 'tudo' ? (ramosDaLenteApp() ? ramosDaLenteApp().map(nomeR).join(' + ') : 'Todo o patrimônio') : nomeR(r))}</h3><span class="rz-sub">${escapeHtml(qtd)}</span></div>
+        ${total ? `<div class="rz-res-num"><b>${escapeHtml(compacto(total))}</b>${oc ? `<span class="rz-pat-oc">${oc.oc} ${oc.oc === 1 ? 'ocupado' : 'ocupados'} · ${oc.pct}%</span>` : ''}</div>
+        <div class="rz-pat-comp">${partes.map(([k, v]) => `<i style="flex:${v / total * 100};background:${corDoRamo(k)}"></i>`).join('')}</div>` : ''}
+        ${total || c.vidas ? `<div class="rz-pat-leg">${partes.map(([k, v]) => `<span><i style="background:${corDoRamo(k)}"></i>${escapeHtml(nomeR(k))} ${pct(v)}%</span>`).join('')}${c.vidas && r !== 'familia' ? `<span><i style="background:${corDoRamo('familia')}"></i>Família ${c.vidas} ${c.vidas === 1 ? 'vida' : 'vidas'}</span>` : ''}</div>` : ''}`;
+}
+
+function ativoCardHtml(a) {
+    // v1.168.0 (D5) — na lente do ramo prioritário, bem que hoje está em outro ramo (pelo uso/contrato) ganha o selo "hoje no <ramo>"
+    const html = ativoCardHtmlBase(a), lente = ramoDaLente(), vig = ramoVigenteLista(a);
+    if (lente === 'tudo' || !vig || vig === lente || ramoDoAtivoLista(a) !== lente) return html;
+    const nome = typeof window !== 'undefined' && typeof window.rzNomeRamo === 'function' ? window.rzNomeRamo(vig) : vig;
+    const selo = `<span class="rz-st rz-neu" title="Pelo uso ou contrato de hoje">hoje em ${escapeHtml(nome)}</span> `;
+    return html.includes('<div class="rz-tx-st">') ? html.replace('<div class="rz-tx-st">', '<div class="rz-tx-st">' + selo) : html;
+}
+function ativoCardHtmlBase(a) {
+    const { chip, alertaLinha } = alertaDaLinha(a); // v1.188.0
     // CORRIGIDO v1.47.0 (pedido explícito, achado no print — valores com
     // casa decimal poluindo a lista) — sem decimais aqui (lista); o valor
     // exato com centavos continua em toda tela que precisa dele (ficha
@@ -1677,21 +1846,7 @@ function ativoCardHtmlBase(a) {
         // ser derivada do contrato principal: vigente → Alugado, assinando →
         // Assinando, uso próprio → Em uso, senão Vago. E "Uso Pessoal / Long
         // Stay" sai do título (redundante com a tag).
-        const usoProprio = resumoImovel.finalidadeUso === 'uso_proprio';
-        // v1.21.0 — BUG: o status do contrato no resumo vem MINÚSCULO do banco
-        // ('ativo'); a comparação com 'Ativo' deixava tudo "Vago".
-        const stPrincipal = String(principal?.status || '').toLowerCase();
-        // v1.97.0 (usos fatia 0) — sem contrato vigente, a etiqueta vem do uso de hoje (fn_entidade_status, ativo_usos):
-        // "Vago" passa a "Disponível"; Uso próprio e Uso férias aparecem pelo nome, em cinza.
-        const stHoje = typeof window.rzStatusDoAtivo === 'function' ? window.rzStatusDoAtivo(a.id) : null;
-        const usoHoje = stHoje && !stHoje.contrato_id && stHoje.modelo && stHoje.modelo !== 'vago' ? stHoje.nome : null;
-        // sem status carregado, cai na Situação gravada (derivada do uso no banco), nunca em "Disponível" por omissão
-        const semStatus = { disponivel: 'Disponível', em_uso: 'Em uso', alugado: 'Alugado', assinando: 'Assinando' }[a.situacao_uso] || '';
-        const situacao = (stPrincipal === 'ativo') ? 'Alugado'
-            : (stPrincipal === 'assinando') ? 'Assinando'
-            : usoHoje ? usoHoje
-            : stHoje ? 'Disponível'
-            : semStatus || (usoProprio ? 'Em uso' : '');
+        const situacao = situacaoDoImovel(a, resumoImovel); // v1.188.0 — a mesma regra na lista nova
         const alugado = situacao === 'Alugado';
         // "Disponível" em vinho só onde vago custa (imóvel predial de renda); fazenda, terreno e área ficam em cinza, como no
         // card genérico — a mesma situação não pode ter duas cores na mesma lista (dem 9404081c, pedido de 18/10)

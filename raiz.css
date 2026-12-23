@@ -1,6 +1,11 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.63.0 · 23/12/2026
+   Versão: 1.64.0 · 23/12/2026
+
+   v1.64.0 (23/12/2026, sessão 20261223-2100-e5d-patrimonio, demanda e1736e90, E5d) — PATRIMÔNIO no celular: card do topo (#ativos-topo,
+        .rz-pat-oc, .rz-pat-comp, .rz-pat-leg), lista num card só (.rz-pat) com seção por ramo (.rz-pat-sec), linha (.rz-pat-l), grupo
+        que abre e fecha (.rz-pat-g, .rz-pat-e, .rz-pat-tg), barra de ocupação (.rz-pat-bar), itens recuados (.rz-pat-f), iniciais
+        (.rz-pat-av) e bem livre em vinho (.rz-pat-warn, .rz-pat-livre). Versão anterior: 1.63.0
 
    v1.63.0 (23/12/2026, sessão 20261223-2045-hoje-cards, demanda e1736e90) — HOJE: número principal com o segundo menor
         (.rz-hl-num, .rz-hl-sub) e rótulo do gráfico (.rz-hl-graf) em Entradas e saídas e Caixa · 30 dias. Versão anterior: 1.62.0
@@ -2916,3 +2921,44 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 .rz-hl-sub b.rz-hl-pos{color:var(--success)}
 .rz-hl-sub .rz-vs{display:inline;font-size:var(--fs-sec)}
 .rz-hl-graf{margin:10px 0 2px;font-size:var(--fs-sec);color:var(--muted)}
+
+/* v1.64.0 (E5d, dem e1736e90) — Patrimônio no visual novo (celular) */
+#ativos-topo .rz-chips-linha,html.rz-topo-volta #main-content #ativos-topo .rz-chips-linha{position:static;background:none;margin:10px 0 0}
+#ativos-topo .rz-res-num{flex-wrap:wrap}
+#ativos-topo .rz-pat-oc{padding:2px 9px;border-radius:var(--r-pill,99px);font-weight:600;background:color-mix(in srgb,var(--ramo-cor-imoveis) 14%,#fff);color:var(--ramo-cor-imoveis)}
+.rz-pat-comp{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;margin-top:8px}
+.rz-pat-comp i{display:block;min-width:3px}
+.rz-pat-leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:var(--fs-sec);color:var(--muted)}
+.rz-pat-leg span{display:inline-flex;align-items:center}
+.rz-pat-leg i{width:8px;height:8px;border-radius:50%;margin-right:5px}
+.rz-pat-sec{display:flex;align-items:center;gap:8px;min-height:36px;margin-top:10px;border-bottom:1px solid var(--line);cursor:pointer}
+.rz-pat-sec:first-child{margin-top:-4px}
+.rz-pat-sec > i{width:10px;height:10px;border-radius:3px;background:var(--c);flex:none}
+.rz-pat-sec h3{flex:1;min-width:0;margin:0;font:700 var(--fs-card) var(--font-title)}
+.rz-pat-sec h3 span{font:500 var(--fs-sec) var(--font-body);color:var(--muted)}
+.rz-pat-sec > b{font-size:var(--fs-corpo);font-weight:600;white-space:nowrap}
+.rz-pat-sec > svg{width:16px;height:16px;color:var(--muted);flex:none;margin:0 1px 0 0}
+#ativos-lista .rz-pat .rz-pat-l{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);min-height:48px}
+#ativos-lista .rz-pat .rz-pat-sec + .rz-pat-l,#ativos-lista .rz-pat .rz-pat-f > .rz-pat-l:first-child{border-top:0}
+#ativos-lista .rz-pat .rz-pat-l .rz-tx{flex:1;min-width:0}
+#ativos-lista .rz-pat .rz-pat-l .rz-tx b{font-size:var(--fs-corpo);font-weight:600;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+#ativos-lista .rz-pat .rz-pat-l .rz-tx > span{font-size:var(--fs-sec)}
+#ativos-lista .rz-pat .rz-pat-l .rz-rt{align-self:center;gap:1px;padding:0}
+#ativos-lista .rz-pat .rz-pat-l .rz-rt b{font-size:var(--fs-corpo);font-weight:600;white-space:nowrap}
+#ativos-lista .rz-pat .rz-pat-l .rz-rt small{font-size:var(--fs-sec);color:var(--muted);white-space:nowrap}
+#ativos-lista .rz-pat .rz-pat-l .rz-ic{overflow:hidden}
+#ativos-lista .rz-pat .rz-pat-l .rz-ic img{width:100%;height:100%;object-fit:cover}
+#ativos-lista .rz-pat .rz-pat-g > .rz-ic{width:40px;height:40px;border-radius:12px}
+#ativos-lista .rz-pat .rz-ic.rz-pat-warn{background:var(--warning-bg);color:var(--warning)}
+.rz-pat-livre{font-style:normal;color:var(--warning);font-weight:600}
+.rz-pat-sv{font-style:normal;font-weight:500;color:var(--muted)}
+.rz-pat-av{width:32px;height:32px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:var(--c);color:#fff;font:700 var(--fs-min) var(--font-body)}
+.rz-pat-tg{flex:none;width:32px;height:40px;margin:0 -8px 0 -6px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--muted);cursor:pointer}
+.rz-pat-tg svg{width:18px;height:18px}
+#ativos-lista .rz-pat .rz-pat-e{flex-wrap:wrap}
+.rz-pat-bar{flex:0 0 calc(100% - 50px);margin-left:50px;display:flex;gap:2px;height:5px;border-radius:3px;overflow:hidden}
+.rz-pat-bar i{display:block;background:var(--c)}
+.rz-pat-bar i.rz-pat-v{background:#c9d4ce}
+.rz-pat-f{margin:0 0 4px 19px;padding-left:12px;border-left:2px solid color-mix(in srgb,var(--c) 35%,#fff)}
+#ativos-lista .rz-pat .rz-pat-l .rz-tx > span.rz-al{white-space:normal}
+#ativos-lista .rz-pat .rz-pat-l .rz-tx > span.rz-pat-prox{color:var(--info)}
