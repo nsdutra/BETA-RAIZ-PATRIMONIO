@@ -1,6 +1,10 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.57.0 · 22/12/2026
+   Versão: 1.58.0 · 22/12/2026
+
+   v1.58.0 (22/12/2026, sessão 20261222-2140-e5b-ficha-contrato, demanda e1736e90, E5b) — FICHA DO CONTRATO: etiqueta do índice
+        (.rz-reaj-tag), curva do índice (.rz-reaj-curva, .rz-reaj-eixo), avatar de iniciais (.rz-av-ini) e etiqueta de papel
+        (.rz-papel) nas Partes. Versão anterior: 1.57.0
 
    v1.57.0 (22/12/2026, sessão 20261222-2104-e5a-ficha-ativo, demanda e1736e90, E5a) — FICHA DO ATIVO no visual novo: Valor do bem em
         linha (.rz-vb-linha, .rz-vb-var), Usos com anel de ocupação (.rz-uso-topo, .rz-uso-anel), barra de 14 px, placa na cor do ramo
@@ -2805,3 +2809,15 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 .rz-ctl-quando .rz-pt-q.rz-bad{background:var(--danger)} .rz-ctl-quando .rz-pt-q.rz-warn{background:var(--warning)} .rz-ctl-quando .rz-pt-q.rz-neu{background:var(--muted)}
 .rz-ctl-dt{font-size:var(--fs-corpo);font-weight:600;color:var(--ink);white-space:nowrap}
 .rz-ctl-dt.rz-bad{color:var(--danger)} .rz-ctl-dt.rz-warn,.rz-ctl-dt.rz-run{color:var(--warning)} .rz-ctl-dt.rz-neu{color:var(--muted);font-weight:500}
+
+/* v1.58.0 (E5b, dem e1736e90) — ficha do contrato no visual novo */
+.rz-reaj-tag{display:inline-flex;align-items:center;padding:2px 9px;border-radius:var(--r-pill,99px);font-size:var(--fs-sec);font-weight:600;background:var(--tile);color:var(--muted)}
+.rz-reaj-tag.rz-on{background:var(--info-bg,#e6eef4);color:var(--info,#3d6b8c)}
+#fc-card-reajuste .rz-vb-sub{margin:0}
+.rz-reaj-curva{display:block;width:100%;height:auto;margin-top:10px}
+.rz-reaj-eixo{display:flex;justify-content:space-between;font-size:var(--fs-graf);color:var(--muted)}
+.rz-av-ini{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:var(--ramo-cor-imoveis);color:#fff;font:700 var(--fs-sec) var(--font-body)}
+.rz-av-ini.rz-av-fiador{background:var(--ramo-cor-familia)}
+.rz-papel{flex:none;align-self:center;padding:2px 9px;border-radius:var(--r-pill,99px);font-size:var(--fs-min);font-weight:600;background:color-mix(in srgb,var(--ramo-cor-imoveis) 14%,#fff);color:var(--ramo-cor-imoveis)}
+.rz-papel.rz-papel-fiador{background:color-mix(in srgb,var(--ramo-cor-familia) 14%,#fff);color:var(--ramo-cor-familia)}
+.rz-reaj-info{margin-left:auto;width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--muted);cursor:pointer}

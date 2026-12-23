@@ -1,7 +1,13 @@
 // ============================================================================
 // contratos.js — Raiz Patrimônio · Contratos (lista · ficha · formulário ·
 //                 status/reajuste/detalhes · fiadores · documentos · histórico)
-// Versão: 1.91.0 · 20/12/2026
+// Versão: 1.92.0 · 22/12/2026
+//
+// v1.92.0 (22/12/2026, sessão 20261222-2140-e5b-ficha-contrato, demanda e1736e90; DE_PARA_TELAS_RAIZ v1.5.0 aprovado pelo Nicola
+// 22/12 20:33, etapa E5b) — FICHA DO CONTRATO no visual novo: chip Renovação, "Pelo contrato" vira "Reajuste <ano>" com um número
+// só (o aluguel novo), etiqueta do índice com o %, a linha "vale a partir de … · hoje R$ …" e a curva do índice acumulado nos
+// últimos 12 meses (indicador_valores); sai o card "Pelo mercado" (estava vazio). Partes: avatar com as iniciais no lugar da placa
+// e o papel numa etiqueta à direita (Locatário, Fiador, Empregador). Versão anterior: 1.91.0
 //
 // v1.91.0 (20/12/2026, sessão 20261220-2350-clt-ficha, demanda 99d623d6; de acordo do Nicola 20/12 23:49) — CONTRATO DE TRABALHO, card Partes: subtítulo "Empregador"
 // (era "Locatário e garantias"), linha do empregador só com "Empregador" e sem a linha "Nenhum fiador". Versão anterior: 1.90.0
@@ -22,14 +28,8 @@
 // empreendimento no ⋮ do resumo (lembrada no aparelho); (3) grupo com nome, quantidade e total, 5 linhas e "Ver os outros N",
 // até 12 contratos sem grupo; (4) linha com um status só à direita (a data do fim sai da linha de baixo); (5) Encerrados num grupo
 // fechado no fim. Sem banco novo. Versão anterior: 1.87.0
-//
-// v1.87.0 (06/12/2026, sessão 20261206-1525-leitura-gerencial-ajustes, demanda 885410f9; teste do Nicola 06/12 15:20) — anexos do
-// contrato: (1) o chip de categoria mostrava "Sem categoria" para todo anexo porque a consulta não trazia a categoria do documento;
-// agora traz categoria_id e o nome (cofre_categorias) e o chip usa esse nome. (2) Tocar no anexo abre o documento na tela (PDF e
-// imagem, visualizador do núcleo js/nucleo/visualizador-documento.js, o mesmo do Cofre), com Baixar dentro; Baixar e Excluir seguem
-// no ⋮ da linha. Arquivo que não abre na tela continua com as ações. Versão anterior: 1.86.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.86.0 … v1.86.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.87.0 … v1.87.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { avaliarProntidaoContratoParaMinuta } from './minutas.js'; // v1.0.1
@@ -43,7 +43,7 @@ import { formatarEnderecoParte } from './comum-partes.js';
 import { sincronizarAdministradoraContrato } from './nucleo/porta.js'; // v1.72.0 — M3 prestadores→partes
 import { abrirVisualizador, tipoVisualizavel } from './nucleo/visualizador-documento.js'; // v1.87.0
 
-export const VERSAO = '1.91.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.92.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // Faixa do cabeçalho da ficha do contrato: o resumo que se procura primeiro (valor, o que está em aberto e até quando vai).
 // Fim em mês/ano curto ("fev/28"); a data inteira fica no card Condições.
@@ -1903,23 +1903,13 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                         <div class="rz-card-h"><h3>Aniversário do contrato em ${diasParaAniversario <= 0 ? 'até hoje' : diasParaAniversario + (diasParaAniversario === 1 ? ' dia' : ' dias')}</h3>${rs('warn', 'Reajuste')}</div>
                         <p class="rz-desc" id="fc-reaj-alerta-texto" data-aniversario="${escapeHtmlSaidas(formatarDataBR(proxAniversarioStr))}">O contrato completa 12 meses em ${formatarDataBR(proxAniversarioStr)}. Pelo índice cadastrado${con.reajuste ? ' (' + escapeHtmlSaidas(con.reajuste) + ')' : ''}, a regra do contrato permite reajustar o aluguel a partir dessa data.</p>
                     </div>` : ''}
-                    <div class="rz-card">
-                        <div class="rz-card-h" style="justify-content:space-between"><h3>Pelo contrato</h3><button type="button" onclick="abrirInfoReajusteContrato()" class="text-slate-400" title="O que é isso?" aria-label="O que é isso?" style="line-height:0"><svg data-lucide="info" style="width:14px;height:14px"></svg></button>${con.status === 'Assinando' ? '' : `<button type="button" onclick="abrirAcoesReajusteContrato('${con.id}')" class="rz-more" aria-label="Ações do reajuste"><svg data-lucide="ellipsis-vertical"></svg></button>`}</div>
-                        <div class="rz-kv">
-                            ${kv('Aluguel atual', `${formatarMoedaBR(con.valor)}/mês`)}
-                            ${kv('Índice cadastrado', escapeHtmlSaidas(con.reajuste || '—'))}
-                            ${kv('Próximo aniversário', proxAniversarioStr ? formatarDataBR(proxAniversarioStr) : '—')}
-                            ${kv('Acumulado 12m', '<span id="fc-reaj-acumulado">—</span>')}
-                            ${kv('Valor reajustado (estimado)', '<span id="fc-reaj-valor-estimado">—</span>')}
-                        </div>
+                    <!-- v1.92.0 (E5b) — "Reajuste <ano>": o aluguel novo, a etiqueta do índice, quando vale e a curva do índice; sem "Pelo mercado" -->
+                    <div class="rz-card" id="fc-card-reajuste">
+                        <div class="rz-card-h"><h3>Reajuste${proxAniversarioStr ? ' ' + proxAniversarioStr.slice(0, 4) : ''}</h3><button type="button" onclick="abrirInfoReajusteContrato()" class="rz-reaj-info" title="O que é isso?" aria-label="O que é isso?"><svg data-lucide="info" style="width:16px;height:16px"></svg></button>${con.status === 'Assinando' ? '' : `<button type="button" onclick="abrirAcoesReajusteContrato('${con.id}')" class="rz-more" aria-label="Ações do reajuste"><svg data-lucide="ellipsis-vertical"></svg></button>`}</div>
+                        <div class="rz-res-num"><b id="fc-reaj-valor-estimado">${formatarMoedaBR(con.valor)}/mês</b><span class="rz-reaj-tag" id="fc-reaj-acumulado">${escapeHtmlSaidas(con.reajuste || 'sem índice')}</span></div>
+                        <p class="rz-vb-sub" id="fc-reaj-quando" data-vale="${proxAniversarioStr ? escapeHtmlSaidas(formatarDataBR(proxAniversarioStr)) : ''}">${proxAniversarioStr ? 'vale a partir de ' + formatarDataBR(proxAniversarioStr) + ' · ' : ''}hoje ${formatarMoedaBR(con.valor)}</p>
+                        <div id="fc-reaj-curva"></div>
                         <p class="rz-desc" id="fc-reaj-memoria" style="margin-top:6px">Calculando pelo índice cadastrado...</p>
-                    </div>
-                    <div class="rz-card">
-                        <div class="rz-card-h" style="justify-content:space-between"><h3>Pelo mercado</h3><span style="opacity:.6" title="Estimativa por IA">✨</span></div>
-                        <div class="rz-empty" style="padding:14px 8px">
-                            <div class="rz-ic"><svg data-lucide="line-chart"></svg></div>
-                            <p>Faixa estimada, confiança e situação de mercado ainda não foram construídas — item separado do roadmap (não depende só dos índices já capturados do Banco Central, precisa de uma fonte de imóveis comparáveis).</p>
-                        </div>
                     </div>
                     <!-- v1.31.0 — "Pelo mercado" antes da Linha do tempo; card "O que você pode fazer" removido (pedido do Nicola 01/10). -->
                     <!-- v1.27.0 (Bloco B, demandas 5ca973d6/854f6343) — linha do
@@ -1955,18 +1945,22 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                              transicao") — linha volta a ser clicável e abre o
                              FORMULÁRIO da parte direto (sem o ⋮ no meio); o ⋮
                              continua, com Editar + Adicionar parte. -->
+                        <!-- v1.92.0 (E5b) — avatar com as iniciais e o papel numa etiqueta à direita -->
                         ${catOutroFicha ? `<div class="rz-row">
                             <div class="rz-ic"><svg data-lucide="building-2"></svg></div>
-                            <div class="rz-tx"><b>${escapeHtmlSaidas(empregadorFicha || 'Empregador não informado')}</b><span>Empregador</span></div>
+                            <div class="rz-tx"><b>${escapeHtmlSaidas(empregadorFicha || 'Empregador não informado')}</b></div>
+                            <span class="rz-papel">Empregador</span>
                         </div>` : `<div class="rz-row rz-link" onclick="abrirEditarLocatarioContrato('${con.id}')">
-                            <div class="rz-ic"><svg data-lucide="user"></svg></div>
-                            <div class="rz-tx"><b>${escapeHtmlSaidas(con.locatario || 'Locatário não informado')}</b><span>Locatário${con.cpf ? ' · ' + escapeHtmlSaidas((con.docTipo || 'CPF') + ' ' + con.cpf) : ''}</span></div>
+                            ${con.locatario ? `<span class="rz-av-ini">${escapeHtmlSaidas(iniciaisParte(con.locatario))}</span>` : '<div class="rz-ic"><svg data-lucide="user"></svg></div>'}
+                            <div class="rz-tx"><b>${escapeHtmlSaidas(con.locatario || 'Locatário não informado')}</b>${con.cpf ? `<span>${escapeHtmlSaidas((con.docTipo || 'CPF') + ' ' + con.cpf)}</span>` : ''}</div>
+                            <span class="rz-papel">Locatário</span>
                             <button type="button" onclick="event.stopPropagation(); abrirAcoesLocatarioContrato('${con.id}')" class="rz-more" aria-label="Mais ações"><svg data-lucide="ellipsis-vertical"></svg></button>
                         </div>`}
                         ${fiadoresDaFicha.length ? fiadoresDaFicha.map((f, iFiador) => `
                         <div class="rz-row rz-link" onclick="abrirFormFiadorContrato('${con.id}', ${iFiador})">
-                            <div class="rz-ic"><svg data-lucide="shield-check"></svg></div>
-                            <div class="rz-tx"><b>${(f.nome || '').replace(/</g, '&lt;')}</b><span>Fiador · ${f.doc_tipo || 'CPF'} ${f.cpf || ''}${f.estado_civil ? ' · ' + f.estado_civil : ''}${f.possui_imovel_proprio ? ' · imóvel em garantia' : ''}</span></div>
+                            <span class="rz-av-ini rz-av-fiador">${escapeHtmlSaidas(iniciaisParte(f.nome))}</span>
+                            <div class="rz-tx"><b>${(f.nome || '').replace(/</g, '&lt;')}</b><span>${[`${f.doc_tipo || 'CPF'} ${f.cpf || ''}`.trim(), f.estado_civil, f.possui_imovel_proprio ? 'imóvel em garantia' : ''].filter(x => x && x !== 'CPF').map(x => escapeHtmlSaidas(x)).join(' · ')}</span></div>
+                            <span class="rz-papel rz-papel-fiador">Fiador</span>
                             <button type="button" onclick="event.stopPropagation(); abrirAcoesFiadorContrato('${con.id}', ${iFiador})" class="rz-more" aria-label="Mais ações"><svg data-lucide="ellipsis-vertical"></svg></button>
                         </div>`).join('') : (catOutroFicha ? '' : `<div class="rz-empty" style="padding-top:8px"><p>Nenhum fiador. Só se a minuta exigir.</p></div>`)}
                         <div id="fc-partes-encerrados"></div>
@@ -2080,10 +2074,33 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
         // comparável, que ainda não existe (ideia registrada em separado,
         // demanda 1afb0d06).
         // ===================================================================
+        // v1.92.0 (E5b) — iniciais do nome (primeiro e último), para o avatar das Partes
+        function iniciaisParte(nome) {
+            const p = String(nome || '?').trim().split(/\s+/).filter(w => w.length > 2 || /^[A-ZÀ-Ú]/.test(w));
+            return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
+        }
         function fmtSinalPctContrato(v) {
             if (v == null) return null;
             const n = Number(v);
             return (n >= 0 ? '+' : '') + n.toFixed(2).replace('.', ',') + '%';
+        }
+
+        // v1.92.0 (E5b) — curva do índice acumulado nos últimos 12 meses (indicador_valores, mesma leitura de investimentos.js)
+        async function montarCurvaIndiceReajuste(codigo, rotulo) {
+            const alvo = document.getElementById('fc-reaj-curva'); if (!alvo) return;
+            const { data: ser } = await dbAuth.from('indicador_series').select('id').eq('codigo', codigo).limit(1);
+            const id = ser && ser[0] && ser[0].id; if (!id) return;
+            const { data: vals } = await dbAuth.from('indicador_valores').select('competencia, valor').eq('serie_id', id).order('competencia', { ascending: false }).limit(12);
+            const meses = (vals || []).slice().reverse(); if (meses.length < 2) return;
+            let ac = 1; const pts = meses.map(v => { ac *= 1 + Number(v.valor) / 100; return (ac - 1) * 100; });
+            const W = 300, H = 64, mn = Math.min(0, ...pts), mx = Math.max(...pts, mn + 0.01), n = pts.length;
+            const y = (v) => (H - 6 - (v - mn) / (mx - mn) * (H - 16)).toFixed(1), x = (i) => (i / (n - 1) * W).toFixed(1);
+            const poly = pts.map((v, i) => `${x(i)},${y(v)}`).join(' ');
+            const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+            const rot = (c) => `${MES[Number(String(c).slice(5, 7)) - 1]}/${String(c).slice(2, 4)}`;
+            const cor = 'var(--info, #3d6b8c)';
+            alvo.innerHTML = `<svg class="rz-reaj-curva" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtmlSaidas(rotulo)} acumulado em 12 meses"><defs><linearGradient id="fcReajG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${cor};stop-opacity:.25"/><stop offset="1" style="stop-color:${cor};stop-opacity:0"/></linearGradient></defs><polygon points="0,${H} ${poly} ${W},${H}" fill="url(#fcReajG)"/><polyline points="${poly}" fill="none" style="stroke:${cor}" stroke-width="2" stroke-linejoin="round"/><circle cx="${x(n - 1) - 4}" cy="${y(pts[n - 1])}" r="3.5" style="fill:${cor}"/></svg>
+                <div class="rz-reaj-eixo"><span>${escapeHtmlSaidas(rotulo)} ${rot(meses[0].competencia)}</span><span>${rot(meses[n - 1].competencia)}</span></div>`;
         }
 
         export async function montarSimulacaoReajusteContrato(contratoId) {
@@ -2098,8 +2115,14 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                 const sim = Array.isArray(data) ? data[0] : data;
                 if (!sim) return;
 
-                elAcumulado.textContent = fmtSinalPctContrato(sim.acumulado_12m_pct) || '—';
-                elValor.textContent = sim.valor_reajustado != null ? formatarMoedaBR(sim.valor_reajustado) : '—';
+                // v1.92.0 (E5b) — um número só: o aluguel novo; o índice e o % na etiqueta; a curva do índice embaixo
+                const rotIndice = sim.indice_nome ? sim.indice_nome.split(' — ')[0] : (sim.indice_texto_cadastrado || 'Índice');
+                if (sim.valor_reajustado != null) {
+                    elValor.textContent = `${formatarMoedaBR(sim.valor_reajustado)}/mês`;
+                    elAcumulado.textContent = `${rotIndice} ${fmtSinalPctContrato(sim.acumulado_12m_pct).replace(/(,\d)0%$/, '$1%')}`;
+                    elAcumulado.classList.add('rz-on');
+                }
+                if (sim.indice_codigo && sim.acumulado_12m_pct != null) montarCurvaIndiceReajuste(sim.indice_codigo, rotIndice).catch(() => {});
 
                 // Memória de cálculo aberta — mesmo padrão de transparência já
                 // usado na revisão de valor do ativo (R.4): mostra o texto que
@@ -2107,7 +2130,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                 // em JS (a explicação vive na função, não duplicada aqui).
                 if (elMemoria) {
                     const linhas = Array.isArray(sim.memoria_calculo) ? sim.memoria_calculo : [];
-                    if (linhas.length) { elMemoria.textContent = linhas.join(' '); elMemoria.style.display = ''; }
+                    if (linhas.length && sim.valor_reajustado == null) { elMemoria.textContent = linhas.join(' '); elMemoria.style.display = ''; } // v1.92.0 — só quando não há simulação (diz o porquê)
                     else { elMemoria.style.display = 'none'; }
                 }
 
