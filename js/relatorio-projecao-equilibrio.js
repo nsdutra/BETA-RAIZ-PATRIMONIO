@@ -1,0 +1,316 @@
+// ============================================================================
+// relatorio-projecao-equilibrio.js — Raiz Patrimônio · relatório "Projeção de equilíbrio" (ramo Investimentos)
+// Versão: 1.0.0 · 22/12/2026
+//
+// v1.0.0 (22/12/2026, sessão 20261222-2105-aposentadoria-p4b, demanda 99d623d6; PLANO_EXECUCAO_P4B_PROJECAO_EQUILIBRIO_RAIZ v1.0.0, E1–E6 de
+//   acordo do Nicola 22/12 21:01; protótipo PROTOTIPO_RELATORIO_PROJECAO_EQUILIBRIO_RAIZ v1.0.2, aprovado 18/12 23:32) — criação. Monta as
+//   páginas a partir de fn_relatorio_projecao_equilibrio, dentro da moldura do relatorios-executivos.js, e o painel "Ajustar" (nada é
+//   gravado). O motor ano a ano (do protótipo) mora aqui e só aqui: tela e PDF leem o mesmo resultado (REL-02).
+// ============================================================================
+export const VERSAO = '1.0.0';
+
+const CORES = { c: '#9aa9a2', b: '#1e3a32', o: '#3f8163' };
+const CSS = `
+.rzrel .page .peq .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.rzrel .page .peq td,.rzrel .page .peq th{white-space:nowrap}
+.rzrel .page .peq td.w{white-space:normal;min-width:150px}
+.rzrel .page .peq tr.meta td{background:#f3f6f4;font-weight:600}
+.rzrel .page .peq .leg{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:7.5pt;color:#6f7a76;margin-top:4px}
+.rzrel .page .peq .leg i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:4px;vertical-align:2px}
+.rzrel .page .peq .falta{border:1px solid #ecd9ad;border-left:4px solid #b7791f;background:#fdf7ea;border-radius:8px;padding:9px 12px;margin:12px 0 4px;break-inside:avoid}
+.rz-peq-aj .rz-group{margin:14px 0 6px}
+.rz-peq-aj .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.rz-peq-aj .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 8px}
+.rz-peq-aj .rz-f{margin-bottom:10px;min-width:0}
+.rz-peq-aj .rz-f label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rz-peq-aj .rz-f input,.rz-peq-aj .rz-f select{box-sizing:border-box;min-width:0;max-width:100%}
+.rz-peq-aj .pl{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+.rz-peq-aj .pl b{display:block;font-size:var(--fs-corpo);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rz-peq-prev{font-size:var(--fs-sec);color:var(--muted);flex:1;min-width:0;align-self:center}
+`;
+function garantirCss() {
+    if (document.getElementById('rz-relpeq-css')) return;
+    const s = document.createElement('style'); s.id = 'rz-relpeq-css'; s.textContent = CSS; document.head.appendChild(s);
+}
+const n0 = v => Number(v) || 0;
+const vazio = v => v === null || v === undefined || v === '';
+const primeiro = s => String(s || '').split(' ')[0];
+function idadeEm(nasc, ref = new Date()) {
+    if (!nasc) return null;
+    const d = new Date(String(nasc).slice(0, 10) + 'T12:00:00');
+    let a = ref.getFullYear() - d.getFullYear();
+    if (ref.getMonth() < d.getMonth() || (ref.getMonth() === d.getMonth() && ref.getDate() < d.getDate())) a--;
+    return a;
+}
+
+// Parâmetros de partida a partir do banco (E2–E5). Tudo editável no Ajustar.
+export function parametrosPadrao(d) {
+    const tr = d.trabalho || [];
+    const tit = tr.find(t => t.titular) || tr[0] || {};
+    const anoT = n0(String(d.pessoa?.nasc || '').slice(0, 4)), anoC = n0(String(d.conjuge?.nasc || '').slice(0, 4));
+    const planos = (d.planos || []).map(p => ({
+        nome: p.nome + (p.titular === false ? ' · ' + primeiro(p.de) : ''),
+        saldo: n0(p.saldo), contrib: n0(p.contrib_mensal), meses: n0(p.contrib_por_ano) || 12,
+        caixa: ['fixa', 'livre'].includes(p.fonte_contrib), ir: n0(p.ir_pct), rend: '',
+        lib: vazio(p.libera_idade) ? 60 : n0(p.libera_idade) + (p.titular === false && anoT && anoC ? anoC - anoT : 0) }));
+    const libs = planos.filter(p => p.lib).map(p => p.lib);
+    const kids = (d.filhos || []).filter(k => k.nasc).map(k => ({ nome: primeiro(k.nome), nasc: k.nasc, fim: 22, escola: n0(k.escola_mensal) }));
+    const esc = kids.filter(k => k.escola > 0), escMed = esc.length ? esc.reduce((t, k) => t + k.escola, 0) / esc.length : 3500;
+    const cv = Math.round(n0(d.custo_vida_mensal)) || 15000;
+    return {
+        nome: primeiro(d.pessoa?.nome), nasc: String(d.pessoa?.nasc || '').slice(0, 10), meta: libs.filter(x => x <= 70).length ? Math.max(...libs.filter(x => x <= 70)) : 60, fim: 95,
+        salBruto: tr.reduce((t, x) => t + n0(x.sal_bruto), 0), salLiq: tr.reduce((t, x) => t + (n0(x.sal_liq) || n0(x.sal_bruto) * 0.7), 0), salCresc: 0,
+        bonusSal: n0(tit.bonus_sal), bonusFator: vazio(tit.bonus_fator) ? 100 : n0(tit.bonus_fator), bonusDesc: 27.5,
+        cv, alvo: cv, aluguel: Math.round(n0(d.aluguel_mensal)), livre: Math.round(n0(d.livre)),
+        rCons: 2, rBase: 4, rOtim: 6,
+        criacao: Math.round(n0(d.filhos_extra_mensal) / Math.max(kids.length, 1)),
+        infantil: Math.round(escMed), fundamental: Math.round(escMed), medio: Math.round(escMed * 1.2), faculdade: 6000, facIni: 18, escInfl: 2,
+        kids, planos, extras: []
+    };
+}
+
+function fase(P, ka) { if (ka <= 5) return 'infantil'; if (ka <= 14) return 'fundamental'; if (ka < +P.facIni) return 'medio'; return 'faculdade'; }
+
+// Motor do protótipo v1.0.2: um ano por linha, do ano que vem até a idade final; R$ de hoje; taxas reais.
+export function simular(P, r, alvoOverride) {
+    if (!P.nasc) return [];
+    const hoje = new Date(), by = +P.nasc.slice(0, 4), y0 = hoje.getFullYear() + 1;
+    let pool = +P.livre;
+    const pl = P.planos.map(p => ({ ...p, bal: +p.saldo, ok: false }));
+    const rows = [];
+    for (let y = y0; y - by <= +P.fim; y++) {
+        const t = y - y0, age = y - by, work = age < +P.meta, fs = Math.pow(1 + P.salCresc / 100, t);
+        const marcos = [];
+        const salario = work ? P.salLiq * 13 * fs : 0;
+        const bonus = work ? P.salBruto * fs * P.bonusSal * (P.bonusFator / 100) * (1 - P.bonusDesc / 100) : 0;
+        const alug = P.aluguel * 12;
+        const vida = (work ? +P.cv : (alvoOverride ?? +P.alvo)) * 12;
+        let kids = 0;
+        P.kids.forEach(k => {
+            const ka = y - +String(k.nasc).slice(0, 4); if (ka < 0 || ka > +k.fim) return;
+            kids += (+P.criacao + +P[fase(P, ka)]) * 12 * Math.pow(1 + P.escInfl / 100, t);
+            if (ka === +P.facIni) marcos.push(k.nome + ' começa a faculdade');
+            if (ka === +k.fim) marcos.push('último ano de custo de ' + k.nome);
+        });
+        let ext = 0; P.extras.forEach(e => { if (+e.ano === y) { ext += +e.valor; marcos.push(e.desc || 'gasto extra'); } });
+        let aportes = 0, liberado = 0, rendPrev = 0;
+        pl.forEach(p => {
+            if (p.ok) return;
+            const rp = vazio(p.rend) ? r : p.rend / 100;
+            const c = work ? p.contrib * p.meses * (p.caixa ? 1 : fs) : 0;
+            rendPrev += p.bal * rp; p.bal = p.bal * (1 + rp) + c;
+            if (work && p.caixa) aportes += c;
+            if (age >= +p.lib) { liberado += p.bal * (1 - p.ir / 100); p.bal = 0; p.ok = true; marcos.push(p.nome + ' liberado'); }
+        });
+        if (age === +P.meta) marcos.unshift('Meta: sem salário a partir deste ano');
+        const rendLivre = pool * r;
+        const ent = salario + bonus + alug + rendLivre, sai = vida + kids + ext + aportes, saldo = ent - sai;
+        pool = pool + saldo + liberado;
+        const prev = pl.reduce((s, p) => s + p.bal, 0);
+        rows.push({ y, age, work, salario, bonus, alug, rendLivre, rendPrev, vida, kids, ext, aportes, ent, sai, saldo, liberado, pool, prev, total: pool + prev, marcos, planBals: pl.map(p => p.bal) });
+    }
+    return rows;
+}
+const ruptura = rows => { const x = rows.find(z => z.pool < 0); return x ? x.age : null; };
+function rendaPossivel(P, r) { let lo = 0, hi = 300000; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; (ruptura(simular(P, r, m)) === null) ? lo = m : hi = m; } return lo; }
+
+function eixoY(min, max) {
+    const span = max - min || 1, st = Math.pow(10, Math.floor(Math.log10(span / 4)));
+    const step = [1, 2, 5, 10].map(k => k * st).find(s => span / s <= 5);
+    const a = Math.floor(min / step) * step, b = Math.ceil(max / step) * step, t = [];
+    for (let v = a; v <= b + step / 2; v += step) t.push(v);
+    return { a, b, t };
+}
+function svgLinhas(series, metaAge, H) {
+    const W = 820, Hh = 300, L = 64, R = 104, T = 14, B = 30;
+    const all = series.flatMap(s => s.rows.map(x => x.total));
+    const ys = eixoY(Math.min(0, ...all), Math.max(...all));
+    const ages = series[0].rows.map(x => x.age), a0 = ages[0], a1 = ages[ages.length - 1];
+    const X = a => L + (a - a0) / ((a1 - a0) || 1) * (W - L - R), Y = v => T + (ys.b - v) / (ys.b - ys.a) * (Hh - T - B);
+    let s = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Patrimônio financeiro por idade">`;
+    ys.t.forEach(v => { s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? '#17211e' : '#e6e3da'}" stroke-width="${v === 0 ? 1 : 0.6}"/><text x="${L - 6}" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="#6f7a76">${H.esc(H.compacto(v))}</text>`; });
+    for (let a = Math.ceil(a0 / 5) * 5; a <= a1; a += 5) s += `<text x="${X(a)}" y="${Hh - 10}" font-size="11" text-anchor="middle" fill="#6f7a76">${a}</text>`;
+    s += `<line x1="${X(metaAge)}" x2="${X(metaAge)}" y1="${T}" y2="${Hh - B}" stroke="#6b857a" stroke-dasharray="3 3"/><text x="${X(metaAge) + 4}" y="${T + 10}" font-size="11" fill="#6b857a">meta · ${metaAge} anos</text>`;
+    series.forEach(se => {
+        const d = se.rows.map((x, i) => (i ? 'L' : 'M') + X(x.age).toFixed(1) + ' ' + Y(x.total).toFixed(1)).join(' ');
+        s += `<path d="${d}" fill="none" stroke="${se.cor}" stroke-width="${se.w}" ${se.dash ? 'stroke-dasharray="5 4"' : ''}/>`;
+        const last = se.rows[se.rows.length - 1];
+        s += `<text x="${W - R + 6}" y="${Y(last.total) + 4}" font-size="11" fill="${se.cor}">${se.nome} ${H.esc(H.compacto(last.total))}</text>`;
+    });
+    return s + '</svg>';
+}
+function svgColunas(rows, H) {
+    const W = 820, Hh = 240, L = 64, R = 10, T = 12, B = 30;
+    const vals = rows.map(x => x.saldo), ys = eixoY(Math.min(0, ...vals), Math.max(0, ...vals));
+    const bw = (W - L - R) / rows.length, Y = v => T + (ys.b - v) / (ys.b - ys.a) * (Hh - T - B);
+    let s = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Saldo de cada ano">`;
+    ys.t.forEach(v => { s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? '#17211e' : '#e6e3da'}" stroke-width="${v === 0 ? 1 : 0.6}"/><text x="${L - 6}" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="#6f7a76">${H.esc(H.compacto(v))}</text>`; });
+    rows.forEach((x, i) => {
+        const y1 = Y(Math.max(0, x.saldo)), y2 = Y(Math.min(0, x.saldo));
+        s += `<rect x="${L + i * bw + bw * .15}" y="${y1}" width="${bw * .7}" height="${Math.max(0.5, y2 - y1)}" fill="${x.saldo < 0 ? '#c1463a' : '#3f8163'}"/>`;
+        if (x.age % 5 === 0) s += `<text x="${L + i * bw + bw / 2}" y="${Hh - 10}" font-size="11" text-anchor="middle" fill="#6f7a76">${x.age}</text>`;
+    });
+    return s + '</svg>';
+}
+function svgBarras(itens, H) {
+    const W = 820, rowH = 34, L = 260, R = 120, Hh = itens.length * rowH + 8, max = Math.max(...itens.map(i => i.v), 1);
+    let s = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Composição do patrimônio">`;
+    itens.forEach((it, i) => {
+        const y = i * rowH + 6, w = (W - L - R) * Math.max(it.v, 0) / max;
+        s += `<text x="${L - 10}" y="${y + 18}" font-size="12.5" text-anchor="end" fill="#17211e">${H.esc(it.nome)}</text><rect x="${L}" y="${y + 4}" width="${Math.max(1, w)}" height="20" rx="3" fill="${i === 0 ? '#1e3a32' : '#6b857a'}"/><text x="${L + Math.max(1, w) + 6}" y="${y + 18}" font-size="12" fill="#17211e">${H.esc(H.compacto(it.v))}</text>`;
+    });
+    return s + '</svg>';
+}
+
+export function montarProjecao(d, H) {
+    garantirCss();
+    const P = d.ajuste || parametrosPadrao(d);
+    const nome = d.pessoa?.nome || 'Pessoa';
+    const cfg = { nome: 'Projeção de equilíbrio', medida: `${nome}${d.conjuge ? ' e ' + primeiro(d.conjuge.nome) : ''} · patrimônio financeiro em R$ de hoje`,
+        subtitulo: `situação em ${H.dma(d.situacao_em || new Date().toISOString())} · meta aos ${P.meta} · até os ${P.fim} anos · taxas reais` };
+    const fonte = 'Raiz · fn_relatorio_projecao_equilibrio · projeção sobre premissas';
+    if (!d.pessoa || !P.nasc) {
+        const sem = `<div class="peq"><div class="acao">Falta a data de nascimento de ${H.esc(nome)}</div><p class="mut">Toque em <b>Ajustar</b> e informe o nascimento, ou cadastre na ficha da pessoa no ramo Família.</p></div>`;
+        return { cfg, linhas3: [cfg.nome, nome, 'Falta a data de nascimento'], paginas: [[sem, ['Resumo']]] };
+    }
+    const B = simular(P, P.rBase / 100), C = simular(P, P.rCons / 100), O = simular(P, P.rOtim / 100);
+    if (!B.length) return { cfg, linhas3: [cfg.nome, nome, ''], paginas: [['<div class="peq"><div class="acao">Sem anos para simular</div></div>', ['Resumo']]] };
+    const rup = { c: ruptura(C), b: ruptura(B), o: ruptura(O) };
+    const possivel = rendaPossivel(P, P.rBase / 100), dif = possivel - P.alvo;
+    const naMeta = B.find(x => x.age === +P.meta) || B[0];
+    const ultTrab = [...B].reverse().find(x => x.work) || B[0];
+    const pico = B.reduce((m, x) => x.kids > m.kids ? x : m, B[0]);
+    const pior = B.reduce((m, x) => x.saldo < m.saldo ? x : m, B[0]);
+    const manchete = rup.b === null
+        ? (dif >= 0 ? `No cenário base, o patrimônio sustenta ${H.compacto(P.alvo)}/mês até os ${P.fim} anos, com folga de ${H.compacto(dif)}/mês`
+                    : `No cenário base, o patrimônio chega aos ${P.fim} anos, mas a folga é pequena`)
+        : `No cenário base, o dinheiro acaba aos ${rup.b} anos; para chegar aos ${P.fim}, a renda cabe em ${H.compacto(possivel)}/mês`;
+    const cenTxt = (rup.c === null && rup.o === null && rup.b === null) ? `Os três cenários chegam aos ${P.fim} anos.`
+        : `Acaba aos: conservador ${rup.c ?? P.fim + '+'} · base ${rup.b ?? P.fim + '+'} · otimista ${rup.o ?? P.fim + '+'}.`;
+    const pts = [
+        { a: `Ao fim do último ano de trabalho (${ultTrab.age} anos), o patrimônio financeiro soma ${H.compacto(ultTrab.total)}`, b: `${H.compacto(ultTrab.pool)} em investimentos livres e ${H.compacto(ultTrab.prev)} em previdência e FGTS.` },
+        { a: pico.kids > 0 ? `O pico de custo das crianças é ${pico.y} (${pico.age} anos), com ${H.compacto(pico.kids)} no ano` : 'Sem custo de crianças na simulação', b: `O pior saldo do ano é ${H.compacto(pior.saldo)}, aos ${pior.age} anos.` },
+        { a: rup.b === null ? 'O resultado depende da rentabilidade real' : 'O risco está na rentabilidade e na renda-alvo', b: cenTxt }
+    ];
+    const series = [{ nome: 'Conservador', rows: C, cor: CORES.c, w: 1.4, dash: true }, { nome: 'Base', rows: B, cor: CORES.b, w: 2.4 }, { nome: 'Otimista', rows: O, cor: CORES.o, w: 1.4, dash: true }];
+    const leg = `<div class="leg">${series.map(s => `<span><i style="background:${s.cor}"></i>${s.nome}</span>`).join('')}</div>`;
+    const capa = `<div class="peq">
+      <div class="acao-sub"><i>Leitura</i>projeção com os parâmetros desta tela; nada é gravado</div>
+      <div class="acao">${H.esc(manchete)}</div>
+      ${H.pontosHtml(pts)}
+      <div class="kpis">
+        ${H.kpi('Patrimônio na meta', H.compacto(naMeta.total), `aos ${P.meta}, cenário base`)}
+        ${H.kpi('Sustenta até', rup.b === null ? P.fim + '+ anos' : rup.b + ' anos', `com renda de ${H.compacto(P.alvo)}/mês`, rup.b === null ? 'pos' : 'neg')}
+        ${H.kpi('Renda possível após a meta', H.compacto(possivel), `${dif >= 0 ? '+' : '−'}${H.compacto(Math.abs(dif))} contra o alvo`, dif >= 0 ? 'pos' : 'neg')}
+        ${H.kpi('Hoje', H.compacto(n0(P.livre) + P.planos.reduce((t, p) => t + n0(p.saldo), 0)), `${idadeEm(P.nasc)} anos · livres + previdência`)}
+      </div>
+      ${H.figura(manchete.split(';')[0], 'Patrimônio financeiro por idade · três cenários de rentabilidade real · R$ de hoje', svgLinhas(series, +P.meta, H), fonte).replace('</svg>', '</svg>' + leg)}
+      ${n0(d.custo_vida_meses) < 6 ? `<div class="falta"><b>Custo de vida de ${H.compacto(P.cv)}/mês</b> vem de ${H.qtdTxt(n0(d.custo_vida_meses), 'mês', 'meses')} com dados no Raiz; confira em Ajustar.</div>` : ''}</div>`;
+
+    const marcos5 = B.filter(x => x.age % 5 === 0 || x.age === +P.meta || x === B[0] || x === B[B.length - 1]);
+    const p2 = `<div class="peq">
+      ${H.figura(pior.saldo < 0 ? `O ano mais apertado é aos ${pior.age}, com ${H.compacto(pior.saldo)}` : 'Todos os anos fecham no positivo', 'Entradas menos saídas de cada ano · cenário base · R$ de hoje', svgColunas(B, H), fonte)}
+      ${H.secao('Patrimônio por idade', 'Cenário base · livres + previdência e FGTS')}
+      <div class="tw"><table><thead><tr><th>Idade</th><th>Ano</th><th class="n">Conservador</th><th class="n">Base</th><th class="n">Otimista</th></tr></thead><tbody>
+      ${marcos5.map(x => { const i = B.indexOf(x); return `<tr${x.age === +P.meta ? ' class="meta"' : ''}><td>${x.age}</td><td>${x.y}</td><td class="n">${H.tab(C[i]?.total)}</td><td class="n">${H.tab(x.total)}</td><td class="n">${H.tab(O[i]?.total)}</td></tr>`; }).join('')}
+      </tbody></table></div></div>`;
+
+    const comp = [{ nome: 'Investimentos livres', v: naMeta.pool }, ...P.planos.map((p, i) => ({ nome: p.nome, v: naMeta.planBals[i] || 0 }))];
+    const lib = P.planos.map(p => `<tr><td class="w">${H.esc(p.nome)}</td><td class="n">${H.tab(p.saldo)}</td><td class="n">${H.tab(p.contrib)}</td><td class="n">${p.meses}</td><td>${p.caixa ? 'sim' : 'não'}</td><td class="n">${p.lib}</td><td class="n">${H.nf(p.ir, 0)}%</td></tr>`).join('');
+    const p3 = `<div class="peq">
+      ${H.figura(`Aos ${P.meta}, ${comp.sort((a, b) => b.v - a.v)[0].nome} é a maior parte`, 'Composição do patrimônio na meta · cenário base · R$ de hoje', svgBarras(comp, H), fonte)}
+      ${H.secao('Previdência e FGTS na simulação', 'Contribuição por mês, meses por ano, se sai do caixa e idade (do titular) em que libera')}
+      <div class="tw"><table><thead><tr><th class="w">Plano</th><th class="n">Saldo hoje</th><th class="n">Contrib./mês</th><th class="n">Meses</th><th>Sai do caixa</th><th class="n">Libera</th><th class="n">IR</th></tr></thead><tbody>${lib}</tbody></table></div></div>`;
+
+    const det = `<div class="peq">
+      ${H.secao('Ano a ano', 'Cenário base · R$ de hoje · patrimônio = investimentos livres + previdência + FGTS')}
+      <div class="tw"><table><thead><tr><th>Ano</th><th>Idade</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Saldo do ano</th><th class="n">Liberado</th><th class="n">Patrimônio</th><th class="w">Marcos</th></tr></thead><tbody>
+      ${B.map(x => `<tr${x.age === +P.meta ? ' class="meta"' : ''}><td>${x.y}</td><td>${x.age}</td><td class="n">${H.tab(x.ent)}</td><td class="n">${H.tab(x.sai)}</td><td class="n">${H.tab(x.saldo)}</td><td class="n">${x.liberado ? H.tab(x.liberado) : ''}</td><td class="n">${H.tab(x.total)}</td><td class="w">${H.esc(x.marcos.join(' · '))}</td></tr>`).join('')}
+      </tbody></table></div></div>`;
+
+    const notas = `<div class="peq">
+      ${H.secao('Notas e premissas', 'O que a projeção considera')}
+      <div class="notes" style="border-top:0;margin-top:0;padding-top:0">
+        <p><b>Reais de hoje</b>: rentabilidade e crescimento são reais (acima da inflação). O custo escolar tem inflação extra de ${H.nf(P.escInfl, 1)}% ao ano.</p>
+        <p><b>Família</b>: rendas, previdência e investimentos ${d.conjuge ? `de ${H.esc(primeiro(nome))} e ${H.esc(primeiro(d.conjuge.nome))} ` : ''}num fluxo só; as idades são as do titular. O salário de todos para na meta do titular (ajuste em Ajustar).</p>
+        <p><b>Salário</b>: líquido do último holerite × 13 por ano enquanto trabalha. <b>Bônus</b>: ${H.nf(P.bonusSal, 1)} salários × ${H.nf(P.bonusFator, 0)}% de resultado, menos ${H.nf(P.bonusDesc, 1)}% de desconto.</p>
+        <p><b>Custo de vida</b>: até a meta, ${H.brl(P.cv)}/mês (média das saídas pessoais de ${H.qtdTxt(n0(d.custo_vida_meses), 'mês', 'meses')} com dados, sem escola, filhos e holerite); depois da meta, a renda-alvo de ${H.brl(P.alvo)}/mês.</p>
+        <p><b>Crianças</b>: por fase — infantil até 5 anos, fundamental de 6 a 14, médio de 15 a 17, faculdade dos ${P.facIni} até o fim do custo de cada uma — mais ${H.brl(P.criacao)}/mês de criação.</p>
+        <p><b>Previdência e FGTS</b>: crescem com as contribuições enquanto há trabalho e são liberados na idade informada, já sem o IR estimado; a partir daí entram nos investimentos livres. Contribuição que "sai do caixa" conta como saída. FGTS depende de condição legal para o saque.</p>
+        <p><b>Imóveis</b>: entram só pelos aluguéis (${H.brl(P.aluguel)}/mês); uma venda prevista entra como gasto extra negativo.</p>
+        <p><b>Estimativa</b>: projeção sobre premissas, não é recomendação de investimento. Os parâmetros desta tela não ficam gravados.</p>
+        <p><b>Origem</b>: fn_relatorio_projecao_equilibrio v${n0(d.versao) || 1} · relatorio-projecao-equilibrio.js ${VERSAO}.</p>
+      </div></div>`;
+    return {
+        cfg,
+        linhas3: [`${cfg.nome} · ${nome}`, `Meta aos ${P.meta}: ${H.compacto(naMeta.total)} · sustenta até ${rup.b === null ? P.fim + '+' : rup.b} anos (base)`, manchete],
+        paginas: [[capa, ['Resumo']], [p2, ['Evolução']], [p3, ['Composição']], [det, ['Detalhe']], [notas, ['Notas']]]
+    };
+}
+
+// Painel "Ajustar": tudo editável; a prévia do cenário base muda na hora; Aplicar refaz o relatório. Nada é gravado.
+export function abrirAjuste(d, atual, aoAplicar, H) {
+    garantirCss();
+    const abrir = window.abrirSheet, fechar = window.fecharSheet;
+    if (typeof abrir !== 'function') return;
+    const P = JSON.parse(JSON.stringify(atual || parametrosPadrao(d)));
+    const f = (k, rot, tipo = 'number') => `<div class="rz-f"><label for="peq-${k}">${H.esc(rot)}</label><input id="peq-${k}" data-k="${k}" type="${tipo}" ${tipo === 'number' ? 'step="any" inputmode="decimal"' : ''} value="${H.esc(P[k] ?? '')}"></div>`;
+    const planos = () => P.planos.map((pl, i) => `<div class="pl"><b>${H.esc(pl.nome)}</b><div class="g3">
+        <div class="rz-f"><label>Saldo hoje</label><input data-l="planos" data-i="${i}" data-c="saldo" type="number" step="any" value="${pl.saldo}"></div>
+        <div class="rz-f"><label>Contrib./mês</label><input data-l="planos" data-i="${i}" data-c="contrib" type="number" step="any" value="${pl.contrib}"></div>
+        <div class="rz-f"><label>Libera aos</label><input data-l="planos" data-i="${i}" data-c="lib" type="number" step="1" value="${pl.lib}"></div>
+        <div class="rz-f"><label>IR (%)</label><input data-l="planos" data-i="${i}" data-c="ir" type="number" step="any" value="${pl.ir}"></div>
+        <div class="rz-f"><label>Rentab. própria</label><input data-l="planos" data-i="${i}" data-c="rend" type="number" step="any" placeholder="cenário" value="${pl.rend ?? ''}"></div>
+        <div class="rz-f"><label>Sai do caixa</label><select data-l="planos" data-i="${i}" data-c="caixa"><option value="0"${pl.caixa ? '' : ' selected'}>Não</option><option value="1"${pl.caixa ? ' selected' : ''}>Sim</option></select></div>
+      </div></div>`).join('');
+    const extras = () => P.extras.map((e, i) => `<div class="g3">
+        <div class="rz-f"><label>Ano</label><input data-l="extras" data-i="${i}" data-c="ano" type="number" step="1" value="${e.ano}"></div>
+        <div class="rz-f"><label>Descrição</label><input data-l="extras" data-i="${i}" data-c="desc" type="text" value="${H.esc(e.desc)}"></div>
+        <div class="rz-f"><label>Valor (− = entra)</label><input data-l="extras" data-i="${i}" data-c="valor" type="number" step="any" value="${e.valor}"></div></div>`).join('');
+    const corpo = () => `
+        <div class="rz-group">Pessoa e meta</div>
+        <div class="g2">${f('nasc', 'Nascimento', 'date')}${f('meta', 'Idade da meta')}${f('fim', 'Simular até a idade')}${f('alvo', 'Renda-alvo após a meta (R$/mês)')}</div>
+        <div class="rz-group">Trabalho (família)</div>
+        <div class="g2">${f('salLiq', 'Salário líquido (R$/mês)')}${f('salBruto', 'Salário bruto (R$/mês)')}${f('bonusSal', 'Bônus: salários por ano')}${f('bonusFator', 'Fator de resultado (%)')}${f('bonusDesc', 'Desconto do bônus (%)')}${f('salCresc', 'Crescimento real (% a.a.)')}</div>
+        <div class="rz-group">Vida e investimentos</div>
+        <div class="g2">${f('cv', 'Custo de vida até a meta (R$/mês)')}${f('aluguel', 'Aluguéis líquidos (R$/mês)')}${f('livre', 'Investimentos livres hoje (R$)')}</div>
+        <div class="rz-group">Cenários · rentabilidade real % ao ano</div>
+        <div class="g3">${f('rCons', 'Conservador')}${f('rBase', 'Base')}${f('rOtim', 'Otimista')}</div>
+        <div class="rz-group">Crianças · custo mensal por fase (R$ de hoje)</div>
+        <div class="g3">${f('criacao', 'Criação')}${f('infantil', 'Infantil (até 5)')}${f('fundamental', 'Fundamental')}${f('medio', 'Médio')}${f('faculdade', 'Faculdade')}${f('facIni', 'Faculdade a partir de')}${f('escInfl', 'Inflação escolar extra (%)')}</div>
+        <div class="rz-group">Gastos extras <button type="button" class="rz-btn rz-btn-2" data-peq="addx" style="margin-left:8px">+ Gasto extra</button></div>
+        ${extras()}
+        <div class="rz-group">Previdência e FGTS · rentab. própria vazia usa o cenário</div>
+        ${planos()}`;
+    const html = `<div class="rz-sh-h"><div style="flex:1;min-width:0"><h3>Ajustar a projeção</h3><span class="rz-sub">Vale só para esta tela · nada é gravado</span></div>
+        <button type="button" class="rz-x" aria-label="Fechar" data-peq="x"><svg data-lucide="x"></svg></button></div>
+      <div class="rz-sh-b rz-peq-aj" data-peq="corpo">${corpo()}</div>
+      <div class="rz-sh-f"><span class="rz-peq-prev" data-peq="prev"></span><button type="button" class="rz-btn rz-btn-2" data-peq="padrao">Padrão</button><button type="button" class="rz-btn rz-btn-1" data-peq="ok">Aplicar</button></div>`;
+    const sheet = abrir(html, { empilhar: true });
+    if (!sheet) return;
+    const ler = () => {
+        sheet.querySelectorAll('[data-k]').forEach(el => { P[el.dataset.k] = el.type === 'number' ? n0(el.value) : el.value; });
+        sheet.querySelectorAll('[data-l]').forEach(el => {
+            const it = P[el.dataset.l][Number(el.dataset.i)], c = el.dataset.c, v = el.value;
+            it[c] = el.tagName === 'SELECT' ? v === '1' : el.type === 'number' ? (c === 'rend' && v === '' ? '' : n0(v)) : v;
+        });
+    };
+    const prev = () => {
+        ler();
+        const B = simular(P, P.rBase / 100), r = ruptura(B);
+        sheet.querySelector('[data-peq="prev"]').innerHTML = !B.length ? 'Informe o nascimento' : `Base: <b>${r === null ? 'chega aos ' + P.fim : 'acaba aos ' + r}</b>`;
+    };
+    const ligar = () => {
+        sheet.querySelectorAll('input,select').forEach(el => el.addEventListener('input', prev));
+        sheet.querySelector('[data-peq="addx"]')?.addEventListener('click', () => {
+            ler(); P.extras.push({ ano: new Date().getFullYear() + 3, desc: 'Gasto extra', valor: 100000 });
+            sheet.querySelector('[data-peq="corpo"]').innerHTML = corpo(); ligar(); prev();
+        });
+    };
+    ligar();
+    sheet.querySelector('[data-peq="x"]')?.addEventListener('click', () => fechar());
+    sheet.querySelector('[data-peq="ok"]')?.addEventListener('click', () => { ler(); fechar(); aoAplicar(P); });
+    sheet.querySelector('[data-peq="padrao"]')?.addEventListener('click', () => { fechar(); aoAplicar(null); });
+    prev();
+    if (typeof window.rzIcones === 'function') window.rzIcones();
+}

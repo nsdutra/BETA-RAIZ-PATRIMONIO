@@ -1,13 +1,17 @@
 // ============================================================================
 // relatorio-informe-ir.js — Raiz Patrimônio · relatório "Informe para o IR" (Relatórios › Geral › Fiscal)
-// Versão: 1.0.0 · 22/12/2026
+// Versão: 1.1.0 · 22/12/2026
+//
+// v1.1.0 (22/12/2026, sessão 20261222-2105-aposentadoria-p4b, demanda 99d623d6; PLANO_EXECUCAO_P5_3_REVISAO_IR_2027_RAIZ v1.0.0 F4, de acordo do
+//   Nicola 22/12 21:01) — enquanto o mapa de códigos for de um exercício anterior ao da declaração, o Resumo avisa "códigos do programa de
+//   <ano> — confira". Versão anterior: 1.0.0
 //
 // v1.0.0 (22/12/2026, sessão 20261222-2025-aposentadoria-p5-2, demanda 99d623d6; PLANO_EXECUCAO_P5_INFORME_IR_RAIZ v1.1.0, D1–D6 de acordo
 //   do Nicola 20/12 23:08, "Pode fazer" 22/12 20:22) — criação. Monta as páginas a partir de fn_relatorio_informe_ir, dentro da moldura
 //   do relatorios-executivos.js (cabeçalho, rodapé, PDF e Compartilhar vêm de lá). Uma seção por ficha do programa da Receita, na ordem
 //   das fichas; cada linha com os campos para digitar e, em âmbar, o que falta cadastrar no Raiz. Não calcula imposto devido.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 
 const CSS = `
 .rzrel .page .irx .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -81,7 +85,7 @@ export function montarInformeIr(d, H) {
         ${H.kpi('Pagamentos efetuados', H.compacto(pagos), H.qtdTxt((S(8).linhas || []).length, 'linha', 'linhas'))}
         ${H.kpi(`Bens em 31/12/${d.ano}`, H.compacto(bensAno), H.qtdTxt((S(10).linhas || []).length, 'item', 'itens'))}
         ${H.kpi('Dados faltando', String(faltas.length), faltas.length ? 'veja a lista abaixo' : 'nenhum', faltas.length ? 'neg' : 'pos')}
-      </div>${listaFaltas}
+      </div>${n0(d.mapa_exercicio) && n0(d.mapa_exercicio) < n0(d.exercicio) ? `<div class="falta"><b>Códigos do programa de ${H.esc(d.mapa_exercicio)}</b> — confira no programa de ${H.esc(d.exercicio)}; a revisão dos códigos sai quando a Receita publicar o programa (março).</div>` : ''}${listaFaltas}
       ${n0(d.previstos) ? `<p class="mut">${H.qtdTxt(n0(d.previstos), 'lançamento ainda previsto entra', 'lançamentos ainda previstos entram')} pelo vencimento; refaça o relatório depois de 31/12.</p>` : ''}</div>`;
     const grupo = (ns, nomeSec) => [`<div class="irx">${ns.map(n => S(n)).filter(s => s.titulo).map(s => fichaHtml(s, H, d)).join('')}</div>`, [nomeSec]];
     const notas = `<div class="irx">

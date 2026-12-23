@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.54) — P2b-3/P2b-4: contribuição da empresa e aporte no plano fora do líquido do holerite; saúde no holerite (holerite.js 1.3.0, financeiro.js 1.124.0, investimentos.js 1.30.0).
+------------------------------------------------------------------
+Versões anteriores (v1.499.53 … v1.499.53): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.53) — E4d4.
 ------------------------------------------------------------------
 Versões anteriores (v1.499.52 … v1.499.52): CHANGELOG_APP.md, na raiz do
