@@ -1,6 +1,9 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.62.0 · 23/12/2026
+   Versão: 1.63.0 · 23/12/2026
+
+   v1.63.0 (23/12/2026, sessão 20261223-2045-hoje-cards, demanda e1736e90) — HOJE: número principal com o segundo menor
+        (.rz-hl-num, .rz-hl-sub) e rótulo do gráfico (.rz-hl-graf) em Entradas e saídas e Caixa · 30 dias. Versão anterior: 1.62.0
 
    v1.62.0 (23/12/2026, sessão 20261223-0830-controles-grupos, demanda e1736e90) — ITENS DE CONTROLE: placa única do cartão e do grupo
         aberto na cor do estado (.rz-ctl-placa .rz-ok/.rz-warn/.rz-bad; neutra sem estado), sem o aro do ramo; ponto verde do bloco
@@ -2904,3 +2907,12 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 .rz-ag-pend .rz-sw > .rz-row:has(.rz-ic.rz-warn){background:var(--warning-bg)}
 .rz-ag-pend .rz-sw > .rz-row:has(.rz-ic.rz-bad){background:var(--danger-bg)}
 .rz-ag-pend .rz-sw > .rz-row:has(.rz-ic.rz-neu){background:var(--tile);border-left-color:var(--sage)}
+
+/* v1.63.0 — Hoje: Entradas e saídas e Caixa com um número principal */
+.rz-hl-num{gap:6px;flex-wrap:wrap}
+.rz-hl-num .rz-vs{margin-left:4px;font-size:var(--fs-sec)}
+.rz-hl-sub{margin:0 0 4px;font-size:var(--fs-sec);color:var(--muted)}
+.rz-hl-sub b{font-size:var(--fs-corpo);font-weight:600;color:var(--ink)}
+.rz-hl-sub b.rz-hl-pos{color:var(--success)}
+.rz-hl-sub .rz-vs{display:inline;font-size:var(--fs-sec)}
+.rz-hl-graf{margin:10px 0 2px;font-size:var(--fs-sec);color:var(--muted)}

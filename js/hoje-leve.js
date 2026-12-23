@@ -1,8 +1,12 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/hoje-leve.js
-// VERSÃO: Beta v1.1.0 (21/12/2026 — molde dos cards, etapa E4a)
+// VERSÃO: Beta v1.2.0 (23/12/2026 — um número principal em Entradas e saídas e em Caixa)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v1.2.0) (23/12/2026, sessão 20261223-2045-hoje-cards, demanda e1736e90; de acordo do Nicola 23/12 20:42) — "Entradas e
+//   saídas": o número principal é o que entrou, com a comparação, e "saiu" menor ao lado; sai o Resultado (o herói já mostra) e as
+//   colunas ganham o rótulo "Resultado por mês" com a unidade. "Caixa · 30 dias": o saldo é o principal, com entra e sai embaixo, em
+//   valores curtos. Versão anterior: 1.1.0
 // NOVIDADES (Beta v1.1.0) (21/12/2026, sessão 20261221-0000-cards-e4a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0
 //   etapa E4a e DE_PARA_CARDS_RAIZ v1.4.0) — MOLDE DOS CARDS DO HOJE: herói com a barra do patrimônio por ramo (legenda com o valor;
 //   ramo sem valor pelas vidas) e o resultado do ano contra o anterior em duas barras com valor; "Entradas e saídas" com números
@@ -15,7 +19,7 @@
 //   Próximos 30 dias vem do fluxo de caixa, que não separa por ramo, e mostra o total com a etiqueta "todo o patrimônio".
 //   Quem desenha a página é js/resultados.js, que passa as peças de desenho comuns (kit) para não duplicar regra.
 // -----------------------------------------------------------------
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 
 const hojeIso = (d = 0) => { const h = new Date(); h.setDate(h.getDate() + d); return h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0'); };
 const umDe = r => (Array.isArray(r?.data) ? r.data[0] : r?.data) || null;
@@ -134,41 +138,37 @@ export function cardsLeves(d, kit) {
     return [cardResultado(d, kit), cardProximos(d, kit), cardContratos(d, kit)].filter(Boolean);
 }
 
-// v1.1.0 (E4a) — números sem caixa, cada um com a comparação, valores compactos; colunas com o valor de cada mês
-const nums = cels => `<div class="rz-hl-nums">${cels.join('')}</div>`;
-const cel = (rot, val, extra = '', cls = '') => `<div><small>${rot}</small><b${cls ? ` class="${cls}"` : ''}>${val}</b>${extra}</div>`;
-
+// v1.2.0 — um número principal (.rz-res-num) com a comparação; o segundo número fica menor, ao lado ou embaixo
+const curto = (v, kit) => (num(v) < 0 ? '−' : '') + kit.esc(kit.compacto(Math.abs(num(v))));
 function cardResultado(d, kit) {
     if (!d.temResumo && !d.meses.some(Boolean)) return '';
-    const { esc } = kit;
-    const c = v => esc(kit.compacto(v).replace(/^R\$\s?/, ''));
+    const c = v => curto(v, kit);
+    const unid = Math.max(0, ...d.meses.map(v => Math.abs(num(v)))) >= 1e6 ? 'R$ mi' : 'R$ mil'; // a mesma regra de unidadeColunas
     const entrou = d.resultado + d.saidas;
     const entrouAnt = d.resultadoAnt == null || d.saidasAnt == null ? null : d.resultadoAnt + d.saidasAnt;
     return `<div class="rz-card rz-hl-card">
-        <div class="rz-hl-h"><h3 class="rz-plain-title">Entradas e saídas</h3><span>R$ · ${kit.ano}</span></div>
-        ${nums([
-            cel('Entrou', c(entrou), entrouAnt == null ? '' : kit.comparar(entrou, entrouAnt)),
-            cel('Saiu', c(d.saidas), d.saidasAnt == null ? '' : kit.comparar(d.saidas, d.saidasAnt, { bom: 'desce' })),
-            `<div class="rz-tq" role="button" tabindex="0" data-rz-compo aria-label="Ver a composição do resultado"><small>Resultado</small><b${d.resultado < 0 ? ' class="rz-neg"' : ''}>${c(d.resultado)}</b>${d.resultadoAnt == null ? '' : kit.comparar(d.resultado, d.resultadoAnt)}</div>`,
-        ])}
-        ${d.meses.some(Boolean) ? kit.colunas(d.meses) : ''}
+        <div class="rz-hl-h"><h3 class="rz-plain-title">Entradas e saídas</h3><span>${kit.ano}</span></div>
+        <div class="rz-res-num rz-hl-num"><b>${c(entrou)}</b><span>entrou</span>${entrouAnt == null ? '' : kit.comparar(entrou, entrouAnt)}</div>
+        <p class="rz-hl-sub">saiu <b>${c(d.saidas)}</b>${d.saidasAnt == null ? '' : ' ' + kit.comparar(d.saidas, d.saidasAnt, { bom: 'desce' })}</p>
+        ${d.meses.some(Boolean) ? `<p class="rz-hl-graf">Resultado por mês · ${unid}</p>${kit.colunas(d.meses)}` : ''}
     </div>`;
 }
 
 function cardProximos(d, kit) {
     const f = d.fluxo;
     if (!f || (!num(f.a_receber) && !num(f.a_pagar) && !(f.itens || []).length)) return '';
-    const { moeda, esc } = kit;
+    const { moeda, esc } = kit, c = v => curto(v, kit);
     const entra = num(f.a_receber), sai = num(f.a_pagar), saldo = entra - sai, tot = entra + sai;
     const itens = (f.itens || []).slice(0, 3).map(i => {
         const s = i.dir === 'saida';
         return `<div class="rz-hl-linha"><span>${esc(i.descricao || (s ? 'Pagamento' : 'Recebimento'))}<small>vence ${esc(diaMes(i.dia))}</small></span><b class="${s ? '' : 'rz-hl-pos'}">${s ? '−' : ''}${esc(moeda(i.valor))}</b></div>`;
     }).join('');
-    const todo = kit.ramoInfo || kit.varios ? 'todo o patrimônio' : 'R$';
+    const todo = kit.ramoInfo || kit.varios ? 'todo o patrimônio' : '';
     const barra = tot > 0 ? `<div class="rz-hl-bar"><i class="rz-hl-in" style="width:${(entra / tot * 100).toFixed(1)}%"></i><i class="rz-hl-out" style="width:${(sai / tot * 100).toFixed(1)}%"></i></div>` : '';
     return `<div class="rz-card rz-hl-card">
         <div class="rz-hl-h"><h3 class="rz-plain-title">Caixa · 30 dias</h3><span>${todo}</span></div>
-        ${nums([cel('Entra', esc(moeda(entra)), '', 'rz-hl-pos'), cel('Sai', esc(moeda(sai)), '', 'rz-neg'), cel('Saldo', esc(moeda(saldo)), '', saldo < 0 ? 'rz-neg' : '')])}
+        <div class="rz-res-num rz-hl-num"><b${saldo < 0 ? ' class="rz-neg"' : ''}>${c(saldo)}</b><span>de saldo</span></div>
+        <p class="rz-hl-sub">entra <b class="rz-hl-pos">${c(entra)}</b> · sai <b class="rz-neg">${c(sai)}</b></p>
         ${barra}
         ${itens}
     </div>`;
