@@ -1,6 +1,9 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.60.0 · 22/12/2026
+   Versão: 1.61.0 · 22/12/2026
+
+   v1.61.0 (22/12/2026, sessão 20261222-2220-e5c1-agenda, demanda e1736e90) — AGENDA: pendências (alertas) dentro do mesmo card do dia,
+        no desenho de bloco com a borda na cor do status (.rz-ag-pend). Teste do Nicola 22/12 22:16. Versão anterior: 1.60.0
 
    v1.60.0 (22/12/2026, sessão 20261222-2215-heroi-icone, demanda e1736e90) — herói do Hoje e do Raio-X: o ícone de exportar volta ao
         tamanho do protótipo (16 px, tom #cfe0d6, DE_PARA_CARDS v1.4.0); a área de toque segue 48 px. Pedido do Nicola 22/12 22:09.
@@ -2862,3 +2865,15 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 /* v1.60.0 — ícone de exportar do herói no tamanho do protótipo (área de toque segue 48 px) */
 .rz-heroi-top .rz-heroi-exp{color:#cfe0d6}
 .rz-heroi-top .rz-heroi-exp svg{width:16px;height:16px}
+
+/* v1.61.0 — Agenda: pendências no mesmo card e no mesmo desenho dos blocos */
+.rz-ag-pend{margin-bottom:6px}
+.rz-ag-pend > small{display:block;font-size:var(--fs-sec);font-weight:600;color:var(--muted);margin:0 0 6px}
+.rz-ag-pend .rz-list{display:block;background:none;border:0;box-shadow:none;padding:0;margin:0}
+.rz-ag-pend .rz-row{border:0;border-left:4px solid var(--info);border-radius:8px;background:var(--info-bg);padding:7px 10px;margin-bottom:6px;min-height:0}
+.rz-ag-pend .rz-row:has(.rz-ic.rz-bad),.rz-ag-pend .rz-row:has(.rz-st.rz-bad){border-left-color:var(--danger);background:var(--danger-bg)}
+.rz-ag-pend .rz-row:has(.rz-ic.rz-warn),.rz-ag-pend .rz-row:has(.rz-st.rz-warn){border-left-color:var(--warning);background:var(--warning-bg)}
+.rz-ag-pend .rz-row .rz-ic{width:auto;height:auto;background:none!important;border-radius:0}
+.rz-ag-pend .rz-row .rz-ic svg{width:16px;height:16px}
+.rz-ag-pend .rz-row .rz-tx b{font-size:var(--fs-corpo)}
+.rz-ag-pend .rz-row .rz-tx span{font-size:var(--fs-sec)}

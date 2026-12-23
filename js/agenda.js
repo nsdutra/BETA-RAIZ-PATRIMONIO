@@ -1,8 +1,14 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/agenda.js
-// VERSÃO: Beta v1.27.0 (22/12/2026 — agenda no visual novo: semana em faixa e o dia como linha do tempo)
+// VERSÃO: Beta v1.28.0 (22/12/2026 — o dia com contexto em cada compromisso, um visual só e sem repetição)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v1.28.0) (22/12/2026, sessão 20261222-2220-e5c1-agenda, demanda e1736e90; teste do Nicola 22/12 22:16: "compromissos do dia
+// todo estão diferentes em dias diferentes. O que seria atualizar valor. Queria que tivesse informações pra entender os compromissos") —
+// (1) cada bloco diz do que se trata: tipo (Feriado, Recebimento, Contrato…), o bem, a aplicação ou o contrato do item (lidos uma vez
+// de cofre_itens_controle/contratos quando a linha só traz "Empresa") e quem; (2) alertas e compromissos no mesmo card e no mesmo
+// desenho de bloco; (3) o compromisso do mesmo bem que já tem alerta no dia não se repete; (4) hora 00:00 sem duração é "Dia todo"
+// (não abre a linha do tempo de 0h a 23h) e a linha do tempo cobre só as horas dos compromissos. Versão anterior: 1.27.0
 // NOVIDADES (Beta v1.27.0) (22/12/2026, sessão 20261222-2205-e5c-agenda, demanda e1736e90; DE_PARA_TELAS_RAIZ v1.5.0 aprovado pelo
 // Nicola 22/12 20:33, etapa E5c) — no celular a Agenda abre na Semana: faixa dos 7 dias com pontos na cor do ramo (vermelho quando há
 // crítico) e o dia de hoje marcado; tocar no título alterna Semana ⇄ Mês. O dia (Semana e Mês) vira "Dia todo" em blocos com a borda
@@ -51,7 +57,7 @@
 // mais recentes deste cabeçalho (VER-06).
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.16.0 — calendário único (DS §6.3)
 
-export const VERSAO = '1.27.0';
+export const VERSAO = '1.28.0';
 
 const TIPOS = {
     ocorrencia:   { rotulo: 'Ocorrência',  icone: 'wrench',          dominio: 'ocorrencias' },
@@ -94,6 +100,23 @@ async function carregarIconesDosItens(ids) {
             st.icones.set(it.id, ic);
         });
     } catch (e) { console.warn('[agenda] ícones dos itens:', e?.message || e); } // sem ícone próprio, fica a prancheta
+}
+// v1.28.0 — contexto do item de controle que a linha não traz (só "Empresa"): a aplicação ou o contrato, senão o bem
+async function carregarContextoItens(ids) {
+    if (!st.contexto) st.contexto = new Map();
+    const faltam = [...new Set(ids.filter(id => id && !st.contexto.has(id)))];
+    if (!faltam.length) return;
+    try {
+        const { data: its } = await dbAuth.from('cofre_itens_controle').select('id, contrato_id, ativo_id').in('id', faltam);
+        const cIds = [...new Set((its || []).map(i => i.contrato_id).filter(Boolean))], aIds = [...new Set((its || []).map(i => i.ativo_id).filter(Boolean))];
+        const [cs, as] = await Promise.all([cIds.length ? dbAuth.from('contratos').select('id, descricao, locatario, tipo_contrato').in('id', cIds) : { data: [] },
+            aIds.length ? dbAuth.from('cofre_ativos').select('id, nome_exibicao').in('id', aIds) : { data: [] }]);
+        const cm = new Map((cs.data || []).map(c => [c.id, c])), am = new Map((as.data || []).map(a => [a.id, a.nome_exibicao]));
+        (its || []).forEach(i => { const c = cm.get(i.contrato_id);
+            const txt = c ? `${String(c.tipo_contrato || '').startsWith('inv_') ? 'aplicação ' : 'contrato '}${c.descricao || c.locatario || ''}`.trim() : (am.get(i.ativo_id) || '');
+            st.contexto.set(i.id, txt); });
+        faltam.forEach(id => { if (!st.contexto.has(id)) st.contexto.set(id, ''); });
+    } catch (e) { faltam.forEach(id => st.contexto.set(id, '')); }
 }
 const iconeDoItemAgenda = (id) => st.icones.get(id) || 'clipboard-check';
 
@@ -159,6 +182,7 @@ const alertasMotor = () => (typeof alertasVisiveisTodos !== 'undefined' && Array
 function universo(de, ate) {
     const alertas = alertasMotor();
     const entAlerta = new Set(alertas.map(a => a.entidade_id).filter(Boolean));
+    const entDia = new Set(alertas.filter(a => a.entidade_id).map(a => `${a.entidade_id}|${dataAlerta(a)}`)); // v1.28.0 — o mesmo bem no mesmo dia não se repete
     const limiteDup = iso(somaDias(hoje(), JANELA_ATENCAO));
     const itens = [];
     alertas.forEach(a => {
@@ -167,7 +191,7 @@ function universo(de, ate) {
         if (dia >= de && dia <= ate) itens.push({ tipo: 'a', dia, status: statusAlerta(a), assunto: assuntoAlerta(a), a });
     });
     st.dados.forEach((r, i) => {
-        if (entAlerta.has(r.entidade_id) && r.data <= limiteDup) return; // o alerta já mostra (não repete)
+        if (entAlerta.has(r.entidade_id) && (r.data <= limiteDup || entDia.has(`${r.entidade_id}|${r.data}`))) return; // o alerta já mostra (não repete)
         const dia = r.data;
         if (dia >= de && dia <= ate) itens.push({ tipo: 'c', dia, status: statusCompromisso(r), assunto: assuntoCompromisso(r), r, i });
     });
@@ -248,6 +272,7 @@ async function carregar() {
         try { const { data: at } = await dbAuth.from('cofre_ativos').select('id, ramo').eq('cliente_id', CLIENTE_ID_SUPABASE); st.ramos = new Map((at || []).map(a => [a.id, a.ramo])); }
         catch (e) { st.ramos = new Map(); }
     }
+    await carregarContextoItens(dados.filter(r => r.entidade_tipo === 'item_controle' && !r.bem_curto && (!r.sub || r.sub === 'Empresa')).map(r => r.entidade_id)); // v1.28.0
     await carregarIconesDosItens([...dados.filter(r => r.entidade_tipo === 'item_controle').map(r => r.entidade_id),
         ...alertasMotor().filter(a => a.entidade_tipo === 'item_controle').map(a => a.entidade_id)]); // v1.11.0
     if (meu !== st.seq) return;
@@ -349,8 +374,8 @@ const rotDia = (di) => { const d = deIso(di); return `${DIA_SEM[d.getDay()]} ${d
 function cardDoDia(di, its, alertaHtml) {
     const comps = its.filter(it => it.tipo === 'c');
     if (!agDesk()) { // v1.27.0 (E5c) — celular: alertas no card de sempre e o dia em blocos e linha do tempo
-        const al = (alertaHtml || []).join('');
-        return `${al ? `<div class="rz-card rz-list">${al}</div>` : ''}${comps.length ? `<div class="rz-card rz-ag-diacard">${diaComHorasHtml(comps)}</div>` : ''}`;
+        const al = (alertaHtml || []).join(''); // v1.28.0 — alertas e compromissos no mesmo card, no mesmo desenho
+        return `<div class="rz-card rz-ag-diacard">${al ? `<div class="rz-ag-pend"><small>Pendências</small><div class="rz-list">${al}</div></div>` : ''}${comps.length ? diaComHorasHtml(comps) : ''}</div>`;
     }
     return `<div class="rz-card rz-list">${(alertaHtml || []).join('')}${blocoComps(comps)}</div>`;
 }
@@ -368,21 +393,35 @@ function pontosDe(its, di) { // v1.27.0 — vermelho quando há crítico; depois
 // v1.27.0 (E5c) — o dia: "Dia todo" em blocos e a linha do tempo por hora (traço vermelho da hora atual, só hoje)
 const minDe = (r) => { if (r.inicio_em) { const d = new Date(r.inicio_em); return d.getHours() * 60 + d.getMinutes(); } const [h, m] = String(r.hora).split(':').map(Number); return h * 60 + (m || 0); };
 const minFim = (r, ini) => { if (r.fim_em) { const d = new Date(r.fim_em); const f = d.getHours() * 60 + d.getMinutes(); if (f > ini) return f; } return ini + 60; };
+function subDoBloco(r) { // v1.28.0 — do que se trata: tipo, bem/aplicação/contrato, quem, hora e situação
+    const tipo = r.tipo === 'feriado' ? 'Feriado' : r.entidade_tipo === 'item_controle' ? '' : ((TIPOS[r.tipo] || {}).rotulo || '');
+    const ctx = r.bem_curto || (st.contexto && st.contexto.get(r.entidade_id)) || (r.sub && r.sub !== 'Empresa' && r.sub !== r.titulo ? r.sub : '');
+    const faixa = r.inicio_em && !diaTodo(r) ? [r.inicio_em, r.fim_em].filter(Boolean).map(x => new Date(x).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })).join('–') : '';
+    const quem = r.quem && !String(ctx).includes(r.quem) ? r.quem : '';
+    return [faixa, tipo, ctx, quem, r.situacao === 'aguardando' ? 'aguardando' : '', r.situacao === 'realizado' ? 'realizado' : ''].filter(Boolean).join(' · ');
+}
 function blocoHtml(it, extra = '') {
     const r = it.r, linha = linhaHtml(r, it.i);
     const ic = (linha.match(/data-lucide="([^"]+)"/) || [])[1] || 'circle';
-    const sub = (linha.match(/<span>([\s\S]*?)<\/span><\/div>/) || [])[1] || '';
+    const sub = subDoBloco(r);
     const dias = r.atrasado ? Math.round((hoje() - deIso(r.data)) / 86400000) : 0;
     return `<button type="button" class="rz-ag-bloco${r.atrasado ? ' rz-ag-atr' : ''}${r.situacao === 'aguardando' ? ' rz-ag-aguard' : ''}" data-ag-i="${it.i}" style="--c:${r.atrasado ? 'var(--danger)' : corRamo(ramoDoItem(it))};${extra}">
-        <svg data-lucide="${ic}"></svg><span class="rz-ag-bl-tx"><b>${rzEsc(r.titulo_curto || r.titulo || '')}</b><small>${dias > 0 ? `${dias} dia${dias > 1 ? 's' : ''} atrasado${sub ? ' · ' : ''}` : ''}${sub}</small></span>${r.valor != null ? `<b class="rz-ag-bl-v">${moeda(r.valor)}</b>` : ''}</button>`;
+        <svg data-lucide="${ic}"></svg><span class="rz-ag-bl-tx"><b>${rzEsc(r.titulo_curto || r.titulo || '')}</b>${(dias > 0 || sub) ? `<small>${dias > 0 ? `${dias} dia${dias > 1 ? 's' : ''} atrasado${sub ? ' · ' : ''}` : ''}${rzEsc(sub)}</small>` : ''}</span>${r.valor != null ? `<b class="rz-ag-bl-v">${moeda(r.valor)}</b>` : ''}</button>`;
 }
+// v1.28.0 — sem hora, ou 00:00 sem duração (ou 24 h ou mais): é do dia todo
+const diaTodo = (r) => {
+    if (!r.hora && !r.inicio_em) return true;
+    if (r.inicio_em) { const a = new Date(r.inicio_em), b = r.fim_em ? new Date(r.fim_em) : null;
+        if (a.getHours() === 0 && a.getMinutes() === 0 && (!b || b - a <= 0 || b - a >= 864e5)) return true; return false; }
+    return String(r.hora).slice(0, 5) === '00:00';
+};
 function diaComHorasHtml(comps) {
-    const semHora = comps.filter(it => !it.r.hora && !it.r.inicio_em), comHora = comps.filter(it => it.r.hora || it.r.inicio_em);
+    const semHora = comps.filter(it => diaTodo(it.r)), comHora = comps.filter(it => !diaTodo(it.r));
     let h = semHora.length ? `<div class="rz-ag-todo"><small>Dia todo</small>${semHora.map(it => blocoHtml(it)).join('')}</div>` : '';
     if (!comHora.length) return h;
     const ev = comHora.map(it => { const a = minDe(it.r); return { it, a, b: minFim(it.r, a) }; }).sort((x, y) => x.a - y.a);
     const ehHoje = st.dia === iso(hoje()), agora = new Date().getHours() * 60 + new Date().getMinutes();
-    let h0 = Math.floor(Math.min(...ev.map(e => e.a), ehHoje ? agora : 1e9) / 60), h1 = Math.ceil(Math.max(...ev.map(e => e.b), ehHoje ? agora + 1 : 0) / 60);
+    let h0 = Math.floor(Math.min(...ev.map(e => e.a)) / 60), h1 = Math.ceil(Math.max(...ev.map(e => e.b)) / 60); // v1.28.0 — só as horas dos compromissos
     h0 = Math.max(0, h0); h1 = Math.min(24, Math.max(h1, h0 + 2));
     const ALT = 48, y = (m) => (m - h0 * 60) / 60 * ALT;
     // colunas para o que se sobrepõe (guloso)
