@@ -1,6 +1,12 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.185.0 · 22/12/2026
+// Versão: 1.186.0 · 22/12/2026
+//
+// v1.186.0 (22/12/2026, sessão 20261222-2104-e5a-ficha-ativo, demanda e1736e90; DE_PARA_TELAS_RAIZ v1.5.0 aprovado pelo Nicola
+// 22/12 20:33, etapa E5a) — FICHA DO ATIVO no visual novo: Valor do bem vira um card só para avaliação anual e valor mensal (número,
+// etiqueta desde a compra, seletor 12 meses · Desde a compra, linha com área e a compra tracejada com valor e data; a fonte no canto);
+// Usos ganha o anel de ocupação no alto, a barra mais fina e as linhas com placa na cor do ramo e etiqueta "hoje"; Contratos vazio
+// vira placa + frase + "+ Adicionar contrato". Versão anterior: 1.185.0
 //
 // v1.185.0 (22/12/2026, sessão 20261222-1755-cards-e4e, demanda e1736e90; prints e pedido do Nicola 22/12 17:51 "queria deixar o histórico dentro do menu 3 pontos do uso") — FICHA DO ATIVO
 // › Usos e contratos: o card Histórico sai da tela e vira a ação "Histórico" no ⋮ de cada uso (abre num sheet, com o Desfazer de
@@ -16,18 +22,11 @@
 // v1.183.0 (20/12/2026, sessão 20261220-2210-aposentadoria-p2a, demanda 99d623d6; PLANO_EXECUCAO_P2_TRABALHO_CLT_RAIZ v1.1.0, de acordo do
 //   Nicola 20/12 22:09 "Pode") — no "novo contrato" do bem, tipo com formulário por catálogo fora de Investimentos (contratos de
 //   trabalho da pessoa) abre o formulário do catálogo (contrato-catalogo.js abrirNovoContratoCatalogo), não o do aluguel.
-//   Versão anterior: 1.182.0
-//
-// v1.182.0 (20/12/2026, sessão 20261220-1700-patrimonio-grupos, demanda 6380d824; PROTOTIPO_AGRUPAMENTO_LISTAS v1.3.0 aba
-// Patrimônio, de acordo do Nicola 20/12 15:54/16:06 e "Vamos a frente" 17:00) — lista do Patrimônio: o cabeçalho do empreendimento
-// abre e fecha no toque (estado guardado enquanto o app está aberto) e mostra nome, quantidade e total; empreendimento com mais
-// de 13 bens mostra 12 e "Ver os outros N". Ramo, sub-ativo (quantidade no canto do ícone e ▸ dentro da linha) e o resto: como
-// estavam. Sem banco novo. Versão anterior: 1.181.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.181.0 … v1.181.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.182.0 … v1.182.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.185.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.186.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -527,6 +526,49 @@ function vbVerTodos(a, linhas, rot) {
     const ord = [...linhas].sort((x, y) => String(y.data_base).localeCompare(String(x.data_base)) || String(y.criado_em).localeCompare(String(x.criado_em)));
     rzAviso({ titulo: 'Todos os valores', linhas: ord.length ? ord.map(x => `${formatarDataBR(x.data_base)} · ${fmtMoedaValor(x.valor)} · ${rot(x)}`) : ['Nenhum valor registrado.'] });
 }
+// v1.186.0 (E5a) — card único do Valor do bem: a mesma leitura para avaliação ano a ano e valor mês a mês (FIPE).
+// "12 meses": o valor no fim de cada um dos últimos 12 meses (vbSerie 'mes'); "Desde a compra": os valores gravados, em ordem
+// (com mais de 14, o primeiro, o último de cada ano e o atual). A compra é sempre a linha tracejada com valor e data.
+const vbMesAno = (d) => `${MESES_CURTOS[Number(String(d).slice(5, 7)) - 1]}/${String(d).slice(2, 4)}`;
+const vbMil = (v) => { const n = Number(v || 0), a = Math.abs(n);
+    if (a >= 1e6) return `${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`;
+    if (a >= 1e3) return `${Math.round(n / 1e3).toLocaleString('pt-BR')} mil`;
+    return n.toLocaleString('pt-BR', { maximumFractionDigits: 0 }); };
+function vbPontos(linhas, modo) {
+    if (modo === '12m') return vbSerie(linhas, 'mes').map(c => ({ valor: c.valor, rot: c.rotulo, linha: c.linha, col: c }));
+    const asc = [...linhas].sort((x, y) => String(x.data_base).localeCompare(String(y.data_base)) || String(x.criado_em).localeCompare(String(y.criado_em)));
+    const porData = new Map(); asc.forEach(x => porData.set(String(x.data_base), x));
+    let pts = [...porData.values()];
+    if (pts.length > 14) {
+        const ult = pts[pts.length - 1], anos = new Map();
+        pts.forEach(x => anos.set(String(x.data_base).slice(0, 4), x));
+        pts = [pts[0], ...[...anos.values()].filter(x => x !== pts[0] && x !== ult), ult];
+    }
+    return pts.map(x => ({ valor: Number(x.valor), rot: vbMesAno(x.data_base), linha: x }));
+}
+function vbLinhaSvg(pts, compra, cor) {
+    const W = 300, H = 112, n = pts.length;
+    const vs = pts.map(p => p.valor).concat(compra ? [Number(compra.valor)] : []);
+    let mn = Math.min(...vs), mx = Math.max(...vs);
+    if (mx === mn) { mn -= Math.abs(mn) * 0.05 || 1; mx += Math.abs(mx) * 0.05 || 1; } else { const f = (mx - mn) * 0.12; mn -= f; mx += f; }
+    const y = (v) => H - 16 - (v - mn) / (mx - mn) * (H - 38), x = (i) => n === 1 ? W / 2 : 8 + i / (n - 1) * (W - 16);
+    const poly = pts.map((p, i) => `${x(i).toFixed(1)},${y(p.valor).toFixed(1)}`).join(' ');
+    const id = 'vbg' + Math.random().toString(36).slice(2, 8), txt = 'font:500 var(--fs-graf) var(--font-body);fill:var(--muted)';
+    let s = `<svg class="rz-vb-linha" viewBox="0 0 ${W} ${H + 16}" role="img" aria-label="Valor do bem ao longo do tempo"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${cor};stop-opacity:.22"/><stop offset="1" style="stop-color:${cor};stop-opacity:0"/></linearGradient></defs>`;
+    if (compra) {
+        const yc = y(Number(compra.valor)).toFixed(1);
+        s += `<line x1="0" x2="${W}" y1="${yc}" y2="${yc}" stroke="#b08a4a" stroke-dasharray="4 3"/><text x="${W - 2}" y="${(yc - 4).toFixed(1)}" text-anchor="end" style="font:600 var(--fs-graf) var(--font-body);fill:#8e6a2f">compra ${escapeHtml(vbMil(compra.valor))} · ${escapeHtml(vbMesAno(compra.data_base))}</text>`;
+    }
+    if (n > 1) s += `<polygon points="${x(0).toFixed(1)},${H} ${poly} ${x(n - 1).toFixed(1)},${H}" fill="url(#${id})"/><polyline points="${poly}" fill="none" style="stroke:${cor}" stroke-width="2" stroke-linejoin="round"/>`;
+    const passo = n <= 6 ? 1 : Math.ceil((n - 1) / 4);
+    pts.forEach((p, i) => {
+        const ult = i === n - 1, pri = i === 0, cx = x(i).toFixed(1), cy = y(p.valor).toFixed(1);
+        if (pri || ult) s += `<circle cx="${cx}" cy="${cy}" r="${ult ? 4 : 3}" style="fill:${cor}"/><text x="${cx}" y="${(cy - 8).toFixed(1)}" text-anchor="${ult && n > 1 ? 'end' : 'start'}" style="font:${ult ? 600 : 500} var(--fs-graf) var(--font-body);fill:${ult ? 'var(--ink)' : 'var(--muted)'}">${escapeHtml(vbMil(p.valor))}</text>`;
+        if (pri || ult || (i % passo === 0 && i < n - passo / 2)) s += `<text x="${cx}" y="${H + 12}" text-anchor="${pri ? 'start' : ult ? 'end' : 'middle'}" style="${txt}">${escapeHtml(p.rot)}</text>`;
+        s += `<circle class="rz-vb-pt" data-i="${i}" cx="${cx}" cy="${cy}" r="12" fill="transparent"><title>${escapeHtml(p.rot)}: ${escapeHtml(fmtMoedaValor(p.valor))}</title></circle>`;
+    });
+    return s + '</svg>';
+}
 async function montarValorDoBem(a) {
     const dados = document.getElementById('fa-dados-imovel-grid')?.closest('.rz-card');
     let card = document.getElementById('fa-card-valor-bem');
@@ -547,34 +589,42 @@ async function montarValorDoBem(a) {
     const mercado = linhas.filter(x => x.tipo === 'mercado');
     const atual = mercado[0] || null;
     const variacao = compra && atual ? (Number(atual.valor) / Number(compra.valor) - 1) : null;
-    const varTxt = variacao === null ? '' : `${variacao >= 0 ? '+' : ''}${(variacao * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
     const rot = (x) => x.tipo === 'aquisicao' ? 'Compra' : (FONTE_VALOR_ROTULO[x.fonte] || x.fonte);
-    const modoIni = vbModoInicial(linhas);
-    const modo = modoIni ? (vbModoPorAtivo.get(a.id) || modoIni) : null;
-    card.innerHTML = `<div class="rz-card-h"><h3>Valor do bem</h3><button type="button" class="rz-more" data-valor-bem-menu aria-label="Ações do valor do bem"><i data-lucide="ellipsis-vertical"></i></button></div>
-        <div class="rz-kv">
-            <div><small>Compra</small><b>${compra ? escapeHtml(fmtMoedaValor(compra.valor)) : 'Não informada'}</b>${compra ? `<small>${escapeHtml(formatarDataBR(compra.data_base))}</small>` : ''}</div>
-            <div><small>Valor atual</small><b>${atual ? escapeHtml(fmtMoedaValor(atual.valor)) : '—'}</b>${atual ? `<small>${escapeHtml(formatarDataBR(atual.data_base))} · ${escapeHtml(rot(atual))}</small>` : ''}</div>
-            ${varTxt ? `<div class="rz-full"><small>Desde a compra</small><b>${escapeHtml(varTxt)}</b></div>` : ''}
-        </div>
-        ${modo ? `<div class="rz-seg rz-vb-seg" role="group" aria-label="Período das colunas"><button type="button" data-vb-modo="mes" class="${modo === 'mes' ? 'rz-on' : ''}">Mês</button><button type="button" data-vb-modo="ano" class="${modo === 'ano' ? 'rz-on' : ''}">Ano</button></div>
-        <div data-vb-grafico>${vbGraficoHtml(linhas, modo, rot)}</div>` : ''}`;
-    const ligarColunas = (m) => {
-        const cols = vbSerie(linhas, m);
-        card.querySelectorAll('[data-vb-grafico] .rz-vb-col').forEach(g => g.addEventListener('click', () => {
-            const c = cols[Number(g.getAttribute('data-i'))];
-            if (c) vbDetalheColuna(a, c, rot);
+    // v1.186.0 (E5a) — card único: número, etiqueta desde a compra, fonte no canto e a linha com a compra tracejada
+    const minusc = (t) => /^[A-ZÀ-Ú][a-zà-ú]/.test(String(t)) ? String(t).charAt(0).toLowerCase() + String(t).slice(1) : String(t); // FIPE fica em maiúsculas
+    const corte12 = vbPeriodos('mes')[0].ini;
+    const mensal = linhas.filter(x => x.data_base >= corte12).length >= 3;
+    const fonteTxt = atual ? `${minusc(rot(atual))} · ${mensal ? 'mês a mês' : 'ano a ano'}` : '';
+    const ptsCompra = vbPontos(linhas, 'compra');
+    const comLinha = ptsCompra.length >= 2;
+    let modo = vbModoPorAtivo.get(a.id);
+    if (modo !== '12m' && modo !== 'compra') modo = mensal ? '12m' : 'compra';
+    const corLinha = `var(--ramo-cor-${String(a.ramo || 'outros').replace(/[^a-z_]/g, '')}, var(--sage))`;
+    const principal = atual || compra;
+    const varHtml = variacao === null ? '' : `<span class="rz-vb-var rz-${variacao >= 0 ? 'ok' : 'bad'}">${variacao >= 0 ? '▲' : '▼'} ${escapeHtml(Math.abs(variacao * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }))}% desde a compra</span>`;
+    const subTxt = [atual ? `${minusc(rot(atual))} de ${formatarDataBR(atual.data_base)}` : '', compra ? `comprado em ${formatarDataBR(compra.data_base)}` : 'compra não informada'].filter(Boolean).join(' · ');
+    card.innerHTML = `<div class="rz-card-h"><h3>Valor do bem</h3>${fonteTxt ? `<span class="rz-sub">${escapeHtml(fonteTxt)}</span>` : ''}<button type="button" class="rz-more" data-valor-bem-menu aria-label="Ações do valor do bem"><i data-lucide="ellipsis-vertical"></i></button></div>
+        <div class="rz-res-num"><b>${principal ? escapeHtml(fmtMoedaValor(principal.valor)) : 'Sem valor'}</b>${varHtml}</div>
+        <p class="rz-vb-sub">${escapeHtml(subTxt)}</p>
+        ${comLinha ? `<div class="rz-seg rz-vb-seg" role="group" aria-label="Período da linha"><button type="button" data-vb-modo="12m" class="${modo === '12m' ? 'rz-on' : ''}">12 meses</button><button type="button" data-vb-modo="compra" class="${modo === 'compra' ? 'rz-on' : ''}">Desde a compra</button></div>
+        <div data-vb-grafico></div>` : ''}`;
+    const desenhar = (m) => {
+        const alvo = card.querySelector('[data-vb-grafico]'); if (!alvo) return;
+        const pts = m === '12m' ? vbPontos(linhas, '12m') : ptsCompra;
+        alvo.innerHTML = pts.length ? vbLinhaSvg(pts, compra, corLinha) : '<p class="rz-vb-sub">Sem valores nos últimos 12 meses.</p>';
+        alvo.querySelectorAll('.rz-vb-pt').forEach(g => g.addEventListener('click', () => {
+            const p = pts[Number(g.getAttribute('data-i'))]; if (!p) return;
+            if (p.col) return vbDetalheColuna(a, p.col, rot);
+            rzAviso({ titulo: `Valor do bem · ${p.rot}`, linhas: [a.nome_exibicao, `${fmtMoedaValor(p.valor)} em ${formatarDataBR(p.linha.data_base)} · ${rot(p.linha)}.`] });
         }));
     };
-    if (modo) {
-        ligarColunas(modo);
+    if (comLinha) {
+        desenhar(modo);
         card.querySelectorAll('[data-vb-modo]').forEach(b => b.addEventListener('click', () => {
             const m = b.getAttribute('data-vb-modo');
             vbModoPorAtivo.set(a.id, m);
             card.querySelectorAll('[data-vb-modo]').forEach(x => x.classList.toggle('rz-on', x === b));
-            const alvo = card.querySelector('[data-vb-grafico]');
-            if (alvo) alvo.innerHTML = vbGraficoHtml(linhas, m, rot);
-            ligarColunas(m);
+            desenhar(m);
         }));
     }
     card.querySelector('[data-valor-bem-menu]')?.addEventListener('click', () => sheetOuAviso({
@@ -2811,7 +2861,8 @@ async function montarContratosAtivo(a) {
             // Contratos do App, não daqui.
             // v1.68.0 (demanda 11afd25f) — vazio com ação própria, mesmo
             // padrão do vazio de Ativos ("+ Novo ativo").
-            painel.innerHTML = `<div class="rz-empty"><div class="rz-ic"><i data-lucide="file-text"></i></div><p>Nenhum contrato pra este imóvel ainda.</p><div class="rz-acts"><button type="button" class="rz-btn rz-btn-1" onclick="window.__rzAdicionarModeloAtivo && window.__rzAdicionarModeloAtivo()"><i data-lucide="plus"></i> Adicionar</button></div></div>`;
+            // v1.186.0 (E5a) — placa + frase + "+ Adicionar contrato" (DE_PARA_TELAS v1.5.0)
+            painel.innerHTML = `<div class="rz-row rz-con-vazio"><div class="rz-ic"><i data-lucide="file-signature"></i></div><div class="rz-tx"><b>Nenhum contrato ainda</b><span>${ehCategoriaImovel(a.tipo_ativo) ? 'Com um contrato, o aluguel entra sozinho no Financeiro.' : 'Com um contrato, os valores entram sozinhos no Financeiro.'}</span></div></div><button type="button" class="rz-add" onclick="window.__rzAdicionarModeloAtivo && window.__rzAdicionarModeloAtivo()"><i data-lucide="plus"></i>Adicionar contrato</button>`;
             refrescarIcones();
             return;
         }
@@ -2994,8 +3045,14 @@ async function desenharUsosAno(a, vig) {
         return `<i class="rz-uso-seg${u.repouso ? ' rz-uso-rep' : ''}" title="${escapeHtml(`${u.nome}: ${formatarDataBR(u.inicio)} → ${fimTxt(u)}`)}" style="left:${l}%;width:${w}%;background:${cor}"></i>`; }).join('');
     const marcaHoje = Y === anoHoje ? `<i class="rz-uso-hoje" title="Hoje" style="left:${pos(hoje)}%"></i>` : '';
     const meses = USOS_MESES.map((m, i) => `<span${Y === anoHoje && i === hojeD.getMonth() ? ' class="rz-on"' : ''}>${m}</span>`).join('');
-    painel.innerHTML = `<div class="rz-uso-barra">${segs}${marcaHoje}</div><div class="rz-uso-meses">${meses}</div>
-        <div class="rz-uso-pe"><span>${vig && Y === anoHoje ? `Hoje: ${escapeHtml(vig.nome)}${vig.repouso ? '' : ' · ' + escapeHtml(nomeRamoUso(vig.ramo))}` : `${usos.length} uso${usos.length === 1 ? '' : 's'} no total`}</span>${ehCategoriaImovel(a.tipo_ativo) || usosLinhas.some(u => u.contrato_id) ? '<span>Ocupação <b id="fa-uso-ocup">…</b></span>' : ''}</div>`; // v1.179.2
+    // v1.186.0 (E5a) — o anel de ocupação sobe para o alto, com a frase do ano e o uso de hoje; a barra fica mais fina
+    const comOcup = ehCategoriaImovel(a.tipo_ativo) || usosLinhas.some(u => u.contrato_id); // v1.179.2
+    const corAtivo = `var(--ramo-cor-${String(a.ramo || 'outros').replace(/[^a-z_]/g, '')}, var(--sage))`;
+    const hojeTxt = vig && Y === anoHoje ? `hoje em ${vig.nome}${vig.repouso ? '' : ' · ' + nomeRamoUso(vig.ramo)}` : `${usos.length} uso${usos.length === 1 ? '' : 's'} no total`;
+    const anel = `<svg class="rz-uso-anel" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="23" fill="none" style="stroke:var(--tile)" stroke-width="7"/><circle id="fa-uso-arco" cx="28" cy="28" r="23" fill="none" style="stroke:${corAtivo}" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 144.5" transform="rotate(-90 28 28)"/><text id="fa-uso-ocup" x="28" y="32" text-anchor="middle" style="font:700 var(--fs-sec) var(--font-body);fill:var(--ink)">…</text></svg>`;
+    painel.innerHTML = (comOcup ? `<div class="rz-uso-topo">${anel}<div><b id="fa-uso-tit">Ocupação de ${Y}</b><span>${escapeHtml(hojeTxt)}</span></div></div>` : '')
+        + `<div class="rz-uso-barra">${segs}${marcaHoje}</div><div class="rz-uso-meses">${meses}</div>`
+        + (comOcup ? '' : `<p class="rz-uso-hj">${escapeHtml(hojeTxt.charAt(0).toUpperCase() + hojeTxt.slice(1))}</p>`);
     // v1.98.0 (teste do Nicola 13/10 23:27: "cadastrei uso próprio mas não aparece pra eu excluir nem encerrar") — os usos
     // do ano viram linhas abaixo da barra; o uso sem contrato vigente tem ⋮ com "Concluir" (UXR-49); o de contrato abre o
     // contrato. O repouso não vira linha (é o que sobra entre os usos).
@@ -3003,10 +3060,12 @@ async function desenharUsosAno(a, vig) {
     if (doAno.length) {
         const vigenteHoje = (u) => u.inicio <= hoje && (!u.fim || u.fim >= hoje);
         const linhas = doAno.map((u, i) => {
-            const per = `${formatarDataBR(u.inicio)} → ${fimTxt(u)}${vigenteHoje(u) ? ' · hoje' : (u.inicio > hoje ? ' · a começar' : '')}`;
-            return `<div class="rz-row" data-uso-i="${i}">
-                <div class="rz-ic"><i data-lucide="${u.contrato_id ? 'file-text' : 'user-check'}"></i></div>
+            const per = u.fim ? `${formatarDataBR(u.inicio)} → ${formatarDataBR(u.fim)}` : `desde ${formatarDataBR(u.inicio)} · sem fim`;
+            const tag = vigenteHoje(u) ? 'hoje' : (u.inicio > hoje ? 'a começar' : '');
+            return `<div class="rz-row" data-uso-i="${i}" style="--c:var(--ramo-cor-${String(u.ramo || 'outros').replace(/[^a-z_]/g, '')}, var(--sage))">
+                <div class="rz-ic rz-ic-ramo"><i data-lucide="${u.contrato_id ? 'file-text' : 'user-check'}"></i></div>
                 <div class="rz-tx"><b>${escapeHtml(u.nome)}</b><span>${escapeHtml(per)}</span>${u.observacao && !u.contrato_id ? `<span>${escapeHtml(u.observacao)}</span>` : ''}</div>
+                ${tag ? `<span class="rz-uso-tag">${tag}</span>` : ''}
                 <button type="button" class="rz-more" data-uso-mais="${i}" aria-label="Ações do uso"><i data-lucide="ellipsis-vertical"></i></button>
             </div>`; }).join('');
         painel.insertAdjacentHTML('beforeend', `<div class="rz-list" style="margin-top:8px">${linhas}</div>`);
@@ -3024,17 +3083,22 @@ async function desenharUsosAno(a, vig) {
         ev.stopPropagation(); usosAno = Y + Number(b.dataset.usoAno); desenharUsosAno(a, vig); }));
     refrescarIcones();
     // ocupação do ano: fn_performance_ativo (dias alugado × vago); sem dado, a conta pelos usos do próprio ano
-    let taxa = null;
+    let taxa = null, diasOc = null;
+    if (!document.getElementById('fa-uso-ocup')) return; // v1.186.0 — sem anel (bem que não mede ocupação)
     const p = await api.buscarPerformanceAtivo(a.id, Y);
     if (usosAno !== Y || usosAtivoId !== a.id) return;
-    if (p && p.dias_alugado != null) { const al = Number(p.dias_alugado || 0), va = Number(p.dias_vago || 0); if (al + va > 0) taxa = Math.round(al * 1000 / (al + va)) / 10; }
+    if (p && p.dias_alugado != null) { const al = Number(p.dias_alugado || 0), va = Number(p.dias_vago || 0); if (al + va > 0) { taxa = Math.round(al * 1000 / (al + va)) / 10; diasOc = al; } }
     if (taxa == null) {
         const fimAno = Y === anoHoje ? Date.parse(hoje + 'T00:00:00Z') + dia : t1, base = (fimAno - t0) / dia;
         let ocup = 0;
         usos.forEach(u => { const i = Math.max(t0, Date.parse(u.inicio + 'T00:00:00Z')), f = Math.min(fimAno, u.fim ? Date.parse(u.fim + 'T00:00:00Z') + dia : fimAno); if (f > i) ocup += (f - i) / dia; });
-        if (base > 0) taxa = Math.round(Math.min(1, ocup / base) * 1000) / 10;
+        if (base > 0) { taxa = Math.round(Math.min(1, ocup / base) * 1000) / 10; diasOc = Math.round(Math.min(ocup, base)); }
     }
-    const el = document.getElementById('fa-uso-ocup'); if (el) el.textContent = taxa == null ? '—' : String(taxa).replace('.', ',') + '%';
+    const el = document.getElementById('fa-uso-ocup'); if (el) el.textContent = taxa == null ? '—' : String(Math.round(taxa)) + '%';
+    const arco = document.getElementById('fa-uso-arco'); if (arco && taxa != null) arco.setAttribute('stroke-dasharray', `${(Math.min(100, taxa) / 100 * 144.5).toFixed(1)} 144.5`);
+    const tit = document.getElementById('fa-uso-tit');
+    if (tit && taxa != null) tit.textContent = taxa >= 99.5 ? (Y === anoHoje ? 'Ocupado o ano todo' : `Ocupado todo o ${Y}`)
+        : taxa <= 0 ? `Livre em ${Y}` : `${diasOc != null ? `${diasOc} dia${diasOc === 1 ? '' : 's'} ocupado` : `Ocupação de ${Y}`}${Y === anoHoje ? ' até hoje' : ` em ${Y}`}`;
 }
 
 // ============================================================================

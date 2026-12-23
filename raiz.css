@@ -1,6 +1,12 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.56.0 · 22/12/2026
+   Versão: 1.57.0 · 22/12/2026
+
+   v1.57.0 (22/12/2026, sessão 20261222-2104-e5a-ficha-ativo, demanda e1736e90, E5a) — FICHA DO ATIVO no visual novo: Valor do bem em
+        linha (.rz-vb-linha, .rz-vb-var), Usos com anel de ocupação (.rz-uso-topo, .rz-uso-anel), barra de 14 px, placa na cor do ramo
+        (.rz-ic-ramo) e etiqueta (.rz-uso-tag); Contratos vazio (.rz-con-vazio); Itens de controle com faixa de estados
+        (.rz-ctl-estado/.rz-ctl-barra/.rz-ctl-leg), número no cartão (.rz-ctl-num), faixa fina (.rz-ctl-mini), cabeçalho com placa,
+        ponto do bloco (.rz-pt-q) e data colorida (.rz-ctl-dt). Versão anterior: 1.56.0
 
    v1.56.0 (22/12/2026, sessão 20261222-1755-cards-e4e, demanda e1736e90) — herói: os 4 números em --fs-card e comparação numa
    linha; contador de favoritos do Raio-X numa linha. Versão anterior: 1.55.0
@@ -2755,3 +2761,47 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 .rz-rx-contador { align-items: baseline; }
 .rz-rx-contador span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rz-rx-contador b { white-space: nowrap; }
+
+/* v1.57.0 (E5a, dem e1736e90) — ficha do ativo no visual novo (DE_PARA_TELAS_RAIZ v1.5.0) */
+#fa-card-valor-bem .rz-card-h .rz-sub{margin-left:auto}
+#fa-card-valor-bem .rz-card-h .rz-sub + .rz-more{margin-left:0}
+.rz-vb-var{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:var(--r-pill,99px);font-size:var(--fs-sec);font-weight:600;background:var(--tile);color:var(--muted)}
+.rz-res-num .rz-vb-var.rz-ok{background:var(--success-bg);color:var(--success)}
+.rz-res-num .rz-vb-var.rz-bad{background:var(--danger-bg);color:var(--danger)}
+#fa-card-valor-bem .rz-vb-sub{margin:0}
+#fa-card-valor-bem .rz-vb-seg{max-width:240px;margin:10px 0 4px}
+.rz-vb-linha{display:block;width:100%;height:auto;margin-top:4px;overflow:visible}
+.rz-vb-linha .rz-vb-pt{cursor:pointer}
+.rz-uso-topo{display:flex;align-items:center;gap:14px;margin:2px 0 10px}
+.rz-uso-topo b{display:block;font:700 var(--fs-titulo) var(--font-title);color:var(--ink)}
+.rz-uso-topo span{display:block;font-size:var(--fs-sec);color:var(--muted)}
+.rz-uso-anel{width:56px;height:56px;flex:none}
+.rz-uso-barra{height:14px;border-radius:7px}
+.rz-uso-hj{font-size:var(--fs-sec);color:var(--muted);margin:0 0 4px}
+.rz-row .rz-ic.rz-ic-ramo{background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c)}
+.rz-uso-tag{flex:none;align-self:center;padding:2px 9px;border-radius:var(--r-pill,99px);font-size:var(--fs-min);font-weight:600;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c)}
+.rz-con-vazio{border:0}
+.rz-con-vazio .rz-tx span{white-space:normal}
+.rz-con-vazio .rz-ic{width:44px;height:44px;border-radius:12px;background:var(--tile);color:var(--pine)}
+.rz-ctl-estado{margin:2px 0 10px}
+.rz-ctl-barra,.rz-ctl-mini{display:flex;gap:2px;overflow:hidden}
+.rz-ctl-barra{height:8px;border-radius:4px}
+.rz-ctl-mini{width:100%;height:4px;border-radius:2px;margin-top:auto}
+.rz-ctl-barra i,.rz-ctl-mini i{display:block;background:var(--success)}
+.rz-ctl-barra i.rz-warn,.rz-ctl-mini i.rz-warn{background:var(--warning)}
+.rz-ctl-barra i.rz-bad,.rz-ctl-mini i.rz-bad{background:var(--danger)}
+.rz-ctl-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:var(--fs-sec);color:var(--muted);margin-top:5px}
+.rz-ctl-leg b.rz-ok{color:var(--success)} .rz-ctl-leg b.rz-warn{color:var(--warning)} .rz-ctl-leg b.rz-bad{color:var(--danger)}
+.rz-ctl-cartao-topo{display:flex;align-items:center;justify-content:space-between;width:100%}
+.rz-ctl-num{font:700 var(--fs-titulo) var(--font-title);color:var(--ink)}
+.rz-ctl-cartao .rz-ic.rz-ic-grupo.rz-bad,.rz-ctl-cab .rz-ic.rz-ic-grupo.rz-bad{background:var(--danger-bg);color:var(--danger);box-shadow:none}
+.rz-ctl-cartao .rz-ic.rz-ic-grupo.rz-warn,.rz-ctl-cab .rz-ic.rz-ic-grupo.rz-warn{background:var(--warning-bg);color:var(--warning);box-shadow:none}
+.rz-ctl-cab .rz-ic{width:38px;height:38px;border-radius:11px;background:var(--tile);color:var(--pine);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:inset 0 0 0 2px var(--ramo-grupo,var(--sprout))}
+.rz-ctl-cab .rz-ic svg{width:19px;height:19px}
+.rz-ctl-cab .rz-tx{min-width:0}
+.rz-ctl-cab .rz-tx b{display:block;font-size:var(--fs-card);font-weight:700}
+.rz-ctl-cab .rz-tx span{display:block;font-size:var(--fs-sec);color:var(--muted)}
+.rz-ctl-quando .rz-pt-q{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--sage)}
+.rz-ctl-quando .rz-pt-q.rz-bad{background:var(--danger)} .rz-ctl-quando .rz-pt-q.rz-warn{background:var(--warning)} .rz-ctl-quando .rz-pt-q.rz-neu{background:var(--muted)}
+.rz-ctl-dt{font-size:var(--fs-corpo);font-weight:600;color:var(--ink);white-space:nowrap}
+.rz-ctl-dt.rz-bad{color:var(--danger)} .rz-ctl-dt.rz-warn,.rz-ctl-dt.rz-run{color:var(--warning)} .rz-ctl-dt.rz-neu{color:var(--muted);font-weight:500}
