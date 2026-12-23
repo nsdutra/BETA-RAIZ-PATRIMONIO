@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.186.0 · 22/12/2026
+// Versão: 1.187.0 · 22/12/2026
+//
+// v1.187.0 (22/12/2026, sessão 20261222-2225-usos-cor, demanda e1736e90; Nicola 22/12 22:19: "ajustar o código de cores coerente com
+// ramo") — o anel de ocupação do card Usos usa a cor do ramo do uso de hoje (a mesma da barra e da etiqueta); sem uso hoje, a do
+// ramo do bem. Ex.: Casa RSVP em Moradia (Família) fica lilás, não azul. Versão anterior: 1.186.0
 //
 // v1.186.0 (22/12/2026, sessão 20261222-2104-e5a-ficha-ativo, demanda e1736e90; DE_PARA_TELAS_RAIZ v1.5.0 aprovado pelo Nicola
 // 22/12 20:33, etapa E5a) — FICHA DO ATIVO no visual novo: Valor do bem vira um card só para avaliação anual e valor mensal (número,
@@ -18,15 +22,11 @@
 // v1.183.1 (20/12/2026, sessão 20261220-2315-patrimonio-sem-emp, demanda 6380d824; PROTOTIPO_AGRUPAMENTO_LISTAS v1.3.0 aba
 //   Patrimônio, Nicola 20/12 23:14 "Faça apenas item 1") — bem sem empreendimento fica direto no ramo, sem o cabeçalho
 //   "Sem empreendimento" (no fim do ramo, como antes). Nada mais muda. Versão anterior: 1.183.0
-//
-// v1.183.0 (20/12/2026, sessão 20261220-2210-aposentadoria-p2a, demanda 99d623d6; PLANO_EXECUCAO_P2_TRABALHO_CLT_RAIZ v1.1.0, de acordo do
-//   Nicola 20/12 22:09 "Pode") — no "novo contrato" do bem, tipo com formulário por catálogo fora de Investimentos (contratos de
-//   trabalho da pessoa) abre o formulário do catálogo (contrato-catalogo.js abrirNovoContratoCatalogo), não o do aluguel.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.182.0 … v1.182.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.183.0 … v1.183.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.186.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.187.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -3047,7 +3047,8 @@ async function desenharUsosAno(a, vig) {
     const meses = USOS_MESES.map((m, i) => `<span${Y === anoHoje && i === hojeD.getMonth() ? ' class="rz-on"' : ''}>${m}</span>`).join('');
     // v1.186.0 (E5a) — o anel de ocupação sobe para o alto, com a frase do ano e o uso de hoje; a barra fica mais fina
     const comOcup = ehCategoriaImovel(a.tipo_ativo) || usosLinhas.some(u => u.contrato_id); // v1.179.2
-    const corAtivo = `var(--ramo-cor-${String(a.ramo || 'outros').replace(/[^a-z_]/g, '')}, var(--sage))`;
+    const ramoAnel = (vig && !vig.repouso && vig.ramo) || a.ramo || 'outros'; // v1.187.0 — cor do uso de hoje (coerente com a barra)
+    const corAtivo = `var(--ramo-cor-${String(ramoAnel).replace(/[^a-z_]/g, '')}, var(--sage))`;
     const hojeTxt = vig && Y === anoHoje ? `hoje em ${vig.nome}${vig.repouso ? '' : ' · ' + nomeRamoUso(vig.ramo)}` : `${usos.length} uso${usos.length === 1 ? '' : 's'} no total`;
     const anel = `<svg class="rz-uso-anel" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="23" fill="none" style="stroke:var(--tile)" stroke-width="7"/><circle id="fa-uso-arco" cx="28" cy="28" r="23" fill="none" style="stroke:${corAtivo}" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 144.5" transform="rotate(-90 28 28)"/><text id="fa-uso-ocup" x="28" y="32" text-anchor="middle" style="font:700 var(--fs-sec) var(--font-body);fill:var(--ink)">…</text></svg>`;
     painel.innerHTML = (comOcup ? `<div class="rz-uso-topo">${anel}<div><b id="fa-uso-tit">Ocupação de ${Y}</b><span>${escapeHtml(hojeTxt)}</span></div></div>` : '')
