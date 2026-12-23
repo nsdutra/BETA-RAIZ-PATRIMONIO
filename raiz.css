@@ -1,6 +1,10 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.59.0 · 22/12/2026
+   Versão: 1.60.0 · 22/12/2026
+
+   v1.60.0 (22/12/2026, sessão 20261222-2215-heroi-icone, demanda e1736e90) — herói do Hoje e do Raio-X: o ícone de exportar volta ao
+        tamanho do protótipo (16 px, tom #cfe0d6, DE_PARA_CARDS v1.4.0); a área de toque segue 48 px. Pedido do Nicola 22/12 22:09.
+        Versão anterior: 1.59.0
 
    v1.59.0 (22/12/2026, sessão 20261222-2205-e5c-agenda, demanda e1736e90, E5c) — AGENDA no celular: título que alterna Semana ⇄ Mês
         (.rz-ag-titulo), faixa da semana com o dia escolhido em círculo, "Dia todo" em blocos com a borda do ramo (.rz-ag-todo,
@@ -2854,3 +2858,7 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 .rz-ag-tempo .rz-ag-bloco{margin:0;align-items:flex-start}
 .rz-ag-agora{position:absolute;left:44px;right:0;height:2px;background:var(--danger);z-index:2}
 .rz-ag-agora::before{content:'';position:absolute;left:-4px;top:-3.5px;width:9px;height:9px;border-radius:50%;background:var(--danger)}
+
+/* v1.60.0 — ícone de exportar do herói no tamanho do protótipo (área de toque segue 48 px) */
+.rz-heroi-top .rz-heroi-exp{color:#cfe0d6}
+.rz-heroi-top .rz-heroi-exp svg{width:16px;height:16px}
