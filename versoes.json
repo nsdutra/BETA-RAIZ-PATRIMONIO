@@ -1,13 +1,13 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-23T01:02:45",
+  "gerado_em": "2026-12-23T01:07:58",
   "arquivos": {
-    "index.html": "1.499.64",
+    "index.html": "1.499.65",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.124.0",
     "js/fechamento.js": "1.16.0",
-    "js/contratos.js": "1.92.0",
+    "js/contratos.js": "1.93.0",
     "js/minutas.js": "1.9.0",
     "js/vitrine.js": "1.9.0",
     "js/imoveis.js": "1.12.0",
@@ -43,10 +43,10 @@
     "js/conta.js": "1.8.0",
     "grupo.html": "1.0.0",
     "js/grupo-visao.js": "1.0.0",
-    "js/agenda.js": "1.26.0",
+    "js/agenda.js": "1.27.0",
     "js/cofre-membros.js": "1.0.0",
     "js/cockpit-metas.js": "1.0.0",
-    "raiz.css": "1.58.0",
+    "raiz.css": "1.59.0",
     "js/nucleo/bibliotecas.js": "1.1.0",
     "icones-raiz.js": "1.2.0",
     "js/nucleo/calendario.js": "1.1.0",
@@ -126,7 +126,7 @@
       "funcoes": 30
     },
     "js/contratos.js": {
-      "linhas": 5923,
+      "linhas": 5920,
       "funcoes": 180
     },
     "js/minutas.js": {
@@ -270,8 +270,8 @@
       "funcoes": 10
     },
     "js/agenda.js": {
-      "linhas": 958,
-      "funcoes": 39
+      "linhas": 1006,
+      "funcoes": 41
     },
     "js/cofre-membros.js": {
       "linhas": 486,
@@ -282,7 +282,7 @@
       "funcoes": 8
     },
     "raiz.css": {
-      "linhas": 2823,
+      "linhas": 2856,
       "funcoes": 0
     },
     "js/nucleo/bibliotecas.js": {

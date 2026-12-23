@@ -1,8 +1,14 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/agenda.js
-// VERSÃO: Beta v1.26.0 (19/12/2026 — lançamento de aplicação abre a ficha do movimento)
+// VERSÃO: Beta v1.27.0 (22/12/2026 — agenda no visual novo: semana em faixa e o dia como linha do tempo)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v1.27.0) (22/12/2026, sessão 20261222-2205-e5c-agenda, demanda e1736e90; DE_PARA_TELAS_RAIZ v1.5.0 aprovado pelo
+// Nicola 22/12 20:33, etapa E5c) — no celular a Agenda abre na Semana: faixa dos 7 dias com pontos na cor do ramo (vermelho quando há
+// crítico) e o dia de hoje marcado; tocar no título alterna Semana ⇄ Mês. O dia (Semana e Mês) vira "Dia todo" em blocos com a borda
+// na cor do ramo (atrasado em vermelho) e, para o que tem hora, a linha do tempo por hora com o traço vermelho da hora atual. O ramo
+// vem do bem (cofre_ativos.ramo, lido uma vez). Os alertas seguem no card de sempre, no alto do dia. Computador sem mudança.
+// Versão anterior: 1.26.0
 // NOVIDADES (Beta v1.26.0) (19/12/2026, sessão 20261219-1430-lancamento-ficha, demanda 3298491f; de acordo do Nicola 19/12 14:28) — tocar
 // num lançamento de aplicação (resgate previsto e afins) abre a ficha do movimento (investimentos.js abrirLancamentoSeInvestimento), a
 // mesma do Financeiro; os demais lançamentos seguem para o Financeiro no mês. Versão anterior: 1.25.1
@@ -39,18 +45,13 @@
 // NOVIDADES (Beta v1.18.0) (14/11/2026, sessão 20261114-1045-crm-f2b-2, demanda 09277cba; PLANO_EXECUCAO_CRM_F2B_A_F4 v1.0.1,
 // entrega 2) — ⋮ da Agenda ganha "Reserva ou reunião com hora" (js/agenda-form.js: formulário único com aviso de conflito);
 // tocar num pedido aguardando (reunião tracejada ou pré-reserva) abre Aprovar · Outra data · Recusar. Versão anterior: 1.17.0
-// -----------------------------------------------------------------
-// NOVIDADES (Beta v1.17.0) (13/11/2026, sessão 20261113-1910-reajuste-desde; Nicola 13/11 19:06: "Retire a opção de movimentar
-// os meses e semanas com dedo. Está atrapalhando rolar os compromissos.") — sai o arrastar do Mês e da Semana e o touch-action
-// que travava a rolagem por cima do calendário; troca só pelas setas. Exporta linhaCompromissoHtml e abrirCompromissoAgenda para
-// o card Calendário da ficha do ativo. Versão anterior: 1.16.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.16.0 … v1.16.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.17.0 … v1.17.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.16.0 — calendário único (DS §6.3)
 
-export const VERSAO = '1.26.0';
+export const VERSAO = '1.27.0';
 
 const TIPOS = {
     ocorrencia:   { rotulo: 'Ocorrência',  icone: 'wrench',          dominio: 'ocorrencias' },
@@ -70,7 +71,7 @@ const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set'
 const DIA_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const JANELA_ATENCAO = 7; // D7.10
 
-const st = { vista: 'mes', semana: null, mes: null, dia: null, status: new Set(), assuntos: null, dados: [], seq: 0, el: null, icones: new Map(),
+const st = { vista: 'semana', ramos: null, semana: null, mes: null, dia: null, status: new Set(), assuntos: null, dados: [], seq: 0, el: null, icones: new Map(),
     ativo: null, texto: '' }; // v1.16.0 — { id, nome } do filtro por bem (chip Ativo ▾); v1.25.0 — texto: termo da lupa do topo
 
 // v1.11.0 — ícone do item de controle (id → nome lucide), na regra de Controles (iconeDoItem, cofre-controles.js):
@@ -243,6 +244,10 @@ async function carregar() {
         return;
     }
     if (meu !== st.seq) return; // chegou um período mais novo
+    if (!st.ramos) { // v1.27.0 — ramo de cada bem, para a cor dos pontos e dos blocos (lido uma vez)
+        try { const { data: at } = await dbAuth.from('cofre_ativos').select('id, ramo').eq('cliente_id', CLIENTE_ID_SUPABASE); st.ramos = new Map((at || []).map(a => [a.id, a.ramo])); }
+        catch (e) { st.ramos = new Map(); }
+    }
     await carregarIconesDosItens([...dados.filter(r => r.entidade_tipo === 'item_controle').map(r => r.entidade_id),
         ...alertasMotor().filter(a => a.entidade_tipo === 'item_controle').map(a => a.entidade_id)]); // v1.11.0
     if (meu !== st.seq) return;
@@ -272,7 +277,7 @@ function desenhar(carregando) {
         <div class="rz-fin-topo">
             <div class="rz-mes-bar rz-mes-titulo">
                 <button type="button" class="rz-ico-btn" data-ag-nav="-1" aria-label="Anterior"><svg data-lucide="chevron-left"></svg></button>
-                <span class="rz-mes-centro"><b class="rz-mes-label">${rzEsc(tituloPeriodo())}</b></span>
+                <button type="button" class="rz-mes-centro rz-ag-titulo" data-ag-titulo aria-label="${st.vista === 'semana' ? 'Ver o mês' : 'Ver a semana'}"><b class="rz-mes-label">${rzEsc(tituloPeriodo())}</b><svg data-lucide="${st.vista === 'semana' ? 'chevron-down' : 'chevron-up'}"></svg></button>
                 <button type="button" class="rz-ico-btn" data-ag-nav="1" aria-label="Próximo"><svg data-lucide="chevron-right"></svg></button>
             </div>
             <button type="button" class="rz-ico-btn rz-ag-mais" data-ag-mais aria-label="Mais ações" style="background:none;box-shadow:none;border:0;color:var(--ink)"><svg data-lucide="more-vertical"></svg></button>
@@ -343,13 +348,50 @@ function alertasPorDia(itensAlerta) {
 const rotDia = (di) => { const d = deIso(di); return `${DIA_SEM[d.getDay()]} ${d.getDate()}${di === iso(hoje()) ? ' · hoje' : ''}`; };
 function cardDoDia(di, its, alertaHtml) {
     const comps = its.filter(it => it.tipo === 'c');
+    if (!agDesk()) { // v1.27.0 (E5c) — celular: alertas no card de sempre e o dia em blocos e linha do tempo
+        const al = (alertaHtml || []).join('');
+        return `${al ? `<div class="rz-card rz-list">${al}</div>` : ''}${comps.length ? `<div class="rz-card rz-ag-diacard">${diaComHorasHtml(comps)}</div>` : ''}`;
+    }
     return `<div class="rz-card rz-list">${(alertaHtml || []).join('')}${blocoComps(comps)}</div>`;
 }
 
 // ---- pontos por status, do mesmo universo
-function pontosDe(its, di) {
-    const ss = new Set(its.filter(it => it.dia === di).map(it => it.status));
-    return `<span class="rz-ag-pts">${['critico', 'atencao', 'informativo'].filter(s => ss.has(s)).map(s => `<i class="rz-ag-${s}"></i>`).join('')}</span>`;
+// v1.27.0 (E5c) — ramo do item: do bem (compromisso ou alerta); sem bem, null
+const ativoDoItem = (it) => it.tipo === 'c' ? it.r.ativo_id : ((it.a.detalhe && it.a.detalhe.ativo_id) || (it.a.entidade_tipo === 'ativo' ? it.a.entidade_id : null));
+const ramoDoItem = (it) => { const id = ativoDoItem(it); return (id && st.ramos && st.ramos.get(id)) || null; };
+const corRamo = (r) => r ? `var(--ramo-cor-${String(r).replace(/[^a-z_]/g, '')}, var(--sage))` : 'var(--sage)';
+function pontosDe(its, di) { // v1.27.0 — vermelho quando há crítico; depois até 3 cores de ramo do dia
+    const doDia = its.filter(it => it.dia === di);
+    const ramos = [...new Set(doDia.map(ramoDoItem))].slice(0, doDia.some(it => it.status === 'critico') ? 2 : 3);
+    return `<span class="rz-ag-pts">${doDia.some(it => it.status === 'critico') ? '<i class="rz-ag-critico"></i>' : ''}${ramos.map(r => `<i style="background:${corRamo(r)}"></i>`).join('')}</span>`;
+}
+// v1.27.0 (E5c) — o dia: "Dia todo" em blocos e a linha do tempo por hora (traço vermelho da hora atual, só hoje)
+const minDe = (r) => { if (r.inicio_em) { const d = new Date(r.inicio_em); return d.getHours() * 60 + d.getMinutes(); } const [h, m] = String(r.hora).split(':').map(Number); return h * 60 + (m || 0); };
+const minFim = (r, ini) => { if (r.fim_em) { const d = new Date(r.fim_em); const f = d.getHours() * 60 + d.getMinutes(); if (f > ini) return f; } return ini + 60; };
+function blocoHtml(it, extra = '') {
+    const r = it.r, linha = linhaHtml(r, it.i);
+    const ic = (linha.match(/data-lucide="([^"]+)"/) || [])[1] || 'circle';
+    const sub = (linha.match(/<span>([\s\S]*?)<\/span><\/div>/) || [])[1] || '';
+    const dias = r.atrasado ? Math.round((hoje() - deIso(r.data)) / 86400000) : 0;
+    return `<button type="button" class="rz-ag-bloco${r.atrasado ? ' rz-ag-atr' : ''}${r.situacao === 'aguardando' ? ' rz-ag-aguard' : ''}" data-ag-i="${it.i}" style="--c:${r.atrasado ? 'var(--danger)' : corRamo(ramoDoItem(it))};${extra}">
+        <svg data-lucide="${ic}"></svg><span class="rz-ag-bl-tx"><b>${rzEsc(r.titulo_curto || r.titulo || '')}</b><small>${dias > 0 ? `${dias} dia${dias > 1 ? 's' : ''} atrasado${sub ? ' · ' : ''}` : ''}${sub}</small></span>${r.valor != null ? `<b class="rz-ag-bl-v">${moeda(r.valor)}</b>` : ''}</button>`;
+}
+function diaComHorasHtml(comps) {
+    const semHora = comps.filter(it => !it.r.hora && !it.r.inicio_em), comHora = comps.filter(it => it.r.hora || it.r.inicio_em);
+    let h = semHora.length ? `<div class="rz-ag-todo"><small>Dia todo</small>${semHora.map(it => blocoHtml(it)).join('')}</div>` : '';
+    if (!comHora.length) return h;
+    const ev = comHora.map(it => { const a = minDe(it.r); return { it, a, b: minFim(it.r, a) }; }).sort((x, y) => x.a - y.a);
+    const ehHoje = st.dia === iso(hoje()), agora = new Date().getHours() * 60 + new Date().getMinutes();
+    let h0 = Math.floor(Math.min(...ev.map(e => e.a), ehHoje ? agora : 1e9) / 60), h1 = Math.ceil(Math.max(...ev.map(e => e.b), ehHoje ? agora + 1 : 0) / 60);
+    h0 = Math.max(0, h0); h1 = Math.min(24, Math.max(h1, h0 + 2));
+    const ALT = 48, y = (m) => (m - h0 * 60) / 60 * ALT;
+    // colunas para o que se sobrepõe (guloso)
+    const fins = []; ev.forEach(e => { let c = fins.findIndex(f => f <= e.a); if (c < 0) { c = fins.length; fins.push(0); } fins[c] = e.b; e.c = c; });
+    const nCol = Math.max(1, fins.length);
+    let horas = ''; for (let k = h0; k < h1; k++) horas += `<div class="rz-ag-hl" style="top:${(k - h0) * ALT}px"><small>${String(k).padStart(2, '0')}:00</small></div>`;
+    const blocos = ev.map(e => blocoHtml(e.it, `position:absolute;top:${y(e.a) + 1}px;height:${Math.max(26, y(e.b) - y(e.a) - 2)}px;left:calc(48px + (100% - 48px) * ${e.c / nCol});width:calc((100% - 48px) / ${nCol} - 3px)`)).join('');
+    const agoraHtml = ehHoje && agora >= h0 * 60 && agora <= h1 * 60 ? `<i class="rz-ag-agora" style="top:${y(agora)}px"></i>` : '';
+    return h + `<div class="rz-ag-tempo" style="height:${(h1 - h0) * ALT}px">${horas}${blocos}${agoraHtml}</div>`;
 }
 function listaDoDia(its) {
     const d = deIso(st.dia);
@@ -475,6 +517,12 @@ function ligar() {
         carregar();
     }));
     st.el.querySelectorAll('[data-ag-nav]').forEach(b => b.addEventListener('click', () => navegar(Number(b.dataset.agNav))));
+    const tit = st.el.querySelector('[data-ag-titulo]'); // v1.27.0 — tocar no título alterna Semana ⇄ Mês
+    if (tit) tit.addEventListener('click', () => {
+        if (st.vista === 'semana') { const d = deIso(st.dia); st.mes = new Date(d.getFullYear(), d.getMonth(), 1); st.vista = 'mes'; }
+        else { st.semana = inicioSemana(deIso(st.dia)); st.vista = 'semana'; }
+        carregar();
+    });
     // v1.17.0 (Nicola 13/11 19:06) — sem arrastar para trocar mês/semana: atrapalhava rolar os compromissos. Só as setas.
     st.el.querySelectorAll('[data-ag-st]').forEach(b => b.addEventListener('click', () => {
         const k = b.dataset.agSt; st.status.has(k) ? st.status.delete(k) : st.status.add(k); desenhar(false);

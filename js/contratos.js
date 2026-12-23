@@ -1,7 +1,11 @@
 // ============================================================================
 // contratos.js — Raiz Patrimônio · Contratos (lista · ficha · formulário ·
 //                 status/reajuste/detalhes · fiadores · documentos · histórico)
-// Versão: 1.92.0 · 22/12/2026
+// Versão: 1.93.0 · 22/12/2026
+//
+// v1.93.0 (22/12/2026, sessão 20261222-2205-e5c-agenda, demanda e1736e90; pedido do Nicola 22/12 22:07: "não vejo necessidade do escrito
+// sem fiador. O card partes deveria ser padrão mostrando as partes relacionadas") — card Partes: sai a frase "Nenhum fiador. Só se a
+// minuta exigir." e o subtítulo "Locatário e garantias"/"Empregador"; o card mostra só as partes ligadas ao contrato. Versão anterior: 1.92.0
 //
 // v1.92.0 (22/12/2026, sessão 20261222-2140-e5b-ficha-contrato, demanda e1736e90; DE_PARA_TELAS_RAIZ v1.5.0 aprovado pelo Nicola
 // 22/12 20:33, etapa E5b) — FICHA DO CONTRATO no visual novo: chip Renovação, "Pelo contrato" vira "Reajuste <ano>" com um número
@@ -21,15 +25,8 @@
 // informado"); faixa com "Salário"/"Valor mensal"; card Condições com os campos do catálogo (os mesmos do Editar), sem Vencimento,
 // Reajuste IPCA e Imóvel do aluguel; sem o alerta "Reajustar" pelo aniversário (o salário reajusta no dissídio, pelo Reajustar);
 // Partes mostra o empregador em vez do locatário. ⋮ de Condições: Editar contrato (catálogo) e Reajustar. Versão anterior: 1.88.0
-//
-// v1.88.0 (20/12/2026, sessão 20261220-1606-agrupamento-listas, demanda 6380d824; PLANO_EXECUCAO_AGRUPAMENTO_LISTAS v1.2.0 e
-// PROTOTIPO_AGRUPAMENTO_LISTAS v1.3.0, de acordo do Nicola 20/12 16:06 "Sim pode seguir") — lista de Contratos: (1) os chips viram o
-// resumo que filtra (números tocáveis, conta só os não encerrados); (2) um nível de grupo por TIPO de contrato, com troca para
-// empreendimento no ⋮ do resumo (lembrada no aparelho); (3) grupo com nome, quantidade e total, 5 linhas e "Ver os outros N",
-// até 12 contratos sem grupo; (4) linha com um status só à direita (a data do fim sai da linha de baixo); (5) Encerrados num grupo
-// fechado no fim. Sem banco novo. Versão anterior: 1.87.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.87.0 … v1.87.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.88.0 … v1.88.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { avaliarProntidaoContratoParaMinuta } from './minutas.js'; // v1.0.1
@@ -43,7 +40,7 @@ import { formatarEnderecoParte } from './comum-partes.js';
 import { sincronizarAdministradoraContrato } from './nucleo/porta.js'; // v1.72.0 — M3 prestadores→partes
 import { abrirVisualizador, tipoVisualizavel } from './nucleo/visualizador-documento.js'; // v1.87.0
 
-export const VERSAO = '1.92.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.93.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // Faixa do cabeçalho da ficha do contrato: o resumo que se procura primeiro (valor, o que está em aberto e até quando vai).
 // Fim em mês/ano curto ("fev/28"); a data inteira fica no card Condições.
@@ -1932,7 +1929,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
 
                 <div class="fc-painel hidden" id="fc-painel-partes">
                     <div class="rz-card">
-                        <div class="rz-card-h"><h3>Partes</h3><span class="rz-sub">${catOutroFicha ? 'Empregador' : 'Locatário e garantias'}</span></div>
+                        <div class="rz-card-h"><h3>Partes</h3></div>
                         <!-- v1.116.0 (pedido explícito: "a edição deve estar
                              à frente de cada parte") — linha deixou de ser
                              clicável inteira (o ícone ali era um
@@ -1962,7 +1959,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                             <div class="rz-tx"><b>${(f.nome || '').replace(/</g, '&lt;')}</b><span>${[`${f.doc_tipo || 'CPF'} ${f.cpf || ''}`.trim(), f.estado_civil, f.possui_imovel_proprio ? 'imóvel em garantia' : ''].filter(x => x && x !== 'CPF').map(x => escapeHtmlSaidas(x)).join(' · ')}</span></div>
                             <span class="rz-papel rz-papel-fiador">Fiador</span>
                             <button type="button" onclick="event.stopPropagation(); abrirAcoesFiadorContrato('${con.id}', ${iFiador})" class="rz-more" aria-label="Mais ações"><svg data-lucide="ellipsis-vertical"></svg></button>
-                        </div>`).join('') : (catOutroFicha ? '' : `<div class="rz-empty" style="padding-top:8px"><p>Nenhum fiador. Só se a minuta exigir.</p></div>`)}
+                        </div>`).join('') : ''}
                         <div id="fc-partes-encerrados"></div>
                         <button type="button" class="rz-add" data-rz-codigo="contratos.editar" onclick="if (rzMostrarBloqueio('contratos.editar')) return; adicionarParteContrato('${con.id}')"><svg data-lucide="plus"></svg>Adicionar parte</button>
 

@@ -1,6 +1,11 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.58.0 · 22/12/2026
+   Versão: 1.59.0 · 22/12/2026
+
+   v1.59.0 (22/12/2026, sessão 20261222-2205-e5c-agenda, demanda e1736e90, E5c) — AGENDA no celular: título que alterna Semana ⇄ Mês
+        (.rz-ag-titulo), faixa da semana com o dia escolhido em círculo, "Dia todo" em blocos com a borda do ramo (.rz-ag-todo,
+        .rz-ag-bloco, atrasado .rz-ag-atr) e a linha do tempo por hora com o traço da hora atual (.rz-ag-tempo, .rz-ag-hl,
+        .rz-ag-agora). Versão anterior: 1.58.0
 
    v1.58.0 (22/12/2026, sessão 20261222-2140-e5b-ficha-contrato, demanda e1736e90, E5b) — FICHA DO CONTRATO: etiqueta do índice
         (.rz-reaj-tag), curva do índice (.rz-reaj-curva, .rz-reaj-eixo), avatar de iniciais (.rz-av-ini) e etiqueta de papel
@@ -2821,3 +2826,31 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 .rz-papel{flex:none;align-self:center;padding:2px 9px;border-radius:var(--r-pill,99px);font-size:var(--fs-min);font-weight:600;background:color-mix(in srgb,var(--ramo-cor-imoveis) 14%,#fff);color:var(--ramo-cor-imoveis)}
 .rz-papel.rz-papel-fiador{background:color-mix(in srgb,var(--ramo-cor-familia) 14%,#fff);color:var(--ramo-cor-familia)}
 .rz-reaj-info{margin-left:auto;width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--muted);cursor:pointer}
+
+/* v1.59.0 (E5c, dem e1736e90) — Agenda no visual novo (celular) */
+.rz-ag-titulo{background:none;border:0;padding:0 4px;font:inherit;color:inherit;cursor:pointer}
+.rz-ag-titulo svg{width:16px;height:16px;color:var(--muted)}
+.rz-ag-grade .rz-ag-cel{background:none;min-height:56px}
+.rz-ag-grade .rz-ag-cel b{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-card)}
+.rz-ag-grade .rz-ag-cel.rz-on{background:none}
+.rz-ag-grade .rz-ag-cel.rz-on b{background:var(--ramo-hdr,var(--pine));color:#fff}
+.rz-ag-grade .rz-ag-cel.rz-on small{color:var(--muted)}
+.rz-ag-grade .rz-ag-cel.rz-on .rz-ag-pts i{box-shadow:none}
+.rz-ag-diacard{padding:12px}
+.rz-ag-todo{margin-bottom:6px}
+.rz-ag-todo > small{display:block;font-size:var(--fs-sec);font-weight:600;color:var(--muted);margin:0 0 6px}
+.rz-ag-bloco{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer;border:0;border-left:4px solid var(--c);border-radius:8px;padding:7px 10px;margin-bottom:6px;background:color-mix(in srgb,var(--c) 12%,#fff);overflow:hidden}
+.rz-ag-bloco > svg{width:16px;height:16px;flex:none;color:var(--c)}
+.rz-ag-bl-tx{flex:1;min-width:0}
+.rz-ag-bl-tx b{display:block;font-size:var(--fs-corpo);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rz-ag-bl-tx small{display:block;font-size:var(--fs-sec);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rz-ag-bl-v{flex:none;font-size:var(--fs-corpo);font-weight:600}
+.rz-ag-bloco.rz-ag-atr{--c:var(--danger);background:var(--danger-bg)}
+.rz-ag-bloco.rz-ag-atr small{color:var(--danger)}
+.rz-ag-bloco.rz-ag-aguard{background:var(--card);border:1.5px dashed var(--c);border-left:4px solid var(--c)}
+.rz-ag-tempo{position:relative;margin-top:14px}
+.rz-ag-hl{position:absolute;left:0;right:0;height:0;border-top:1px solid var(--line)}
+.rz-ag-hl small{position:absolute;left:0;top:-8px;width:42px;background:var(--card);font-size:var(--fs-sec);color:var(--muted)}
+.rz-ag-tempo .rz-ag-bloco{margin:0;align-items:flex-start}
+.rz-ag-agora{position:absolute;left:44px;right:0;height:2px;background:var(--danger);z-index:2}
+.rz-ag-agora::before{content:'';position:absolute;left:-4px;top:-3.5px;width:9px;height:9px;border-radius:50%;background:var(--danger)}

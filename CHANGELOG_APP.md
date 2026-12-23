@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.60) — E5a.
+------------------------------------------------------------------
+Versões anteriores (v1.499.59 … v1.499.59): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.59) — Relatórios › Investimentos › Projeção de equilíbrio; aviso de códigos no Informe para o IR (relatorios-executivos.js 1.38.0, relatorio-projecao-equilibrio.js 1.0.0, relatorio-informe-ir.js 1.1.0).
 ------------------------------------------------------------------
 Versões anteriores (v1.499.58 … v1.499.58): CHANGELOG_APP.md, na raiz do
