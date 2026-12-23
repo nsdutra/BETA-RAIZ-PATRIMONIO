@@ -1,6 +1,14 @@
 // ============================================================================
 // relatorio-projecao-equilibrio.js — Raiz Patrimônio · relatório "Projeção de equilíbrio" (ramo Investimentos)
-// Versão: 1.2.0 · 22/12/2026
+// Versão: 1.3.0 · 22/12/2026
+//
+// v1.3.0 (22/12/2026, sessão 20261222-2205-aposentadoria-p4b-4, demanda 99d623d6; pedido do Nicola 22/12 22:00: "mostrar qual valor mensal
+//   poderia zerar o patrimônio… se este valor é bruto e o líquido pós custos… como seria um mês de custos previstos pós aposentadoria…
+//   quanto sobraria pra outros gastos") — o número central passa a ser a MENSALIDADE BRUTA FIXA que zera o patrimônio no fim (rendaTotal:
+//   tudo o que se tira por mês, já pagando as crianças); página "Virar mensalidade" abre com "Um mês depois da meta": bruta − IR estimado
+//   sobre o rendimento = líquida − custo de vida previsto − crianças = sobra para outros gastos, em até 3 momentos (na meta, no pico das
+//   crianças, depois das crianças), com barra visual de cada mês; parâmetro novo no Ajustar "IR sobre o rendimento dos investimentos (%)"
+//   (padrão 15); KPI e manchete do Resumo usam a mensalidade bruta e a sobra. Versão anterior: 1.2.0
 //
 // v1.2.0 (22/12/2026, sessão 20261222-2150-aposentadoria-p4b-3, demanda 99d623d6; pedido do Nicola 22/12 21:46: "como é que eu vejo que o
 //   FGTS, o meu patrimônio de investimento, mais as minhas aposentadorias, viram mensalidade?") — página nova "Virar mensalidade" logo após
@@ -20,7 +28,7 @@
 //   páginas a partir de fn_relatorio_projecao_equilibrio, dentro da moldura do relatorios-executivos.js, e o painel "Ajustar" (nada é
 //   gravado). O motor ano a ano (do protótipo) mora aqui e só aqui: tela e PDF leem o mesmo resultado (REL-02).
 // ============================================================================
-export const VERSAO = '1.2.0';
+export const VERSAO = '1.3.0';
 
 const CORES = { c: '#9aa9a2', b: '#1e3a32', o: '#3f8163' };
 const CSS = `
@@ -75,7 +83,7 @@ export function parametrosPadrao(d) {
         salBruto: tr.reduce((t, x) => t + n0(x.sal_bruto), 0), salLiq: tr.reduce((t, x) => t + (n0(x.sal_liq) || n0(x.sal_bruto) * 0.7), 0), salCresc: 0,
         bonusSal: n0(tit.bonus_sal), bonusFator: vazio(tit.bonus_fator) ? 100 : n0(tit.bonus_fator), bonusDesc: 27.5,
         cv, alvo: cv, aluguel: Math.round(n0(d.aluguel_mensal)), livre: Math.round(n0(d.livre)),
-        rCons: 2, rBase: 4, rOtim: 6,
+        rCons: 2, rBase: 4, rOtim: 6, irRend: 15,
         criacao: Math.round(n0(d.filhos_extra_mensal) / Math.max(kids.length, 1)),
         infantil: Math.round(escMed), fundamental: Math.round(escMed), medio: Math.round(escMed * 1.2), faculdade: 6000, facIni: 18, escInfl: 2,
         kids, planos, extras: []
@@ -97,7 +105,6 @@ export function simular(P, r, alvoOverride) {
         const salario = work ? P.salLiq * 13 * fs : 0;
         const bonus = work ? P.salBruto * fs * P.bonusSal * (P.bonusFator / 100) * (1 - P.bonusDesc / 100) : 0;
         const alug = P.aluguel * 12;
-        const vida = (work ? +P.cv : (alvoOverride ?? +P.alvo)) * 12;
         let kids = 0;
         P.kids.forEach(k => {
             const ka = y - +String(k.nasc).slice(0, 4); if (ka < 0 || ka > +k.fim) return;
@@ -105,6 +112,8 @@ export function simular(P, r, alvoOverride) {
             if (ka === +P.facIni) marcos.push(k.nome + ' começa a faculdade');
             if (ka === +k.fim) marcos.push('último ano de custo de ' + k.nome);
         });
+        // v1.3.0 — alvoOverride {total: W}: após a meta tira-se W por mês fixo, que paga também as crianças
+        const vida = work ? +P.cv * 12 : (alvoOverride && typeof alvoOverride === 'object' ? alvoOverride.total * 12 - kids : (alvoOverride ?? +P.alvo) * 12);
         let ext = 0; P.extras.forEach(e => { if (+e.ano === y) { ext += +e.valor; marcos.push(e.desc || 'gasto extra'); } });
         let aportes = 0, liberado = 0, rendPrev = 0;
         pl.forEach(p => {
@@ -125,6 +134,26 @@ export function simular(P, r, alvoOverride) {
     return rows;
 }
 const ruptura = rows => { const x = rows.find(z => z.pool < 0); return x ? x.age : null; };
+function rendaTotal(P, r) { let lo = 0, hi = 400000; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; (ruptura(simular(P, r, { total: m })) === null) ? lo = m : hi = m; } return lo; }
+const irRendPct = P => vazio(P.irRend) ? 15 : n0(P.irRend);
+// v1.3.0 — um mês após a meta, retirando W fixo: bruto − IR estimado = líquido − custo de vida − crianças = sobra
+function mesTipico(x, W, P) {
+    const ir = Math.max(0, x.rendLivre) * irRendPct(P) / 100 / 12, liq = W - ir, vida = +P.alvo, kids = x.kids / 12;
+    return { age: x.age, y: x.y, bruto: W, ir, liq, vida, kids, sobra: liq - vida - kids };
+}
+function svgMes(meses, H) {
+    const W = 820, rowH = 56, L = 150, R = 20, Hh = meses.length * rowH + 30, max = Math.max(...meses.map(m => m.bruto), 1), K = v => (W - L - R) * Math.max(v, 0) / max;
+    const PART = [['ir', 'IR estimado', '#9aa5a1'], ['vida', 'Custo de vida', '#c1463a'], ['kids', 'Crianças', '#e08a5a'], ['sobra', 'Sobra', '#3f8163']];
+    let s = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Como a mensalidade bruta se divide em um mês">`;
+    meses.forEach((m, i) => {
+        const y = i * rowH + 8; let x = L;
+        s += `<text x="${L - 10}" y="${y + 20}" font-size="12.5" text-anchor="end" fill="#17211e">${H.esc(m.rot)}</text><text x="${L - 10}" y="${y + 36}" font-size="11" text-anchor="end" fill="#6f7a76">${m.y} · ${m.age} anos</text>`;
+        PART.forEach(([k, , cor]) => { const w = K(m[k]); if (w <= 0) return; s += `<rect x="${x}" y="${y + 6}" width="${w}" height="28" fill="${cor}"/>`; if (w > 54) s += `<text x="${x + w / 2}" y="${y + 25}" font-size="11" text-anchor="middle" fill="#fff">${H.esc(H.compacto(m[k]))}</text>`; x += w; });
+        if (m.sobra < 0) s += `<text x="${x + 6}" y="${y + 25}" font-size="11" fill="#c1463a">falta ${H.esc(H.compacto(-m.sobra))}</text>`;
+    });
+    s += `<g transform="translate(${L},${Hh - 14})">${PART.map(([, n, c], i) => `<rect x="${i * 150}" y="-9" width="10" height="10" fill="${c}"/><text x="${i * 150 + 15}" y="0" font-size="11" fill="#6f7a76">${n}</text>`).join('')}</g>`;
+    return s + '</svg>';
+}
 function rendaPossivel(P, r) { let lo = 0, hi = 300000; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; (ruptura(simular(P, r, m)) === null) ? lo = m : hi = m; } return lo; }
 
 function eixoY(min, max) {
@@ -230,13 +259,18 @@ export function montarProjecao(d, H) {
     const B = simular(P, P.rBase / 100), C = simular(P, P.rCons / 100), O = simular(P, P.rOtim / 100);
     if (!B.length) return { cfg, linhas3: [cfg.nome, nome, ''], paginas: [['<div class="peq"><div class="acao">Sem anos para simular</div></div>', ['Resumo']]] };
     const rup = { c: ruptura(C), b: ruptura(B), o: ruptura(O) };
-    const possivel = rendaPossivel(P, P.rBase / 100), dif = possivel - P.alvo;
+    const possivel = rendaPossivel(P, P.rBase / 100);
+    // v1.3.0 — mensalidade bruta fixa que zera no fim, e a sobra de um mês típico sem crianças (ou na meta)
+    const Wm = rendaTotal(P, P.rBase / 100);
+    const M = simular(P, P.rBase / 100, { total: Wm });
+    const mDepois = M.filter(x => !x.work);
+    const mRef = mDepois.length ? mesTipico(mDepois.find(x => x.kids === 0) || mDepois[0], Wm, P) : null;
     const naMeta = B.find(x => x.age === +P.meta) || B[0];
     const ultTrab = [...B].reverse().find(x => x.work) || B[0];
     const pico = B.reduce((m, x) => x.kids > m.kids ? x : m, B[0]);
     const pior = B.reduce((m, x) => x.saldo < m.saldo ? x : m, B[0]);
     const manchete = rup.b === null
-        ? (dif >= 0 ? `No cenário base, o patrimônio sustenta ${H.compacto(P.alvo)}/mês até os ${P.fim} anos, com folga de ${H.compacto(dif)}/mês`
+        ? (mRef && mRef.sobra >= 0 ? `No cenário base, dá para tirar ${H.compacto(Wm)}/mês (bruto) dos ${P.meta} aos ${P.fim}; pagos IR, custo de vida e crianças, sobram ${H.compacto(mRef.sobra)}/mês para outros gastos`
                     : `No cenário base, o patrimônio chega aos ${P.fim} anos, mas a folga é pequena`)
         : `No cenário base, o dinheiro acaba aos ${rup.b} anos; para chegar aos ${P.fim}, a renda cabe em ${H.compacto(possivel)}/mês`;
     const cenTxt = (rup.c === null && rup.o === null && rup.b === null) ? `Os três cenários chegam aos ${P.fim} anos.`
@@ -265,27 +299,43 @@ export function montarProjecao(d, H) {
       <tr class="meta"><td>Sobra (ou falta) por ano</td><td class="n">${H.tab(media(antes, 'saldo'))}</td><td class="n">${H.tab(media(depois, 'saldo'))}</td></tr>
       </tbody></table></div>
       ${libTot > 0 ? `<p class="mut">Previdência e FGTS não entram como renda do ano: quando liberam (aos ${anoLib.age}), ${H.compacto(libTot)} já sem o IR estimado vão para os investimentos e passam a render.</p>` : ''}</div>`;
-    // v1.2.0 — página "Virar mensalidade"
-    const M = simular(P, P.rBase / 100, possivel);
+    // v1.2.0 — página "Virar mensalidade"; v1.3.0 — W = mensalidade bruta fixa que zera no fim
     const ultM = [...M].reverse().find(x => x.work) || M[0];
     const partes = [{ nome: 'Investimentos livres', v: Math.max(ultM.pool, 0) }, ...P.planos.map((p, i) => ({ nome: p.nome, v: (ultM.planBals[i] || 0) * (1 - n0(p.ir) / 100), lib: +p.lib }))].filter(x => x.v > 0);
     const totPartes = partes.reduce((t, x) => t + x.v, 0) || 1;
-    const filhosDepois = media(M.filter(x => !x.work), 'kids') / 12;
     const fimAlvo = B[B.length - 1];
-    const seriesM = [{ nome: `${H.compacto(P.alvo)}/mês: termina com`, rows: B, cor: '#3f8163', w: 2.4 }, { nome: `${H.compacto(possivel)}/mês: termina com`, rows: M, cor: '#b7791f', w: 2.4 }];
-    const mDepois = M.filter(x => !x.work), m0 = mDepois[0], pctRend = m0 ? Math.round(100 * Math.min(1, Math.max(0, m0.rendLivre) / Math.max(1, m0.vida + m0.kids + Math.max(m0.ext, 0)))) : 0, cada5 = mDepois.filter(x => x.age % 5 === 0 || x === mDepois[0] || x === mDepois[mDepois.length - 1]);
+    const seriesM = [{ nome: `${H.compacto(P.alvo)}/mês + crianças: termina com`, rows: B, cor: '#3f8163', w: 2.4 }, { nome: `${H.compacto(Wm)}/mês fixo: termina com`, rows: M, cor: '#b7791f', w: 2.4 }];
+    const m0 = mDepois[0], pctRend = m0 ? Math.round(100 * Math.min(1, Math.max(0, m0.rendLivre) / Math.max(1, m0.vida + m0.kids + Math.max(m0.ext, 0)))) : 0, cada5 = mDepois.filter(x => x.age % 5 === 0 || x === mDepois[0] || x === mDepois[mDepois.length - 1]);
+    const mm = [];
+    if (mDepois.length) {
+        mm.push({ ...mesTipico(mDepois[0], Wm, P), rot: 'Na meta' });
+        const pk = mDepois.reduce((a, x) => x.kids > a.kids ? x : a, mDepois[0]);
+        if (pk.kids > 0 && pk !== mDepois[0]) mm.push({ ...mesTipico(pk, Wm, P), rot: 'Pico das crianças' });
+        const sk = mDepois.find(x => x.kids === 0 && x.age > pk.age) || (pk.kids === 0 ? null : null);
+        if (sk && sk !== mDepois[0]) mm.push({ ...mesTipico(sk, Wm, P), rot: 'Sem crianças' });
+    }
+    const linMes = (rot, k, sinal, forte) => `<tr${forte ? ' class="meta"' : ''}><td class="w">${rot}</td>${mm.map(m => `<td class="n">${Math.abs(m[k]) < 0.5 ? '—' : sinal + H.tab(Math.abs(m[k]))}</td>`).join('')}</tr>`;
+    const sobraRef = mm[mm.length - 1];
     const pMens = `<div class="peq">
-      ${H.secao(`Na meta, o patrimônio vira até ${H.compacto(possivel)} por mês`, `Valor de cada parte aos ${ultM.age} anos (fim do último ano de trabalho), já sem o IR estimado, e quanto dela vira mensalidade se for gasta até os ${P.fim} · cenário base · R$ de hoje`)}
+      <div class="acao">Para zerar o patrimônio aos ${P.fim}, dá para tirar ${H.compacto(Wm)} por mês (bruto), todo mês, a partir dos ${P.meta}</div>
+      <p class="mut">"Bruto" é tudo o que sai dos investimentos, da previdência e do FGTS${n0(P.aluguel) ? ' (mais os aluguéis)' : ''} no mês. Daí saem o IR estimado sobre o rendimento (${H.nf(irRendPct(P), 1)}%), o custo de vida previsto (${H.compacto(P.alvo)}/mês) e as crianças; o que fica é a sobra para outros gastos.</p>
+      ${mm.length ? `${H.figura('Um mês depois da meta: para onde vai a mensalidade', 'Mensalidade bruta dividida em IR, custo de vida, crianças e sobra · cenário base · R$ de hoje', svgMes(mm, H), fonte)}
+      <div class="tw"><table><thead><tr><th class="w">Um mês</th>${mm.map(m => `<th class="n">${H.esc(m.rot)}<br><span class="mut">${m.age} anos</span></th>`).join('')}</tr></thead><tbody>
+      ${linMes('Mensalidade bruta', 'bruto', '')}${linMes('− IR estimado sobre o rendimento', 'ir', '−')}${linMes('= Mensalidade líquida', 'liq', '', true)}
+      ${linMes('− Custo de vida previsto', 'vida', '−')}${linMes('− Crianças (escola, faculdade, criação)', 'kids', '−')}
+      <tr class="meta"><td>= Sobra para outros gastos</td>${mm.map(m => `<td class="n">${m.sobra < 0 ? '−' : ''}${H.tab(Math.abs(m.sobra))}</td>`).join('')}</tr>
+      </tbody></table></div>` : ''}
+      ${H.secao(`De onde vêm os ${H.compacto(Wm)} por mês`, `Valor de cada parte aos ${ultM.age} anos (fim do último ano de trabalho), já sem o IR estimado, e quanto dela vira mensalidade se for gasta até os ${P.fim} · cenário base · R$ de hoje`)}
       <div class="tw"><table><thead><tr><th class="w">Parte do patrimônio</th><th class="n">Vale na meta</th><th class="n">Vira por mês</th></tr></thead><tbody>
-      ${partes.map(x => `<tr><td class="w">${H.esc(x.nome)}${x.lib && x.lib > +P.meta ? ` <span class="mut">(libera aos ${x.lib})</span>` : ''}</td><td class="n">${H.tab(x.v)}</td><td class="n">${H.tab(possivel * x.v / totPartes)}</td></tr>`).join('')}
-      <tr class="meta"><td>Total</td><td class="n">${H.tab(totPartes)}</td><td class="n">${H.tab(possivel)}</td></tr>
+      ${partes.map(x => `<tr><td class="w">${H.esc(x.nome)}${x.lib && x.lib > +P.meta ? ` <span class="mut">(libera aos ${x.lib})</span>` : ''}</td><td class="n">${H.tab(x.v)}</td><td class="n">${H.tab(Wm * x.v / totPartes)}</td></tr>`).join('')}
+      <tr class="meta"><td>Total</td><td class="n">${H.tab(totPartes)}</td><td class="n">${H.tab(Wm)}</td></tr>
       </tbody></table></div>
-      <p class="mut">A mensalidade de cada parte é proporcional ao que ela vale na meta. Ela já inclui o rendimento que o dinheiro continua dando enquanto é gasto${filhosDepois > 0 ? `, e os custos das crianças depois da meta (cerca de ${H.compacto(filhosDepois)}/mês em média) são pagos à parte, fora dela` : ''}${n0(P.aluguel) ? '; os aluguéis somam por fora' : ''}.</p>
-      ${H.figura(`Gastando ${H.compacto(P.alvo)}/mês, o patrimônio cresce; gastando ${H.compacto(possivel)}/mês, ele acaba aos ${P.fim}`, 'Patrimônio financeiro por idade nos dois jeitos de gastar · cenário base · R$ de hoje', svgLinhas(seriesM, +P.meta, H, 250), fonte).replace('</svg>', '</svg>' + `<div class="leg">${seriesM.map(x => `<span><i style="background:${x.cor}"></i>Gastando ${x.nome.replace(': termina com', '')}</span>`).join('')}</div>`)}
-      <p class="mut">Com ${H.compacto(P.alvo)}/mês você gasta só uma parte do que os investimentos rendem; o resto volta a ser investido, e por isso o patrimônio chega aos ${P.fim} com ${H.compacto(fimAlvo.total)}. Para usar tudo até os ${P.fim}, a mensalidade seria ${H.compacto(possivel)}.</p>
-      ${H.figura(`Gastando ${H.compacto(possivel)}/mês: no começo ${pctRend}% do gasto vem do rendimento; com o tempo, cada vez mais do patrimônio guardado`, 'Gasto de cada ano após a meta (mensalidade + crianças) e de onde ele sai · R$ de hoje', svgMensalidade(mDepois, H), fonte).replace('</svg>', '</svg>' + `<div class="leg"><span><i style="background:#7fb89a;height:8px"></i>Rendimento do ano</span><span><i style="background:#b7791f;height:8px"></i>Patrimônio guardado</span>${n0(P.aluguel) ? '<span><i style="background:#6b857a;height:8px"></i>Aluguéis</span>' : ''}</div>`)}
-      ${H.secao(`Gastando ${H.compacto(possivel)}/mês`, 'A cada 5 anos · R$ de hoje')}
-      <div class="tw"><table><thead><tr><th>Idade</th><th class="n">Gasto no ano</th><th class="n">Rendimento</th><th class="n">Tirado do patrimônio</th><th class="n">Patrimônio no fim do ano</th></tr></thead><tbody>
+      <p class="mut">A mensalidade de cada parte é proporcional ao que ela vale na meta e já inclui o rendimento que o dinheiro continua dando enquanto é gasto${n0(P.aluguel) ? '; os aluguéis somam por fora' : ''}.</p>
+      ${H.figura(`Gastando só o custo de vida e as crianças, o patrimônio cresce; tirando ${H.compacto(Wm)}/mês, ele acaba aos ${P.fim}`, 'Patrimônio financeiro por idade nos dois jeitos de gastar · cenário base · R$ de hoje', svgLinhas(seriesM, +P.meta, H, 250), fonte).replace('</svg>', '</svg>' + `<div class="leg">${seriesM.map(x => `<span><i style="background:${x.cor}"></i>Gastando ${x.nome.replace(': termina com', '')}</span>`).join('')}</div>`)}
+      <p class="mut">Gastando ${H.compacto(P.alvo)}/mês mais as crianças, você usa só parte do que os investimentos rendem; o resto volta a ser investido, e o patrimônio chega aos ${P.fim} com ${H.compacto(fimAlvo.total)}. A sobra mostrada acima é exatamente esse dinheiro que poderia ser gasto.</p>
+      ${H.figura(`Tirando ${H.compacto(Wm)}/mês: no começo ${pctRend}% do gasto vem do rendimento; com o tempo, cada vez mais do patrimônio guardado`, 'Total tirado em cada ano após a meta e de onde ele sai · R$ de hoje', svgMensalidade(mDepois, H), fonte).replace('</svg>', '</svg>' + `<div class="leg"><span><i style="background:#7fb89a;height:8px"></i>Rendimento do ano</span><span><i style="background:#b7791f;height:8px"></i>Patrimônio guardado</span>${n0(P.aluguel) ? '<span><i style="background:#6b857a;height:8px"></i>Aluguéis</span>' : ''}</div>`)}
+      ${H.secao(`Tirando ${H.compacto(Wm)}/mês`, 'A cada 5 anos · R$ de hoje')}
+      <div class="tw"><table><thead><tr><th>Idade</th><th class="n">Tirado no ano</th><th class="n">Rendimento</th><th class="n">Tirado do patrimônio</th><th class="n">Patrimônio no fim do ano</th></tr></thead><tbody>
       ${cada5.map(x => { const gasto = x.vida + x.kids + Math.max(x.ext, 0); return `<tr><td>${x.age}</td><td class="n">${H.tab(gasto)}</td><td class="n">${H.tab(x.rendLivre)}</td><td class="n">${H.tab(Math.max(0, gasto - x.rendLivre - x.alug))}</td><td class="n">${H.tab(x.total)}</td></tr>`; }).join('')}
       </tbody></table></div></div>`;
     const series = [{ nome: 'Conservador', rows: C, cor: CORES.c, w: 1.4, dash: true }, { nome: 'Base', rows: B, cor: CORES.b, w: 2.4 }, { nome: 'Otimista', rows: O, cor: CORES.o, w: 1.4, dash: true }];
@@ -297,7 +347,7 @@ export function montarProjecao(d, H) {
       <div class="kpis">
         ${H.kpi('Patrimônio na meta', H.compacto(naMeta.total), `aos ${P.meta}, cenário base`)}
         ${H.kpi('Sustenta até', rup.b === null ? P.fim + '+ anos' : rup.b + ' anos', `com renda de ${H.compacto(P.alvo)}/mês`, rup.b === null ? 'pos' : 'neg')}
-        ${H.kpi('Renda possível após a meta', H.compacto(possivel), `${dif >= 0 ? '+' : '−'}${H.compacto(Math.abs(dif))} contra o alvo`, dif >= 0 ? 'pos' : 'neg')}
+        ${H.kpi(`Mensalidade que zera aos ${P.fim}`, H.compacto(Wm), mRef ? `bruta · sobram ${H.compacto(mRef.sobra)}/mês após custos` : 'bruta', mRef && mRef.sobra >= 0 ? 'pos' : 'neg')}
         ${H.kpi('Hoje', H.compacto(n0(P.livre) + P.planos.reduce((t, p) => t + n0(p.saldo), 0)), `${idadeEm(P.nasc)} anos · livres + previdência`)}
       </div>
       ${H.figura(manchete.split(';')[0], 'Patrimônio financeiro por idade · três cenários de rentabilidade real · R$ de hoje', svgLinhas(series, +P.meta, H), fonte).replace('</svg>', '</svg>' + leg)}
@@ -331,6 +381,7 @@ export function montarProjecao(d, H) {
         <p><b>Família</b>: rendas, previdência e investimentos ${d.conjuge ? `de ${H.esc(primeiro(nome))} e ${H.esc(primeiro(d.conjuge.nome))} ` : ''}num fluxo só; as idades são as do titular. O salário de todos para na meta do titular (ajuste em Ajustar).</p>
         <p><b>Salário</b>: líquido do último holerite × 13 por ano enquanto trabalha. <b>Bônus</b>: ${H.nf(P.bonusSal, 1)} salários × ${H.nf(P.bonusFator, 0)}% de resultado, menos ${H.nf(P.bonusDesc, 1)}% de desconto.</p>
         <p><b>Custo de vida</b>: até a meta, ${H.brl(P.cv)}/mês (média das saídas pessoais de ${H.qtdTxt(n0(d.custo_vida_meses), 'mês', 'meses')} com dados, sem escola, filhos e holerite); depois da meta, a renda-alvo de ${H.brl(P.alvo)}/mês.</p>
+        <p><b>Mensalidade que zera</b>: valor fixo por mês, a partir da meta, que deixa o patrimônio em zero aos ${P.fim} no cenário base. É <b>bruta</b>: dela saem o IR estimado (${H.nf(irRendPct(P), 1)}% sobre o rendimento do ano dos investimentos, simplificado — o IR real incide sobre o ganho nominal e depende do produto), o custo de vida previsto e as crianças; o que fica é a sobra para outros gastos. Previdência e FGTS já entram sem o IR deles.</p>
         <p><b>Crianças</b>: por fase — infantil até 5 anos, fundamental de 6 a 14, médio de 15 a 17, faculdade dos ${P.facIni} até o fim do custo de cada uma — mais ${H.brl(P.criacao)}/mês de criação.</p>
         <p><b>Previdência e FGTS</b>: crescem com as contribuições enquanto há trabalho e são liberados na idade informada, já sem o IR estimado; a partir daí entram nos investimentos livres. Contribuição que "sai do caixa" conta como saída. FGTS depende de condição legal para o saque.</p>
         <p><b>Imóveis</b>: entram só pelos aluguéis (${H.brl(P.aluguel)}/mês); uma venda prevista entra como gasto extra negativo.</p>
@@ -365,11 +416,11 @@ export function abrirAjuste(d, atual, aoAplicar, H) {
         <div class="rz-f"><label>Valor (− = entra)</label><input data-l="extras" data-i="${i}" data-c="valor" type="number" step="any" value="${e.valor}"></div></div>`).join('');
     const corpo = () => `
         <div class="rz-group">Pessoa e meta</div>
-        <div class="g2">${f('nasc', 'Nascimento', 'date')}${f('meta', 'Idade da meta')}${f('fim', 'Simular até a idade')}${f('alvo', 'Renda-alvo após a meta (R$/mês)')}</div>
+        <div class="g2">${f('nasc', 'Nascimento', 'date')}${f('meta', 'Idade da meta')}${f('fim', 'Simular até a idade')}${f('alvo', 'Custo de vida após a meta (R$/mês)')}</div>
         <div class="rz-group">Trabalho (família)</div>
         <div class="g2">${f('salLiq', 'Salário líquido (R$/mês)')}${f('salBruto', 'Salário bruto (R$/mês)')}${f('bonusSal', 'Bônus: salários por ano')}${f('bonusFator', 'Fator de resultado (%)')}${f('bonusDesc', 'Desconto do bônus (%)')}${f('salCresc', 'Crescimento real (% a.a.)')}</div>
         <div class="rz-group">Vida e investimentos</div>
-        <div class="g2">${f('cv', 'Custo de vida até a meta (R$/mês)')}${f('aluguel', 'Aluguéis líquidos (R$/mês)')}${f('livre', 'Investimentos livres hoje (R$)')}</div>
+        <div class="g2">${f('cv', 'Custo de vida até a meta (R$/mês)')}${f('aluguel', 'Aluguéis líquidos (R$/mês)')}${f('livre', 'Investimentos livres hoje (R$)')}${f('irRend', 'IR sobre o rendimento dos investimentos (%)')}</div>
         <div class="rz-group">Cenários · rentabilidade real % ao ano</div>
         <div class="g3">${f('rCons', 'Conservador')}${f('rBase', 'Base')}${f('rOtim', 'Otimista')}</div>
         <div class="rz-group">Crianças · custo mensal por fase (R$ de hoje)</div>
