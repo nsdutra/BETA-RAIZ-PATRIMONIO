@@ -1,6 +1,13 @@
 // ============================================================================
 // relatorio-projecao-equilibrio.js — Raiz Patrimônio · relatório "Projeção de equilíbrio" (ramo Investimentos)
-// Versão: 1.1.0 · 22/12/2026
+// Versão: 1.2.0 · 22/12/2026
+//
+// v1.2.0 (22/12/2026, sessão 20261222-2150-aposentadoria-p4b-3, demanda 99d623d6; pedido do Nicola 22/12 21:46: "como é que eu vejo que o
+//   FGTS, o meu patrimônio de investimento, mais as minhas aposentadorias, viram mensalidade?") — página nova "Virar mensalidade" logo após
+//   o Resumo: (1) quanto cada parte (investimentos livres, cada previdência, FGTS) vale na meta já sem IR e quanto vira por mês se for gasta
+//   até o fim; (2) gráfico com dois caminhos — gastando a renda-alvo (o patrimônio cresce, porque só se gasta parte do rendimento) e gastando
+//   a renda possível (o patrimônio é consumido até zerar no fim); (3) colunas de cada ano após a meta mostrando quanto da mensalidade vem do
+//   rendimento e quanto vem do patrimônio guardado; (4) tabela a cada 5 anos. Versão anterior: 1.1.0
 //
 // v1.1.0 (22/12/2026, sessão 20261222-2140-aposentadoria-p4b-2, demanda 99d623d6; pedido do Nicola 22/12 21:36: "nos 55 anos parece que eu
 //   continuo recebendo salário… incluir um gráfico… o que continua entrando, o que continua saindo") — página nova "Entradas e saídas":
@@ -13,7 +20,7 @@
 //   páginas a partir de fn_relatorio_projecao_equilibrio, dentro da moldura do relatorios-executivos.js, e o painel "Ajustar" (nada é
 //   gravado). O motor ano a ano (do protótipo) mora aqui e só aqui: tela e PDF leem o mesmo resultado (REL-02).
 // ============================================================================
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 
 const CORES = { c: '#9aa9a2', b: '#1e3a32', o: '#3f8163' };
 const CSS = `
@@ -127,8 +134,8 @@ function eixoY(min, max) {
     for (let v = a; v <= b + step / 2; v += step) t.push(v);
     return { a, b, t };
 }
-function svgLinhas(series, metaAge, H) {
-    const W = 820, Hh = 300, L = 64, R = 104, T = 14, B = 30;
+function svgLinhas(series, metaAge, H, R = 104) {
+    const W = 820, Hh = 300, L = 64, T = 14, B = 30;
     const all = series.flatMap(s => s.rows.map(x => x.total));
     const ys = eixoY(Math.min(0, ...all), Math.max(...all));
     const ages = series[0].rows.map(x => x.age), a0 = ages[0], a1 = ages[ages.length - 1];
@@ -183,6 +190,21 @@ function svgEntradasSaidas(rows, metaAge, H) {
     return s + '</svg>';
 }
 const legES = () => `<div class="leg">${[...TIPOS_E, ...TIPOS_S].map(([, n, c]) => `<span><i style="background:${c};height:8px"></i>${n}</span>`).join('')}<span><i style="background:#1e3a32;height:8px;width:8px;border-radius:4px"></i>previdência ou FGTS liberado</span></div>`;
+
+// v1.2.0 — anos após a meta gastando a renda possível: de onde vem o dinheiro gasto no ano
+function svgMensalidade(rows, H) {
+    const W = 820, Hh = 260, L = 70, R = 10, T = 12, B = 30;
+    const g = rows.map(x => { const gasto = x.vida + x.kids + Math.max(x.ext, 0); const doAlug = Math.min(x.alug, gasto); const doRend = Math.min(Math.max(x.rendLivre, 0), gasto - doAlug); return { age: x.age, doAlug, doRend, doPat: Math.max(0, gasto - doAlug - doRend) }; });
+    const ys = eixoY(0, Math.max(1, ...g.map(x => x.doAlug + x.doRend + x.doPat))), bw = (W - L - R) / g.length, Y = v => T + (ys.b - v) / (ys.b - ys.a) * (Hh - T - B);
+    let s = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="De onde vem o dinheiro gasto em cada ano após a meta">`;
+    ys.t.forEach(v => { s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? '#17211e' : '#e6e3da'}" stroke-width="${v === 0 ? 1 : 0.6}"/><text x="${L - 6}" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="#6f7a76">${H.esc(H.compacto(v))}</text>`; });
+    g.forEach((x, i) => {
+        const x0 = L + i * bw + bw * .12, w = bw * .76; let base = 0;
+        [[x.doAlug, '#6b857a'], [x.doRend, '#7fb89a'], [x.doPat, '#b7791f']].forEach(([v, cor]) => { if (v <= 0) return; s += `<rect x="${x0}" y="${Y(base + v)}" width="${w}" height="${Math.max(0.3, Y(base) - Y(base + v))}" fill="${cor}"/>`; base += v; });
+        if (x.age % 5 === 0) s += `<text x="${x0 + w / 2}" y="${Hh - 10}" font-size="11" text-anchor="middle" fill="#6f7a76">${x.age}</text>`;
+    });
+    return s + '</svg>';
+}
 
 function svgBarras(itens, H) {
     const W = 820, rowH = 34, L = 260, R = 120, Hh = itens.length * rowH + 8, max = Math.max(...itens.map(i => i.v), 1);
@@ -243,6 +265,29 @@ export function montarProjecao(d, H) {
       <tr class="meta"><td>Sobra (ou falta) por ano</td><td class="n">${H.tab(media(antes, 'saldo'))}</td><td class="n">${H.tab(media(depois, 'saldo'))}</td></tr>
       </tbody></table></div>
       ${libTot > 0 ? `<p class="mut">Previdência e FGTS não entram como renda do ano: quando liberam (aos ${anoLib.age}), ${H.compacto(libTot)} já sem o IR estimado vão para os investimentos e passam a render.</p>` : ''}</div>`;
+    // v1.2.0 — página "Virar mensalidade"
+    const M = simular(P, P.rBase / 100, possivel);
+    const ultM = [...M].reverse().find(x => x.work) || M[0];
+    const partes = [{ nome: 'Investimentos livres', v: Math.max(ultM.pool, 0) }, ...P.planos.map((p, i) => ({ nome: p.nome, v: (ultM.planBals[i] || 0) * (1 - n0(p.ir) / 100), lib: +p.lib }))].filter(x => x.v > 0);
+    const totPartes = partes.reduce((t, x) => t + x.v, 0) || 1;
+    const filhosDepois = media(M.filter(x => !x.work), 'kids') / 12;
+    const fimAlvo = B[B.length - 1];
+    const seriesM = [{ nome: `${H.compacto(P.alvo)}/mês: termina com`, rows: B, cor: '#3f8163', w: 2.4 }, { nome: `${H.compacto(possivel)}/mês: termina com`, rows: M, cor: '#b7791f', w: 2.4 }];
+    const mDepois = M.filter(x => !x.work), m0 = mDepois[0], pctRend = m0 ? Math.round(100 * Math.min(1, Math.max(0, m0.rendLivre) / Math.max(1, m0.vida + m0.kids + Math.max(m0.ext, 0)))) : 0, cada5 = mDepois.filter(x => x.age % 5 === 0 || x === mDepois[0] || x === mDepois[mDepois.length - 1]);
+    const pMens = `<div class="peq">
+      ${H.secao(`Na meta, o patrimônio vira até ${H.compacto(possivel)} por mês`, `Valor de cada parte aos ${ultM.age} anos (fim do último ano de trabalho), já sem o IR estimado, e quanto dela vira mensalidade se for gasta até os ${P.fim} · cenário base · R$ de hoje`)}
+      <div class="tw"><table><thead><tr><th class="w">Parte do patrimônio</th><th class="n">Vale na meta</th><th class="n">Vira por mês</th></tr></thead><tbody>
+      ${partes.map(x => `<tr><td class="w">${H.esc(x.nome)}${x.lib && x.lib > +P.meta ? ` <span class="mut">(libera aos ${x.lib})</span>` : ''}</td><td class="n">${H.tab(x.v)}</td><td class="n">${H.tab(possivel * x.v / totPartes)}</td></tr>`).join('')}
+      <tr class="meta"><td>Total</td><td class="n">${H.tab(totPartes)}</td><td class="n">${H.tab(possivel)}</td></tr>
+      </tbody></table></div>
+      <p class="mut">A mensalidade de cada parte é proporcional ao que ela vale na meta. Ela já inclui o rendimento que o dinheiro continua dando enquanto é gasto${filhosDepois > 0 ? `, e os custos das crianças depois da meta (cerca de ${H.compacto(filhosDepois)}/mês em média) são pagos à parte, fora dela` : ''}${n0(P.aluguel) ? '; os aluguéis somam por fora' : ''}.</p>
+      ${H.figura(`Gastando ${H.compacto(P.alvo)}/mês, o patrimônio cresce; gastando ${H.compacto(possivel)}/mês, ele acaba aos ${P.fim}`, 'Patrimônio financeiro por idade nos dois jeitos de gastar · cenário base · R$ de hoje', svgLinhas(seriesM, +P.meta, H, 250), fonte).replace('</svg>', '</svg>' + `<div class="leg">${seriesM.map(x => `<span><i style="background:${x.cor}"></i>Gastando ${x.nome.replace(': termina com', '')}</span>`).join('')}</div>`)}
+      <p class="mut">Com ${H.compacto(P.alvo)}/mês você gasta só uma parte do que os investimentos rendem; o resto volta a ser investido, e por isso o patrimônio chega aos ${P.fim} com ${H.compacto(fimAlvo.total)}. Para usar tudo até os ${P.fim}, a mensalidade seria ${H.compacto(possivel)}.</p>
+      ${H.figura(`Gastando ${H.compacto(possivel)}/mês: no começo ${pctRend}% do gasto vem do rendimento; com o tempo, cada vez mais do patrimônio guardado`, 'Gasto de cada ano após a meta (mensalidade + crianças) e de onde ele sai · R$ de hoje', svgMensalidade(mDepois, H), fonte).replace('</svg>', '</svg>' + `<div class="leg"><span><i style="background:#7fb89a;height:8px"></i>Rendimento do ano</span><span><i style="background:#b7791f;height:8px"></i>Patrimônio guardado</span>${n0(P.aluguel) ? '<span><i style="background:#6b857a;height:8px"></i>Aluguéis</span>' : ''}</div>`)}
+      ${H.secao(`Gastando ${H.compacto(possivel)}/mês`, 'A cada 5 anos · R$ de hoje')}
+      <div class="tw"><table><thead><tr><th>Idade</th><th class="n">Gasto no ano</th><th class="n">Rendimento</th><th class="n">Tirado do patrimônio</th><th class="n">Patrimônio no fim do ano</th></tr></thead><tbody>
+      ${cada5.map(x => { const gasto = x.vida + x.kids + Math.max(x.ext, 0); return `<tr><td>${x.age}</td><td class="n">${H.tab(gasto)}</td><td class="n">${H.tab(x.rendLivre)}</td><td class="n">${H.tab(Math.max(0, gasto - x.rendLivre - x.alug))}</td><td class="n">${H.tab(x.total)}</td></tr>`; }).join('')}
+      </tbody></table></div></div>`;
     const series = [{ nome: 'Conservador', rows: C, cor: CORES.c, w: 1.4, dash: true }, { nome: 'Base', rows: B, cor: CORES.b, w: 2.4 }, { nome: 'Otimista', rows: O, cor: CORES.o, w: 1.4, dash: true }];
     const leg = `<div class="leg">${series.map(s => `<span><i style="background:${s.cor}"></i>${s.nome}</span>`).join('')}</div>`;
     const capa = `<div class="peq">
@@ -295,7 +340,7 @@ export function montarProjecao(d, H) {
     return {
         cfg,
         linhas3: [`${cfg.nome} · ${nome}`, `Meta aos ${P.meta}: ${H.compacto(naMeta.total)} · sustenta até ${rup.b === null ? P.fim + '+' : rup.b} anos (base)`, manchete],
-        paginas: [[capa, ['Resumo']], [pES, ['Entradas e saídas']], [p2, ['Evolução']], [p3, ['Composição']], [det, ['Detalhe']], [notas, ['Notas']]]
+        paginas: [[capa, ['Resumo']], [pMens, ['Virar mensalidade']], [pES, ['Entradas e saídas']], [p2, ['Evolução']], [p3, ['Composição']], [det, ['Detalhe']], [notas, ['Notas']]]
     };
 }
 

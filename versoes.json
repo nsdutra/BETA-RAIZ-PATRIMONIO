@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-23T00:41:30",
+  "gerado_em": "2026-12-23T00:48:25",
   "arquivos": {
-    "index.html": "1.499.62",
+    "index.html": "1.499.63",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.124.0",
@@ -100,7 +100,7 @@
     "js/holerite.js": "1.5.0",
     "js/ferias.js": "1.0.0",
     "js/relatorio-informe-ir.js": "1.1.0",
-    "js/relatorio-projecao-equilibrio.js": "1.1.0",
+    "js/relatorio-projecao-equilibrio.js": "1.2.0",
     "tailwind-raiz.css": "1.0.2",
     "tailwind-raiz.fonte.css": "1.1.0"
   },
@@ -498,8 +498,8 @@
       "funcoes": 4
     },
     "js/relatorio-projecao-equilibrio.js": {
-      "linhas": 367,
-      "funcoes": 13
+      "linhas": 412,
+      "funcoes": 14
     },
     "tailwind-raiz.css": {
       "linhas": 5,
