@@ -1,6 +1,14 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.106.0 · 22/12/2026
+// Versão: 1.107.0 · 23/12/2026
+//
+// v1.107.0 (23/12/2026, sessão 20261223-0830-controles-grupos, demanda e1736e90; teste do Nicola 23/12 08:29: "algumas telas de programa
+// estão diferentes. E ao entrar, os itens estão fora dos grupos") — (1) a placa do cartão e do grupo aberto é uma só para todos: na cor
+// do estado (verde em dia, vinho próximos, vermelho atrasado, cinza sem aviso ou vazio), sem o aro do ramo; (2) no grupo aberto os itens
+// sempre ficam dentro de um bloco com título e ponto (Atrasados · Próximos 30 dias · Depois · Sem aviso · Já passaram), também quando há
+// um bloco só; o item com alertas desligados vai para "Sem aviso" (antes caía em "Depois" com data passada); (3) item sem aviso não conta
+// como "em dia": grupo só com eles diz "sem aviso", grupo vazio diz "nenhum item", e a faixa do bem mostra quantos são, em cinza; (4) programa
+// com viagens ou ciclos: as linhas ganham o título do bloco ("Viagens", "Ciclos") e a data à direita, como os demais. Versão anterior: 1.106.0
 //
 // v1.106.0 (22/12/2026, sessão 20261222-2104-e5a-ficha-ativo, demanda e1736e90; DE_PARA_TELAS_RAIZ v1.5.0 aprovado pelo Nicola
 // 22/12 20:33, etapa E5a) — ITENS DE CONTROLE no visual novo, partindo dos cartões da v1.103.0: faixa do bem inteiro acima dos
@@ -21,17 +29,11 @@
 // — (1) blocos do cartão aberto: Atrasados · Próximos 30 dias · Depois (só futuro, pela data) · Já passaram (no fim); evento sem
 // ocorrência aberta com data passada também é "Passou"; (2) a volta aos cartões é o botão "Todos os grupos" (o "‹" .rz-back fica
 // escondido no Android pela regra de plataforma, e por isso não aparecia). Versão anterior: 1.103.0
-//
-// v1.103.0 (20/12/2026, sessão 20261220-1655-controles-cartoes, demanda 6380d824; PROTOTIPO_AGRUPAMENTO_LISTAS v1.3.0 padrão B → C,
-// de acordo do Nicola 20/12 16:55 "A partir de 4 grupos. Pode fazer") — a aba Controles do bem abre em CARTÕES quando há 4 grupos
-// ou mais (programas, ciclos, categorias e "Concluídos e pausados"): um cartão por grupo, com a quantidade no canto do ícone e uma
-// frase só (N atrasados, N nos próximos 30 dias, em dia). O toque abre a lista do grupo com ‹ para voltar; dentro, os itens vêm
-// por Quando (Atrasados, Próximos 30 dias, Depois), 5 por bloco e "Ver os outros N". Com até 3 grupos fica a lista de antes.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.102.1 … v1.102.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.103.0 … v1.103.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.106.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.107.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -345,6 +347,8 @@ function chipsControlesHtml() {
 const cartaoControlesAberto = new Map();
 function fraseCartaoControles(g) {
     if (g.enc) return ['', 'fora dos alertas'];
+    if (!(g.n ?? g.itens.length)) return ['', 'nenhum item']; // v1.107.0
+    if (g.itens.length && g.itens.every(i => i.alerta_ativo === false)) return ['', 'sem aviso'];
     const st = g.itens.map(statusDoItem);
     const atr = st.filter(s => s[0] === 'bad').length, perto = st.filter(s => s[0] === 'warn' || s[0] === 'run').length;
     if (atr) return ['bad', `${atr} atrasado${atr === 1 ? '' : 's'}`];
@@ -354,23 +358,24 @@ function fraseCartaoControles(g) {
 }
 // v1.106.0 (E5a) — contagem por estado: atrasado (bad), próximos 30 dias (warn/run), em dia (o resto, fora o que já passou)
 function contagemEstados(itens) {
-    const c = { bad: 0, warn: 0, ok: 0 };
-    itens.forEach(i => { if (i.ativo === false) return; const s = statusDoItem(i);
-        if (s[0] === 'bad') c.bad++; else if (s[0] === 'warn' || s[0] === 'run') c.warn++; else if (!(s[0] === 'neu' && s[1] === 'Passou')) c.ok++; });
+    const c = { bad: 0, warn: 0, ok: 0, off: 0 };
+    itens.forEach(i => { if (i.ativo === false) return; if (i.alerta_ativo === false) { c.off++; return; } const s = statusDoItem(i);
+        if (s[0] === 'bad') c.bad++; else if (s[0] === 'warn' || s[0] === 'run') c.warn++; else if (s[0] !== 'neu') c.ok++; }); // v1.107.0 — sem aviso e passou não contam
     return c;
 }
-const faixaEstados = (c, cls) => (c.ok + c.warn + c.bad) ? `<span class="${cls}">${c.ok ? `<i class="rz-ok" style="flex:${c.ok}"></i>` : ''}${c.warn ? `<i class="rz-warn" style="flex:${c.warn}"></i>` : ''}${c.bad ? `<i class="rz-bad" style="flex:${c.bad}"></i>` : ''}</span>` : '';
+const faixaEstados = (c, cls) => (c.ok + c.warn + c.bad + c.off) ? `<span class="${cls}">${c.ok ? `<i class="rz-ok" style="flex:${c.ok}"></i>` : ''}${c.warn ? `<i class="rz-warn" style="flex:${c.warn}"></i>` : ''}${c.bad ? `<i class="rz-bad" style="flex:${c.bad}"></i>` : ''}${c.off ? `<i class="rz-neu" style="flex:${c.off}"></i>` : ''}</span>` : '';
 function blocosQuandoHtml(itens) {
     const lin = (i) => itemResumoHtml(i, true); // v1.106.0 — no cartão aberto, a data à direita no lugar da pílula // v1.103.0 — no cartão aberto as linhas são do primeiro nível (sem o traço de ligação)
     // v1.103.1 — passado nunca fica junto do futuro: Depois é só o que vem depois de 30 dias; o que já passou vai para o fim
     const dataDe = (i) => ((i.cofre_ocorrencias_controle || []).filter(o => o.status_execucao === 'aberto').map(o => o.data_prevista_atual).filter(Boolean).sort()[0])
         || String(i.data_base || i.data_fim || '').slice(0, 10) || '9999-12-31';
     const passou = (i) => { const s = statusDoItem(i); return s[0] === 'neu' && s[1] === 'Passou'; };
+    const semAviso = (i) => i.ativo !== false && i.alerta_ativo === false; // v1.107.0
     const blocos = [['Atrasados', (i, s) => s === 'bad', 1], ['Próximos 30 dias', (i, s) => s === 'warn' || s === 'run', 1],
-        ['Depois', (i, s) => !['bad', 'warn', 'run'].includes(s) && !passou(i), 1], ['Já passaram', (i) => passou(i), -1]];
+        ['Depois', (i, s) => !['bad', 'warn', 'run'].includes(s) && !passou(i) && !semAviso(i), 1], ['Sem aviso', (i) => semAviso(i), 1], ['Já passaram', (i) => passou(i) && !semAviso(i), -1]];
     const usados = blocos.map(([n, f, ord]) => [n, itens.filter(i => f(i, statusDoItem(i)[0])).sort((a, b) => ord * dataDe(a).localeCompare(dataDe(b)))]).filter(([, l]) => l.length);
-    if (usados.length <= 1) return `<div class="rz-ctl-bloco">${linhasComLimite(itens.map(lin), 5, false)}</div>`;
-    const ponto = { 'Atrasados': 'rz-bad', 'Próximos 30 dias': 'rz-warn', 'Depois': '', 'Já passaram': 'rz-neu' };
+    if (!usados.length) return `<div class="rz-ctl-bloco">${linhasComLimite(itens.map(lin), 5, false)}</div>`; // v1.107.0 — com um bloco só, o título fica
+    const ponto = { 'Atrasados': 'rz-bad', 'Próximos 30 dias': 'rz-warn', 'Depois': 'rz-ok', 'Sem aviso': 'rz-neu', 'Já passaram': 'rz-neu' };
     return usados.map(([n, l]) => `<p class="rz-group rz-ctl-quando"><i class="rz-pt-q ${ponto[n] || ''}"></i>${n} <i class="rz-gn">${l.length}</i></p><div class="rz-ctl-bloco">${linhasComLimite(l.map(lin), 5, false)}</div>`).join('');
 }
 function cartoesControlesHtml(grupos, sugeridos) {
@@ -384,23 +389,23 @@ function cartoesControlesHtml(grupos, sugeridos) {
             : String(g.k).startsWith('c:') ? `<button type="button" class="rz-more" data-cat-mais="${escapeHtml(g.k.slice(2))}" data-cat-nome="${escapeHtml(g.nome)}" aria-label="Ações de ${escapeHtml(g.nome)}"><i data-lucide="ellipsis-vertical"></i></button>` : '';
         const n = g.n ?? g.itens.length;
         const corpo = g.enc ? `<div class="rz-ctl-bloco">${linhasComLimite(g.itens.map(i => itemResumoHtml(i)), 5, false)}</div>`
-            : String(g.linhas || '').replace(/ rz-sub-row/g, '') + (g.linhas && !(g.soltos || []).length ? '' : blocosQuandoHtml(g.linhas ? (g.soltos || []) : (g.soltos || g.itens)));
+            : (g.linhas ? `<p class="rz-group rz-ctl-quando"><i class="rz-pt-q"></i>${/viage/.test(g.sub || '') ? 'Viagens' : 'Ciclos'} <i class="rz-gn">${parseInt(g.sub, 10) || ''}</i></p>` : '') + String(g.linhas || '').replace(/ rz-sub-row/g, '') + (g.linhas && !(g.soltos || []).length ? '' : blocosQuandoHtml(g.linhas ? (g.soltos || []) : (g.soltos || g.itens)));
         const [semG, fraseG] = fraseCartaoControles(g);
         const resumo = `${n} ${n === 1 ? 'item' : 'itens'}${fraseG && semG !== 'ok' ? ' · ' + fraseG : ''}`;
         return `<button type="button" class="rz-ctl-todos" data-ctl-cartao-voltar="1"><i data-lucide="chevron-left"></i>Todos os grupos</button>`
-            + `<div class="rz-ctl-cab"><span class="rz-ic rz-ic-grupo${semG === 'bad' || semG === 'warn' ? ' rz-' + semG : ''}" style="--ramo-grupo:${g.enc ? 'var(--muted)' : cor}"><i data-lucide="${escapeHtml(g.icone || 'folder')}"></i></span><div class="rz-tx"><b>${escapeHtml(g.nome)}</b><span>${escapeHtml(resumo)}</span></div>${mais}</div>`
+            + `<div class="rz-ctl-cab"><span class="rz-ic rz-ctl-placa${semG ? ' rz-' + semG : ''}"><i data-lucide="${escapeHtml(g.icone || 'folder')}"></i></span><div class="rz-tx"><b>${escapeHtml(g.nome)}</b><span>${escapeHtml(resumo)}</span></div>${mais}</div>`
             + (g.exBtn || '') + `<div class="rz-ctl-aberto">${corpo}</div>`;
     }
     // v1.106.0 (E5a) — faixa do bem inteiro acima dos cartões
     const tot = contagemEstados(itensDoAtivoAtual);
     const leg = [tot.ok ? `<span><b class="rz-ok">●</b> ${tot.ok} em dia</span>` : '', tot.warn ? `<span><b class="rz-warn">●</b> ${tot.warn} nos próximos 30 dias</span>` : '',
-        tot.bad ? `<span><b class="rz-bad">●</b> ${tot.bad} atrasado${tot.bad === 1 ? '' : 's'}</span>` : ''].filter(Boolean).join('');
-    const faixa = (tot.ok + tot.warn + tot.bad) ? `<div class="rz-ctl-estado">${faixaEstados(tot, 'rz-ctl-barra')}<div class="rz-ctl-leg">${leg}</div></div>` : '';
+        tot.bad ? `<span><b class="rz-bad">●</b> ${tot.bad} atrasado${tot.bad === 1 ? '' : 's'}</span>` : '', tot.off ? `<span><b class="rz-neu">●</b> ${tot.off} sem aviso</span>` : ''].filter(Boolean).join('');
+    const faixa = (tot.ok + tot.warn + tot.bad + tot.off) ? `<div class="rz-ctl-estado">${faixaEstados(tot, 'rz-ctl-barra')}<div class="rz-ctl-leg">${leg}</div></div>` : '';
     return sugeridos + faixa + `<div class="rz-ctl-cartoes">` + grupos.map(x => {
         const [sem, frase] = fraseCartaoControles(x);
         const n = x.n ?? x.itens.length;
         return `<button type="button" class="rz-ctl-cartao${x.enc ? ' rz-ctl-enc' : ''}" data-ctl-cartao="${escapeHtml(x.k)}" style="--ramo-grupo:${x.enc ? 'var(--muted)' : cor}">
-            <span class="rz-ctl-cartao-topo"><span class="rz-ic rz-ic-grupo${sem === 'bad' || sem === 'warn' ? ' rz-' + sem : ''}"><i data-lucide="${escapeHtml(x.icone)}"></i></span><span class="rz-ctl-num">${n}</span></span>
+            <span class="rz-ctl-cartao-topo"><span class="rz-ic rz-ctl-placa${sem ? ' rz-' + sem : ''}"><i data-lucide="${escapeHtml(x.icone)}"></i></span><span class="rz-ctl-num">${n}</span></span>
             <b>${escapeHtml(x.nome)}</b><small class="${sem ? 'rz-' + sem : ''}">${escapeHtml(frase)}</small>${x.enc ? '' : faixaEstados(contagemEstados(x.itens), 'rz-ctl-mini')}</button>`;
     }).join('') + `</div>`;
 }
@@ -567,7 +572,7 @@ function programasAgrupadosHtml(lista, opc = {}) {
             const cics = [...g.porCiclo.values()].sort((x, y) => String(x.inicio || '').localeCompare(String(y.inicio || '')));
             const linhas = cics.map(c => c.ativo_programa_id
                 ? linhaCicloGrupoHtml({ id: c.ativo_programa_id, icone: g.icone }, { id: c.id, nome: c.nome || (viagem ? 'Viagem' : 'Ciclo'), inicio: c.inicio, fim_previsto: c.fim_previsto }, c.its)
-                : c.its.map(i => itemResumoHtml(i).replace('<div class="rz-row rz-link"', '<div class="rz-row rz-link rz-sub-row"')).join('')).join(''); // v1.93.1
+                : c.its.map(i => itemResumoHtml(i, !!opc.soGrupos).replace('<div class="rz-row rz-link"', '<div class="rz-row rz-link rz-sub-row"')).join('')).join(''); // v1.93.1
             const n = cics.length, ni = g.its.length;
             grupos.push({ k: viagem ? 'v:outras' : 'o:' + g.cod, nome: g.nome, itens: g.its, icone: g.icone, linhas, soltos: [], n: ni,
                 sub: `${n} ${viagem ? (n === 1 ? 'viagem' : 'viagens') : (n === 1 ? 'ciclo' : 'ciclos')} · ${ni} ${ni === 1 ? 'item' : 'itens'}` });
@@ -1629,7 +1634,7 @@ function itemResumoHtml(item, dataNaDireita = false) { // v1.106.0 — dataNaDir
     return `<div class="rz-row rz-link" data-action="abrir-item-controle" data-id="${item.id}">
         <div class="rz-ic${classeIc}"><i data-lucide="${escapeHtml(icone)}"></i></div>
         <div class="rz-tx"><b>${escapeHtml(tituloCurtoItem(item))}</b>${subtituloItem(item).trim().toLowerCase() === tituloCurtoItem(item).trim().toLowerCase() ? '' : `<span>${escapeHtml(subtituloItem(item))}</span>`}${/^Pelo seguro/.test(item.descricao || '') ? '<span class="rz-desc"><i data-lucide="shield-check"></i> Pelo seguro</span>' : ''}</div>
-        <div class="rz-rt">${dataNaDireita ? ((dataDireitaItem(item) || rotulo) ? `<b class="rz-ctl-dt rz-${sem}">${escapeHtml(dataDireitaItem(item) || rotulo)}</b>` : '') : rotuloDireitaItem(item, sem, rotulo)}</div>
+        <div class="rz-rt">${dataNaDireita ? ((dataDireitaItem(item) || (item.alerta_ativo !== false && rotulo)) ? `<b class="rz-ctl-dt rz-${sem}">${escapeHtml(dataDireitaItem(item) || rotulo)}</b>` : '') : rotuloDireitaItem(item, sem, rotulo)}</div>
         <i data-lucide="chevron-right" class="rz-chev"></i>
     </div>`;
 }

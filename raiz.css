@@ -1,6 +1,11 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.61.0 · 22/12/2026
+   Versão: 1.62.0 · 23/12/2026
+
+   v1.62.0 (23/12/2026, sessão 20261223-0830-controles-grupos, demanda e1736e90) — ITENS DE CONTROLE: placa única do cartão e do grupo
+        aberto na cor do estado (.rz-ctl-placa .rz-ok/.rz-warn/.rz-bad; neutra sem estado), sem o aro do ramo; ponto verde do bloco
+        "Depois". Teste do Nicola 23/12 08:29. AGENDA, pendências: o bloco (cantos, espaço, borda) passa para a moldura do arrastar
+        (.rz-sw) e as ações só aparecem ao arrastar; antes vazavam nos cantos e entre as linhas (print das 08:30). Versão anterior: 1.61.0
 
    v1.61.0 (22/12/2026, sessão 20261222-2220-e5c1-agenda, demanda e1736e90) — AGENDA: pendências (alertas) dentro do mesmo card do dia,
         no desenho de bloco com a borda na cor do status (.rz-ag-pend). Teste do Nicola 22/12 22:16. Versão anterior: 1.60.0
@@ -2877,3 +2882,25 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 .rz-ag-pend .rz-row .rz-ic svg{width:16px;height:16px}
 .rz-ag-pend .rz-row .rz-tx b{font-size:var(--fs-corpo)}
 .rz-ag-pend .rz-row .rz-tx span{font-size:var(--fs-sec)}
+
+/* v1.62.0 — Itens de controle: placa única na cor do estado */
+.rz-ctl-cartao .rz-ic.rz-ctl-placa,.rz-ctl-cab .rz-ic.rz-ctl-placa{box-shadow:none;background:var(--tile);color:var(--muted)}
+.rz-ic.rz-ctl-placa.rz-ok{background:var(--success-bg)!important;color:var(--success)!important}
+.rz-ic.rz-ctl-placa.rz-warn{background:var(--warning-bg)!important;color:var(--warning)!important}
+.rz-ic.rz-ctl-placa.rz-bad{background:var(--danger-bg)!important;color:var(--danger)!important}
+.rz-ctl-quando .rz-pt-q.rz-ok{background:var(--success)}
+.rz-ctl-barra i.rz-neu,.rz-ctl-mini i.rz-neu{background:#c3cbc6}
+.rz-ctl-leg b.rz-neu{color:#9aa5a0}
+.rz-ctl-cab + .rz-prog-exec{margin-left:0}
+
+/* v1.62.0 — Agenda, pendências: a moldura do arrastar (.rz-sw) é o bloco; as ações só aparecem ao arrastar */
+.rz-ag-pend .rz-sw{margin:0 0 6px;border:0;border-radius:8px}
+.rz-ag-pend .rz-sw > .rz-row{margin:0;border-radius:0;padding:7px 10px}
+.rz-ag-pend .rz-sw > .rz-sw-a{visibility:hidden}
+.rz-ag-pend .rz-sw.rz-sw-arrastando > .rz-sw-a,.rz-ag-pend .rz-sw.rz-sw-on > .rz-sw-a{visibility:visible}
+.rz-ag-pend .rz-grupo-itens{margin:0 0 6px 14px;background:none;border:0}
+.rz-ag-pend .rz-grupo-itens .rz-sw{margin:0 0 6px}
+.rz-ag-pend .rz-sw > .rz-row{background:var(--info-bg)}
+.rz-ag-pend .rz-sw > .rz-row:has(.rz-ic.rz-warn){background:var(--warning-bg)}
+.rz-ag-pend .rz-sw > .rz-row:has(.rz-ic.rz-bad){background:var(--danger-bg)}
+.rz-ag-pend .rz-sw > .rz-row:has(.rz-ic.rz-neu){background:var(--tile);border-left-color:var(--sage)}
