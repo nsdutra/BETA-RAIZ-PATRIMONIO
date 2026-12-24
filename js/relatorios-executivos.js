@@ -1,6 +1,11 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.39.0 · 24/12/2026
+// Versão: 1.40.0 · 24/12/2026
+//
+// v1.40.0 (24/12/2026, sessão 20261224-1245-aposentadoria-p5-4, demanda 99d623d6; PLANO_EXECUCAO_P5_4_INFORME_EMPRESA_E_DEPENDENTES_RAIZ v1.0.0
+//   F4 e F5) — Informe para o IR de pessoa ganha o botão "Dependentes" (marca quem é dependente no ano, por fn_ir_dependentes_definir; o
+//   cônjuge marcado é a declaração conjunta) e busca o comparativo separadas × conjunta (fn_ir_comparativo) para a página Comparativo.
+//   Versão anterior: 1.39.0
 //
 // v1.39.0 (24/12/2026, sessão 20261224-1245-aposentadoria-p5-4, demanda 99d623d6; PLANO_EXECUCAO_P5_4_INFORME_EMPRESA_E_DEPENDENTES_RAIZ v1.0.0
 //   F1–F3, de acordo do Nicola 24/12 12:41) — Informe para o IR ganha a escolha "De quem" (cada pessoa com ficha ou "A empresa"); "A empresa"
@@ -22,18 +27,15 @@
 //   Investimentos: dados de fn_relatorio_aposentadoria, páginas e conta em js/relatorio-aposentadoria.js (carregado só ao abrir). Na
 //   barra: chip da pessoa (quando há mais de uma) e "Ajustar", que abre o painel de parâmetros; o resultado é refeito sem buscar de
 //   novo e nada é gravado. Versão anterior: 1.35.1
-//
-// v1.35.1 (19/12/2026, sessão 20261219-0100-relatorio-despesas-fase2, demanda a8814c38; PLANO_EXECUCAO_RELATORIO_DESPESAS_RAIZ v1.3.0)
-//   — Despesas e onde economizar: o rodapé mostra a versão que fn_relatorio_despesas devolve, não "v1" fixo. Versão anterior: 1.35.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.35.0 … v1.35.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.35.0 … v1.35.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.39.0';
+export const VERSAO = '1.40.0';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -2015,6 +2017,10 @@ async function buscar() {
                 const r2 = await empresaRpc();
                 if (!r2.error && r2.data?.aplicavel) { dados = r2.data; f.quem = 'empresa'; }
             }
+            if (dados.pessoa && dados.modo !== 'empresa') { // v1.40.0 — comparativo separadas × conjunta (só com cônjuge cadastrado)
+                const rc = await dbAuth.rpc('fn_ir_comparativo', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ano: f.ano, p_pessoa_id: dados.pessoa.id });
+                if (!rc.error && rc.data?.aplicavel) dados = { ...dados, comparativo: rc.data };
+            }
             modIr = mod; modIre = modE; estado.cacheIr = dados; estado.cacheIrK = `${f.quem === 'empresa' ? 'empresa' : (f.pessoaId || '')}|${f.ano}`; estado.cacheIrQ = quem;
         }
         const data = estado.cacheIr, quem = estado.cacheIrQ;
@@ -2162,7 +2168,7 @@ function telaHtml() {
         ${estado.tipo === 'viagem' ? `<button type="button" data-rx="valores"><svg data-lucide="${estado.filtro.semValores ? 'eye-off' : 'eye'}"></svg>${estado.filtro.semValores ? 'Sem valores' : 'Com valores'}</button>` : ''}
         ${estado.tipo === 'ativos_pessoa' || estado.tipo === 'fgc' || estado.tipo === 'rv' || estado.tipo === 'viagem' || estado.tipo === 'inv_indices' || estado.tipo === 'aposentadoria' || estado.tipo === 'projecao' ? '' : `<button type="button" data-rx="periodo"><svg data-lucide="calendar"></svg>${esc(rotuloFiltro())}<svg data-lucide="chevron-down"></svg></button>`}
         ${estado.tipo === 'projecao' ? `${(estado.cachePeq?.pessoas || []).length > 1 ? `<button type="button" data-rx="peqpessoa"><svg data-lucide="user"></svg>${esc(estado.cachePeq.pessoa?.nome || 'Pessoa')}<svg data-lucide="chevron-down"></svg></button>` : ''}<button type="button" data-rx="peqajustar"><svg data-lucide="sliders-horizontal"></svg>Ajustar</button>` : ''}
-        ${estado.tipo === 'informe_ir' && estado.cacheIr ? `<button type="button" data-rx="irpessoa"><svg data-lucide="${estado.cacheIr.modo === 'empresa' ? 'building-2' : 'user'}"></svg>${esc(estado.cacheIr.modo === 'empresa' ? 'A empresa' : (estado.cacheIr.pessoa?.nome || 'De quem'))}<svg data-lucide="chevron-down"></svg></button>` : ''}
+        ${estado.tipo === 'informe_ir' && estado.cacheIr ? `<button type="button" data-rx="irpessoa"><svg data-lucide="${estado.cacheIr.modo === 'empresa' ? 'building-2' : 'user'}"></svg>${esc(estado.cacheIr.modo === 'empresa' ? 'A empresa' : (estado.cacheIr.pessoa?.nome || 'De quem'))}<svg data-lucide="chevron-down"></svg></button>${estado.cacheIr.modo !== 'empresa' && (estado.cacheIr.familia || []).length ? `<button type="button" data-rx="irdeps"><svg data-lucide="users"></svg>Dependentes<svg data-lucide="chevron-down"></svg></button>` : ''}` : ''}
         ${estado.tipo === 'aposentadoria' ? `${(estado.cacheApos?.data?.pessoas || []).length > 1 ? `<button type="button" data-rx="apopessoa"><svg data-lucide="user"></svg>${esc(estado.cacheApos.data.pessoa?.nome || 'Pessoa')}<svg data-lucide="chevron-down"></svg></button>` : ''}<button type="button" data-rx="apoajustar"><svg data-lucide="sliders-horizontal"></svg>Ajustar</button>` : ''}
         ${contaChip}${(ehInv(estado.tipo) || estado.tipo === 'inv_indices' || estado.tipo === 'patrimonio') ? `<button type="button" data-rx="titular"><svg data-lucide="user"></svg>${esc(estado.filtro.titularNome || 'Todas as pessoas')}<svg data-lucide="chevron-down"></svg></button>` : ''}
       </div>
@@ -2223,6 +2229,17 @@ function ligar(el) {
         else if (acao === 'irpessoa') abrirSheetAcoes({ titulo: 'De quem', sub: RELATORIOS[estado.tipo].nome, acoes: [...(estado.cacheIr?.pessoas || []).map(x => ({ // v1.37.0 · v1.39.0 + A empresa
             icone: 'user', titulo: x.nome, aoTocar: () => { Object.assign(estado.filtro, { pessoaId: x.id, quem: null }); carregar(); } })),
             { icone: 'building-2', titulo: 'A empresa', sub: 'Informe fiscal da empresa e informes a entregar', aoTocar: () => { Object.assign(estado.filtro, { pessoaId: null, quem: 'empresa' }); carregar(); } }] });
+        else if (acao === 'irdeps') { // v1.40.0 — marcar dependentes do ano (vínculos do ciclo do programa Declaração do IR)
+            const c = estado.cacheIr || {}, fam = c.familia || [];
+            abrirSheetAcoes({ titulo: `Dependentes em ${estado.filtro.ano}`, sub: 'Toque para marcar ou desmarcar · cônjuge marcado = declaração conjunta', acoes: fam.map(x => ({
+                icone: x.dependente ? 'check-square' : 'square', titulo: x.nome, sub: x.relacao || '',
+                aoTocar: async () => {
+                    const ids = fam.filter(y => (y.id === x.id ? !y.dependente : y.dependente)).map(y => y.id);
+                    const { error } = await dbAuth.rpc('fn_ir_dependentes_definir', { p_cliente_id: CLIENTE_ID_SUPABASE, p_vida_titular: c.vida_titular, p_ano: estado.filtro.ano, p_vidas: ids });
+                    if (error) { rzToast(error.message, 'warning'); return; }
+                    estado.cacheIr = null; carregar();
+                } })) });
+        }
         else if (acao === 'apopessoa') abrirSheetAcoes({ titulo: 'Pessoa', sub: RELATORIOS[estado.tipo].nome, acoes: (estado.cacheApos?.data?.pessoas || []).map(x => ({ // v1.36.0
             icone: 'user', titulo: x.nome, aoTocar: () => { Object.assign(estado.filtro, { pessoaId: x.id, ajuste: null }); carregar(); } })) });
         else if (acao === 'pdf') imprimir();
