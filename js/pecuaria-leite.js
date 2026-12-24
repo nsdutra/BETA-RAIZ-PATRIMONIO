@@ -1,6 +1,10 @@
 // ============================================================================
 // pecuaria-leite.js — Raiz Patrimônio · Pecuária · Leite (programa, grupos de produção, lançar pesagem e cards)
-// Versão: 2.0.0 · 24/12/2026
+// Versão: 2.1.0 · 24/12/2026
+//
+// v2.1.0 (24/12/2026, sessão 20261224-1725-leite-robo-mes, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, seção 5, de acordo do
+// Nicola 24/12 16:29 e 17:17) — leite ESTIMADO de cada mês (média por vaca × vacas com leite × dias do mês), separado do MEDIDO no dia; o
+// estimado do ano passa a ser a soma dos meses inteiros. Versão anterior: 2.0.0.
 //
 // v2.0.0 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola
 // 24/12 16:29) — o Controle leiteiro vira programa com ciclo do ano: tela própria (Resumo, Grupos, Pesagens), média por grupo (produção,
@@ -14,7 +18,7 @@
 // Os números vêm da fn_membros_medicoes (rebanho: litros das últimas 8 pesagens, partos e começo das lactações); aqui só se separa em
 // grupos e se desenha. Carregado por cofre-membros.js, cofre-controles.js e resultados.js.
 // ============================================================================
-export const VERSAO = '2.0.0';
+export const VERSAO = '2.1.0';
 
 import * as api from './cofre-api.js';
 
@@ -87,15 +91,26 @@ function esperadas(r, data) {
     return n.length ? n[Math.floor(n.length / 2)] : 0;
 }
 const ehParcial = (r, x) => (x.vacas || 0) < 0.8 * esperadas(r, x.data);
-/** Litros estimados no ano: média por vaca × vacas com leite × dias, ligando uma pesagem inteira à seguinte. */
-export function estimadoNoAno(r, ano) {
-    const D = (r?.datas || []).filter(x => String(x.data).slice(0, 4) === String(ano) && x.vacas && !ehParcial(r, x))
-        .map(x => { const recente = entreDias(x.data, diaISO()) <= 7; return { t: x.data, l: Number(x.litros) / x.vacas * Math.max(x.vacas, recente ? r.em_leite || 0 : 0) }; });
-    if (D.length < 2) return null;
-    let tot = 0;
-    for (let k = 1; k < D.length; k++) tot += (D[k].l + D[k - 1].l) / 2 * entreDias(D[k - 1].t, D[k].t);
-    return { litros: tot, de: D[0].t, ate: D[D.length - 1].t };
+/** Litros estimados de cada mês: entre duas pesagens inteiras a produção do dia caminha de uma para a outra; antes da primeira e
+ *  depois da última, dentro do mesmo mês, repete a mais próxima. Mesma conta da fn_membros_medicoes para o robô. */
+export function estimadoPorMes(r) {
+    const D = (r?.datas || []).filter(x => x.vacas && !ehParcial(r, x)).map(x => ({ t: String(x.data).slice(0, 10), l: Number(x.litros) / x.vacas * Math.max(x.vacas, entreDias(x.data, diaISO()) <= 7 ? r.em_leite || 0 : 0) }));
+    if (!D.length) return [];
+    const u = D[D.length - 1].t, [au, mu] = u.split('-').map(Number), fimMes = isoLocal(new Date(au, mu, 0)), limite = fimMes < diaISO() ? fimMes : (diaISO() > u ? diaISO() : u);
+    const M = new Map(), d = new Date(D[0].t.slice(0, 7) + '-01T12:00:00');
+    for (let k = 0, iso = isoLocal(d); iso <= limite; d.setDate(d.getDate() + 1), iso = isoLocal(d)) {
+        while (k < D.length - 1 && D[k + 1].t <= iso) k++;
+        const a = D[k], b = D[k + 1], l = iso < a.t || !b ? a.l : a.l + (b.l - a.l) * entreDias(a.t, iso) / entreDias(a.t, b.t), m = iso.slice(0, 7), x = M.get(m) || { mes: m, litros: 0, dias: 0 };
+        x.litros += l; x.dias++; M.set(m, x);
+    }
+    return [...M.values()];
 }
+export function estimadoNoAno(r, ano) {
+    const L = estimadoPorMes(r).filter(x => x.mes.slice(0, 4) === String(ano));
+    return L.length ? { litros: L.reduce((s, x) => s + x.litros, 0), de: L[0].mes, ate: L[L.length - 1].mes, meses: L } : null;
+}
+const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const nomeMes = (m) => MES[Number(m.slice(5, 7)) - 1], Maiu = (x) => x[0].toUpperCase() + x.slice(1);
 const litrosCurto = (l) => (l >= 1e6 ? nf(l / 1e6, 2) + ' mi L' : l >= 1e4 ? nf(l / 1e3, 0) + ' mil L' : nf(l, 0) + ' L');
 
 // ============================================================================ pedaços de tela
@@ -172,17 +187,19 @@ function desenharPrograma() {
 const semPesagem = () => `<div class="rz-card"><p class="rz-desc" style="margin:0">Nenhuma pesagem ainda. ${prog.r.em_leite ? vacas(prog.r.em_leite) + ' com leite neste lote.' : ''}</p></div>`;
 function abaResumo() {
     const { d, r, P } = prog, C = d.ciclo, u = r.datas[r.datas.length - 1], ano = String(C?.inicio || diaISO()).slice(0, 4);
-    const est = estimadoNoAno(r, ano), custo = Number(d.custo?.realizado || 0) + Number(d.custo?.a_pagar || 0);
+    const est = estimadoNoAno(r, ano), ult = est?.meses[est.meses.length - 1], custo = Number(d.custo?.realizado || 0) + Number(d.custo?.a_pagar || 0);
     const situ = C ? (C.situacao === 'fechado' ? ['neu', 'Fechado'] : ['ok', 'Em andamento']) : null;
     const st = situ ? (g('renderStatus') ? g('renderStatus')(situ[0], situ[1]) : esc(situ[1])) : '';
     const parc = u && ehParcial(r, u) ? `<p class="rz-desc" style="margin:0 0 6px">Última pesagem parcial: ${u.vacas} de ${esperadas(r, u.data)} vacas.</p>` : '';
     return `<div class="rz-card"><div class="rz-card-h"><h3>${esc(C?.nome || 'Produção')}</h3><span>${st}</span></div>
             <div class="rz-kpis" style="margin-bottom:8px"><div class="rz-kpi"><small>Por vaca</small><b>${u?.vacas ? nf(u.litros / u.vacas) + ' L' : '–'}</b></div>
-            <div class="rz-kpi"><small>No dia${u ? ' ' + dm(u.data) : ''}</small><b>${u ? nf(u.litros, 0) + ' L' : '–'}</b></div>
-            <div class="rz-kpi"><small>No ano, estimado</small><b>${est ? litrosCurto(est.litros) : '–'}</b></div>
-            <div class="rz-kpi"><small>Custo por litro</small><b>${est && custo ? 'R$ ' + nf(custo / est.litros, 2) : '–'}</b></div></div>
-            ${parc}<p class="rz-desc" style="margin:0">${est ? `Estimado de ${dm(est.de)} a ${dm(est.ate)}: média por vaca × vacas com leite × dias.` : 'O estimado aparece com duas pesagens no ano.'}${custo ? '' : ' O custo aparece quando houver despesa neste ciclo.'}</p></div>
+            <div class="rz-kpi"><small>Medido${u ? ' em ' + dm(u.data) : ' no dia'}</small><b>${u ? nf(u.litros, 0) + ' L' : '–'}</b></div>
+            <div class="rz-kpi"><small>${ult ? Maiu(nomeMes(ult.mes)) : 'Mês'}, estimado</small><b>${ult ? litrosCurto(ult.litros) : '–'}</b></div>
+            <div class="rz-kpi"><small>${ano}, estimado</small><b>${est ? litrosCurto(est.litros) : '–'}</b></div></div>
+            ${parc}<p class="rz-desc" style="margin:0">${est ? `Ano: soma de ${nomeMes(est.de)} a ${nomeMes(est.ate)}. ` : ''}Custo por litro: ${est && custo ? 'R$ ' + nf(custo / est.litros, 2) : 'aparece quando houver despesa neste ciclo'}.</p></div>
         ${P.length ? `<div class="rz-card"><div class="rz-card-h"><h3>Litros por vaca</h3><span class="rz-sub">média de cada pesagem</span></div>${barrasMedia(P)}</div>` : semPesagem()}
+        ${est ? `<div class="rz-card"><div class="rz-card-h"><h3>Leite por mês, estimado</h3></div>${tab(['Mês', 'Por dia', 'No mês'], [...est.meses].reverse().map(x => `<tr><td>${Maiu(nomeMes(x.mes))}${x.dias < 28 ? ` <small>${x.dias} dias</small>` : ''}</td><td>${nf(x.litros / x.dias, 0)} L</td><td><b>${nf(x.litros, 0)} L</b></td></tr>`))}
+            <p class="rz-desc" style="margin:8px 0 0">Média por vaca × vacas com leite × dias do mês. Entre duas pesagens, a média caminha de uma para a outra. Pesagem com menos de 80% das vacas não entra.</p></div>` : ''}
         <div class="rz-card"><div class="rz-card-h"><h3>Rotina</h3></div><div class="rz-list">${(d.itens || []).map(i => `<div class="rz-row rz-link" role="button" tabindex="0" data-ltp-item="${esc(i.id)}"><div class="rz-tx"><b>${esc(i.titulo)}</b><span>${i.proximo?.data ? (i.proximo.data < diaISO() ? 'Venceu ' : 'Próxima ') + dataBR(i.proximo.data) : 'Sem data'}</span></div><i data-lucide="chevron-right" class="rz-chev"></i></div>`).join('')}</div>
             ${prog.verLista ? '<button type="button" class="rz-btn rz-btn-3 rz-wide" data-ltp-lista>Ciclo, fases e custos</button>' : ''}</div>`;
 }
