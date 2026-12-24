@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-membros.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.0.0 · 16/10/2026
+// Versão: 1.1.0 · 24/12/2026
+//
+// v1.1.0 (24/12/2026, sessão 20261224-1426-pesagem-leite, demanda 8ffbac6a; PROPOSTA_PESAGEM_LEITE_RUYTER_RAIZ v1.4.0, de acordo do
+// Nicola 24/12 14:26) — no lote bovino, carrega o card "Leite" (js/pecuaria-leite.js), acima do Rebanho. Versão anterior: 1.0.0.
 //
 // v1.0.0 (16/10/2026, sessão 20261016-0020-usos-fatia7, demanda 3022603b; FICHA_FATIA7_MEMBROS_RAIZ v1.2.0, de acordo do
 // Nicola 15/10 23:17 e 16/10 00:05, D7-1 a D7-14; PROTOTIPO_MEMBROS_LOTES_RAIZ v1.0.0) — criação (D7-7: módulo próprio).
@@ -13,7 +16,7 @@
 // fn_membro_cadastrar, fn_membro_movimentar, fn_membro_desfazer_saida, fn_membro_editar e fn_membro_ciclo_abrir. O ciclo
 // do animal usa a tela da execução da fatia 6 (cofre-controles.js, abrirExecucao).
 // ============================================================================
-export const VERSAO = '1.0.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.1.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones } from './cofre-ui.js';
@@ -61,6 +64,7 @@ export async function montarCardMembros(a, opcoes = {}) {
     if (!data || !data.tem_membros || !data.pode_ver) { card.classList.add('hidden'); card.innerHTML = ''; return; }
     cardAtual.dados = data;
     desenharCard(card, data);
+    if (data.especie === 'bovino') import('./pecuaria-leite.js').then(m => m.montarCardLeite(a)).catch(e => console.warn('[cofre-membros] leite:', e?.message || e)); // v1.1.0
 }
 window.__rzRecarregarMembros = () => { if (cardAtual && estado.ativoEmFoco?.id === cardAtual.ativo.id) montarCardMembros(cardAtual.ativo).catch(() => {}); };
 
