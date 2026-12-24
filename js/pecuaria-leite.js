@@ -1,6 +1,8 @@
 // ============================================================================
 // pecuaria-leite.js — Raiz Patrimônio · Pecuária · Leite por vaca (card na ficha do lote e relatório)
-// Versão: 1.0.0 · 24/12/2026
+// Versão: 1.0.1 · 24/12/2026
+//
+// v1.0.1 (24/12/2026, mesma sessão e demanda) — título da ação de mandar o link dentro do limite de 24 letras (D6). Versão anterior: 1.0.0.
 //
 // v1.0.0 (24/12/2026, sessão 20261224-1426-pesagem-leite, demanda 8ffbac6a; PROPOSTA_PESAGEM_LEITE_RUYTER_RAIZ v1.4.0, de acordo do
 // Nicola 24/12 14:26) — criação. No lote bovino com pesagem (ou de quem pode lançar), o card "Leite" mostra o total da última pesagem e
@@ -8,7 +10,7 @@
 // mais, partos e secagens desde a pesagem anterior, e o acesso do funcionário que lança (link confirmado pelo telefone dele).
 // As contas do rebanho vêm da fn_membros_medicoes; aqui só se separa em faixas e se desenha. Carregado pelo cofre-membros.js.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.0.1';
 
 import * as api from './cofre-api.js';
 
@@ -136,7 +138,7 @@ function ligar(el) {
     toque('[data-lt-link]', x => {
         const l = atual.dados.links[Number(x.dataset.ltLink)], url = endereco(l.token);
         g('abrirSheetAcoes')?.({ titulo: l.nome, sub: telVisivel(l.telefone), empilhar: true, acoes: [
-            { icone: 'message-circle', titulo: 'Mandar o link pelo WhatsApp', aoTocar: () => window.open(`https://wa.me/${l.telefone}?text=${encodeURIComponent(`${l.nome}, este é o seu link para lançar o leite das vacas. Na primeira vez, confirme o seu celular.\n\n${url}`)}`, '_blank', 'noopener') },
+            { icone: 'message-circle', titulo: 'Mandar pelo WhatsApp', aoTocar: () => window.open(`https://wa.me/${l.telefone}?text=${encodeURIComponent(`${l.nome}, este é o seu link para lançar o leite das vacas. Na primeira vez, confirme o seu celular.\n\n${url}`)}`, '_blank', 'noopener') },
             { icone: 'copy', titulo: 'Copiar o link', aoTocar: () => navigator.clipboard?.writeText(url).then(() => aviso('Link copiado.', 'sucesso'), () => aviso('Não consegui copiar.', 'erro')) },
             { icone: 'x', titulo: 'Tirar o acesso', sub: 'O link para de abrir na hora', aoTocar: async () => { if (await gravarAcesso({ p_nome: l.nome, p_telefone: l.telefone, p_remover: true })) { aviso('Acesso desligado.', 'sucesso'); recarregar(atual.dados.data); } } },
         ] });
