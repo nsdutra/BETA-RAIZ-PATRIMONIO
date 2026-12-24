@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.108.0 · 24/12/2026
+// Versão: 1.109.0 · 24/12/2026
+//
+// v1.109.0 (24/12/2026, sessão 20261224-1816-vacinas-rebanho, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.1.0, de acordo do Nicola
+// 24/12 18:16) — programa Vacinas do rebanho: o grupo ganha "Abrir as vacinas" e a ficha da Vacina de brucelose (e das outras vacinas do lote)
+// abre a lista de animais (js/pecuaria-vacinas.js). Versão anterior: 1.108.0
 //
 // v1.108.0 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola
 // 24/12 16:29) — Controle leiteiro abre a tela de produção
@@ -24,15 +28,11 @@
 // v1.105.0 (21/12/2026, sessão 20261221-0000-aposentadoria-p2b2, demanda 99d623d6; PLANO_EXECUCAO_P2B2_13O_FERIAS_RAIZ v1.1.0, de acordo do
 // Nicola 20/12 23:54) — programa Férias: o ⋮ do programa ganha "Férias" (período aquisitivo, prazo, dias que sobram, Programar férias e
 // desmarcar, js/ferias.js) e não oferece "+ Novo período aquisitivo" (o ciclo nasce sozinho no aniversário da admissão). Versão anterior: 1.104.0
-//
-// v1.104.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
-// LETRAS: 10 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
-// Campo de formulário fica em 16. Versão anterior: 1.103.1
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.103.1 … v1.103.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.104.0 … v1.104.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.108.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.109.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -550,7 +550,8 @@ function programasAgrupadosHtml(lista, opc = {}) {
         const exManut = PROG_MANUT_IA.includes(p.codigo) && p.situacao === 'ativo' ? `<button type="button" class="rz-prog-exec" data-prog-manut="${p.id}"><i data-lucide="sparkles"></i>Plano com a IA</button>` : ''; // v1.99.0
         const exFunc = exManut ? exManut : p.codigo === 'funcionarios_casa' ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="users"></i>Abrir diaristas</button>` : p.codigo === 'alimentacao_casa' ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="utensils"></i>Abrir cardápio</button>` : ''; // v1.94.1 · v1.97.0 cardápio
         const exLeite = p.codigo === 'controle_leiteiro' && p.situacao === 'ativo' ? `<button type="button" class="rz-prog-exec" data-prog-pesar="1"><i data-lucide="plus"></i>Lançar pesagem</button>` : ''; // v1.108.0
-        grupos.push({ k: 'p:' + p.id, nome: p.nome, itens: its, icone: p.icone || (p.codigo === 'alimentacao_casa' ? 'utensils' : exFunc ? 'users' : 'package'), prog: p, exBtn: (exBtn || exFunc) + exLeite });
+        const exVac = p.codigo === 'sanidade_rebanho' && p.situacao === 'ativo' ? `<button type="button" class="rz-prog-exec" data-prog-vacinas="1"><i data-lucide="syringe"></i>Abrir as vacinas</button>` : ''; // v1.109.0
+        grupos.push({ k: 'p:' + p.id, nome: p.nome, itens: its, icone: p.icone || (p.codigo === 'alimentacao_casa' ? 'utensils' : exFunc ? 'users' : 'package'), prog: p, exBtn: (exBtn || exFunc) + exLeite + exVac });
     });
     // v1.92.0 — item ligado a um ciclo de outra vida: fica numa linha por ciclo, e não nos avulsos.
     // v1.101.0 — o grupo é o PROGRAMA do ciclo (nome e ícone do catálogo): viagem continua em "Viagens"; Saúde em "Saúde" etc.
@@ -611,6 +612,7 @@ function ligarAcoesProgramas(alvo) {
             sub: `Já nasce em ${nome}`, aoTocar: () => { novoItemPrograma = null; novoItemCategoria = { tipo, nome }; abrirFormControle(); } }] }); }));
     alvo.querySelectorAll('[data-prog-manut]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); abrirPlanoManutencaoIA(); })); // v1.99.0
     alvo.querySelectorAll('[data-prog-pesar]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); lancarPesagemLeite(ativoControlesAtual, (mudou) => { if (mudou) recarregarControlesDoAtivo(); }); })); // v1.108.0
+    alvo.querySelectorAll('[data-prog-vacinas]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); abrirVacinasDoLote(ativoControlesAtual); })); // v1.109.0
     alvo.querySelectorAll('[data-prog-exec]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); abrirExecucao(b.dataset.progExec); })); // v1.61.0
     alvo.querySelectorAll('[data-ctl-ciclo]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); const [ap, ci] = b.dataset.ctlCiclo.split('|'); abrirExecucao(ap, ci); })); // v1.83.0
     alvo.querySelectorAll('[data-ctl-ver-mais]').forEach(b => b.addEventListener('click', (ev) => { // v1.102.0
@@ -629,6 +631,12 @@ function ligarAcoesProgramas(alvo) {
         el.addEventListener('click', alternar);
         el.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternar(); } });
     });
+}
+// v1.109.0 — vacinas do rebanho: a lista de animais de cada campanha; a declaração abre a ficha do item, que recebe o atestado
+function abrirVacinasDoLote(ativo) {
+    if (!ativo?.id) return;
+    const abrirItem = (id) => { window.fecharSheet(); abrirFichaItemControle(id); };
+    import('./pecuaria-vacinas.js').then(m => m.abrirVacinas({ ativo, abrirItem, aoFechar: () => recarregarControlesDoAtivo() })).catch(() => mostrarToast('Não consegui abrir as vacinas.', 'erro'));
 }
 // v1.108.0 — pesagem do leite: a mesma folha do card Leite e da tela da produção
 function lancarPesagemLeite(ativo, aoFechar) {

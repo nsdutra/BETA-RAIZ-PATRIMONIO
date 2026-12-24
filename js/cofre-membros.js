@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-membros.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.2.0 · 24/12/2026
+// Versão: 1.3.0 · 24/12/2026
+//
+// v1.3.0 (24/12/2026, sessão 20261224-1816-vacinas-rebanho, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.1.0, de acordo do Nicola
+// 24/12 18:16) — ficha do bovino mostra as vacinas do animal e a que falta (js/pecuaria-vacinas.js). Versão anterior: 1.2.0
 //
 // v1.2.0 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola
 // 24/12 16:29) — rebanho bovino em cartões por tipo (vacas, novilhas,
@@ -24,7 +27,7 @@
 // fn_membro_cadastrar, fn_membro_movimentar, fn_membro_desfazer_saida, fn_membro_editar e fn_membro_ciclo_abrir. O ciclo
 // do animal usa a tela da execução da fatia 6 (cofre-controles.js, abrirExecucao).
 // ============================================================================
-export const VERSAO = '1.2.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.3.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones } from './cofre-ui.js';
@@ -273,6 +276,7 @@ export async function abrirFichaMembro(id, opc = {}) {
     if (!temFamilia && (d.crias || []).length) corpo += `<div class="rz-group rz-group-t"><span>Crias · ${d.crias.length}</span></div><div class="rz-card rz-list">${d.crias.map(c =>
         `<div class="rz-row rz-link" role="button" tabindex="0" data-mb-cria="${esc(c.id)}"><div class="rz-tx"><b>${esc(c.identificador)}${c.nome ? ' · ' + esc(c.nome) : ''}</b>
             <span>${esc([c.sexo === 'femea' ? 'Fêmea' : 'Macho', c.nascimento ? 'nasceu ' + formatarDataBR(c.nascimento) : '', c.situacao === 'saiu' ? 'saiu' : ''].filter(Boolean).join(' · '))}</span></div><i data-lucide="chevron-right"></i></div>`).join('')}</div>`;
+    if (!qtd && m.especie === 'bovino') corpo += '<div data-mb-vacinas></div>'; // v1.3.0
     if (fechados.length) corpo += `<div class="rz-group rz-group-t"><span>Ciclos anteriores · ${fechados.length}</span></div><div class="rz-card rz-list">${fechados.map(c =>
         `<div class="rz-row rz-link" role="button" tabindex="0" data-mb-ciclo="${esc(c.ativo_programa_id)}|${esc(c.id)}"><div class="rz-tx"><b>${esc(c.nome)}</b>
             <span>${esc(formatarDataBR(c.inicio) + ' a ' + formatarDataBR(c.fim) + (c.resultado?.saida ? ' · encerrado na saída' : ''))}</span></div><i data-lucide="chevron-right"></i></div>`).join('')}</div>`;
@@ -309,6 +313,8 @@ export async function abrirFichaMembro(id, opc = {}) {
         ctl.abrirExecucao(ap, ci);
     }));
     sheet.querySelector('[data-mb-voltar]')?.addEventListener('click', () => opc.voltar());
+    const vac = sheet.querySelector('[data-mb-vacinas]');
+    if (vac) import('./pecuaria-vacinas.js').then(x => x.cartaoDoAnimal(vac, m.id)).catch(e => console.warn('[cofre-membros] vacinas:', e?.message || e)); // v1.3.0
     sheet.querySelectorAll('[data-mb-fam]').forEach(b => b.addEventListener('click', () => abrirFichaMembro(b.dataset.mbFam, { voltar: () => abrirFichaMembro(id, opc) })));
     sheet.querySelectorAll('[data-mb-cria]').forEach(b => b.addEventListener('click', () => abrirFichaMembro(b.dataset.mbCria)));
     sheet.querySelector('[data-mb-abrir-ciclo]')?.addEventListener('click', () => abrirFolhaAbrirCiclo(d));
