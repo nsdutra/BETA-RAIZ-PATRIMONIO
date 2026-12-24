@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-validacoes.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 2.16.0 · 20/12/2026
+// Versão: 2.17.0 · 24/12/2026
+//
+// v2.17.0 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola
+// 24/12 16:29) — rosto de vaca, boi, novilha e bezerra (desenhos do Raiz em
+// icones-raiz.js) no lote bovino e nos animais; o bife fica só no lote de corte (iconeDoMembro). Versão anterior: 2.16.0
 //
 // v2.16.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
 // LETRAS: 4 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
@@ -16,15 +20,11 @@
 //
 // v2.13.0 (19/10/2026, sessão 20261019-1220-carga-silva-icones2, demanda 9404081c, item 38) — o ícone de criança sai
 // (Nicola 19/10 12:16: "pode deixar o de pessoa mesmo"); fica pessoa para todos e idoso a partir de 65.
-// Versão anterior: 2.12.0 · 19/10/2026
-//
-// v2.12.0 (19/10/2026, sessão 20261019-1140-carga-silva-icones, demanda 9404081c, item 37) — pessoa com ícone pela idade
-// (criança < 18, adulto, idoso ≥ 65; desenhos próprios para criança e idoso); iconeHtmlDoAtivo devolve o HTML pronto.
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.11.0 … v2.11.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.12.0 … v2.12.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.16.0'; // v-check (18/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '2.17.0'; // v-check (18/09/2026): lido por Dev › Versões — manter igual ao header
 export function escapeHtml(s) {
     return (s ?? '').toString().replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -297,7 +297,7 @@ const ICONE_POR_TIPO = {
     fazenda: 'map', sitio: 'trees', chacara: 'trees', terreno_rural: 'map', gleba: 'land-plot', talhao: 'sprout', lavoura: 'sprout',
     trator: 'tractor', colheitadeira: 'tractor', colhedora_cafe: 'tractor', plantadeira: 'tractor', pulverizador: 'spray-can',
     implemento: 'wrench', terreiro: 'sun', secador: 'flame', armazem: 'warehouse',
-    lote_bovino: 'beef', lote_suino: 'piggy-bank', equinos: 'fence', ovinos_caprinos: 'fence', pasto: 'fence', piquete: 'fence',
+    lote_bovino: 'raiz-vaca', lote_suino: 'piggy-bank', equinos: 'fence', ovinos_caprinos: 'fence', pasto: 'fence', piquete: 'fence',
     curral: 'fence', galpao_rural: 'warehouse',
     empreendimento: 'building-2', obra: 'hard-hat', loteamento: 'map', area_comum: 'trees',
     carro: 'car', carro_blindado: 'shield', moto: 'bike', caminhao: 'truck', onibus: 'bus', reboque: 'truck',
@@ -307,7 +307,13 @@ const ICONE_POR_TIPO = {
 };
 export function iconeDoAtivo(a) {
     const t = a && a.tipo_detalhe_id ? tipoDoCatalogo(a.tipo_detalhe_id) : null;
+    if (t?.codigo === 'lote_bovino' && typeof window !== 'undefined' && typeof window.rzStatusDoAtivo === 'function' && window.rzStatusDoAtivo(a.id)?.modelo === 'corte') return 'beef'; // v2.17.0
     return (t && ICONE_POR_TIPO[t.codigo]) || iconeAtivo(a?.tipo_ativo);
+}
+// v2.17.0 — ícone do animal (ou rótulo) dentro do lote, pela espécie e categoria
+export function iconeDoMembro(especie, categoria) {
+    if (especie === 'bovino') return { novilha: 'raiz-novilha', bezerra: 'raiz-bezerra', bezerro: 'raiz-bezerra', garrote: 'raiz-boi', boi: 'raiz-boi', touro: 'raiz-boi' }[categoria] || 'raiz-vaca';
+    return { suino: 'piggy-bank', vinho: 'wine' }[especie] || 'fence';
 }
 // Desenhos próprios no traço do Lucide (24×24, stroke 2, currentColor), para ícone que o Lucide não tem; hoje nenhum
 const SVG_PROPRIO = {};

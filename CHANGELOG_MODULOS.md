@@ -6,6 +6,16 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ## `js/agenda.js`
 
+// Versão anterior: 1.18.0
+// -----------------------------------------------------------------
+// NOVIDADES (Beta v1.18.0) (14/11/2026, sessão 20261114-1045-crm-f2b-2, demanda 09277cba; PLANO_EXECUCAO_CRM_F2B_A_F4 v1.0.1,
+// entrega 2) — ⋮ da Agenda ganha "Reserva ou reunião com hora" (js/agenda-form.js: formulário único com aviso de conflito);
+// tocar num pedido aguardando (reunião tracejada ou pré-reserva) abre Aprovar · Outra data · Recusar. Versão anterior: 1.17.0
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.17.0 … v1.17.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
+
 // -----------------------------------------------------------------
 // NOVIDADES (Beta v1.17.0) (13/11/2026, sessão 20261113-1910-reajuste-desde; Nicola 13/11 19:06: "Retire a opção de movimentar
 // os meses e semanas com dedo. Está atrapalhando rolar os compromissos.") — sai o arrastar do Mês e da Semana e o touch-action
@@ -383,6 +393,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/alimentacao-casa.js`
 
 //
@@ -399,6 +411,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // Tudo em cofre_ativos.dados_especificos.alimentacao (sem tabela nem função nova; nada no catálogo comercial). Compras por
 // fornecedor e "Sugerir prato novo" (IA) ficam para a próxima versão.
 // ============================================================================
+
+---
 
 ---
 
@@ -1870,7 +1884,18 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-api.js`
+
+//
+// v1.56.0 (12/11/2026, sessão 20261112-2258-lupa-partes, demanda f6be5483; de acordo do Nicola 12/11 22:58) — buscarResumoImoveisParaCards monta também os nomes das pessoas
+// relacionadas a cada ativo e contrato (locatários, administradora e partes com papel no contrato ou no ativo) em
+// window.__rzRelacionadosPorAtivo / __rzRelacionadosPorContrato, para a lupa achar pela administradora. Versão anterior: 1.55.1
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.55.1 … v1.55.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 //
 // v1.55.1 (12/11/2026, sessão 20261112-1516-rodrigo-ajustes, demanda 8a7e8fd4) — CORREÇÃO: criarOcorrenciasControleBatch
@@ -2382,6 +2407,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // supabase-js diretamente (Diretriz Arquitetural — Passo 2: responsabilidade
 // única por módulo).
 // ============================================================================
+
+---
 
 ---
 
@@ -4249,7 +4276,20 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-ativos.js`
+
+//
+// v1.186.0 (22/12/2026, sessão 20261222-2104-e5a-ficha-ativo, demanda e1736e90; DE_PARA_TELAS_RAIZ v1.5.0 aprovado pelo Nicola
+// 22/12 20:33, etapa E5a) — FICHA DO ATIVO no visual novo: Valor do bem vira um card só para avaliação anual e valor mensal (número,
+// etiqueta desde a compra, seletor 12 meses · Desde a compra, linha com área e a compra tracejada com valor e data; a fonte no canto);
+// Usos ganha o anel de ocupação no alto, a barra mais fina e as linhas com placa na cor do ramo e etiqueta "hoje"; Contratos vazio
+// vira placa + frase + "+ Adicionar contrato". Versão anterior: 1.185.0
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.185.0 … v1.185.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 //
 // v1.185.0 (22/12/2026, sessão 20261222-1755-cards-e4e, demanda e1736e90; prints e pedido do Nicola 22/12 17:51 "queria deixar o histórico dentro do menu 3 pontos do uso") — FICHA DO ATIVO
@@ -7029,7 +7069,20 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-controles.js`
+
+//
+// v1.103.1 (20/12/2026, sessão 20261220-1710-controles-cartoes-fix, demanda 6380d824; prints e pedido do Nicola 20/12 17:06 "Ficou
+// estranho o agrupamento, coisa vencida com item acima de 30 dias. Além disto não tem como voltar depois que entrou num programa")
+// — (1) blocos do cartão aberto: Atrasados · Próximos 30 dias · Depois (só futuro, pela data) · Já passaram (no fim); evento sem
+// ocorrência aberta com data passada também é "Passou"; (2) a volta aos cartões é o botão "Todos os grupos" (o "‹" .rz-back fica
+// escondido no Android pela regra de plataforma, e por isso não aparecia). Versão anterior: 1.103.0
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.103.0 … v1.103.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 //
 // v1.103.0 (20/12/2026, sessão 20261220-1655-controles-cartoes, demanda 6380d824; PROTOTIPO_AGRUPAMENTO_LISTAS v1.3.0 padrão B → C,
@@ -8235,6 +8288,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // não está implementado (geração automática de ocorrências recorrentes,
 // Central de Alertas consolidada).
 // ============================================================================
+
+---
 
 ---
 
@@ -10423,6 +10478,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-estado.js`
 
 //
@@ -10568,6 +10625,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // v1.21.6 (Arquivar/RLS, sessão paralela) nem esta entrega — fechado
 // agora. Ver changelog completo em cofre.html v1.22.0 (merge das 2
 // sessões paralelas + badge fix + form fix + função Vendido).
+
+---
 
 ---
 
@@ -12120,6 +12179,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-ui.js`
 
 //
@@ -12862,7 +12923,18 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-validacoes.js`
+
+// Versão anterior: 2.12.0 · 19/10/2026
+//
+// v2.12.0 (19/10/2026, sessão 20261019-1140-carga-silva-icones, demanda 9404081c, item 37) — pessoa com ícone pela idade
+// (criança < 18, adulto, idoso ≥ 65; desenhos próprios para criança e idoso); iconeHtmlDoAtivo devolve o HTML pronto.
+// --------------------------------------------------------------------------
+// Versões anteriores (v2.11.0 … v2.11.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 // Versão anterior: 2.11.0 · 19/10/2026
 //
@@ -13786,7 +13858,21 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/comum-licenca.js`
+
+// Versão anterior: 1.13.0 · 18/11/2026
+//
+// v1.13.0 (18/11/2026, sessão 20261118-0915-licenca-plano-unico, demanda 14a20035; opção A do Nicola 18/11 09:15/09:20,
+// PROTOTIPO_LICENCA_PLANO_UNICO_RAIZ v1.0.0) — Licença com UM plano: a licença 'imoveis' é o plano core e as licenças de ramo
+// viram linhas desse plano (nunca cards próprios nem Uso próprio). Card "Seu plano": degrau, vencimento, mensalidade total
+// (fn_preco_licenca: soma dos ramos pagos + salto) e uma linha por parte (núcleo com o salto, cada ramo com o preço; cortesia e
+// beta como R$ 0). "Adicionar ramo" abre "Conheça novos ramos" (comum-ramos-oferta). Uso: um quadro só, do core.
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.12.0 … v1.12.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 // Versão anterior: 1.12.0 · 17/11/2026
 //
@@ -14016,6 +14102,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // hospeda (index.html, cofre.html, ou um módulo futuro) é quem decide
 // COMO obtém esse client; este arquivo só usa o que recebe.
 // ============================================================================
+
+---
 
 ---
 
@@ -14978,6 +15066,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // `dbAuth` já autenticado do host, por parâmetro (ver nota completa em
 // comum-licenca.js).
 // ============================================================================
+
+---
 
 ---
 
@@ -16790,6 +16880,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/comum-renovacao.js`
 
 //
@@ -16885,6 +16977,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // jsdelivr (mesma origem já usada pelo app); se não carregar, o "copia e cola"
 // continua funcionando sozinho.
 // ============================================================================
+
+---
 
 ---
 
@@ -18399,6 +18493,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/conta.js`
 
 // Versão anterior: 1.3.0 · 19/10/2026
@@ -18454,6 +18550,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 //    virar assíncrona poderia deixar o primeiro render com o filtro errado. Não vale o risco
 //    por 345 bytes — é a mesma classe de armadilha do montarBoxDivisaoSocietaria.
 // ============================================================================
+
+---
 
 ---
 
@@ -20845,6 +20943,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/fechamento.js`
 
 //
@@ -21188,6 +21288,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // window.jspdf, CONFIG_CLIENTE (todos já globais no index.html clássico —
 // mesmo acesso que financeiro.js já faz).
 // ============================================================================
+
+---
 
 ---
 
@@ -24647,6 +24749,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/fiscal.js`
 
 //
@@ -25454,6 +25558,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/holerite.js`
 
 //
@@ -25464,6 +25570,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // Saídas (H1). Tocar abre os itens (valor editável enquanto aberto: fn_holerite_item_valor) e "Conciliar com o extrato"
 // (fn_holerite_conciliar; a diferença vira "Ajuste do holerite", H2). A Conciliação também sugere (regra HL01).
 // ============================================================================
+
+---
 
 ---
 
@@ -25646,6 +25754,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // ainda referencia `imovel_id`, não `ativo_id`. Os dois ficam pra quando a
 // fatia de Contratos migrar (passo 4), não escopo desta entrega.
 // ============================================================================
+
+---
 
 ---
 
@@ -26596,6 +26706,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/investimentos.js`
 
 //
@@ -27101,6 +27213,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/minutas.js`
 
 // Versão anterior: 1.4.0 · 08/10/2026
@@ -27207,6 +27321,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // pessoaIdLogada. Exclusivo (`__minzEstado`) virou nível de módulo.
 // Indentação de origem mantida (template literals). Strict verificado.
 // ============================================================================
+
+---
 
 ---
 
@@ -28335,6 +28451,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/partes.js`
 
 //
@@ -28369,6 +28487,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // Chamadas de fora chegam pela ponte window[nome] do index (bloco "PARTES"), que é o
 // mesmo rzPonteModulo dos outros módulos R8.
 // ============================================================================
+
+---
 
 ---
 
@@ -28875,6 +28995,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/raiz-ui.js`
 
 // Versão anterior: 1.9.0 · 23/10/2026
@@ -29020,6 +29142,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // 'warning' (UXR-35). Também publica window.rzToast/rzConfirmar/rzEscolher/
 // rzAviso para código inline do index.html.
 // ============================================================================
+
+---
 
 ---
 
@@ -30586,7 +30710,24 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/resultados.js`
+
+//   Versão anterior: 2.43.0
+// NOVIDADES (Beta v2.43.0) (21/12/2026, sessão 20261221-0005-cards-e4b2, demanda e1736e90; plano v1.1.0 E4b e DE_PARA_CARDS v1.4.0) —
+//   RAIO-X parte 2: Resultado por mês e Reajustes/Revisional com título curto e o total como número (saem a frase de conclusão e a
+//   linha da fonte); Indicadores de mercado em tabela de 3 colunas; Por grupo com o total da seção maior que as linhas, sem placa de
+//   ícone, barra fina da fatia e valores compactos. Versão anterior: 2.42.0
+// NOVIDADES (Beta v2.42.0) (21/12/2026, sessão 20261221-0010-cards-e4b, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0
+//   etapa E4b e DE_PARA_CARDS_RAIZ v1.4.0) — RAIO-X: Resultado por ramo sem a frase, a legenda e a nota (a nota só quando a soma não
+//   fecha), uma barra por ramo do tamanho do resultado na cor do ramo (vermelha quando é custo) e o custo da Família comparado pelo
+//   custo ("+6% no custo", não mais "−6%"); percentuais com vírgula (6,4%); Dependência de locatário com os 3 maiores + outros, sem o
+//   selo "Concentrada" (o vermelho já diz) e valores compactos; Performance sem Resultado líquido e Patrimônio, que estão no herói.
+// --------------------------------------------------------------------------
+// Versões anteriores (v2.41.0 … v2.41.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 //   Versão anterior: 2.41.0
 // NOVIDADES (Beta v2.41.0) (19/12/2026, sessão 20261219-0100-aposentadoria-p1, demanda 99d623d6; PLANO_EXECUCAO_P1_APOSENTADORIA_RAIZ v1.1.0,
@@ -31781,6 +31922,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/viagem-roteiro.js`
 
 //
@@ -31871,6 +32014,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // vez (fn_ciclo_trechos_salvar). O dia em que se muda de cidade é do trecho que começa nele (regra do banco). As regras são do
 // banco; aqui só se monta, colhe e manda. Aberto por cofre-controles.js (botão "Roteiro" e ⋮ do trecho).
 // ============================================================================
+
+---
 
 ---
 
@@ -32287,6 +32432,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // CLIENTE_ID_SUPABASE, dbAuth. Exclusivo (4) virou nível de módulo.
 // Indentação de origem mantida. Strict verificado.
 // ============================================================================
+
+---
 
 ---
 

@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-api.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.59.0 · 19/12/2026
+// Versão: 1.60.0 · 24/12/2026
+//
+// v1.60.0 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola
+// 24/12 16:29) — a ficha do item lê também o código e o ícone do
+// subtipo (ícone do cabeçalho e a lista própria da Pesagem do leite). Versão anterior: 1.59.0
 //
 // v1.59.0 (19/12/2026, sessão 20261219-1445-programa-sugerido, demanda b442dc45; pedido do Nicola 19/12 14:45) — o ciclo do item (ciclos) traz também o
 // programa dele (código, nome e ícone do catálogo), para a lista do ativo agrupar o item de outra vida pelo programa certo
@@ -17,15 +21,11 @@
 // v1.57.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; de acordo do Nicola 29/11 12:03) — listarItensControleAtivo
 // traz também a viagem do item (ciclos: nome, início, fim previsto e programa), para a lista do ativo agrupar em "Viagens" o item
 // ligado a uma viagem de outra vida. Versão anterior: 1.56.0
-//
-// v1.56.0 (12/11/2026, sessão 20261112-2258-lupa-partes, demanda f6be5483; de acordo do Nicola 12/11 22:58) — buscarResumoImoveisParaCards monta também os nomes das pessoas
-// relacionadas a cada ativo e contrato (locatários, administradora e partes com papel no contrato ou no ativo) em
-// window.__rzRelacionadosPorAtivo / __rzRelacionadosPorContrato, para a lupa achar pela administradora. Versão anterior: 1.55.1
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.55.1 … v1.55.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.56.0 … v1.56.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.59.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.60.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
 const SUPABASE_URL = 'https://oduwpttbbemypiypjsux.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9kdXdwdHRiYmVteXBpeXBqc3V4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyODEyOTcsImV4cCI6MjEwMDg1NzI5N30.9-cu1CV1wPbo5UH1G2eAsWqsvS54AWNuQZOlifc9a7w';
 
@@ -1428,7 +1428,7 @@ export async function buscarItemControlePorId(id) {
     // v1.46.0 (demanda 4a609dbb) — documento_esperado do subtipo entra no select:
     // a ficha do item precisa dele pra saber se deve avisar "documento pendente".
     const { data, error } = await dbAuth.from('cofre_itens_controle')
-        .select('*, cofre_ocorrencias_controle(*), cofre_controle_subtipos(nome, documento_esperado), cofre_ativos(nome_exibicao, tipo_ativo, codigo_ibge_municipio, uf)')
+        .select('*, cofre_ocorrencias_controle(*), cofre_controle_subtipos(nome, icone, codigo, documento_esperado), cofre_ativos(nome_exibicao, tipo_ativo, codigo_ibge_municipio, uf)')
         .eq('id', id).single();
     if (error) throw error;
     return data;

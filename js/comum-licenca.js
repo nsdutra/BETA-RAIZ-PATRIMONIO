@@ -1,6 +1,10 @@
 // ============================================================================
 // comum-licenca.js — Raiz Patrimônio · Administração compartilhada
-// Versão: 1.17.0 · 10/12/2026
+// Versão: 1.17.1 · 24/12/2026
+//
+// v1.17.1 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola
+// 24/12 16:29) — o ramo Pecuária usa a cerca (o mesmo ícone do
+// resto do app) no lugar do bife. Versão anterior: 1.17.0
 //
 // v1.17.0 (10/12/2026, sessão 20261209-2155-performance, demanda eaeb34b6; PLANO_EXECUCAO_PERFORMANCE_CARGA v1.0.0) — na entrada,
 // fn_funcionalidades_liberadas e fn_porta_mensagem saem juntas (eram uma depois da outra). Mesmo resultado. Versão anterior: 1.16.0
@@ -18,18 +22,11 @@
 // v1.14.0 (18/11/2026, sessão 20261118-2150-oferta-ramo, demanda 14a20035; teste do Nicola 18/11 21:45 na Rumo) — função de um
 // ramo que a empresa não tem (motivo sem_ramo, fn_porta_mensagem v3): o sheet mostra o ramo e o preço dele e o botão
 // "Conhecer o ramo X" abre "Conheça novos ramos" (comum-ramos-oferta). Antes caía como plano, com "+R$ 0" e "Ver o plano Ramo X".
-// Versão anterior: 1.13.0 · 18/11/2026
-//
-// v1.13.0 (18/11/2026, sessão 20261118-0915-licenca-plano-unico, demanda 14a20035; opção A do Nicola 18/11 09:15/09:20,
-// PROTOTIPO_LICENCA_PLANO_UNICO_RAIZ v1.0.0) — Licença com UM plano: a licença 'imoveis' é o plano core e as licenças de ramo
-// viram linhas desse plano (nunca cards próprios nem Uso próprio). Card "Seu plano": degrau, vencimento, mensalidade total
-// (fn_preco_licenca: soma dos ramos pagos + salto) e uma linha por parte (núcleo com o salto, cada ramo com o preço; cortesia e
-// beta como R$ 0). "Adicionar ramo" abre "Conheça novos ramos" (comum-ramos-oferta). Uso: um quadro só, do core.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.12.0 … v1.12.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.13.0 … v1.13.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.17.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.17.1'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
 export const COMUM_LICENCA_VERSAO = '1.0.0';
 
 // ----------------------------------------------------------------------------
@@ -361,7 +358,7 @@ const SITE_RAIZ = 'https://www.raizpatrimonio.com.br';
 // v1.13.0 — plano único: licenças de ramo são adicionais do plano core (MODULOS_RAMO: módulo da licença → ramo).
 const MODULOS_RAMO = { imoveis_ramo: 'imoveis', familia: 'familia', agro: 'agro', pecuaria: 'pecuaria', obras: 'obras',
     comercial: 'comercial', investimentos: 'investimentos', varejo: 'varejo' };
-const RAMO_INFO = { imoveis: ['Imóveis', 'home'], familia: ['Família', 'heart'], agro: ['Agro', 'sprout'], pecuaria: ['Pecuária', 'beef'],
+const RAMO_INFO = { imoveis: ['Imóveis', 'home'], familia: ['Família', 'heart'], agro: ['Agro', 'sprout'], pecuaria: ['Pecuária', 'fence'],
     obras: ['Obras', 'hard-hat'], comercial: ['Comercial', 'store'], investimentos: ['Investimentos', 'trending-up'], varejo: ['Varejo', 'shopping-bag'] };
 const brlL = (n) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 // Página de contatos da Raiz: Licença e Suporte apontam para o mesmo endereço.

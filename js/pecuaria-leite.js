@@ -1,16 +1,20 @@
 // ============================================================================
-// pecuaria-leite.js — Raiz Patrimônio · Pecuária · Leite por vaca (card na ficha do lote e relatório)
-// Versão: 1.0.1 · 24/12/2026
+// pecuaria-leite.js — Raiz Patrimônio · Pecuária · Leite (programa, grupos de produção, lançar pesagem e cards)
+// Versão: 2.0.0 · 24/12/2026
+//
+// v2.0.0 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola
+// 24/12 16:29) — o Controle leiteiro vira programa com ciclo do ano: tela própria (Resumo, Grupos, Pesagens), média por grupo (produção,
+// dias de leite, partos), mês a mês, quem mudou de grupo e quem está abaixo do esperado; "Lançar pesagem" dentro do app, por brinco;
+// e os 4 cards da Pecuária no Hoje. Litros do ano são estimados entre as pesagens. Versão anterior: 1.0.1.
 //
 // v1.0.1 (24/12/2026, mesma sessão e demanda) — título da ação de mandar o link dentro do limite de 24 letras (D6). Versão anterior: 1.0.0.
 //
 // v1.0.0 (24/12/2026, sessão 20261224-1426-pesagem-leite, demanda 8ffbac6a; PROPOSTA_PESAGEM_LEITE_RUYTER_RAIZ v1.4.0, de acordo do
-// Nicola 24/12 14:26) — criação. No lote bovino com pesagem (ou de quem pode lançar), o card "Leite" mostra o total da última pesagem e
-// abre "Vacas por produção": litros do dia, gráfico das pesagens, grupos por faixa (limites ajustáveis neste aparelho), quedas de 25% ou
-// mais, partos e secagens desde a pesagem anterior, e o acesso do funcionário que lança (link confirmado pelo telefone dele).
-// As contas do rebanho vêm da fn_membros_medicoes; aqui só se separa em faixas e se desenha. Carregado pelo cofre-membros.js.
+// Nicola 24/12 14:26) — criação: card "Leite" na ficha do lote, "Vacas por produção" e o acesso do funcionário que lança.
+// Os números vêm da fn_membros_medicoes (rebanho: litros das últimas 8 pesagens, partos e começo das lactações); aqui só se separa em
+// grupos e se desenha. Carregado por cofre-membros.js, cofre-controles.js e resultados.js.
 // ============================================================================
-export const VERSAO = '1.0.1';
+export const VERSAO = '2.0.0';
 
 import * as api from './cofre-api.js';
 
@@ -18,22 +22,95 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 const g = (nome) => (typeof window !== 'undefined' && typeof window[nome] === 'function') ? window[nome] : null;
 const icones = () => { if (typeof lucide !== 'undefined') lucide.createIcons(); };
 const aviso = (msg, tipo = 'info') => (g('rzToast') ? g('rzToast')(msg, tipo) : g('mostrarToast')?.(msg, tipo));
+const erroDe = (e) => aviso(g('rzMensagemDeErro') ? g('rzMensagemDeErro')(e?.message || '') : (e?.message || 'Não deu certo.'), 'erro');
 const nf = (n, c = 1) => Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
 const dataBR = (iso) => (iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '');
+const dm = (iso) => dataBR(iso).slice(0, 5);
 const vacas = (n) => `${n} vaca${n === 1 ? '' : 's'}`;
+const sinal = (v, c = 1) => (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v), c);
+const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const diaISO = (menos = 0) => { const d = new Date(); d.setDate(d.getDate() - menos); return isoLocal(d); };
+const entreDias = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const media = (v) => (v.length ? v.reduce((s, x) => s + x.l, 0) / v.length : 0);
 const CHAVE = 'rz-leite-faixas';
 const faixas = () => { try { const v = JSON.parse(localStorage.getItem(CHAVE)); if (Array.isArray(v) && v.length === 3 && v[0] > v[1] && v[1] > v[2] && v[2] > 0) return v; } catch { /* aparelho sem armazenamento */ } return [30, 20, 10]; };
 const telVisivel = (t) => { const d = String(t || '').replace(/^55/, ''); return d.length >= 10 ? `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}` : t; };
+const voltarHtml = (txt) => `<button type="button" class="rz-ctl-todos" data-lt-voltar><i data-lucide="chevron-left"></i>${esc(txt)}</button>`;
 
-let atual = null; // { ativo, dados, aberto, todasQuedas }
+let atual = null; // "Vacas por produção": { ativo, dados, aberto, todasQuedas, voltar }
+let prog = null;  // tela do programa: { a, d, r, P, aba, lente, aberto, metrica, ... }
 
 async function ler(ativoId, data) {
     const { data: r, error } = await api.dbAuth.rpc('fn_membros_medicoes', { p_ativo_id: ativoId, p_data: data || null });
     if (error) throw error;
     return r;
 }
+const clienteDe = (a) => a.cliente_id || (typeof CLIENTE_ID_SUPABASE !== 'undefined' ? CLIENTE_ID_SUPABASE : null);
 
-/** Monta (ou some com) o card "Leite" no Resumo da ficha do lote. */
+// ============================================================================ contas
+/** Pesagens com 20 vacas ou mais, cada uma com { t, v: [{ id, b, l litros, d dias de leite, p partos }] }. */
+export function pesagensDe(r) {
+    const P = (r?.hdatas || []).map(t => ({ t: String(t).slice(0, 10), v: [] }));
+    (r?.rebanho || []).forEach(x => {
+        const ini = (x.i || []).filter(Boolean).map(s => String(s).slice(0, 10)).sort();
+        P.forEach((p, k) => {
+            const l = x.h?.[k]; if (l == null) return;
+            const ate = ini.filter(i => i <= p.t), u = ate[ate.length - 1];
+            p.v.push({ id: x.id, b: x.b, l: Number(l), d: u ? entreDias(u, p.t) : null, p: Math.max(1, (x.p || 0) - (ini.length - ate.length)) });
+        });
+    });
+    return P.filter(p => p.v.length);
+}
+export function agrupamentos() {
+    const [a, b, c] = faixas(), n = (x) => nf(x, Number.isInteger(x) ? 0 : 1);
+    return {
+        prod: { nome: 'Produção', g: [['Alta', `${n(a)} L ou mais`, x => x.l >= a], ['Média', `de ${n(b)} a ${n(a)} L`, x => x.l >= b && x.l < a], ['Baixa', `de ${n(c)} a ${n(b)} L`, x => x.l >= c && x.l < b], ['Muito baixa', `menos de ${n(c)} L`, x => x.l < c]] },
+        fase: { nome: 'Dias de leite', g: [['Começo', 'até 100 dias do parto', x => x.d != null && x.d <= 100], ['Meio', 'de 101 a 200 dias', x => x.d > 100 && x.d <= 200], ['Fim', 'de 201 a 305 dias', x => x.d > 200 && x.d <= 305], ['Passou', 'mais de 305 dias', x => x.d > 305]] },
+        cria: { nome: 'Partos', g: [['1º parto', 'primeira cria', x => x.p === 1], ['2º parto', 'segunda cria', x => x.p === 2], ['3º ou mais', 'vacas adultas', x => x.p >= 3]] },
+    };
+}
+/** Vacas com menos de 60% da média das que têm os mesmos dias de leite, a partir do 10º dia. */
+export function abaixoDoEsperado(p) {
+    const o = [];
+    agrupamentos().fase.g.forEach(q => { const v = p.v.filter(q[2]), m = media(v); v.forEach(x => { if (x.d >= 10 && x.l < m * 0.6) o.push({ ...x, m }); }); });
+    return o.sort((x, y) => x.l / x.m - y.l / y.m);
+}
+function mudancas(U, A) {
+    const G = agrupamentos().prod.g, fx = (x) => G.findIndex(q => q[2](x)), antes = new Map(A.v.map(x => [x.id, x])), s = [], d = [];
+    U.v.forEach(x => { const y = antes.get(x.id); if (!y) return; const i = fx(x), j = fx(y); if (i < j) s.push({ ...x, a: y.l }); if (i > j) d.push({ ...x, a: y.l }); });
+    return { s, d: d.sort((p, q) => (p.l - p.a) - (q.l - q.a)) };
+}
+/** Pesagem parcial: menos de 80% das vacas esperadas (as com leite hoje, se for desta semana; senão, a mediana das pesagens). */
+function esperadas(r, data) {
+    if (entreDias(data, diaISO()) <= 7 && r.em_leite) return r.em_leite;
+    const n = (r.datas || []).map(x => x.vacas || 0).filter(x => x >= 20).sort((a, b) => a - b);
+    return n.length ? n[Math.floor(n.length / 2)] : 0;
+}
+const ehParcial = (r, x) => (x.vacas || 0) < 0.8 * esperadas(r, x.data);
+/** Litros estimados no ano: média por vaca × vacas com leite × dias, ligando uma pesagem inteira à seguinte. */
+export function estimadoNoAno(r, ano) {
+    const D = (r?.datas || []).filter(x => String(x.data).slice(0, 4) === String(ano) && x.vacas && !ehParcial(r, x))
+        .map(x => { const recente = entreDias(x.data, diaISO()) <= 7; return { t: x.data, l: Number(x.litros) / x.vacas * Math.max(x.vacas, recente ? r.em_leite || 0 : 0) }; });
+    if (D.length < 2) return null;
+    let tot = 0;
+    for (let k = 1; k < D.length; k++) tot += (D[k].l + D[k - 1].l) / 2 * entreDias(D[k - 1].t, D[k].t);
+    return { litros: tot, de: D[0].t, ate: D[D.length - 1].t };
+}
+const litrosCurto = (l) => (l >= 1e6 ? nf(l / 1e6, 2) + ' mi L' : l >= 1e4 ? nf(l / 1e3, 0) + ' mil L' : nf(l, 0) + ' L');
+
+// ============================================================================ pedaços de tela
+function barrasMedia(P) {
+    const t = P.slice(-8), W = 340, bw = W / t.length, M = t.map(p => media(p.v)), mx = Math.max(...M);
+    return `<svg viewBox="0 0 ${W} 136" width="100%" role="img" aria-label="Média de litros por vaca em cada pesagem" style="display:block;margin-top:8px">${M.map((m, i) => {
+        const h = m / mx * 88, X = i * bw + bw / 2;
+        return `<rect x="${i * bw + 4}" y="${106 - h}" width="${bw - 8}" height="${h}" rx="3" fill="var(--ramo-acc)" opacity="${i === M.length - 1 ? 1 : .32}"/><text x="${X}" y="${101 - h}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">${nf(m)}</text><text x="${X}" y="124" text-anchor="middle" font-size="11" fill="var(--muted)">${dm(t[i].t)}</text>`; }).join('')}</svg>`;
+}
+const barra = (pct) => `<span class="rz-lt-bar"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></span>`;
+const seg = (attr, ops, sel) => `<div class="rz-seg" style="margin:10px 0">${ops.map(([k, n]) => `<button type="button" ${attr}="${k}" class="${k === sel ? 'rz-on' : ''}" aria-pressed="${k === sel}">${esc(n)}</button>`).join('')}</div>`;
+const tab = (cab, linhas) => `<table class="rz-lt-tab"><thead><tr>${cab.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${linhas.join('')}</tbody></table>`;
+const brinco = (x) => `<button type="button" class="rz-lt-br" data-lt-vaca="${esc(x.id)}">${esc(x.b)}</button>`;
+
+// ============================================================================ card "Leite" na ficha do lote
 export async function montarCardLeite(a) {
     const painel = document.getElementById('fa-painel-resumo'); if (!painel || !a) return;
     let r;
@@ -47,15 +124,280 @@ export async function montarCardLeite(a) {
     }
     const u = r.datas[r.datas.length - 1];
     card.innerHTML = `<div class="rz-card-h"><h3>Leite</h3><span class="rz-sub">${u ? 'Pesagem de ' + dataBR(u.data) : 'Nenhuma pesagem'}</span></div>
-        <div class="rz-kpis"><div class="rz-kpi"><small>No dia</small><b>${u ? nf(u.litros, 0) + ' L' : '–'}</b></div>
-        <div class="rz-kpi"><small>Por vaca</small><b>${u && u.vacas ? nf(u.litros / u.vacas) + ' L' : '–'}</b></div></div>
-        <button type="button" class="rz-btn rz-btn-2 rz-wide" data-lt-abrir>Vacas por produção</button>`;
-    card.querySelector('[data-lt-abrir]').addEventListener('click', () => abrirRelatorio(a, r));
+        <div class="rz-kpis"><div class="rz-kpi"><small>Por vaca</small><b>${u && u.vacas ? nf(u.litros / u.vacas) + ' L' : '–'}</b></div>
+        <div class="rz-kpi"><small>No dia</small><b>${u ? nf(u.litros, 0) + ' L' : '–'}</b></div></div>
+        ${r.pode_lancar ? '<button type="button" class="rz-btn rz-btn-1 rz-wide" data-lt-lancar>Lançar pesagem</button>' : ''}
+        <button type="button" class="rz-btn rz-btn-2 rz-wide" data-lt-abrir style="margin-top:8px">${u ? 'Ver a produção' : 'Vacas por produção'}</button>`;
+    card.querySelector('[data-lt-lancar]')?.addEventListener('click', () => abrirLancar(a));
+    card.querySelector('[data-lt-abrir]').addEventListener('click', () => (u ? abrirProducaoDoLote(a) : abrirRelatorio(a, r)));
+}
+/** Uma pesagem pela data (ficha do item Pesagem do leite). */
+export async function abrirPesagem(a, data) {
+    try { await abrirRelatorio(a, await ler(a.id, data)); } catch (e) { erroDe(e); }
+}
+/** Abre a tela do programa do lote; sem o programa ligado, abre a lista da última pesagem. */
+export async function abrirProducaoDoLote(a) {
+    const { data } = await api.dbAuth.from('ativo_programas').select('id').eq('ativo_id', a.id).eq('programa_codigo', 'controle_leiteiro').eq('situacao', 'ativo').limit(1);
+    if (data?.[0]) (await import('./cofre-controles.js')).abrirExecucao(data[0].id); else abrirRelatorio(a);
 }
 
-export async function abrirRelatorio(a, dados) {
+// ============================================================================ tela do programa
+/** o: { d detalhe da execução, ativo, abrirItem(id), verLista() }. */
+export async function abrirPrograma(o) {
+    if (!g('abrirSheet')) return;
+    let r;
+    try { r = await ler(o.ativo.id); } catch (e) { erroDe(e); return; }
+    if (!r?.pode_ver) { o.verLista?.(); return; }
+    prog = { aba: abaPedida(), lente: 'prod', aberto: null, metrica: 'media', ...o, a: o.ativo, r, P: pesagensDe(r) };
+    pintarPrograma();
+}
+async function reabrirPrograma(releia) {
+    if (!prog) return;
+    if (releia) { try { prog.r = await ler(prog.a.id); prog.P = pesagensDe(prog.r); } catch (e) { erroDe(e); } }
+    pintarPrograma();
+}
+function pintarPrograma() {
+    const d = prog.d, C = d.ciclo, nome = prog.a.nome_exibicao || prog.r.lote;
+    g('abrirSheet')(g('rzSheetCabecalho')(C ? C.nome : 'Leite', nome) + '<div class="rz-sh-b" id="ltp-corpo"></div>'
+        + (prog.r.pode_lancar ? '<div class="rz-sh-f"><button type="button" class="rz-btn rz-btn-1 rz-wide" data-ltp-lancar>Lançar pesagem</button></div>' : ''), { classe: 'rz-cheio' });
+    document.querySelector('[data-ltp-lancar]')?.addEventListener('click', () => abrirLancar(prog.a, { voltar: (mudou) => reabrirPrograma(mudou), rotulo: 'Produção' }));
+    desenharPrograma();
+}
+function desenharPrograma() {
+    const el = document.getElementById('ltp-corpo'); if (!el) return;
+    const abas = seg('data-ltp-aba', [['resumo', 'Resumo'], ['grupos', 'Grupos'], ['pesagens', 'Pesagens']], prog.aba);
+    el.innerHTML = abas + (prog.aba === 'grupos' ? abaGrupos() : prog.aba === 'pesagens' ? abaPesagens() : abaResumo());
+    ligarPrograma(el);
+}
+const semPesagem = () => `<div class="rz-card"><p class="rz-desc" style="margin:0">Nenhuma pesagem ainda. ${prog.r.em_leite ? vacas(prog.r.em_leite) + ' com leite neste lote.' : ''}</p></div>`;
+function abaResumo() {
+    const { d, r, P } = prog, C = d.ciclo, u = r.datas[r.datas.length - 1], ano = String(C?.inicio || diaISO()).slice(0, 4);
+    const est = estimadoNoAno(r, ano), custo = Number(d.custo?.realizado || 0) + Number(d.custo?.a_pagar || 0);
+    const situ = C ? (C.situacao === 'fechado' ? ['neu', 'Fechado'] : ['ok', 'Em andamento']) : null;
+    const st = situ ? (g('renderStatus') ? g('renderStatus')(situ[0], situ[1]) : esc(situ[1])) : '';
+    const parc = u && ehParcial(r, u) ? `<p class="rz-desc" style="margin:0 0 6px">Última pesagem parcial: ${u.vacas} de ${esperadas(r, u.data)} vacas.</p>` : '';
+    return `<div class="rz-card"><div class="rz-card-h"><h3>${esc(C?.nome || 'Produção')}</h3><span>${st}</span></div>
+            <div class="rz-kpis" style="margin-bottom:8px"><div class="rz-kpi"><small>Por vaca</small><b>${u?.vacas ? nf(u.litros / u.vacas) + ' L' : '–'}</b></div>
+            <div class="rz-kpi"><small>No dia${u ? ' ' + dm(u.data) : ''}</small><b>${u ? nf(u.litros, 0) + ' L' : '–'}</b></div>
+            <div class="rz-kpi"><small>No ano, estimado</small><b>${est ? litrosCurto(est.litros) : '–'}</b></div>
+            <div class="rz-kpi"><small>Custo por litro</small><b>${est && custo ? 'R$ ' + nf(custo / est.litros, 2) : '–'}</b></div></div>
+            ${parc}<p class="rz-desc" style="margin:0">${est ? `Estimado de ${dm(est.de)} a ${dm(est.ate)}: média por vaca × vacas com leite × dias.` : 'O estimado aparece com duas pesagens no ano.'}${custo ? '' : ' O custo aparece quando houver despesa neste ciclo.'}</p></div>
+        ${P.length ? `<div class="rz-card"><div class="rz-card-h"><h3>Litros por vaca</h3><span class="rz-sub">média de cada pesagem</span></div>${barrasMedia(P)}</div>` : semPesagem()}
+        <div class="rz-card"><div class="rz-card-h"><h3>Rotina</h3></div><div class="rz-list">${(d.itens || []).map(i => `<div class="rz-row rz-link" role="button" tabindex="0" data-ltp-item="${esc(i.id)}"><div class="rz-tx"><b>${esc(i.titulo)}</b><span>${i.proximo?.data ? (i.proximo.data < diaISO() ? 'Venceu ' : 'Próxima ') + dataBR(i.proximo.data) : 'Sem data'}</span></div><i data-lucide="chevron-right" class="rz-chev"></i></div>`).join('')}</div>
+            ${prog.verLista ? '<button type="button" class="rz-btn rz-btn-3 rz-wide" data-ltp-lista>Ciclo, fases e custos</button>' : ''}</div>`;
+}
+function abaGrupos() {
+    const { P } = prog; if (!P.length) return semPesagem();
+    const U = P[P.length - 1], A = P[P.length - 2], L = agrupamentos()[prog.lente], M = L.g.map(q => media(U.v.filter(q[2]))), mx = Math.max(...M, 1);
+    const grupos = L.g.map((q, i) => {
+        const v = U.v.filter(q[2]), o = A ? A.v.filter(q[2]) : [], on = prog.aberto === i;
+        const dif = !A ? '' : prog.lente === 'prod' ? (v.length === o.length ? 'igual' : sinal(v.length - o.length, 0) + (Math.abs(v.length - o.length) === 1 ? ' vaca' : ' vacas')) : (o.length && v.length ? sinal(M[i] - media(o)) + ' L' : '');
+        const cor = !A || prog.lente === 'prod' || !o.length || !v.length ? '' : M[i] < media(o) ? 'rz-lt-dn' : 'rz-lt-up';
+        return `<div class="rz-lt-g"><button type="button" data-ltp-grupo="${i}" aria-expanded="${on}"><span class="rz-lt-l"><b>${q[0]}</b><b class="rz-lt-n">${v.length ? nf(M[i]) : '–'} <small>L por vaca</small></b></span>${barra(M[i] / mx * 100)}
+            <span class="rz-lt-l rz-desc"><span>${q[1]} · ${vacas(v.length)}</span><span class="${cor}">${dif}</span></span></button>
+            ${on && v.length ? tab(['Brinco', 'Litros', 'Dias', 'Partos'], [...v].sort((x, y) => y.l - x.l).slice(0, prog.todosG === i ? 999 : 10).map(x => `<tr><td>${brinco(x)}</td><td>${nf(x.l)}</td><td>${x.d ?? '–'}</td><td>${x.p ?? '–'}</td></tr>`))
+                + (v.length > 10 && prog.todosG !== i ? `<button type="button" class="rz-btn rz-btn-3 rz-wide" data-ltp-todosg="${i}">Ver as ${v.length}</button>` : '') : ''}</div>`; }).join('');
+    const q5 = P.slice(-4), cel = (v) => (prog.metrica === 'media' ? (v.length ? nf(media(v)) : '–') : v.length);
+    const m = A ? mudancas(U, A) : null, b = abaixoDoEsperado(U);
+    return `<div class="rz-card"><div class="rz-card-h"><h3>Média por grupo</h3><span class="rz-sub">${dataBR(U.t)}${A ? ', antes ' + dm(A.t) : ''}</span></div>
+            ${seg('data-ltp-lente', Object.entries(agrupamentos()).map(([k, x]) => [k, x.nome]), prog.lente)}${grupos}
+            <p class="rz-desc" style="margin:0;padding-top:10px;border-top:1px solid var(--line)">Rebanho: <b>${nf(media(U.v))} L por vaca</b> em ${vacas(U.v.length)}</p></div>
+        <div class="rz-card"><div class="rz-card-h"><h3>Mês a mês</h3></div>${seg('data-ltp-metrica', [['media', 'Média'], ['n', 'Vacas']], prog.metrica)}
+            ${tab(['Grupo', ...q5.map(p => dm(p.t))], [...L.g.map(q => `<tr><td>${q[0]}</td>${q5.map(p => `<td>${cel(p.v.filter(q[2]))}</td>`).join('')}</tr>`), `<tr><td><b>Rebanho</b></td>${q5.map(p => `<td><b>${cel(p.v)}</b></td>`).join('')}</tr>`])}</div>
+        ${m && (m.s.length || m.d.length) ? `<div class="rz-card"><div class="rz-card-h"><h3>Mudaram de grupo</h3><span class="rz-sub">de ${dm(A.t)} a ${dm(U.t)}</span></div>
+            <div class="rz-kpis" style="margin-bottom:4px"><div class="rz-kpi"><small>Subiram</small><b class="rz-lt-up">${m.s.length}</b></div><div class="rz-kpi"><small>Desceram</small><b class="rz-lt-dn">${m.d.length}</b></div></div>
+            ${m.d.length ? tab(['Desceram', 'Antes', 'Agora'], (prog.todosD ? m.d : m.d.slice(0, 6)).map(x => `<tr><td>${brinco(x)}</td><td>${nf(x.a)}</td><td>${nf(x.l)}</td></tr>`)) : ''}${m.d.length > 6 && !prog.todosD ? '<button type="button" class="rz-btn rz-btn-3 rz-wide" data-ltp-mais="todosD">Ver todas</button>' : ''}</div>` : ''}
+        ${b.length ? `<div class="rz-card"><div class="rz-card-h"><h3>Abaixo do esperado · ${b.length}</h3></div><p class="rz-desc" style="margin:0">Menos de 60% da média das vacas com os mesmos dias de leite. Conta a partir do 10º dia.</p>
+            ${tabelaAbaixo(prog.todosB ? b : b.slice(0, 8))}${b.length > 8 && !prog.todosB ? '<button type="button" class="rz-btn rz-btn-3 rz-wide" data-ltp-mais="todosB">Ver todas</button>' : ''}</div>` : ''}`;
+}
+const tabelaAbaixo = (L) => tab(['Brinco', 'Litros', 'Média', 'Dias'], L.map(x => `<tr><td>${brinco(x)}</td><td>${nf(x.l)}</td><td>${nf(x.m)}</td><td>${x.d}</td></tr>`));
+function abaPesagens() {
+    const { r } = prog, D = [...r.datas].reverse();
+    return (D.length ? `<div class="rz-card rz-list">${D.map((x, i) => linhaPesagem({ ...x, parcial: ehParcial(r, x) }, D[i + 1])).join('')}</div>` : semPesagem()) + acesso(r);
+}
+/** Linha de uma pesagem (também usada na ficha do item Pesagem do leite). */
+export function linhaPesagem(x, ant, attr = `data-ltp-data="${esc(x.data)}"`) {
+    const m = x.vacas ? x.litros / x.vacas : 0, v = ant?.vacas ? m - ant.litros / ant.vacas : null;
+    return `<div class="rz-row rz-link" role="button" tabindex="0" ${attr}><div class="rz-ic"><i data-lucide="milk"></i></div><div class="rz-tx"><b>${dataBR(x.data)}</b><span>${nf(x.litros, 0)} L · ${vacas(x.vacas || 0)}${x.parcial ? ' · parcial' : ''}</span></div>
+        <div class="rz-rt" style="text-align:right"><b>${nf(m)} L</b><small style="display:block" class="${v == null ? 'rz-sub' : v < 0 ? 'rz-lt-dn' : 'rz-lt-up'}">${v == null ? 'por vaca' : sinal(v) + ' L'}</small></div></div>`;
+}
+function abrirVaca(id, voltar) {
+    import('./cofre-membros.js').then(m => m.abrirFichaMembro(id, { voltar })).catch(() => aviso('Não consegui abrir a vaca.', 'erro'));
+}
+function ligarPrograma(el) {
+    icones();
+    const toque = (sel, fn) => el.querySelectorAll(sel).forEach(x => x.addEventListener('click', () => fn(x)));
+    const de = (attr, campo, fn) => toque(`[${attr}]`, x => { prog[campo] = x.getAttribute(attr); prog.aberto = null; prog.todosG = null; fn?.(); desenharPrograma(); });
+    de('data-ltp-aba', 'aba', () => { el.scrollTop = 0; }); de('data-ltp-lente', 'lente'); de('data-ltp-metrica', 'metrica');
+    toque('[data-ltp-grupo]', x => { const i = Number(x.dataset.ltpGrupo); prog.aberto = prog.aberto === i ? null : i; desenharPrograma(); });
+    toque('[data-ltp-todosg]', x => { prog.todosG = Number(x.dataset.ltpTodosg); desenharPrograma(); });
+    toque('[data-ltp-mais]', x => { prog[x.dataset.ltpMais] = true; desenharPrograma(); });
+    toque('[data-ltp-item]', x => prog.abrirItem?.(x.dataset.ltpItem));
+    toque('[data-ltp-lista]', () => prog.verLista());
+    toque('[data-ltp-data]', async x => abrirRelatorio(prog.a, await ler(prog.a.id, x.dataset.ltpData).catch(() => null), { voltar: () => reabrirPrograma(false) }));
+    toque('[data-lt-vaca]', x => abrirVaca(x.dataset.ltVaca, () => reabrirPrograma(false)));
+    ligarAcesso(el, prog.a, prog.r, () => reabrirPrograma(true));
+}
+
+// ============================================================================ lançar pesagem no app
+let L = null;
+const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, '');
+/** Folha "Lançar pesagem": dia, brinco e litros. opc: { data, voltar(mudou), rotulo }. */
+export async function abrirLancar(a, opc = {}) {
+    if (!g('abrirSheet')) return;
+    const { data, error } = await api.dbAuth.rpc('fn_ativo_membros', { p_ativo_id: a.id, p_busca: null, p_limite: 1000, p_saidos: false, p_categoria: 'vaca' });
+    if (error) { erroDe(error); return; }
+    L = { a, opc, data: opc.data || diaISO(), rebanho: (data?.lista || []).map(m => ({ id: m.id, b: m.identificador, leite: !!m.em_leite, u: [...(m.h || [])].reverse().find(x => x != null) ?? null })),
+        dia: new Map(), sel: null, faltam: false, mudou: false, novas: [] };
+    if (!L.rebanho.length) { aviso('Cadastre as vacas deste lote antes de lançar.', 'erro'); return; }
+    const fim = () => { const m = L?.mudou; if (m) { montarCardLeite(a); window.dispatchEvent(new CustomEvent('cofre:recarregar-eventos')); } return m; };
+    g('abrirSheet')(g('rzSheetCabecalho')('Lançar pesagem', a.nome_exibicao || '') + '<div class="rz-sh-b" id="ltl-corpo"></div>', { classe: 'rz-cheio', aoFechar: () => { fim(); opc.aoFechar?.(L?.mudou); } });
+    L.fim = fim;
+    await lerDia();
+}
+async function lerDia() {
+    L.dia = new Map(); L.sel = null; L.novas = [];
+    try { const r = await ler(L.a.id, L.data); if (r?.data === L.data) (r.vacas || []).forEach(x => L.dia.set(x.id, Number(x.l))); } catch (e) { erroDe(e); }
+    pintarLancar();
+}
+const totalDia = () => [...L.dia.values()].reduce((s, x) => s + x, 0);
+function resumoDiaHtml() {
+    const comLeite = L.rebanho.filter(v => v.leite), faltam = comLeite.filter(v => !L.dia.has(v.id)), n = L.dia.size;
+    const nome = (id) => L.rebanho.find(v => v.id === id)?.b || '?';
+    const ordem = [...L.novas.filter(id => L.dia.has(id)), ...[...L.dia.keys()].filter(id => !L.novas.includes(id)).sort((x, y) => nome(x).localeCompare(nome(y), 'pt-BR', { numeric: true }))];
+    return `<div class="rz-card"><div class="rz-card-h"><h3>${n ? `${vacas(n)} · ${nf(totalDia(), 0)} L` : 'Nenhuma vaca neste dia'}</h3><span class="rz-sub">${n ? nf(totalDia() / n) + ' L por vaca' : ''}</span></div>${barra(comLeite.length ? (comLeite.length - faltam.length) / comLeite.length * 100 : 0)}
+            ${n ? `<div class="rz-list">${ordem.slice(0, L.todas ? 999 : 6).map(id => { const v = L.rebanho.find(x => x.id === id), u = v?.u; return `<div class="rz-row rz-link" role="button" tabindex="0" data-ltl-vaca="${esc(id)}"><div class="rz-tx"><b>${esc(nome(id))}</b>${u != null ? `<span>Antes ${nf(u)} L</span>` : ''}</div><div class="rz-rt"><b>${nf(L.dia.get(id))} L</b></div></div>`; }).join('')}</div>
+            ${ordem.length > 6 && !L.todas ? `<button type="button" class="rz-btn rz-btn-3 rz-wide" data-ltl-todas>Ver as ${ordem.length}</button>` : ''}` : ''}</div>
+        ${faltam.length ? `<div class="rz-card"><button type="button" class="rz-lt-falta" data-ltl-faltam aria-expanded="${L.faltam}"><b>Faltam ${faltam.length}</b><i data-lucide="${L.faltam ? 'chevron-up' : 'chevron-down'}"></i></button>${L.faltam ? `<div class="rz-lt-brs">${faltam.map(v => `<button type="button" class="rz-chip" data-ltl-vaca="${esc(v.id)}">${esc(v.b)}</button>`).join('')}</div>` : ''}</div>` : ''}`;
+}
+function pintarLancar() {
+    const el = document.getElementById('ltl-corpo'); if (!el || !L) return;
+    const dias = [[diaISO(0), 'Hoje'], [diaISO(1), 'Ontem'], [diaISO(2), 'Anteontem']], outra = !dias.some(x => x[0] === L.data);
+    el.innerHTML = `${L.opc.voltar ? voltarHtml(L.opc.rotulo || 'Voltar') : ''}${seg('data-ltl-dia', [...dias, ['outra', outra ? dm(L.data) : 'Outro dia']], outra ? 'outra' : L.data)}
+        <div class="rz-f ${L.escolheDia ? '' : 'hidden'}" id="ltl-outra"><label for="ltl-data">Dia da pesagem</label><input type="date" id="ltl-data" max="${diaISO()}" value="${esc(L.data)}"></div>
+        <div class="rz-card" id="ltl-form"></div><div id="ltl-resumo"></div>`;
+    pintarForm(); pintarResumo(); icones();
+    el.querySelector('[data-lt-voltar]')?.addEventListener('click', () => L.opc.voltar(L.fim()));
+    el.querySelectorAll('[data-ltl-dia]').forEach(b => b.addEventListener('click', () => {
+        if (b.dataset.ltlDia === 'outra') { L.escolheDia = true; pintarLancar(); return; }
+        L.escolheDia = false; L.data = b.dataset.ltlDia; lerDia();
+    }));
+    el.querySelector('#ltl-data')?.addEventListener('change', (ev) => { const v = ev.target.value; if (v && v <= diaISO()) { L.data = v; L.escolheDia = false; lerDia(); } });
+}
+function pintarForm(focar) {
+    const f = document.getElementById('ltl-form'); if (!f) return;
+    const v = L.sel;
+    if (!v) {
+        f.innerHTML = '<div class="rz-f" style="margin:0"><label for="ltl-brinco">Brinco</label><input id="ltl-brinco" autocomplete="off" autocapitalize="characters" enterkeyhint="next" placeholder="Digite o número"></div><div class="rz-lt-brs" id="ltl-sug"></div>';
+        const inp = f.querySelector('#ltl-brinco'), sug = f.querySelector('#ltl-sug');
+        const achar = () => { const q = norm(inp.value); if (!q) return [];
+            const peso = (x) => (norm(x.b) === q ? 0 : norm(x.b).startsWith(q) ? 1 : 2) * 4 + (x.leite ? 0 : 2) + (L.dia.has(x.id) ? 1 : 0);
+            return L.rebanho.filter(x => norm(x.b).includes(q)).sort((x, y) => peso(x) - peso(y) || x.b.localeCompare(y.b, 'pt-BR', { numeric: true })).slice(0, 6); };
+        inp.addEventListener('input', () => { const R = achar();
+            sug.innerHTML = R.map(x => `<button type="button" class="rz-chip" data-ltl-vaca="${esc(x.id)}">${esc(x.b)}${x.leite ? '' : ' · sem leite'}</button>`).join('') || (inp.value.trim() ? '<p class="rz-desc" style="margin:8px 0 0">Nenhuma vaca com esse brinco neste lote.</p>' : '');
+            ligarVacas(sug); });
+        inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); const R = achar(), ex = R.find(x => norm(x.b) === norm(inp.value)) || (R.length === 1 ? R[0] : null); if (ex) escolher(ex.id); } });
+        if (focar) inp.focus();
+        return;
+    }
+    const ja = L.dia.get(v.id);
+    f.innerHTML = `<div class="rz-card-h"><h3>Vaca ${esc(v.b)}</h3><button type="button" class="rz-lt-br" data-ltl-trocar>Trocar</button></div>
+        <p class="rz-desc" style="margin:0 0 8px">${[v.leite ? '' : 'Sem leite no cadastro', v.u != null ? `Última: ${nf(v.u)} L` : 'Primeira pesagem'].filter(Boolean).join(' · ')}</p>
+        <div class="rz-f" style="margin:0 0 10px"><label for="ltl-litros">Litros no dia</label><input id="ltl-litros" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${ja != null ? String(ja).replace('.', ',') : ''}"></div>
+        <div style="display:flex;gap:8px">${ja != null ? '<button type="button" class="rz-btn rz-btn-3" data-ltl-tirar>Tirar</button>' : ''}<button type="button" class="rz-btn rz-btn-1" style="flex:1" data-ltl-salvar>Salvar</button></div>`;
+    const inp = f.querySelector('#ltl-litros'), btn = f.querySelector('[data-ltl-salvar]');
+    const salvar = async (valor) => {
+        btn.disabled = true;
+        const { error } = await api.dbAuth.rpc('fn_membros_medir', { p_ativo_id: L.a.id, p_data: L.data, p_leite: { [v.id]: valor }, p_canal: 'app' });
+        if (error) { btn.disabled = false; erroDe(error); return; }
+        L.mudou = true;
+        if (valor == null) { L.dia.delete(v.id); aviso(`${v.b} saiu desta pesagem.`, 'sucesso'); }
+        else { L.dia.set(v.id, valor); L.novas = [v.id, ...L.novas.filter(x => x !== v.id)]; aviso(`${v.b}: ${nf(valor)} L${v.u != null ? ` (${sinal(valor - v.u)})` : ''}`, 'sucesso'); }
+        L.sel = null; pintarForm(true); pintarResumo(); icones();
+    };
+    const confirmar = () => { const t = inp.value.trim().replace(',', '.'), n = Number(t); if (!t || !(n > 0)) { aviso('Diga os litros desta vaca.', 'erro'); inp.focus(); return; } salvar(Math.round(n * 10) / 10); };
+    btn.addEventListener('click', confirmar);
+    inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); confirmar(); } });
+    f.querySelector('[data-ltl-tirar]')?.addEventListener('click', () => salvar(null));
+    f.querySelector('[data-ltl-trocar]').addEventListener('click', () => { L.sel = null; pintarForm(true); });
+    inp.focus(); inp.select();
+}
+function escolher(id) { L.sel = L.rebanho.find(v => v.id === id) || null; pintarForm(true); document.getElementById('ltl-form')?.scrollIntoView({ block: 'nearest' }); }
+function ligarVacas(el) { el.querySelectorAll('[data-ltl-vaca]').forEach(b => b.addEventListener('click', () => escolher(b.dataset.ltlVaca))); }
+function pintarResumo() {
+    const el = document.getElementById('ltl-resumo'); if (!el) return;
+    el.innerHTML = resumoDiaHtml(); ligarVacas(el); icones();
+    el.querySelector('[data-ltl-faltam]')?.addEventListener('click', () => { L.faltam = !L.faltam; pintarResumo(); });
+    el.querySelector('[data-ltl-todas]')?.addEventListener('click', () => { L.todas = true; pintarResumo(); });
+}
+
+// ============================================================================ cards da Pecuária no Hoje
+const TIT = { leite_vaca: 'Leite por vaca', leite_grupos: 'Grupos de produção', partos: 'Partos e cobertura', leite_olhar: 'Vacas para olhar' };
+export const CARDS_LEITE = Object.keys(TIT);
+/** Enche os cards [data-rz-leite] de `raiz`. progs: ids do programa Controle leiteiro (um por lote). Sem dado, o card sai. */
+const lidos = new Map(); // progs → { em, dado }: os 4 cards leem uma vez só
+async function lerCards(progs) {
+    const k = progs.join(), c = lidos.get(k);
+    if (c && Date.now() - c.em < 60000) return c.dado;
+    const dado = (async () => {
+        const { data: aps } = await api.dbAuth.from('ativo_programas').select('id, ativo_id, cliente_id').in('id', progs);
+        const lotes = (await Promise.all((aps || []).map(async ap => { const r = await ler(ap.ativo_id).catch(() => null); return r?.pode_ver ? { ap, r, P: pesagensDe(r) } : null; }))).filter(x => x && x.P.length)
+            .sort((x, y) => y.P[y.P.length - 1].v.length - x.P[x.P.length - 1].v.length);
+        const { data: ag } = aps?.[0] ? await api.dbAuth.rpc('fn_membros_agenda', { p_cliente_id: aps[0].cliente_id, p_dias: 30 }) : { data: [] };
+        return { lote: lotes[0] || null, varios: lotes.length > 1, agenda: Array.isArray(ag) ? ag : [] };
+    })();
+    lidos.set(k, { em: Date.now(), dado }); dado.catch(() => lidos.delete(k));
+    return dado;
+}
+export async function preencherCards(raiz, progs) {
+    const alvos = [...raiz.querySelectorAll('[data-rz-leite]')].filter(x => !x.dataset.pronto); if (!alvos.length || !progs?.length) return;
+    alvos.forEach(x => { x.dataset.pronto = '1'; });
+    let c; try { c = await lerCards(progs); } catch (e) { console.warn('[pecuaria-leite] cards:', e?.message || e); c = { agenda: [] }; }
+    alvos.forEach(el => {
+        const cod = el.dataset.rzLeite, card = el.closest('.rz-card'), html = cardHtml(cod, c);
+        if (!html) { card?.remove(); return; }
+        el.innerHTML = html;
+        el.querySelectorAll('[data-lt-vaca]').forEach(b => b.addEventListener('click', () => abrirVaca(b.dataset.ltVaca)));
+        el.querySelectorAll('[data-ltc-abrir]').forEach(b => b.addEventListener('click', () => { proximaAba = b.dataset.ltcAbrir; import('./cofre-controles.js').then(m => m.abrirExecucao(c.lote.ap.id)).catch(() => aviso('Não consegui abrir.', 'erro')); }));
+        el.querySelectorAll('[data-ltc-lista]').forEach(b => b.addEventListener('click', () => abrirListaAgenda(b.dataset.ltcLista, c.agenda)));
+    });
+    icones();
+}
+let proximaAba = null;
+export function abaPedida() { const x = proximaAba; proximaAba = null; return x || 'resumo'; }
+function cardHtml(cod, c) {
+    if (cod === 'partos') {
+        const G = [['Parto previsto', 'Partos'], ['Diagnóstico de prenhez', 'Ver prenhez'], ['Secar', 'Secar']];
+        const L = G.map(([rot, nome]) => { const v = c.agenda.filter(x => x.rotulo === rot), at = v.filter(x => x.atrasado).length; return [rot, nome, v.length, at, v.length - at]; }).filter(x => x[2]);
+        return L.length ? `<div class="rz-list">${L.map(([rot, nome, , at, vem]) => `<button type="button" class="rz-row rz-ck-li" data-ltc-lista="${esc(rot)}"><div class="rz-tx"><b>${nome}</b><span>${vem ? `${vem} nos próximos 30 dias` : 'nenhum nos próximos 30 dias'}</span></div>${at ? `<span class="rz-ck-tag rz-ruim">${at} atrasado${at === 1 ? '' : 's'}</span>` : ''}</button>`).join('')}</div>` : '';
+    }
+    if (!c.lote) return '';
+    const { r, P } = c.lote, U = P[P.length - 1], A = P[P.length - 2], onde = c.varios ? `<p class="rz-desc" style="margin:0 0 4px">${esc(r.lote)}</p>` : '';
+    const abrir = (aba, t) => `<button type="button" class="rz-btn rz-btn-3 rz-wide" data-ltc-abrir="${aba}">${t}</button>`;
+    if (cod === 'leite_vaca') {
+        const m = media(U.v), v = A ? m - media(A.v) : null;
+        return `${onde}<p class="rz-res-num"><b>${nf(m)} L</b><span>${v == null ? '' : `<span class="${v < 0 ? 'rz-lt-dn' : 'rz-lt-up'}">${sinal(v)} L</span> desde ${dm(A.t)}`}</span></p>${barrasMedia(P)}
+            <p class="rz-desc" style="margin:4px 0 0">${nf(U.v.reduce((s, x) => s + x.l, 0), 0)} L em ${dm(U.t)}, ${vacas(U.v.length)}</p>${abrir('resumo', 'Ver a produção')}`;
+    }
+    if (cod === 'leite_grupos') {
+        const G = agrupamentos().prod.g.map(q => [q[0], q[1], U.v.filter(q[2])]), mx = Math.max(...G.map(q => media(q[2])), 1);
+        return `${onde}${G.map(q => `<div class="rz-lt-h"><span>${q[0]}<small>${vacas(q[2].length)}</small></span>${barra(media(q[2]) / mx * 100)}<b>${q[2].length ? nf(media(q[2])) + ' L' : '–'}</b></div>`).join('')}${abrir('grupos', 'Ver os grupos')}`;
+    }
+    const b = abaixoDoEsperado(U);
+    return b.length ? `${onde}<p class="rz-res-num"><b>${b.length}</b><span>com pouco leite para os dias de parida</span></p>${tabelaAbaixo(b.slice(0, 4))}${b.length > 4 ? abrir('grupos', 'Ver todas') : ''}` : '';
+}
+function abrirListaAgenda(rot, agenda) {
+    const v = agenda.filter(x => x.rotulo === rot).sort((x, y) => String(y.data).localeCompare(String(x.data)));
+    const lin = (x) => `<div class="rz-row rz-link" role="button" tabindex="0" data-lt-vaca="${esc(x.membro_id)}"><div class="rz-tx"><b>${esc(x.identificador)}</b><span>${esc(x.ativo_nome)}</span></div><div class="rz-rt ${x.atrasado ? 'rz-lt-dn' : ''}">${dataBR(x.data)}</div></div>`;
+    const vem = v.filter(x => !x.atrasado).reverse(), at = v.filter(x => x.atrasado);
+    const s = g('abrirSheet')?.(g('rzSheetCabecalho')(rot, `${v.length} ${v.length === 1 ? 'animal' : 'animais'}`) + `<div class="rz-sh-b">${vem.length ? `<div class="rz-group rz-group-t"><span>Próximos 30 dias · ${vem.length}</span></div><div class="rz-card rz-list">${vem.map(lin).join('')}</div>` : ''}${at.length ? `<div class="rz-group rz-group-t"><span>Passou da data · ${at.length}</span></div><div class="rz-card rz-list">${at.map(lin).join('')}</div>` : ''}</div>`, { classe: 'rz-cheio' });
+    s?.querySelectorAll('[data-lt-vaca]').forEach(b => b.addEventListener('click', () => abrirVaca(b.dataset.ltVaca, () => abrirListaAgenda(rot, agenda))));
+}
+
+// ============================================================================ pesagem de um dia: vacas por produção
+export async function abrirRelatorio(a, dados, opc = {}) {
     const abrirSheet = g('abrirSheet'); if (!abrirSheet) return;
-    try { atual = { ativo: a, dados: dados || await ler(a.id), aberto: null, todasQuedas: false }; } catch (e) { aviso(e?.message || 'Não consegui abrir.', 'erro'); return; }
+    try { atual = { ativo: a, dados: dados || await ler(a.id), aberto: null, todasQuedas: false, voltar: opc.voltar || null }; } catch (e) { aviso(e?.message || 'Não consegui abrir.', 'erro'); return; }
     abrirSheet(g('rzSheetCabecalho')('Vacas por produção', a.nome_exibicao || atual.dados.lote) + '<div class="rz-sh-b" id="lt-corpo"></div>', { classe: 'rz-cheio' });
     desenhar();
 }
@@ -78,7 +420,7 @@ function desenhar() {
     const el = document.getElementById('lt-corpo'); if (!el || !atual) return;
     const d = atual.dados, F = faixas(), [a, b, c] = F, V = d.vacas, u = d.datas.find(x => x.data === d.data);
     if (!u) {
-        el.innerHTML = `<div class="rz-card"><p class="rz-desc" style="margin:0">Nenhuma pesagem ainda. ${d.em_leite ? vacas(d.em_leite) + ' com leite neste lote.' : 'Os brincos entram com a lista ou o arquivo da fazenda.'}</p></div>${acesso(d)}`;
+        el.innerHTML = `${atual.voltar ? voltarHtml('Pesagens') : ''}<div class="rz-card"><p class="rz-desc" style="margin:0">Nenhuma pesagem ainda. ${d.em_leite ? vacas(d.em_leite) + ' com leite neste lote.' : 'Os brincos entram com a lista ou o arquivo da fazenda.'}</p></div>${acesso(d)}`;
         ligar(el); return;
     }
     const tot = V.reduce((s, x) => s + Number(x.l), 0), n = V.length;
@@ -87,7 +429,7 @@ function desenhar() {
     const quedas = V.filter(x => x.a && !x.seca && x.l <= x.a * 0.75).sort((x, y) => (x.l - x.a) - (y.l - y.a));
     // a pesagem antiga guarda o total do rebanho inteiro; as vacas que já saíram não aparecem uma a uma
     const fora = (u.vacas || n) - n;
-    el.innerHTML = `<div class="rz-card"><div class="rz-card-h"><h3>Leite no dia</h3><span class="rz-sub">${dataBR(d.data)}</span></div>
+    el.innerHTML = `${atual.voltar ? voltarHtml('Pesagens') : ''}<div class="rz-card"><div class="rz-card-h"><h3>Leite no dia</h3><span class="rz-sub">${dataBR(d.data)}</span></div>
             <b style="font:700 var(--fs-tela) var(--font-title)">${nf(u.litros, 0)} L</b> <span class="rz-desc">${vacas(u.vacas || n)} · ${nf(u.litros / (u.vacas || n || 1))} L por vaca</span>
             ${d.datas.length > 1 ? grafico(d.datas, d.data) : ''}</div>
         <div class="rz-card"><div class="rz-card-h"><h3>Grupos</h3>${fora > 0 ? `<span class="rz-sub">sem ${vacas(fora)} que já ${fora === 1 ? 'saiu' : 'saíram'}</span>` : ''}</div>${grupos.map(q => {
@@ -112,11 +454,12 @@ function acesso(d) {
         <button type="button" class="rz-add" data-lt-novo><i data-lucide="plus"></i>Dar acesso a um funcionário</button></div>`;
 }
 
+// ============ quem lança (link do funcionário)
 async function recarregar(data) {
     try { atual.dados = await ler(atual.ativo.id, data); atual.aberto = null; desenhar(); } catch (e) { aviso(g('rzMensagemDeErro') ? g('rzMensagemDeErro')(e?.message || '') : e?.message, 'erro'); }
 }
-async function gravarAcesso(p) {
-    const { data, error } = await api.dbAuth.rpc('fn_medicao_link_gerar', { p_cliente_id: atual.ativo.cliente_id, p_ativos: [atual.ativo.id], p_canal: 'app', ...p });
+async function gravarAcesso(a, p) {
+    const { data, error } = await api.dbAuth.rpc('fn_medicao_link_gerar', { p_cliente_id: clienteDe(a), p_ativos: [a.id], p_canal: 'app', ...p });
     if (error) { aviso(g('rzMensagemDeErro') ? g('rzMensagemDeErro')(error.message) : error.message, 'erro'); return null; }
     return data;
 }
@@ -125,27 +468,32 @@ function ligar(el) {
     const toque = (sel, fn) => el.querySelectorAll(sel).forEach(x => x.addEventListener('click', () => fn(x)));
     toque('[data-lt-data]', x => recarregar(x.dataset.ltData));
     toque('[data-lt-grupo]', x => { const i = Number(x.dataset.ltGrupo); atual.aberto = atual.aberto === i ? null : i; desenhar(); });
+    toque('[data-lt-voltar]', () => atual.voltar?.());
     toque('[data-lt-quedas]', () => { atual.todasQuedas = true; desenhar(); });
-    toque('[data-lt-novo]', () => g('abrirSheetForm')?.({
-        titulo: 'Dar acesso', sub: 'Quem lança a pesagem', rotuloSalvar: 'Criar acesso', empilhar: true,
-        corpo: '<div class="rz-f"><label for="lt-nome">Nome</label><input id="lt-nome" autocomplete="off"></div><div class="rz-f"><label for="lt-tel">Celular com DDD</label><input id="lt-tel" type="tel" inputmode="tel" autocomplete="off"></div>',
-        aoSalvar: async (s) => {
-            const r = await gravarAcesso({ p_nome: s.querySelector('#lt-nome').value, p_telefone: s.querySelector('#lt-tel').value });
-            if (!r) return false;
-            aviso('Acesso criado. Toque no nome para mandar o link.', 'sucesso'); recarregar(atual.dados.data);
-        },
-    }));
-    toque('[data-lt-link]', x => {
-        const l = atual.dados.links[Number(x.dataset.ltLink)], url = endereco(l.token);
-        g('abrirSheetAcoes')?.({ titulo: l.nome, sub: telVisivel(l.telefone), empilhar: true, acoes: [
-            { icone: 'message-circle', titulo: 'Mandar pelo WhatsApp', aoTocar: () => window.open(`https://wa.me/${l.telefone}?text=${encodeURIComponent(`${l.nome}, este é o seu link para lançar o leite das vacas. Na primeira vez, confirme o seu celular.\n\n${url}`)}`, '_blank', 'noopener') },
-            { icone: 'copy', titulo: 'Copiar o link', aoTocar: () => navigator.clipboard?.writeText(url).then(() => aviso('Link copiado.', 'sucesso'), () => aviso('Não consegui copiar.', 'erro')) },
-            { icone: 'x', titulo: 'Tirar o acesso', sub: 'O link para de abrir na hora', aoTocar: async () => { if (await gravarAcesso({ p_nome: l.nome, p_telefone: l.telefone, p_remover: true })) { aviso('Acesso desligado.', 'sucesso'); recarregar(atual.dados.data); } } },
-        ] });
-    });
+    ligarAcesso(el, atual.ativo, atual.dados, () => recarregar(atual.dados.data));
     el.querySelectorAll('[data-lt-faixa]').forEach(i => i.addEventListener('change', () => {
         const n = faixas(); n[i.dataset.ltFaixa] = parseFloat(i.value.replace(',', '.'));
         if (n[0] > n[1] && n[1] > n[2] && n[2] > 0) { try { localStorage.setItem(CHAVE, JSON.stringify(n)); } catch { /* fica só nesta tela */ } } else aviso('Os limites vão do maior para o menor.', 'erro');
         desenhar();
     }));
+}
+function ligarAcesso(el, a, d, depois) {
+    const toque = (sel, fn) => el.querySelectorAll(sel).forEach(x => x.addEventListener('click', () => fn(x)));
+    toque('[data-lt-novo]', () => g('abrirSheetForm')?.({
+        titulo: 'Dar acesso', sub: 'Quem lança a pesagem', rotuloSalvar: 'Criar acesso', empilhar: true,
+        corpo: '<div class="rz-f"><label for="lt-nome">Nome</label><input id="lt-nome" autocomplete="off"></div><div class="rz-f"><label for="lt-tel">Celular com DDD</label><input id="lt-tel" type="tel" inputmode="tel" autocomplete="off"></div>',
+        aoSalvar: async (s) => {
+            const r = await gravarAcesso(a, { p_nome: s.querySelector('#lt-nome').value, p_telefone: s.querySelector('#lt-tel').value });
+            if (!r) return false;
+            aviso('Acesso criado. Toque no nome para mandar o link.', 'sucesso'); depois();
+        },
+    }));
+    toque('[data-lt-link]', x => {
+        const l = d.links[Number(x.dataset.ltLink)], url = endereco(l.token);
+        g('abrirSheetAcoes')?.({ titulo: l.nome, sub: telVisivel(l.telefone), empilhar: true, acoes: [
+            { icone: 'message-circle', titulo: 'Mandar pelo WhatsApp', aoTocar: () => window.open(`https://wa.me/${l.telefone}?text=${encodeURIComponent(`${l.nome}, este é o seu link para lançar o leite das vacas. Na primeira vez, confirme o seu celular.\n\n${url}`)}`, '_blank', 'noopener') },
+            { icone: 'copy', titulo: 'Copiar o link', aoTocar: () => navigator.clipboard?.writeText(url).then(() => aviso('Link copiado.', 'sucesso'), () => aviso('Não consegui copiar.', 'erro')) },
+            { icone: 'x', titulo: 'Tirar o acesso', sub: 'O link para de abrir na hora', aoTocar: async () => { if (await gravarAcesso(a, { p_nome: l.nome, p_telefone: l.telefone, p_remover: true })) { aviso('Acesso desligado.', 'sucesso'); depois(); } } },
+        ] });
+    });
 }

@@ -1,8 +1,10 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/agenda.js
-// VERSÃO: Beta v1.28.0 (22/12/2026 — o dia com contexto em cada compromisso, um visual só e sem repetição)
+// VERSÃO: Beta v1.28.1 (24/12/2026 — ícone do rebanho)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v1.28.1) (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf) — o rebanho usa o rosto de vaca no lugar do bife.
+//   Versão anterior: 1.28.0
 // NOVIDADES (Beta v1.28.0) (22/12/2026, sessão 20261222-2220-e5c1-agenda, demanda e1736e90; teste do Nicola 22/12 22:16: "compromissos do dia
 // todo estão diferentes em dias diferentes. O que seria atualizar valor. Queria que tivesse informações pra entender os compromissos") —
 // (1) cada bloco diz do que se trata: tipo (Feriado, Recebimento, Contrato…), o bem, a aplicação ou o contrato do item (lidos uma vez
@@ -46,18 +48,13 @@
 // Versão anterior: 1.19.0
 // NOVIDADES (Beta v1.19.0) (14/11/2026, sessão 20261114-1910-crm-reuniao-1; FICHA_REUNIAO_LEAD_GOOGLE_MEET_RAIZ v1.0.2) — reunião
 // confirmada com link do Google Meet (cofre_ocorrencias_controle.evento_externo) abre "Entrar no Meet" e "Detalhes".
-// Versão anterior: 1.18.0
-// -----------------------------------------------------------------
-// NOVIDADES (Beta v1.18.0) (14/11/2026, sessão 20261114-1045-crm-f2b-2, demanda 09277cba; PLANO_EXECUCAO_CRM_F2B_A_F4 v1.0.1,
-// entrega 2) — ⋮ da Agenda ganha "Reserva ou reunião com hora" (js/agenda-form.js: formulário único com aviso de conflito);
-// tocar num pedido aguardando (reunião tracejada ou pré-reserva) abre Aprovar · Outra data · Recusar. Versão anterior: 1.17.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.17.0 … v1.17.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.18.0 … v1.18.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.16.0 — calendário único (DS §6.3)
 
-export const VERSAO = '1.28.0';
+export const VERSAO = '1.28.1';
 
 const TIPOS = {
     ocorrencia:   { rotulo: 'Ocorrência',  icone: 'wrench',          dominio: 'ocorrencias' },
@@ -66,7 +63,7 @@ const TIPOS = {
     contrato_fim: { rotulo: 'Contrato',    icone: 'file-x',          dominio: 'contratos' },
     reajuste:     { rotulo: 'Reajuste',    icone: 'trending-up',     dominio: 'contratos' },
     documento:    { rotulo: 'Documento',   icone: 'file-clock',      dominio: 'documentos' },
-    membro:       { rotulo: 'Rebanho',     icone: 'beef',            dominio: 'ativos' }, // v1.5.0 (fatia 7)
+    membro:       { rotulo: 'Rebanho',     icone: 'raiz-vaca',       dominio: 'ativos' }, // v1.5.0 (fatia 7)
     feriado:      { rotulo: 'Feriado',     icone: 'party-popper',    dominio: 'feriados' }, // v1.8.0 (bf1c1ba7)
     pedido_reserva: { rotulo: 'Pedido de reserva', icone: 'calendar-clock', dominio: 'ocorrencias' }, // v1.16.0 (CRM F2a)
 };

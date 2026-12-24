@@ -1,6 +1,11 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.107.0 · 23/12/2026
+// Versão: 1.108.0 · 24/12/2026
+//
+// v1.108.0 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola
+// 24/12 16:29) — Controle leiteiro abre a tela de produção
+// (js/pecuaria-leite.js) e o grupo ganha "Lançar pesagem"; a ficha da Pesagem do leite lista litros, vacas e média de cada pesagem; o
+// cabeçalho da ficha do item usa o ícone do subtipo (fim da chave de fenda na pesagem); "+ Nova safra" volta a ter ícone e permissão. Versão anterior: 1.107.0
 //
 // v1.107.0 (23/12/2026, sessão 20261223-0830-controles-grupos, demanda e1736e90; teste do Nicola 23/12 08:29: "algumas telas de programa
 // estão diferentes. E ao entrar, os itens estão fora dos grupos") — (1) a placa do cartão e do grupo aberto é uma só para todos: na cor
@@ -23,17 +28,11 @@
 // v1.104.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
 // LETRAS: 10 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
 // Campo de formulário fica em 16. Versão anterior: 1.103.1
-//
-// v1.103.1 (20/12/2026, sessão 20261220-1710-controles-cartoes-fix, demanda 6380d824; prints e pedido do Nicola 20/12 17:06 "Ficou
-// estranho o agrupamento, coisa vencida com item acima de 30 dias. Além disto não tem como voltar depois que entrou num programa")
-// — (1) blocos do cartão aberto: Atrasados · Próximos 30 dias · Depois (só futuro, pela data) · Já passaram (no fim); evento sem
-// ocorrência aberta com data passada também é "Passou"; (2) a volta aos cartões é o botão "Todos os grupos" (o "‹" .rz-back fica
-// escondido no Android pela regra de plataforma, e por isso não aparecia). Versão anterior: 1.103.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.103.0 … v1.103.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.103.1 … v1.103.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.107.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.108.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -44,7 +43,7 @@ import {
     rotuloTipoControle, rotuloStatusOcorrencia, rotuloFrequencia, rotuloTipoAtivo, iconeAtivo,
     numeroWhatsAppComDDI,
     inicializarCatalogoTiposAtivo, listarTiposPorCategoria,
-    definirCatalogoTiposControle,
+    definirCatalogoTiposControle, iconeDoMembro
 } from './cofre-validacoes.js';
 // v1.31.0 (demanda be42b19f, "componente único de Parte") — Ficha e
 // formulário de uma Parte passam a montar seus campos com o MESMO
@@ -550,7 +549,8 @@ function programasAgrupadosHtml(lista, opc = {}) {
         }
         const exManut = PROG_MANUT_IA.includes(p.codigo) && p.situacao === 'ativo' ? `<button type="button" class="rz-prog-exec" data-prog-manut="${p.id}"><i data-lucide="sparkles"></i>Plano com a IA</button>` : ''; // v1.99.0
         const exFunc = exManut ? exManut : p.codigo === 'funcionarios_casa' ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="users"></i>Abrir diaristas</button>` : p.codigo === 'alimentacao_casa' ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="utensils"></i>Abrir cardápio</button>` : ''; // v1.94.1 · v1.97.0 cardápio
-        grupos.push({ k: 'p:' + p.id, nome: p.nome, itens: its, icone: p.icone || (p.codigo === 'alimentacao_casa' ? 'utensils' : exFunc ? 'users' : 'package'), prog: p, exBtn: exBtn || exFunc });
+        const exLeite = p.codigo === 'controle_leiteiro' && p.situacao === 'ativo' ? `<button type="button" class="rz-prog-exec" data-prog-pesar="1"><i data-lucide="plus"></i>Lançar pesagem</button>` : ''; // v1.108.0
+        grupos.push({ k: 'p:' + p.id, nome: p.nome, itens: its, icone: p.icone || (p.codigo === 'alimentacao_casa' ? 'utensils' : exFunc ? 'users' : 'package'), prog: p, exBtn: (exBtn || exFunc) + exLeite });
     });
     // v1.92.0 — item ligado a um ciclo de outra vida: fica numa linha por ciclo, e não nos avulsos.
     // v1.101.0 — o grupo é o PROGRAMA do ciclo (nome e ícone do catálogo): viagem continua em "Viagens"; Saúde em "Saúde" etc.
@@ -610,6 +610,7 @@ function ligarAcoesProgramas(alvo) {
         sheetAcoes({ titulo: nome, sub: estado.ativoEmFoco?.nome_exibicao || '', acoes: [{ icone: 'plus-circle', codigo: 'cofre.controles.criar', titulo: '+ Novo item',
             sub: `Já nasce em ${nome}`, aoTocar: () => { novoItemPrograma = null; novoItemCategoria = { tipo, nome }; abrirFormControle(); } }] }); }));
     alvo.querySelectorAll('[data-prog-manut]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); abrirPlanoManutencaoIA(); })); // v1.99.0
+    alvo.querySelectorAll('[data-prog-pesar]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); lancarPesagemLeite(ativoControlesAtual, (mudou) => { if (mudou) recarregarControlesDoAtivo(); }); })); // v1.108.0
     alvo.querySelectorAll('[data-prog-exec]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); abrirExecucao(b.dataset.progExec); })); // v1.61.0
     alvo.querySelectorAll('[data-ctl-ciclo]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); const [ap, ci] = b.dataset.ctlCiclo.split('|'); abrirExecucao(ap, ci); })); // v1.83.0
     alvo.querySelectorAll('[data-ctl-ver-mais]').forEach(b => b.addEventListener('click', (ev) => { // v1.102.0
@@ -628,6 +629,28 @@ function ligarAcoesProgramas(alvo) {
         el.addEventListener('click', alternar);
         el.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternar(); } });
     });
+}
+// v1.108.0 — pesagem do leite: a mesma folha do card Leite e da tela da produção
+function lancarPesagemLeite(ativo, aoFechar) {
+    if (!ativo?.id) return;
+    import('./pecuaria-leite.js').then(m => m.abrirLancar(ativo, { aoFechar })).catch(() => mostrarToast('Não consegui abrir a pesagem.', 'erro'));
+}
+function pesagensDoItemHtml(item, ocorrencias, elOc) {
+    const aId = item.ativo_id, ativo = { id: aId, cliente_id: item.cliente_id, nome_exibicao: item.cofre_ativos?.nome_exibicao };
+    const L = ocorrencias.filter(o => o.status_execucao === 'concluido' && Number(o.quantidade) > 0).reverse()
+        .map(o => ({ data: o.data_prevista_atual, litros: Number(o.quantidade), vacas: Number(o.medidas?.total_vacas) || 0 }));
+    const prox = ocorrencias.find(o => o.status_execucao === 'aberto');
+    elOc.innerHTML = '<div class="rz-list" id="fic-pesagens"></div>';
+    import('./pecuaria-leite.js').then(m => {
+        const alvo = document.getElementById('fic-pesagens'); if (!alvo) return;
+        alvo.innerHTML = `<button type="button" class="rz-btn rz-btn-1 rz-wide" data-pes-lancar style="margin-bottom:6px">Lançar pesagem</button>`
+            + (prox ? `<div class="rz-row rz-link" data-action="abrir-acoes-ocorrencia" data-id="${prox.id}"><div class="rz-ic"><i data-lucide="clock"></i></div><div class="rz-tx"><b>Próxima ${formatarDataBR(prox.data_prevista_atual)}</b><span>Toque para reagendar</span></div></div>` : '')
+            + L.map((x, i) => m.linhaPesagem(x, L[i + 1], `data-pes-data="${x.data}"`)).join('') + (L.length ? '' : '<p class="rz-desc">Nenhuma pesagem lançada ainda.</p>');
+        alvo.querySelector('[data-pes-lancar]').addEventListener('click', () => lancarPesagemLeite(ativo, (mudou) => { if (mudou) abrirFichaItemControle(item.id); }));
+        alvo.querySelectorAll('[data-pes-data]').forEach(b => b.addEventListener('click', () => m.abrirPesagem(ativo, b.dataset.pesData)));
+        refrescarIcones();
+    }).catch(() => { elOc.innerHTML = '<p class="rz-desc">Não consegui abrir as pesagens.</p>'; });
+    return L.length;
 }
 async function recarregarControlesDoAtivo() {
     const a = estado.ativoEmFoco; if (!a) return;
@@ -710,7 +733,7 @@ function abrirAcoesPrograma(id) {
     const SUB = { pausar: 'Os itens param de avisar', retomar: 'Os itens voltam a avisar', concluir: 'Encerra o programa e os itens' };
     const ex = p.execucao; // v1.61.0 (fatia 6b)
     const exAcao = ex?.por_membro ? (ex.em_ciclo ? [{ icone: 'heart-pulse', codigo: 'ciclos.ver', titulo: 'Ver os animais em ciclo',
-        sub: `${ex.em_ciclo} em ciclo`, aoTocar: () => abrirExecucao(p.id) }] : []) : ex ? [{ icone: ex.tem_etapas ? 'hard-hat' : 'sprout', codigo: 'ciclos.ver',
+        sub: `${ex.em_ciclo} em ciclo`, aoTocar: () => abrirExecucao(p.id) }] : []) : ex ? [{ icone: p.icone || (ex.tem_etapas ? 'hard-hat' : 'sprout'), codigo: 'ciclos.ver',
         titulo: `${ex.aberta ? 'Ver' : 'Abrir'} a ${ex.tem_etapas ? 'obra' : (ex.ciclo_rotulo || 'ciclo').toLowerCase()}`,
         sub: ex.aberta ? `${ex.fase_atual || ''} (${ex.posicao} de ${ex.total})` : (ex.tem_etapas ? 'Etapas e custo' : 'Fases e custo'), aoTocar: () => abrirExecucao(p.id) }] : [];
     if (p.codigo === 'funcionarios_casa') exAcao.push({ icone: 'users', codigo: 'ciclos.ver', titulo: 'Abrir diaristas', sub: 'Semana, faltas e pagamentos', aoTocar: () => abrirExecucao(p.id) }); // v1.94.1
@@ -720,7 +743,7 @@ function abrirAcoesPrograma(id) {
     const rotCiclo = String(ex?.ciclo_rotulo || (ex?.tem_etapas ? '' : 'ciclo')).toLowerCase();
     if (p.codigo === 'ferias' && p.situacao === 'ativo') exAcao.unshift({ icone: 'palmtree', codigo: 'ciclos.ver', titulo: 'Férias', // v1.105.0
         sub: 'Prazo, dias que sobram e programar', aoTocar: () => import('./ferias.js').then(m => m.abrirFerias(p.id)).catch(e => mostrarToast(e?.message || 'Não abriu.', 'erro')) });
-    const novoCiclo = ex && ex.tem_ciclo && !ex.por_membro && p.situacao === 'ativo' && p.codigo !== 'ferias' ? [{ // v1.105.0 — Férias: ciclo automático icone: 'plus', codigo: 'ciclos.gerir',
+    const novoCiclo = ex && ex.tem_ciclo && !ex.por_membro && p.situacao === 'ativo' && p.codigo !== 'ferias' ? [{ icone: 'plus', codigo: 'ciclos.gerir', // v1.105.0 — Férias: ciclo automático
         titulo: `+ Nova ${rotCiclo || 'execução'}`, sub: 'Nome, datas e tipo', aoTocar: () => novoCicloDoPrograma(p.id) }] : [];
     const novoItem = p.situacao === 'ativo' ? [{ icone: 'plus-circle', codigo: 'cofre.controles.criar', titulo: '+ Novo item',
         sub: `Já nasce dentro de ${p.nome}`, aoTocar: () => { novoItemCategoria = null; novoItemPrograma = { codigo: p.codigo, nome: p.nome }; abrirFormControle(); } }] : [];
@@ -864,6 +887,13 @@ export async function abrirExecucao(apId, cicloId = null, opc = {}) {
     // v1.94.0 — Funcionários da casa abre a tela de diaristas (a lista fica no "Ver itens do programa")
     if (!opc.lista && d.programa?.codigo === 'alimentacao_casa') { // v1.97.0
         import('./alimentacao-casa.js').then(m => m.abrirAlimentacao({ d, apId, verLista: () => abrirExecucao(apId, null, { lista: true }) }));
+        return;
+    }
+    if (!opc.lista && d.programa?.codigo === 'controle_leiteiro') { // v1.108.0
+        const aId = d.programa.ativo_id, ativo = (estado.ativos || []).find(x => x.id === aId) || { id: aId };
+        const abrirItem = (id) => { retornoItem = () => abrirExecucao(apId, cicloId); window.fecharSheet(); abrirFichaItemControle(id); };
+        import('./pecuaria-leite.js').then(m => m.abrirPrograma({ d, ativo, abrirItem, verLista: () => abrirExecucao(apId, cicloId, { lista: true }) }))
+            .catch(() => mostrarToast('Não consegui abrir a produção.', 'erro'));
         return;
     }
     if (!opc.lista && d.programa?.codigo === 'funcionarios_casa') {
@@ -1035,7 +1065,7 @@ function abrirExecucaoMembro(d) {
     const corpo = ciclosChips + (resTxt ? `<div class="rz-exec-custo">${resTxt}</div>` : '')
         + `<div class="rz-exec-fases">${(d.fases || []).map(linhaFase).join('')}</div>`
         + ((d.itens || []).length ? `<div class="rz-group rz-group-t"><span>Itens · ${d.itens.length}</span></div><div class="rz-list" style="padding:0">` + d.itens.map(linhaItemExecHtml).join('') + '</div>' : '') // v1.63.1
-        + `<button type="button" class="rz-btn rz-btn-3 rz-wide" data-mb-ficha style="margin-top:10px"><i data-lucide="beef"></i> Ficha de ${escapeHtml(M.identificador)}</button>`;
+        + `<button type="button" class="rz-btn rz-btn-3 rz-wide" data-mb-ficha style="margin-top:10px"><i data-lucide="${iconeDoMembro(M.especie, M.categoria)}"></i> Ficha de ${escapeHtml(M.identificador)}</button>`;
     const sheet = window.abrirSheet(window.rzSheetCabecalho(titulo, sub) + `<div class="rz-sh-b">${corpo}</div>`
         + (acoes.length ? `<div class="rz-sh-f rz-exec-acoes">${acoes.join('')}</div>` : ''));
     refrescarIcones();
@@ -2067,7 +2097,7 @@ function renderizarFichaItemControle() {
         : diasProx <= 30 ? statusHtml('run', `Em ${diasProx}d`)
         : statusHtml('ok', 'Em dia');
     document.getElementById('fic-dados-cabecalho').innerHTML = `
-        <div class="rz-ic"><i data-lucide="${{ seguro: 'shield', tributo: 'landmark', manutencao: 'wrench' }[item.tipo] || 'clipboard-check'}"></i></div>
+        <div class="rz-ic"><i data-lucide="${escapeHtml(iconeDoItem(item))}"></i></div>
         <div class="rz-tx"><b>${escapeHtml(item.titulo)}</b><span>${escapeHtml(item.cofre_ativos?.nome_exibicao || '')}${item.cofre_ativos?.nome_exibicao ? ' · ' : ''}${escapeHtml(item.cofre_controle_subtipos?.nome || rotuloTipoControle(item.tipo))}</span></div>
         ${statusItem}`;
     const kv = (r, v) => `<div><small>${escapeHtml(r)}</small><b>${v}</b></div>`;
@@ -2105,7 +2135,10 @@ function renderizarFichaItemControle() {
     const elOcSt = document.getElementById('fic-ocorrencia-status');
     const abertas = ocorrencias.filter(o => o.status_execucao === 'aberto').length;
     if (elOcSt) elOcSt.innerHTML = ocorrencias.length ? `<span class="rz-sub">${abertas} em aberto · ${ocorrencias.length - abertas} concluída${ocorrencias.length - abertas === 1 ? '' : 's'}</span>` : '';
-    if (!ocorrencias.length) {
+    if (item.cofre_controle_subtipos?.codigo === 'pesagem_leite') { // v1.108.0
+        const nP = pesagensDoItemHtml(item, ocorrencias, elOc);
+        if (elOcSt) elOcSt.innerHTML = `<span class="rz-sub">${nP} ${nP === 1 ? 'pesagem' : 'pesagens'}</span>`;
+    } else if (!ocorrencias.length) {
         elOc.innerHTML = `<div class="rz-empty"><div class="rz-ic"><i data-lucide="calendar-check"></i></div><p>Nenhuma ocorrência gerada ainda.</p></div>`;
     } else {
         elOc.innerHTML = ocorrencias.map(oc => {

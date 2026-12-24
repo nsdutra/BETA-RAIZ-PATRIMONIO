@@ -1,6 +1,9 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.65.0 · 23/12/2026
+   Versão: 1.66.0 · 24/12/2026
+
+   v1.66.0 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf) — leite: barras e tabelas (.rz-lt-*), rebanho por tipo
+        (.rz-mb-rt, .rz-mb-mini) e família do animal (.rz-fam-*). Versão anterior: 1.65.0
 
    v1.65.0 (23/12/2026, sessão 20261223-2150-patrimonio-ajuste, demanda e1736e90) — Patrimônio no celular: duas linhas por bem; o alerta
         curto fica à direita (.rz-pat-bad, .rz-pat-warn, .rz-pat-prox). Versão anterior: 1.64.0
@@ -2966,3 +2969,36 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 #ativos-lista .rz-pat .rz-pat-l .rz-rt small.rz-pat-bad{color:var(--danger);font-weight:600}
 #ativos-lista .rz-pat .rz-pat-l .rz-rt small.rz-pat-warn{color:var(--warning);font-weight:600}
 #ativos-lista .rz-pat .rz-pat-l .rz-rt small.rz-pat-prox{color:var(--info)}
+
+/* v1.66.0 — leite: programa, grupos, lançar pesagem, rebanho por tipo e família do animal */
+.rz-lt-up{color:var(--success)}.rz-lt-dn{color:var(--danger)}
+.rz-lt-bar{display:block;height:8px;border-radius:9px;background:var(--tile);overflow:hidden;margin:6px 0 4px}
+.rz-lt-bar i{display:block;height:100%;border-radius:9px;background:var(--ramo-acc)}
+.rz-lt-g{border-top:1px solid var(--line);padding:10px 0}
+.rz-lt-g>button{width:100%;border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:44px}
+.rz-lt-l{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0}
+.rz-lt-n{font-size:var(--fs-card);white-space:nowrap}.rz-lt-n small{font-size:var(--fs-sec);font-weight:500;color:var(--muted)}
+.rz-lt-tab{width:100%;border-collapse:collapse;font-size:var(--fs-corpo);font-variant-numeric:tabular-nums;margin-top:6px}
+.rz-lt-tab th{font-weight:500;color:var(--muted);font-size:var(--fs-sec);padding:6px 0 6px 6px;text-align:right}
+.rz-lt-tab td{border-top:1px solid var(--line);padding:9px 0 9px 6px;text-align:right;white-space:nowrap}
+.rz-lt-tab th:first-child,.rz-lt-tab td:first-child{text-align:left;padding-left:0}
+.rz-lt-tab small{color:var(--muted);font-size:var(--fs-min)}
+.rz-lt-br{border:0;background:none;font:inherit;font-weight:600;color:var(--ramo-txt);padding:9px 12px 9px 0;margin:-9px 0;cursor:pointer}
+.rz-lt-h{display:grid;grid-template-columns:92px 1fr 58px;gap:10px;align-items:center;padding:7px 0;font-size:var(--fs-corpo)}
+.rz-lt-h small{display:block;color:var(--muted);font-size:var(--fs-sec)}.rz-lt-h b{text-align:right;white-space:nowrap}
+.rz-lt-brs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.rz-lt-brs .rz-chip{min-height:40px}
+.rz-lt-falta{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}
+.rz-lt-falta svg{width:18px;height:18px;color:var(--muted)}
+.rz-row .rz-tx b>.rz-mb-f{display:inline-flex;width:auto;font-size:var(--fs-min);margin:0 0 0 4px;padding:1px 7px;vertical-align:1px}
+.rz-row .rz-rt.rz-mb-rt{display:flex;flex-direction:row;align-items:center;gap:8px}.rz-mb-l{text-align:right}.rz-mb-l b,.rz-mb-l small{display:block;white-space:nowrap}
+.rz-mb-mini{display:flex;align-items:flex-end;gap:2px;height:26px}.rz-mb-mini i{width:5px;border-radius:2px;background:var(--ramo-acc);opacity:.35}.rz-mb-mini i:last-child{opacity:1}
+.rz-fam{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.rz-fam-fio{align-self:center;width:2px;height:12px;background:var(--ramo-acc);opacity:.5}
+.rz-fam-rot{font-size:var(--fs-sec);font-weight:600;color:var(--muted)}
+.rz-fam-no{box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:8px 10px;border:2px solid transparent;border-radius:12px;background:var(--paper);font:inherit;color:inherit;text-align:left}
+button.rz-fam-no{cursor:pointer}.rz-fam-no.rz-on{border-color:var(--ramo-acc);background:var(--card,#fff)}
+.rz-fam-no .rz-ic{width:38px;height:38px;border-radius:11px;background:var(--tile);color:var(--pine);display:flex;align-items:center;justify-content:center;flex:none}
+.rz-fam-no .rz-tx{flex:1;min-width:0}.rz-fam-no b,.rz-fam-no small{display:block}.rz-fam-no small{font-size:var(--fs-sec);color:var(--muted)}
+.rz-fam-no>svg{width:16px;height:16px;flex:none;color:var(--muted)}
+.rz-fam-rt{text-align:right;white-space:nowrap}
+.lucide-raiz-vaca,.lucide-raiz-boi,.lucide-raiz-novilha,.lucide-raiz-bezerra{transform:scale(1.22)}

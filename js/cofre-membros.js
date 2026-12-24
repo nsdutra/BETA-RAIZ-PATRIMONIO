@@ -1,6 +1,11 @@
 // ============================================================================
 // cofre-membros.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.1.1 · 24/12/2026
+// Versão: 1.2.0 · 24/12/2026
+//
+// v1.2.0 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola
+// 24/12 16:29) — rebanho bovino em cartões por tipo (vacas, novilhas,
+// bezerras…), que abrem só aquele tipo, com fase, próxima data e litros das últimas pesagens; ficha do animal com a família e o leite de
+// cada um (mãe, avó, crias e irmãos abrem a própria ficha), lactações e o botão Voltar; ícones por categoria. Versão anterior: 1.1.1
 //
 // v1.1.1 (24/12/2026, sessão 20261224-1550-icone-vaca, demanda 8ffbac6a; Nicola 24/12 15:46) — no lote bovino, cada animal mostra um
 // rosto de vaca no lugar do bife. Versão anterior: 1.1.0.
@@ -19,11 +24,11 @@
 // fn_membro_cadastrar, fn_membro_movimentar, fn_membro_desfazer_saida, fn_membro_editar e fn_membro_ciclo_abrir. O ciclo
 // do animal usa a tela da execução da fatia 6 (cofre-controles.js, abrirExecucao).
 // ============================================================================
-export const VERSAO = '1.1.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.2.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones } from './cofre-ui.js';
-import { escapeHtml, formatarDataBR, tipoDoCatalogo } from './cofre-validacoes.js';
+import { escapeHtml, formatarDataBR, tipoDoCatalogo, iconeDoMembro } from './cofre-validacoes.js';
 import { emitirEscrita } from './raiz-eventos.js';
 
 const esc = (s) => escapeHtml(s == null ? '' : String(s));
@@ -59,9 +64,11 @@ export async function montarCardMembros(a, opcoes = {}) {
         if (ref) ref.insertAdjacentElement('afterend', card); else painel.prepend(card);
     }
     const mesmo = cardAtual && cardAtual.ativo.id === a.id;
-    cardAtual = { ativo: a, busca: mesmo ? cardAtual.busca : '', todos: mesmo ? cardAtual.todos : false, saidos: mesmo ? cardAtual.saidos : false, dados: null, ...opcoes };
+    cardAtual = { ativo: a, busca: mesmo ? cardAtual.busca : '', todos: mesmo ? cardAtual.todos : false, saidos: mesmo ? cardAtual.saidos : false,
+        tipo: mesmo ? cardAtual.tipo : null, fase: mesmo ? cardAtual.fase : '', mostra: mesmo ? cardAtual.mostra : 12, dados: null, ...opcoes };
+    const noTipo = !!cardAtual.tipo && !cardAtual.busca && !cardAtual.saidos;
     const { data, error } = await api.dbAuth.rpc('fn_ativo_membros', { p_ativo_id: a.id, p_busca: cardAtual.busca || null,
-        p_limite: cardAtual.todos ? 500 : 30, p_saidos: !!cardAtual.saidos });
+        p_limite: noTipo ? 1000 : cardAtual.todos ? 500 : 30, p_saidos: !!cardAtual.saidos, p_categoria: noTipo ? cardAtual.tipo : null });
     if (estado.ativoEmFoco && estado.ativoEmFoco.id !== a.id) return;
     if (error) { card.classList.add('hidden'); throw error; }
     if (!data || !data.tem_membros || !data.pode_ver) { card.classList.add('hidden'); card.innerHTML = ''; return; }
@@ -71,10 +78,45 @@ export async function montarCardMembros(a, opcoes = {}) {
 }
 window.__rzRecarregarMembros = () => { if (cardAtual && estado.ativoEmFoco?.id === cardAtual.ativo.id) montarCardMembros(cardAtual.ativo).catch(() => {}); };
 
-// Rosto de vaca (cow-head da Lucide Lab, licença ISC). Vai desenhado aqui porque a Lucide do recorte não tem este ícone.
-const SVG_VACA = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide" aria-hidden="true">'
-    + '<path d="M17.8 15.1a10 10 0 0 0 .9-7.1h.3c1.7 0 3-1.3 3-3V3h-3c-1.3 0-2.4.8-2.8 1.9a10 10 0 0 0-8.4 0C7.4 3.8 6.3 3 5 3H2v2c0 1.7 1.3 3 3 3h.3a10 10 0 0 0 .9 7.1"/>'
-    + '<path d="M9 9.5v.5"/><path d="M15 9.5v.5"/><path d="M15 22a4 4 0 1 0-3-6.6A4 4 0 1 0 9 22Z"/><path d="M9 18h.01"/><path d="M15 18h.01"/></svg>';
+// v1.2.0 — rebanho por tipo: cartões (mesmo desenho dos itens de controle) que abrem só aquele tipo
+const TIPOS_BOI = [['vaca', 'Vacas'], ['novilha', 'Novilhas'], ['bezerra', 'Bezerras'], ['bezerro', 'Bezerros'], ['garrote', 'Garrotes'], ['boi', 'Bois'], ['touro', 'Touros']];
+const pluralTipo = (c) => (TIPOS_BOI.find(t => t[0] === c.codigo) || [0, c.nome])[1];
+const litros = (n) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const TONS_FASE = { 'Prenhe': 'ok', 'Seca': 'warn', 'Coberta': 'run' };
+function fraseTipo(c) {
+    if (c.codigo === 'vaca') return `${c.em_leite || 0} com leite`;
+    if (c.codigo === 'novilha') return c.prenhes ? `${c.prenhes} prenhe${c.prenhes === 1 ? '' : 's'}` : 'sem prenhez';
+    return ['bezerra', 'bezerro'].includes(c.codigo) ? 'até 12 meses' : '';
+}
+const placaAnimal = (cat) => `<span class="rz-ic"><i data-lucide="${iconeDoMembro('bovino', cat)}"></i></span>`;
+function cartoesTipoHtml(d) {
+    const ordem = (c) => { const i = TIPOS_BOI.findIndex(t => t[0] === c.codigo); return i < 0 ? 99 : i; };
+    return `<div class="rz-ctl-cartoes">${[...d.por_categoria].sort((x, y) => ordem(x) - ordem(y)).map(c => `<button type="button" class="rz-ctl-cartao" data-mb-tipo="${esc(c.codigo)}">
+        <span class="rz-ctl-cartao-topo">${placaAnimal(c.codigo)}<span class="rz-ctl-num">${c.qtd}</span></span><b>${esc(pluralTipo(c))}</b><small>${esc(fraseTipo(c))}</small></button>`).join('')}</div>`;
+}
+const dataCurta = (iso) => (iso.slice(0, 4) === hojeISO().slice(0, 4) ? formatarDataBR(iso).slice(0, 5) : formatarDataBR(iso));
+function linhaAnimalHtml(m) {
+    const h = (m.h || []).map(x => (x == null ? null : Number(x))), p = h.filter(x => x != null), u = p[p.length - 1], a = p[p.length - 2];
+    const atras = m.aviso?.data && diasAte(m.aviso.data) < 0;
+    const sub = m.aviso?.data ? `${m.aviso.rotulo} ${dataCurta(m.aviso.data)}` : [idadeTexto(m.idade_meses), m.mae ? 'Mãe ' + m.mae : ''].filter(Boolean).join(' · ');
+    const dif = u != null && a != null ? u - a : null;
+    const rt = m.em_leite && p.length ? `<span class="rz-mb-mini" aria-hidden="true">${p.map(x => `<i style="height:${Math.max(3, Math.min(26, x / 45 * 26)).toFixed(0)}px"></i>`).join('')}</span><span class="rz-mb-l"><b>${litros(u)} L</b>${dif == null ? '' : `<small class="${dif < 0 ? 'rz-lt-dn' : 'rz-lt-up'}">${dif < 0 ? '−' : '+'}${litros(Math.abs(dif))}</small>`}</span>`
+        : m.categoria === 'vaca' ? '<span class="rz-sub">sem leite</span>' : '';
+    return `<div class="rz-row rz-link" role="button" tabindex="0" data-mb-abrir="${esc(m.id)}"><div class="rz-tx"><b>${esc(m.identificador)}${m.nome ? ' · ' + esc(m.nome) : ''}${m.fase ? ` <span class="rz-st rz-${TONS_FASE[m.fase] || 'neu'} rz-mb-f">${esc(m.fase)}</span>` : ''}</b>
+        <span${atras ? ' class="rz-lt-dn"' : ''}>${esc(sub)}</span></div>${rt ? `<div class="rz-rt rz-mb-rt">${rt}</div>` : ''}</div>`;
+}
+function tipoAbertoHtml(d) {
+    const c = d.por_categoria.find(x => x.codigo === cardAtual.tipo) || { codigo: cardAtual.tipo, nome: '', qtd: 0 }, L = d.lista || [];
+    const fases = [...new Set(L.map(m => m.fase).filter(Boolean))], passa = (m, f) => !f || (f === 'leite' ? m.em_leite : m.fase === f);
+    const fs = [['', 'Todas'], ...(L.some(m => m.em_leite) ? [['leite', 'Com leite']] : []), ...fases.map(f => [f, f])];
+    if (!fs.some(f => f[0] === cardAtual.fase)) cardAtual.fase = '';
+    const F = L.filter(m => passa(m, cardAtual.fase)), n = cardAtual.mostra || 12;
+    return `<button type="button" class="rz-ctl-todos" data-mb-tipos><i data-lucide="chevron-left"></i>Todos os grupos</button>
+        <div class="rz-ctl-cab">${placaAnimal(c.codigo)}<div class="rz-tx"><b>${esc(pluralTipo(c))} · ${c.qtd}</b><span>${esc(fraseTipo(c))}</span></div></div>
+        ${fs.length > 2 ? `<div class="rz-chips" style="margin:0 -14px 6px;padding:2px 14px">${fs.map(([k, nome]) => `<button type="button" class="rz-chip${k === cardAtual.fase ? ' rz-on' : ''}" data-mb-fase="${esc(k)}">${esc(nome)} <span class="rz-n">${L.filter(m => passa(m, k)).length}</span></button>`).join('')}</div>` : ''}
+        <div class="rz-list">${F.slice(0, n).map(linhaAnimalHtml).join('')}</div>
+        ${F.length > n ? `<button type="button" class="rz-btn rz-btn-3 rz-wide" data-mb-mais>Ver mais · faltam ${F.length - n}</button>` : ''}`;
+}
 
 function linhaMembroHtml(m, d) {
     const qtd = d.modo === 'quantidade';
@@ -91,7 +133,7 @@ function linhaMembroHtml(m, d) {
             rt = status(n < 0 ? 'bad' : n <= 15 ? 'warn' : 'run', `${m.aviso.rotulo} ${formatarDataBR(m.aviso.data).slice(0, 5)}`);
         }
     }
-    return `<div class="rz-row rz-link" role="button" tabindex="0" data-mb-abrir="${esc(m.id)}"><div class="rz-ic">${d.especie === 'bovino' && !qtd ? SVG_VACA : `<i data-lucide="${qtd ? 'wine' : 'beef'}"></i>`}</div>
+    return `<div class="rz-row rz-link" role="button" tabindex="0" data-mb-abrir="${esc(m.id)}"><div class="rz-ic"><i data-lucide="${qtd ? 'wine' : iconeDoMembro(d.especie, m.categoria)}"></i></div>
         <div class="rz-tx"><b>${esc(m.identificador)}${qtd && m.safra ? ' ' + esc(m.safra) : ''}${m.nome ? ' · ' + esc(m.nome) : ''}</b><span>${esc(sub)}</span></div>
         ${rt ? `<div class="rz-rt">${rt}</div>` : ''}</div>`;
 }
@@ -100,8 +142,9 @@ function desenharCard(card, d) {
     const qtd = d.modo === 'quantidade';
     const plural = d.plural || 'Membros', sing = (d.singular || 'membro').toLowerCase();
     const resumo = qtd ? `${Number(d.saldo_total || 0).toLocaleString('pt-BR')} garrafas em ${d.total} rótulo${d.total === 1 ? '' : 's'}`
-        : (d.avisos ? `${d.avisos} aviso${d.avisos === 1 ? '' : 's'} perto` : '');
-    const chips = qtd ? '' : [
+        : (d.avisos ? `${d.avisos} aviso${d.avisos === 1 ? '' : 's'}` : '');
+    const agrupa = !qtd && d.especie === 'bovino' && (d.por_categoria || []).length > 1 && !cardAtual.busca && !cardAtual.saidos; // v1.2.0
+    const chips = qtd || agrupa ? '' : [
         ...(d.por_categoria || []).map(c => `<span class="rz-mb-cnt"><b>${c.qtd}</b> ${esc(c.nome)}</span>`),
         ...(d.por_fase || []).map(f => `<span class="rz-mb-cnt rz-mb-fase"><b>${f.qtd}</b> ${esc(f.fase)}</span>`),
     ].join('');
@@ -113,9 +156,9 @@ function desenharCard(card, d) {
     const semPrograma = !qtd && d.total > 0 && !(d.programas || []).length && ['bovino', 'suino'].includes(d.especie)
         ? `<p class="rz-hint" style="margin:6px 0 0">Para o ciclo de reprodução das fêmeas, aceite o programa em Controles › Programas.</p>` : '';
     card.innerHTML = `<div class="rz-card-h"><h3>${esc(plural)} · ${d.total}</h3><span class="rz-sub">${esc(resumo)}</span></div>
-        ${chips ? `<div class="rz-mb-cnts">${chips}</div>` : ''}${busca}
-        ${lista ? `<div class="rz-list">${lista}</div>` : vazio}
-        ${d.mais ? `<button type="button" class="rz-btn rz-btn-3 rz-wide" data-mb-todos>Ver todos (${d.filtrados})</button>` : ''}
+        ${chips ? `<div class="rz-mb-cnts">${chips}</div>` : ''}${agrupa && cardAtual.tipo ? '' : busca}
+        ${agrupa ? (cardAtual.tipo ? tipoAbertoHtml(d) : cartoesTipoHtml(d)) : lista ? `<div class="rz-list">${lista}</div>` : vazio}
+        ${d.mais && !agrupa ? `<button type="button" class="rz-btn rz-btn-3 rz-wide" data-mb-todos>Ver todos (${d.filtrados})</button>` : ''}
         ${d.saidos ? `<button type="button" class="rz-btn rz-btn-3 rz-wide" data-mb-saidos>${cardAtual.saidos ? 'Esconder os que saíram' : `Ver os que saíram (${d.saidos})`}</button>` : ''}
         ${semPrograma}
         ${d.pode_criar ? `<button type="button" class="rz-add" data-mb-novo><i data-lucide="plus"></i>Cadastrar ${esc(sing)}</button>` : ''}`;
@@ -126,6 +169,12 @@ function desenharCard(card, d) {
         el.addEventListener('click', ir);
         el.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ir(); } });
     });
+    const redesenhar = (muda) => { Object.assign(cardAtual, muda); desenharCard(card, d); };
+    const irTipo = (tipo) => { Object.assign(cardAtual, { tipo, fase: '', mostra: 12 }); montarCardMembros(cardAtual.ativo).then(() => card.scrollIntoView({ block: 'start', behavior: 'smooth' })).catch(() => {}); };
+    card.querySelectorAll('[data-mb-tipo]').forEach(b => b.addEventListener('click', () => irTipo(b.dataset.mbTipo)));
+    card.querySelector('[data-mb-tipos]')?.addEventListener('click', () => irTipo(null));
+    card.querySelectorAll('[data-mb-fase]').forEach(b => b.addEventListener('click', () => redesenhar({ fase: b.dataset.mbFase, mostra: 12 })));
+    card.querySelector('[data-mb-mais]')?.addEventListener('click', () => redesenhar({ mostra: (cardAtual.mostra || 12) + 24 }));
     card.querySelector('[data-mb-novo]')?.addEventListener('click', () => abrirFolhaCadastrar(d));
     card.querySelector('[data-mb-todos]')?.addEventListener('click', () => { cardAtual.todos = true; montarCardMembros(cardAtual.ativo).catch(() => {}); });
     card.querySelector('[data-mb-saidos]')?.addEventListener('click', () => { cardAtual.saidos = !cardAtual.saidos; montarCardMembros(cardAtual.ativo).catch(() => {}); });
@@ -151,7 +200,33 @@ async function aposMudar(ativoId) {
 }
 
 // ============================================================================ ficha do membro
-export async function abrirFichaMembro(id) {
+// v1.2.0 — família do animal com a produção: mãe, avó, crias e irmãos, cada um abre a própria ficha
+function familiaHtml(d) {
+    const F = d.familia || [], eu = F.find(x => x.r === 'eu'); if (!eu) return '';
+    const mae = F.find(x => x.r === 'mae'), avo = F.find(x => x.r === 'avo'), crias = F.filter(x => x.r === 'cria'), irmaos = F.filter(x => x.r === 'irmao');
+    const macho = (x) => x.sexo === 'macho', nomeCat = { vaca: 'Vaca', novilha: 'Novilha', bezerra: 'Bezerra', bezerro: 'Bezerro', garrote: 'Garrote', boi: 'Boi', touro: 'Touro' };
+    const no = (x) => {
+        const l = [...(x.lac || [])].reverse().find(k => k.media != null), ehEu = x === eu, n = (x.lac || []).length;
+        const rt = l ? `<b>${litros(l.media)} L</b><small>por dia · ${n}ª lactação</small>` : macho(x) ? '' : '<small>sem leite medido</small>';
+        return `<${ehEu ? 'div' : 'button type="button"'} class="rz-fam-no${ehEu ? ' rz-on' : ''}"${ehEu ? '' : ` data-mb-fam="${esc(x.id)}"`}>${placaAnimal(x.categoria)}<span class="rz-tx"><b>${esc(x.b)}${x.nome ? ' · ' + esc(x.nome) : ''}</b><small>${esc([nomeCat[x.categoria] || '', idadeTexto(x.idade_meses), x.saiu ? 'saiu' : ''].filter(Boolean).join(' · '))}</small></span><span class="rz-fam-rt">${rt}</span>${ehEu ? '' : '<i data-lucide="chevron-right" class="rz-chev"></i>'}</${ehEu ? 'div' : 'button'}>`;
+    };
+    const fio = '<span class="rz-fam-fio"></span>', rot = (t) => `<span class="rz-fam-rot">${t}</span>`;
+    const pai = d.membro.dados?.pai_nome, partos = (mae?.lac || []).map(l => l.ini).filter(Boolean);
+    const confere = mae && eu.nascimento && partos.length && !partos.some(p => Math.abs(Date.parse(p) - Date.parse(eu.nascimento)) < 4 * 864e5);
+    let html = `<div class="rz-card"><div class="rz-card-h"><h3>Família</h3></div><div class="rz-fam">${avo ? rot('Avó') + no(avo) + fio : ''}${mae ? rot('Mãe') + no(mae) + fio : rot('Mãe não informada')}${no(eu)}${crias.length ? fio + rot(`Crias · ${crias.length}`) + crias.map(no).join('') : ''}</div>
+        ${pai ? `<p class="rz-desc" style="margin:10px 0 0">Pai: ${esc(pai)}</p>` : ''}${irmaos.length ? `<p class="rz-desc" style="margin:8px 0 4px">Irmãos por parte de mãe</p><div class="rz-lt-brs" style="margin:0">${irmaos.map(x => `<button type="button" class="rz-chip" data-mb-fam="${esc(x.id)}">${esc(x.b)}</button>`).join('')}</div>` : ''}
+        ${confere ? `<p class="rz-desc rz-lt-dn" style="margin:8px 0 0">O nascimento (${formatarDataBR(eu.nascimento)}) não bate com nenhum parto anotado da mãe. Vale conferir.</p>` : ''}</div>`;
+    const col = [[mae, 'Mãe'], [eu, 'Esta'], ...crias.filter(x => !macho(x)).map(x => [x, 'Filha'])].filter(([x]) => x && (x.lac || []).length).slice(0, 4);
+    if (col.length > 1) {
+        const n = Math.max(...col.map(([x]) => x.lac.length));
+        html += `<div class="rz-card"><div class="rz-card-h"><h3>Leite na família</h3><span class="rz-sub">litros por dia</span></div><table class="rz-lt-tab"><thead><tr><th>Lactação</th>${col.map(([x, r]) => `<th>${r} ${esc(x.b)}</th>`).join('')}</tr></thead><tbody>${[...Array(n)].map((_, k) => `<tr><td>${k + 1}ª</td>${col.map(([x]) => { const l = x.lac[k]; return `<td>${!l ? '–' : l.media == null ? '<small>sem medida</small>' : `<b>${litros(l.media)}</b>${l.fim ? '' : '<br><small>em curso</small>'}`}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+    }
+    if ((eu.lac || []).length) html += `<div class="rz-card"><div class="rz-card-h"><h3>Lactações</h3></div><table class="rz-lt-tab"><thead><tr><th>Parto</th><th>Dias</th><th>Total</th><th>Por dia</th></tr></thead><tbody>${[...eu.lac].reverse().map(l => `<tr><td>${formatarDataBR(l.ini)}</td><td>${l.dias ?? '–'}</td><td>${l.total != null ? Number(l.total).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + ' L' : l.fim ? '–' : 'em curso'}</td><td>${l.media != null ? litros(l.media) + ' L' : '–'}</td></tr>`).join('')}</tbody></table></div>`;
+    return html;
+}
+
+/** opc.voltar: mostra "Voltar" no topo e diz para onde ir (tela do programa, ficha da mãe…). */
+export async function abrirFichaMembro(id, opc = {}) {
     if (typeof window.abrirSheet !== 'function') { mostrarToast('Abra pelo app principal.', 'erro'); return; }
     const { data: d, error } = await api.dbAuth.rpc('fn_membro_detalhe', { p_membro_id: id });
     if (error) { erroRpc(error, 'Não consegui abrir.'); return; }
@@ -162,7 +237,8 @@ export async function abrirFichaMembro(id) {
         : [m.categoria_nome, idadeTexto(m.idade_meses), m.situacao === 'saiu' ? 'saiu em ' + formatarDataBR(m.saida_data) : d.ativo.nome].filter(Boolean).join(' · ');
     const aberto = (d.ciclos || []).find(c => c.situacao !== 'fechado');
     const fechados = (d.ciclos || []).filter(c => c.situacao === 'fechado');
-    let corpo = '';
+    const temFamilia = !qtd && m.especie === 'bovino' && (d.familia || []).length > 0;
+    let corpo = (opc.voltar ? '<button type="button" class="rz-ctl-todos" data-mb-voltar><i data-lucide="chevron-left"></i>Voltar</button>' : '') + (temFamilia ? familiaHtml(d) : '');
     if (aberto) {
         const prev = (aberto.previstas || []).filter(p => p.aviso).map(p => {
             const n = diasAte(p.data);
@@ -186,7 +262,7 @@ export async function abrirFichaMembro(id) {
         ['Nascimento', m.nascimento ? formatarDataBR(m.nascimento) : (m.safra ? 'Safra ' + m.safra : null)],
         ['Categoria', m.categoria_nome ? m.categoria_nome + (m.categoria_manual ? ' (escolhida)' : ' (pela idade)') : null],
         ['Partos', m.sexo === 'femea' && m.partos ? m.partos : null],
-        ['Mãe', m.mae ? m.mae.identificador + (m.mae.nome ? ' · ' + m.mae.nome : '') : null],
+        ['Mãe', m.mae && !temFamilia ? m.mae.identificador + (m.mae.nome ? ' · ' + m.mae.nome : '') : null],
         ['Origem', m.dados?.origem === 'comprado' ? 'Comprado' + (m.dados?.compra_valor ? ' · ' + moedaBR(m.dados.compra_valor) : '') : m.dados?.origem === 'nascido' ? 'Nascido na propriedade' : null],
         ['Peso de entrada', m.dados?.peso ? m.dados.peso + ' kg' : null], ['Entrada', formatarDataBR(m.entrada_data)],
         ['Saída', m.situacao === 'saiu' ? `${MOTIVO_SAIDA[m.saida_motivo] || m.saida_motivo} em ${formatarDataBR(m.saida_data)}` : null],
@@ -194,7 +270,7 @@ export async function abrirFichaMembro(id) {
     ];
     corpo += `<div class="rz-group rz-group-t"><span>Dados</span></div><div class="rz-card rz-list">${dados.filter(x => x[1] != null && x[1] !== '')
         .map(x => `<div class="rz-row"><div class="rz-tx"><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div></div>`).join('')}</div>`;
-    if ((d.crias || []).length) corpo += `<div class="rz-group rz-group-t"><span>Crias · ${d.crias.length}</span></div><div class="rz-card rz-list">${d.crias.map(c =>
+    if (!temFamilia && (d.crias || []).length) corpo += `<div class="rz-group rz-group-t"><span>Crias · ${d.crias.length}</span></div><div class="rz-card rz-list">${d.crias.map(c =>
         `<div class="rz-row rz-link" role="button" tabindex="0" data-mb-cria="${esc(c.id)}"><div class="rz-tx"><b>${esc(c.identificador)}${c.nome ? ' · ' + esc(c.nome) : ''}</b>
             <span>${esc([c.sexo === 'femea' ? 'Fêmea' : 'Macho', c.nascimento ? 'nasceu ' + formatarDataBR(c.nascimento) : '', c.situacao === 'saiu' ? 'saiu' : ''].filter(Boolean).join(' · '))}</span></div><i data-lucide="chevron-right"></i></div>`).join('')}</div>`;
     if (fechados.length) corpo += `<div class="rz-group rz-group-t"><span>Ciclos anteriores · ${fechados.length}</span></div><div class="rz-card rz-list">${fechados.map(c =>
@@ -232,6 +308,8 @@ export async function abrirFichaMembro(id) {
         const ctl = await import('./cofre-controles.js');
         ctl.abrirExecucao(ap, ci);
     }));
+    sheet.querySelector('[data-mb-voltar]')?.addEventListener('click', () => opc.voltar());
+    sheet.querySelectorAll('[data-mb-fam]').forEach(b => b.addEventListener('click', () => abrirFichaMembro(b.dataset.mbFam, { voltar: () => abrirFichaMembro(id, opc) })));
     sheet.querySelectorAll('[data-mb-cria]').forEach(b => b.addEventListener('click', () => abrirFichaMembro(b.dataset.mbCria)));
     sheet.querySelector('[data-mb-abrir-ciclo]')?.addEventListener('click', () => abrirFolhaAbrirCiclo(d));
     sheet.querySelectorAll('[data-mb-acao]').forEach(b => b.addEventListener('click', () => {

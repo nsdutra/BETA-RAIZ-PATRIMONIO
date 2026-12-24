@@ -1,6 +1,10 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.50.0 (22/12/2026 — herói e cabeçalhos de gráfico mais leves)
+// VERSÃO: Beta v2.51.0 (24/12/2026 — cards do leite na Pecuária)
+//
+// v2.51.0 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola 24/12
+// 16:29) — Pecuária com lote de leite: cards Leite por vaca, Grupos de produção, Partos e cobertura (no lugar de Próximos 30 dias) e Vacas
+// para olhar, cheios pelo pecuaria-leite.js; a Produção do leite sem custo sai de Ciclos abertos. Versão anterior: 2.50.0
 //
 // v2.50.0 (23/12/2026, sessão 20261223-2210-ocupacao-aluguel, demanda e1736e90; Nicola 23/12 22:04) — sem bem de aluguel, o herói mostra
 // "A pagar 30 dias" no lugar de "Ocupação —". Versão anterior: 2.49.0
@@ -27,21 +31,11 @@
 // NOVIDADES (Beta v2.44.0) (21/12/2026, sessão 20261221-0025-cards-e4d1, demanda e1736e90; plano v1.1.0 E4) — Exposição ao FGC no molde
 //   novo (uma linha por banco, nome sem caixa alta, % à direita, barra fina com o traço do limite, sem placa, legenda, frase e a linha
 //   final repetida); card longo recolhido: "Mostrar tudo" vira "Mostrar menos" e recolhe de novo (Nicola 21/12 00:21).
-//   Versão anterior: 2.43.0
-// NOVIDADES (Beta v2.43.0) (21/12/2026, sessão 20261221-0005-cards-e4b2, demanda e1736e90; plano v1.1.0 E4b e DE_PARA_CARDS v1.4.0) —
-//   RAIO-X parte 2: Resultado por mês e Reajustes/Revisional com título curto e o total como número (saem a frase de conclusão e a
-//   linha da fonte); Indicadores de mercado em tabela de 3 colunas; Por grupo com o total da seção maior que as linhas, sem placa de
-//   ícone, barra fina da fatia e valores compactos. Versão anterior: 2.42.0
-// NOVIDADES (Beta v2.42.0) (21/12/2026, sessão 20261221-0010-cards-e4b, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0
-//   etapa E4b e DE_PARA_CARDS_RAIZ v1.4.0) — RAIO-X: Resultado por ramo sem a frase, a legenda e a nota (a nota só quando a soma não
-//   fecha), uma barra por ramo do tamanho do resultado na cor do ramo (vermelha quando é custo) e o custo da Família comparado pelo
-//   custo ("+6% no custo", não mais "−6%"); percentuais com vírgula (6,4%); Dependência de locatário com os 3 maiores + outros, sem o
-//   selo "Concentrada" (o vermelho já diz) e valores compactos; Performance sem Resultado líquido e Patrimônio, que estão no herói.
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.41.0 … v2.41.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.43.0 … v2.43.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.50.0';
+export const VERSAO = '2.51.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
@@ -920,7 +914,7 @@ async function montarFavoritosLeve(minha) {
         if (cod === 'hoje.reajustes') ligarBarrasCalendario('.rz-res-barra-mes', dado || [], abrirResultadosMesReajuste);
         if (cod === 'hoje.revisionais') ligarBarrasCalendario('.rz-res-barra-revisional', dado || [], abrirResultadosMesRevisional);
         if (cod === 'hoje.investimentos') preencherCardInvestimentos(geracao, caixa.querySelector('#hoje-invest-card')).catch(e => console.warn('[resultados] investimentos:', e?.message));
-        if (cod === 'ramo.investimentos.renda_variavel') rvNaTela(caixa); // v2.37.0
+        if (cod === 'ramo.investimentos.renda_variavel' || cod.startsWith('ramo.pecuaria.')) rvNaTela(caixa); // v2.37.0
         if (typeof rzIcones === 'function') rzIcones();
     };
     const els = [...caixa.querySelectorAll('[data-rz-fav]')];
@@ -1280,6 +1274,15 @@ function montarCardsDoRamo(ramo, ind) {
     const idAtivo = id => `abrirAtivoHoje('${String(id || '').replace(/[^0-9a-f-]/gi, '')}')`;
     const porAtivo = Array.isArray(ind.por_ativo) ? ind.por_ativo : [];
 
+    // v2.51.0 — lote de leite: os cards nascem vazios e o pecuaria-leite.js enche (leiteNaTela); sem pesagem, somem
+    const leites = ramo === 'pecuaria' ? (ind.ciclos_abertos || []).filter(c => c.programa === 'Controle leiteiro') : [];
+    if (leites.length) {
+        leiteProgs = leites.map(c => c.ativo_programa_id);
+        [['leite_vaca', 'Leite por vaca'], ['leite_grupos', 'Grupos de produção'], ['partos', 'Partos e cobertura'], ['leite_olhar', 'Vacas para olhar']]
+            .forEach(([cod, tit]) => push(cod, card(tit, '', `<div data-rz-leite="${cod}">${typeof rzSk === 'function' ? rzSk('linhas', 3) : ''}</div>`)));
+        ind = { ...ind, ciclos_abertos: ind.ciclos_abertos.filter(c => !leites.includes(c) || Number(c.pago) || Number(c.a_pagar) || Number(c.recebido)) };
+    }
+
     // Ciclos abertos (safra do talhão, engorda do lote): fase n de m e o custo pago, a pagar e previsto
     if ((ramo === 'agro' || ramo === 'pecuaria') && Array.isArray(ind.ciclos_abertos) && ind.ciclos_abertos.length) {
         const corpo = ind.ciclos_abertos.map(c => {
@@ -1375,7 +1378,7 @@ function montarCardsDoRamo(ramo, ind) {
                 + `${chips ? `<div class="rz-ck-cnts">${chips}</div>` : ''}<p class="rz-desc rz-ck-nota">${Number(ind.em_ciclo) || 0} em ciclo · ${Number(ind.prenhes) || 0} prenhes${Number(ind.lotes) ? ` · ${ind.lotes} ${Number(ind.lotes) === 1 ? 'lote' : 'lotes'}` : ''}</p>`));
         }
         const avisos = Array.isArray(ind.avisos) ? ind.avisos : [];
-        if (avisos.length) {
+        if (avisos.length && !leites.length) { // v2.51.0 — com leite, Partos e cobertura
             const corpo = avisos.map(a => {
                 const atras = !!a.atrasado;
                 const quando = a.data ? formatarDataBR(a.data).slice(0, 5) : '';
@@ -1425,7 +1428,7 @@ function montarCardsDoRamo(ramo, ind) {
             }).join('')));
         }
     }
-    if ((ramo === 'agro' || ramo === 'pecuaria') && cards.length) { // v2.32.1 — nota só junto de card do ramo
+    if ((ramo === 'agro' || (ramo === 'pecuaria' && !leites.length)) && cards.length) { // v2.32.1 — nota só junto de card do ramo
         cards.push(`<p class="rz-desc rz-ck-depois">${ramo === 'agro' ? 'Chuva e produtividade em tempo real' : 'Litros por vaca, ganho de peso e DEL'} entram com os registros do dia (medições).</p>`);
     }
     return cards.join('');
@@ -1708,7 +1711,9 @@ window.abrirInfoPrevidenciaHoje = () => {
 // v2.31.0 (F71) — card "Renda variável hoje" (js/investimentos-rv-dia.js), com a pessoa do card Investimentos
 const cardRVDiaEsqueleto = () => `<div class="rz-card" id="hoje-rvdia-card"><div class="rz-card-h"><h3>Renda variável hoje</h3></div>${typeof rzSk === 'function' ? rzSk('linhas', 3) : ''}</div>`;
 const preencherRVDia = (opc) => import('./investimentos-rv-dia.js').then(m => m.preencherCardRVDia(invTitular.k, opc)).catch(e => console.warn('[resultados] rv-dia:', e?.message || e));
-const rvNaTela = el => { if (el && el.querySelector('#hoje-rvdia-card')) preencherRVDia(); }; // v2.37.0
+const rvNaTela = el => { if (el && el.querySelector('#hoje-rvdia-card')) preencherRVDia(); leiteNaTela(el); }; // v2.37.0
+let leiteProgs = []; // v2.51.0 — programas Controle leiteiro abertos na empresa
+const leiteNaTela = el => { if (el && leiteProgs.length && el.querySelector('[data-rz-leite]')) import('./pecuaria-leite.js').then(m => m.preencherCards(el, leiteProgs)).catch(e => console.warn('[resultados] leite:', e?.message || e)); };
 window.escolherPessoaInvestimentos = async () => {
     const { data: ats } = await dbAuth.from('cofre_ativos').select('id').eq('cliente_id', CLIENTE_ID_SUPABASE).eq('ramo', 'investimentos').eq('status', 'ativo');
     const ids = (ats || []).map(a => a.id);

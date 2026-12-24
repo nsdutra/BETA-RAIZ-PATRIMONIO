@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.190.0 · 23/12/2026
+// Versão: 1.190.1 · 24/12/2026
+//
+// v1.190.1 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola
+// 24/12 16:29) — no início do uso, o lote de leite usa o rosto de
+// vaca; o bife fica no de corte. Versão anterior: 1.190.0
 //
 // v1.190.0 (23/12/2026, sessão 20261223-2210-ocupacao-aluguel, demanda e1736e90; Nicola 23/12 22:04: "só faz sentido falar de ocupação em
 // alguns tipos de uso como aluguéis padrões e temporada. Os demais nem faz sentido abordar este tema") — ocupação só de bem de aluguel
@@ -23,17 +27,11 @@
 // v1.187.0 (22/12/2026, sessão 20261222-2225-usos-cor, demanda e1736e90; Nicola 22/12 22:19: "ajustar o código de cores coerente com
 // ramo") — o anel de ocupação do card Usos usa a cor do ramo do uso de hoje (a mesma da barra e da etiqueta); sem uso hoje, a do
 // ramo do bem. Ex.: Casa RSVP em Moradia (Família) fica lilás, não azul. Versão anterior: 1.186.0
-//
-// v1.186.0 (22/12/2026, sessão 20261222-2104-e5a-ficha-ativo, demanda e1736e90; DE_PARA_TELAS_RAIZ v1.5.0 aprovado pelo Nicola
-// 22/12 20:33, etapa E5a) — FICHA DO ATIVO no visual novo: Valor do bem vira um card só para avaliação anual e valor mensal (número,
-// etiqueta desde a compra, seletor 12 meses · Desde a compra, linha com área e a compra tracejada com valor e data; a fonte no canto);
-// Usos ganha o anel de ocupação no alto, a barra mais fina e as linhas com placa na cor do ramo e etiqueta "hoje"; Contratos vazio
-// vira placa + frase + "+ Adicionar contrato". Versão anterior: 1.185.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.185.0 … v1.185.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.186.0 … v1.186.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.190.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.190.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -3766,7 +3764,7 @@ export async function abrirAdicionarModeloAtivo() {
     const grupos = ramosDosContratos.map(r => ({ titulo: `Contratos · ${nomeRamo(r)}`,
         acoes: porTipo.filter(x => x.m.ramo === r).map(({ m, t }) => itemContrato(m, t)) }));
     if (livres.length) grupos.push({ titulo: 'Sem contrato', acoes: livres.map(m => ({
-        icone: m.codigo === 'revenda' ? 'tag' : m.acordo === 'safra' ? 'sprout' : m.acordo === 'lote' ? 'beef' : m.ramo === 'obras' ? 'hard-hat' : 'user-check', codigo: 'ativos.usos.iniciar',
+        icone: m.codigo === 'revenda' ? 'tag' : m.acordo === 'safra' ? 'sprout' : m.acordo === 'lote' ? (m.codigo === 'corte' ? 'beef' : 'raiz-vaca') : m.ramo === 'obras' ? 'hard-hat' : 'user-check', codigo: 'ativos.usos.iniciar',
         titulo: m.nome + (m.livre ? '' : ' · em breve'),
         sub: m.livre ? (m.descricao || 'Sem contrato: só o período de uso') : 'Chega em breve',
         aoTocar: () => {
