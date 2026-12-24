@@ -1,6 +1,11 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.189.0 · 23/12/2026
+// Versão: 1.190.0 · 23/12/2026
+//
+// v1.190.0 (23/12/2026, sessão 20261223-2210-ocupacao-aluguel, demanda e1736e90; Nicola 23/12 22:04: "só faz sentido falar de ocupação em
+// alguns tipos de uso como aluguéis padrões e temporada. Os demais nem faz sentido abordar este tema") — ocupação só de bem de aluguel
+// (classe do uso Ocupado ou Locado: aluguel, temporada, arrendamento, cowork, locação de bem), sobre os alugados mais os livres para alugar.
+// Sem nenhum, não aparece porcentagem, barra nem anel (Patrimônio e card Usos da ficha). Versão anterior: 1.189.0
 //
 // v1.189.0 (23/12/2026, sessão 20261223-2150-patrimonio-ajuste, demanda e1736e90; teste do Nicola 23/12 21:47: "a ocupação parece estar
 // considerando só o fato de ter uso cadastrado. Nem todos os usos consideram ocupação. Alguns ativos com 3 ou 4 linhas") — (1) ocupação
@@ -24,15 +29,11 @@
 // etiqueta desde a compra, seletor 12 meses · Desde a compra, linha com área e a compra tracejada com valor e data; a fonte no canto);
 // Usos ganha o anel de ocupação no alto, a barra mais fina e as linhas com placa na cor do ramo e etiqueta "hoje"; Contratos vazio
 // vira placa + frase + "+ Adicionar contrato". Versão anterior: 1.185.0
-//
-// v1.185.0 (22/12/2026, sessão 20261222-1755-cards-e4e, demanda e1736e90; prints e pedido do Nicola 22/12 17:51 "queria deixar o histórico dentro do menu 3 pontos do uso") — FICHA DO ATIVO
-// › Usos e contratos: o card Histórico sai da tela e vira a ação "Histórico" no ⋮ de cada uso (abre num sheet, com o Desfazer de
-// sempre); todo uso passa a ter ⋮ (o de contrato só com Histórico). Versão anterior: 1.184.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.184.0 … v1.184.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.185.0 … v1.185.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.189.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.190.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -1710,13 +1711,16 @@ function situacaoPat(a) {
 const ehImoveisPat = (a) => ramoDoAtivoLista(a) === 'imoveis';
 const bateSituacao = (a, sit) => sit === 'vida' ? a.tipo_ativo === 'vida' : sit === 'semvalor' ? a.tipo_ativo !== 'vida' && a.valor_referencia == null
     : ehImoveisPat(a) && (sit === 'livre' ? situacaoPat(a).livre : situacaoPat(a).alugado);
-// v1.189.0 — ocupação pela classe do uso (operacao_modelos.classe_status): estas não ocupam o bem
-const CLASSES_SEM_OCUPACAO = new Set(['Sem uso', 'Disponível', 'Guardado', 'Em venda', 'Em obra', 'Em construção']);
-function ocupadoPat(a) {
+// v1.190.0 — ocupação é assunto de bem de aluguel: classe do uso (operacao_modelos.classe_status) Ocupado ou Locado
+const CLASSES_ALUGUEL = new Set(['Ocupado', 'Locado']);
+const paraAlugar = (a) => !['revenda', 'uso_proprio'].includes(a.finalidade_uso);
+// 'ocupado' = alugado hoje; 'livre' = disponível, sem ser de revenda ou uso próprio; '' = não se mede ocupação
+function ocupacaoDoBem(a) {
     const sit = situacaoPat(a);
-    if (sit.alugado || sit.livre) return sit.alugado; // a etiqueta da linha e a conta dizem a mesma coisa
+    if (sit.alugado) return 'ocupado';
+    if (sit.livre) return paraAlugar(a) ? 'livre' : '';
     const st = typeof window.rzStatusDoAtivo === 'function' ? window.rzStatusDoAtivo(a.id) : null;
-    return st ? !CLASSES_SEM_OCUPACAO.has(st.classe) : ['alugado', 'assinando', 'em_uso'].includes(a.situacao_uso);
+    return st && CLASSES_ALUGUEL.has(st.classe) ? 'ocupado' : '';
 }
 let classePorModelo = null; // código do modelo → classe do uso, lido uma vez (anel da ficha)
 async function garantirClassesUso() {
@@ -1724,12 +1728,12 @@ async function garantirClassesUso() {
     const { data, error } = await api.dbAuth.from('operacao_modelos').select('codigo, classe_status');
     if (!error && data) classePorModelo = new Map(data.map(m => [m.codigo, m.classe_status]));
 }
-const usoOcupa = (u) => !!u.contrato_id || !classePorModelo || !CLASSES_SEM_OCUPACAO.has(classePorModelo.get(u.modelo));
-// ocupação: conta as unidades (o principal com unidades vale pelas unidades dele)
+const usoAluguel = (u) => classePorModelo ? CLASSES_ALUGUEL.has(classePorModelo.get(u.modelo)) : !!u.contrato_id;
+// conta as unidades (o principal com unidades vale pelas unidades dele); null = nada alugado aqui, não se fala de ocupação
 function ocupacaoPat(itens) {
-    const un = itens.flatMap(a => { const f = filhosDe(a); return f.length ? f : [a]; });
-    const oc = un.filter(ocupadoPat).length;
-    return { oc, n: un.length, pct: un.length ? Math.round(oc / un.length * 100) : 0 };
+    const un = itens.flatMap(a => { const f = filhosDe(a); return f.length ? f : [a]; }).map(ocupacaoDoBem).filter(Boolean);
+    const oc = un.filter(x => x === 'ocupado').length;
+    return oc ? { oc, n: un.length, pct: Math.round(oc / un.length * 100) } : null;
 }
 function idadePat(iso) {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); if (!m) return '';
@@ -3122,6 +3126,8 @@ export async function montarUsosAtivo(a) {
             montarInteressadosAtivo(a, []); // v1.156.0
             return;
         }
+        await garantirClassesUso(); // v1.190.0 — quais usos são de aluguel
+        if (usosAtivoId !== a.id) return;
         await desenharUsosAno(a, vig);
         montarCardCalendarioAtivo(a); // v1.154.0 — card próprio, só com o parâmetro ligado
         montarInteressadosAtivo(a, usosLinhasTodas); // v1.156.0
@@ -3163,7 +3169,7 @@ async function montarCardCalendarioAtivo(a) {
 async function desenharCardCalendario(a) {
     const card = document.getElementById('fa-card-calendario'); if (!card || !usosCal) return;
     const { ano, mes, dia, dados, carregado } = usosCal;
-    const topo = `<div class="rz-card-h"><h3>Calendário</h3><span class="rz-sub">Ocupação e compromissos</span></div>
+    const topo = `<div class="rz-card-h"><h3>Calendário</h3><span class="rz-sub">Usos e compromissos</span></div>
         <div class="rz-usos-cal-topo">
             <button type="button" class="rz-ico-btn" data-uso-cal-nav="-1" aria-label="Mês anterior"><i data-lucide="chevron-left"></i></button>
             <b>${USOS_CAL_MESES[mes]} ${ano}</b>
@@ -3228,7 +3234,8 @@ async function desenharUsosAno(a, vig) {
     const marcaHoje = Y === anoHoje ? `<i class="rz-uso-hoje" title="Hoje" style="left:${pos(hoje)}%"></i>` : '';
     const meses = USOS_MESES.map((m, i) => `<span${Y === anoHoje && i === hojeD.getMonth() ? ' class="rz-on"' : ''}>${m}</span>`).join('');
     // v1.186.0 (E5a) — o anel de ocupação sobe para o alto, com a frase do ano e o uso de hoje; a barra fica mais fina
-    const comOcup = ehCategoriaImovel(a.tipo_ativo) || usosLinhas.some(u => u.contrato_id); // v1.179.2
+    const noAno = (u) => u.inicio < `${Y + 1}-01-01` && (!u.fim || u.fim >= `${Y}-01-01`);
+    const comOcup = usos.some(u => noAno(u) && usoAluguel(u)) || (a.finalidade_uso === 'long_stay' && usosLinhas.some(u => noAno(u) && u.modelo === 'vago')); // v1.190.0 — só bem de aluguel
     const ramoAnel = (vig && !vig.repouso && vig.ramo) || a.ramo || 'outros'; // v1.187.0 — cor do uso de hoje (coerente com a barra)
     const corAtivo = `var(--ramo-cor-${String(ramoAnel).replace(/[^a-z_]/g, '')}, var(--sage))`;
     const hojeTxt = vig && Y === anoHoje ? `hoje em ${vig.nome}${vig.repouso ? '' : ' · ' + nomeRamoUso(vig.ramo)}` : `${usos.length} uso${usos.length === 1 ? '' : 's'} no total`;
@@ -3272,10 +3279,9 @@ async function desenharUsosAno(a, vig) {
     if (usosAno !== Y || usosAtivoId !== a.id) return;
     if (p && p.dias_alugado != null) { const al = Number(p.dias_alugado || 0), va = Number(p.dias_vago || 0); if (al + va > 0) { taxa = Math.round(al * 1000 / (al + va)) / 10; diasOc = al; } }
     if (taxa == null) {
-        await garantirClassesUso(); if (usosAno !== Y || usosAtivoId !== a.id) return; // v1.189.0 — só os usos que ocupam
         const fimAno = Y === anoHoje ? Date.parse(hoje + 'T00:00:00Z') + dia : t1, base = (fimAno - t0) / dia;
         let ocup = 0;
-        usos.filter(usoOcupa).forEach(u => { const i = Math.max(t0, Date.parse(u.inicio + 'T00:00:00Z')), f = Math.min(fimAno, u.fim ? Date.parse(u.fim + 'T00:00:00Z') + dia : fimAno); if (f > i) ocup += (f - i) / dia; });
+        usos.filter(usoAluguel).forEach(u => { const i = Math.max(t0, Date.parse(u.inicio + 'T00:00:00Z')), f = Math.min(fimAno, u.fim ? Date.parse(u.fim + 'T00:00:00Z') + dia : fimAno); if (f > i) ocup += (f - i) / dia; });
         if (base > 0) { taxa = Math.round(Math.min(1, ocup / base) * 1000) / 10; diasOc = Math.round(Math.min(ocup, base)); }
     }
     const el = document.getElementById('fa-uso-ocup'); if (el) el.textContent = taxa == null ? '—' : String(Math.round(taxa)) + '%';

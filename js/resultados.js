@@ -1,6 +1,9 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.49.0 (22/12/2026 — herói e cabeçalhos de gráfico mais leves)
+// VERSÃO: Beta v2.50.0 (22/12/2026 — herói e cabeçalhos de gráfico mais leves)
+//
+// v2.50.0 (23/12/2026, sessão 20261223-2210-ocupacao-aluguel, demanda e1736e90; Nicola 23/12 22:04) — sem bem de aluguel, o herói mostra
+// "A pagar 30 dias" no lugar de "Ocupação —". Versão anterior: 2.49.0
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
 // NOVIDADES (Beta v2.49.0) (22/12/2026, sessão 20261222-1755-cards-e4e, demanda e1736e90; prints e pedido do Nicola 22/12 17:51) — herói com 4 números: valor
@@ -34,30 +37,11 @@
 //   fecha), uma barra por ramo do tamanho do resultado na cor do ramo (vermelha quando é custo) e o custo da Família comparado pelo
 //   custo ("+6% no custo", não mais "−6%"); percentuais com vírgula (6,4%); Dependência de locatário com os 3 maiores + outros, sem o
 //   selo "Concentrada" (o vermelho já diz) e valores compactos; Performance sem Resultado líquido e Patrimônio, que estão no herói.
-//   Versão anterior: 2.41.0
-// NOVIDADES (Beta v2.41.0) (19/12/2026, sessão 20261219-0100-aposentadoria-p1, demanda 99d623d6; PLANO_EXECUCAO_P1_APOSENTADORIA_RAIZ v1.1.0,
-//   de acordo do Nicola 19/12 00:58) — card Previdência e FGTS (ramo.investimentos.previdencia) no Raio-X de Investimentos e nos
-//   favoritos: total, barras por tipo (FGTS, Fundo de pensão, PGBL/VGBL) e os planos com conta e "libera aos". Dados do bloco
-//   "previdencia" do fn_investimentos_hoje v2, que tirou a previdência da carteira líquida (barra de risco e por índice). Segue a
-//   pessoa escolhida no card Investimentos. Sem previdência, sem card. Versão anterior: 2.40.0
-// NOVIDADES (Beta v2.40.0) (14/12/2026, sessão 20261214-2110-saude-c3a; FICHA_SAUDE_C3A_RESUMO_E_CARD_RAIZ v1.0.0, de acordo do Nicola
-//   14/12 21:09) — na lente Família, o card Saúde (ramo.familia.medicoes, js/card-saude.js): vidas com programa de saúde e Medição,
-//   variação da última medida, média de 7 dias, faixa para a idade, histórico e Registrar. A leitura da Família traz também
-//   fn_saude_resumo (Raio-X e favorito). Versão anterior: 2.39.0
-// NOVIDADES (Beta v2.39.0) (13/12/2026, sessão 20261213-1845-performance, demanda eaeb34b6; pedido do Nicola 18:42 "a diagramação dos
-//   cards no note está ruim, pedaços sem card, cards longos... 1ª vez que abre a tela ela parece carregar 2 vezes") — (a) quando a rede
-//   responde depois do guardado no aparelho, a Visão geral se atualiza no lugar: sem esqueleto, só troca o que mudou, e os favoritos já
-//   na tela são relidos sem sumir; (b) os cards da Visão geral e os favoritos vão para colunas que se encaixam (CSS columns: 1 no
-//   celular, até 3 no computador), sem buracos; no computador a Sua árvore entra na mesma grade; (c) favorito muito longo (Por grupo,
-//   FGC, Por vida) fica recolhido com "Mostrar tudo". Versão anterior: 2.38.0
-// NOVIDADES (Beta v2.38.0) (11/12/2026, sessão 20261211-1825-bem-dois-ramos, demanda 451197ba; FICHA_BEM_EM_DOIS_RAMOS_RAIZ v1.0.0,
-//   de acordo do Nicola 10/12 08:18) — na lente Família, o "Por vida" fica só com vidas e o bem de moradia (Casa RSVP) vai para o card
-//   "Casa" (ramo.familia.casa), com o custo de morar; o valor do imóvel conta em Imóveis (fn_ramo_do_ativo visão 'bem').
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.37.0 … v2.37.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.41.0 … v2.41.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.49.0';
+export const VERSAO = '2.50.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
@@ -378,7 +362,7 @@ function celulasHeroiRamo({ tem, resumo, ant, ind, moeda, pctBR, rentabilidade, 
     const cInad = () => celula('Inadimplência', tem ? moeda(inadimplencia) : traco, tem && Number(inadimplencia) > 0, ant ? comparar(inadimplencia, ant.inadimplencia_valor, { bom: 'desce' }) : '');
     const cRent = () => celula('Rentabilidade', tem ? pctBR(rentabilidade) : traco, false, ant ? comparar(rentabilidade, ant.yield_ano_pct, { pp: true }) : '');
     if (r === 'tudo' || r === 'imoveis') {
-        return [cMargem(), cRent(), celula('Ocupação', tem ? pctBR(ocupacao) : traco, false, ant ? comparar(ocupacao, ant.ocupacao_pct, { pp: true }) : ''), cInad()];
+        return [cMargem(), cRent(), tem && ocupacao == null && ind ? cAPagar() : celula('Ocupação', tem ? pctBR(ocupacao) : traco, false, ant ? comparar(ocupacao, ant.ocupacao_pct, { pp: true }) : ''), cInad()];
     }
     if (r === 'outros') {
         return [
