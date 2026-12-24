@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <!--
   Arquivo:   leite.html — Raiz Patrimônio · página do funcionário que lança a pesagem do leite
-  Versão: 1.0.0
+  Versão: 1.1.0
   Data:      24/12/2026
-  Sessão:    20261224-1426-pesagem-leite · demanda 8ffbac6a · PROPOSTA_PESAGEM_LEITE_RUYTER_RAIZ v1.4.0 (de acordo do Nicola 24/12 14:26)
-  Changelog: 1.0.0 · criação. O funcionário abre o SEU link (#t=<token>), confirma o celular uma vez e lança falando (até 30 s, várias
+  Sessão:    20261224-1537-pesagem-data · demanda 8ffbac6a · PROPOSTA_PESAGEM_LEITE_RUYTER_RAIZ v1.4.0 (de acordo do Nicola 24/12 14:26)
+  Changelog: 1.1.0 · de quando é a pesagem: Hoje, Ontem ou Anteontem no topo, valendo para voz, foto, digitar, parto e secagem (pedido do
+             Nicola, 24/12 15:37). "Enviar" virou "Concluir" e a tela diz que cada vaca fica salva na hora.
+             1.0.0 · criação. O funcionário abre o SEU link (#t=<token>), confirma o celular uma vez e lança falando (até 30 s, várias
              vacas), pela foto da folha ou digitando; marca parto e secagem. Cada lançamento grava na hora; sem internet fica guardado no
              aparelho e sai quando a rede volta. Sem login, sem biblioteca, sem fonte externa, sem analytics; noindex.
   Por quê:   ele não é usuário do Raiz e usa Android com internet de fazenda. Regras e gravação ficam no banco (fn_medicao_link_*); a voz
@@ -45,14 +47,15 @@ svg{width:28px;height:28px;fill:none;stroke:var(--txt);stroke-width:2;stroke-lin
 label.c{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}input[type=tel]{width:100%;min-height:52px;border:1px solid #cfcabf;border-radius:10px;padding:0 12px;font-size:18px}.err{color:var(--danger);min-height:20px;margin-top:8px}
 </style></head><body><div class="app" id="app"><div class="hd"><h1>Pesagem do leite</h1></div><div class="pad"><p class="sec">Abrindo…</p></div></div><div class="toast" id="toast" role="status" hidden></div>
 <script>
-const VERSAO='1.0.0',API='https://oduwpttbbemypiypjsux.supabase.co',CH='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9kdXdwdHRiYmVteXBpeXBqc3V4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyODEyOTcsImV4cCI6MjEwMDg1NzI5N30.9-cu1CV1wPbo5UH1G2eAsWqsvS54AWNuQZOlifc9a7w';
+const VERSAO='1.1.0',API='https://oduwpttbbemypiypjsux.supabase.co',CH='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9kdXdwdHRiYmVteXBpeXBqc3V4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyODEyOTcsImV4cCI6MjEwMDg1NzI5N30.9-cu1CV1wPbo5UH1G2eAsWqsvS54AWNuQZOlifc9a7w';
 const T=new URLSearchParams(location.hash.slice(1)).get('t')||'',app=document.getElementById('app'),MAX=30;
 /* ---- guardado no aparelho: telefone, o que falta enviar e a última lista ---- */
 const K='raiz-leite-'+T.slice(0,8)+'-',ler=(k,p)=>{try{return JSON.parse(localStorage.getItem(K+k))??p}catch(e){return p}},guardar=(k,v)=>{try{v===null?localStorage.removeItem(K+k):localStorage.setItem(K+k,JSON.stringify(v))}catch(e){/* aparelho sem espaço ou aba anônima */}};
-let tel=ler('tel',''),fila=ler('fila',[]),HOJE='',nome='',F=[],Z=null,FR=null;
+let tel=ler('tel',''),fila=ler('fila',[]),HOJE='',DIA='',nome='',F=[],Z=null,FR=null;
 let S={tela:'ini',mic:false,ouve:false,seg:MAX,pend:[],tc:'',sel:new Set(),dia:0};
 const nf=n=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}),dt=s=>s.split('-').reverse().join('/'),dc=s=>dt(s).slice(0,5),pl=n=>n+(n===1?' vaca':' vacas');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),menos=(d,n)=>new Date(Date.parse(d)-n*864e5).toISOString().slice(0,10);
+const DIAS=()=>[HOJE,menos(HOJE,1),menos(HOJE,2)],quando=()=>({[HOJE]:'hoje',[menos(HOJE,1)]:'ontem',[menos(HOJE,2)]:'anteontem'})[DIA];
 const nz=x=>x.toLowerCase().replace(/[^a-z0-9]/g,''),sz=x=>nz(x).replace(/^0+/,''),porB=(L,b)=>L.find(v=>v.b===b);
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.k);toast.k=setTimeout(()=>t.hidden=true,3000)}
 function dizer(m){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m);u.lang='pt-BR';speechSynthesis.speak(u)}catch(e){/* sem voz no aparelho */}}
@@ -69,20 +72,20 @@ async function abrir(quieto){
   if(r.rede){d=ler('lista',null);if(!d||(d.dia!==new Date(Date.now()-108e5).toISOString().slice(0,10)&&!quieto)){if(!quieto)telaFim('Sem internet agora. Abra de novo quando o sinal voltar.');return}if(quieto)return;toast('Sem internet. O que você lançar fica guardado.')}
   else if(!r.ok){if(r.acao==='telefone'){tel='';guardar('tel',null);telaTel(r.mensagem)}else telaFim(r.mensagem||'Não abriu.');return}
   else{guardar('tel',tel);guardar('lista',r)}
-  HOJE=d.dia;nome=d.nome||'';const id=Z&&Z.id;
-  F=d.fazendas.map(f=>{const L=[...f.vacas,...f.secas],por=i=>L.find(v=>v.id===i),H=[];for(const v of L)v.h=v.h||[];
-    const z={id:f.id,nome:f.nome.replace(/^Fazenda /,''),lact:f.vacas,secas:f.secas,reg:new Map(),pa:new Map(),se:new Map(),hist:[]};
-    for(const[i,l]of Object.entries(f.hoje.membros)){const v=por(i);if(v){z.reg.set(v.b,+l);H.push([f.hoje.em[i]||0,'l',v.b])}}
-    for(const x of f.lactacao){const v=por(x.id);if(v){(x.t==='pariu'?z.pa:z.se).set(v.b,x.d);H.push([x.em,x.t==='pariu'?'p':'s',v.b])}}
-    z.hist=H.sort((a,b)=>b[0]-a[0]).map(x=>[x[1],x[2]]);return z});
+  HOJE=d.dia;nome=d.nome||'';if(!DIAS().includes(DIA))DIA=HOJE;const id=Z&&Z.id;
+  F=d.fazendas.map(f=>{const L=[...f.vacas,...f.secas],por=i=>L.find(v=>v.id===i),H={};for(const v of L)v.h=v.h||[];
+    const z={id:f.id,nome:f.nome.replace(/^Fazenda /,''),lact:f.vacas,secas:f.secas,R:{},Hs:{},pa:new Map(),se:new Map(),get reg(){return this.R[DIA]},get hist(){return this.Hs[DIA]}};for(const x of DIAS()){z.R[x]=new Map();H[x]=[]}
+    for(const x of DIAS()){const y=(f.dias&&f.dias[x])||(x===HOJE?f.hoje:null);if(y)for(const[i,l]of Object.entries(y.membros)){const v=por(i);if(v){z.R[x].set(v.b,+l);H[x].push([y.em[i]||0,'l',v.b])}}}
+    for(const x of f.lactacao){const v=por(x.id);if(v){(x.t==='pariu'?z.pa:z.se).set(v.b,x.d);H[noDia(x.d)].push([x.em,x.t==='pariu'?'p':'s',v.b])}}
+    for(const x of DIAS())z.Hs[x]=H[x].sort((a,b)=>b[0]-a[0]).map(y=>[y[1],y[2]]);return z});
   Z=F.find(f=>f.id===id)||F.find(f=>f.lact.length)||F[0];
   if(!Z){telaFim('Ainda não há fazenda neste acesso.');return}
-  const agora=Z;for(const q of fila){Z=F.find(f=>f.id===q.ativo_id);if(Z&&q.data===HOJE)aplicar(q)}Z=agora; // o que ainda não saiu do aparelho continua na tela
+  const agora=Z;for(const q of fila){Z=F.find(f=>f.id===q.ativo_id);if(Z&&(q.lactacao||Z.R[q.data]))aplicar(q)}Z=agora; // o que ainda não saiu do aparelho continua na tela
   tela();escoar()}
 
 /* ---- gravar: muda a tela na hora e manda para o Raiz; sem rede, espera ---- */
-let saindo=false;
-function mandar(q){q.ativo_id=Z.id;q.data=q.data||HOJE;aplicar(q);const u=fila[fila.length-1];
+let saindo=false;const noDia=d=>DIAS().includes(d)?d:HOJE; // parto de antes de anteontem aparece na lista de hoje
+function mandar(q){q.ativo_id=Z.id;q.data=q.data||DIA;aplicar(q);const u=fila[fila.length-1];
   if(q.leite&&u&&u.leite&&u.ativo_id===q.ativo_id&&u.data===q.data&&!(saindo&&fila.length===1))Object.assign(u.leite,q.leite);else fila.push(q);guardar('fila',fila);escoar()}
 async function escoar(){if(saindo||!fila.length||!Z)return;saindo=true;let recarga=false;sinal();
   while(fila.length){const q=fila[0],r=await rpc('fn_medicao_link_lancar',{p_dados:q});
@@ -92,12 +95,14 @@ async function escoar(){if(saindo||!fila.length||!Z)return;saindo=true;let recar
   saindo=false;sinal();if(recarga&&!fila.length)abrir(true)}
 const estado=()=>!fila.length?'Tudo salvo':saindo?'Salvando…':'Sem internet: guardado';
 function sinal(){const e=document.getElementById('sinal');if(e)e.textContent=estado()}
-const H=(k,b)=>{Z.hist=Z.hist.filter(x=>!(x[0]===k&&x[1]===b));Z.hist.unshift([k,b])},semH=(k,b)=>{Z.hist=Z.hist.filter(x=>!(x[0]===k&&x[1]===b))};
-function aplicar(q){const L=[...Z.lact,...Z.secas],por=i=>L.find(v=>v.id===i);
-  if(q.leite)for(const[i,l]of Object.entries(q.leite)){const v=por(i);if(!v)continue;if(l===null){Z.reg.delete(v.b);semH('l',v.b)}else{Z.reg.set(v.b,l);H('l',v.b)}}
+const semH=(k,b,d)=>{Z.Hs[d]=Z.Hs[d].filter(x=>!(x[0]===k&&x[1]===b))},H=(k,b,d)=>{semH(k,b,d);Z.Hs[d].unshift([k,b])};
+function aplicar(q){const L=[...Z.lact,...Z.secas],por=i=>L.find(v=>v.id===i),D=noDia(q.data);
+  if(q.leite)for(const[i,l]of Object.entries(q.leite)){const v=por(i);if(!v)continue;if(l===null){Z.R[D].delete(v.b);semH('l',v.b,D)}else{Z.R[D].set(v.b,l);H('l',v.b,D)}}
   else for(const i of q.ids){const v=por(i);if(!v)continue;const sai=l=>l.filter(x=>x!==v);
     const paLeite=q.lactacao==='pariu'||(q.lactacao==='desfazer'&&Z.se.has(v.b));Z.lact=sai(Z.lact);Z.secas=sai(Z.secas);(paLeite?Z.lact:Z.secas).push(v);(paLeite?Z.lact:Z.secas).sort((a,b)=>a.b.localeCompare(b.b));
-    if(q.lactacao==='pariu'){Z.pa.set(v.b,q.data);H('p',v.b)}else if(q.lactacao==='secou'){Z.se.set(v.b,q.data);H('s',v.b)}else{Z.pa.delete(v.b);semH('p',v.b);Z.se.delete(v.b);semH('s',v.b)}}}
+    if(q.lactacao==='pariu'){Z.pa.set(v.b,q.data);H('p',v.b,D)}else if(q.lactacao==='secou'){Z.se.set(v.b,q.data);H('s',v.b,D)}else{Z.pa.delete(v.b);Z.se.delete(v.b);for(const x of DIAS()){semH('p',v.b,x);semH('s',v.b,x)}}}}
+// medições anteriores ao dia escolhido: as dos últimos dias vêm da tela, o resto da lista
+const ant=v=>[...DIAS().filter(d=>d<DIA&&Z.R[d].has(v.b)).map(d=>[d,Z.R[d].get(v.b)]),...v.h.filter(h=>h[0]<DIA&&!DIAS().includes(h[0]))].slice(0,3);
 const leite=P=>mandar({leite:Object.fromEntries(P)});
 
 /* ---- voz e foto (Edge leite-ouvir) ---- */
@@ -132,45 +137,45 @@ const I={mic:'<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11
 const topo=(a,b)=>`<div class="hd"><button class="vt" data-ir="ini">‹ Voltar</button><h1>${a}</h1><p>${b}</p></div>`;
 const ordem=(x,y)=>sz(x.b).length-sz(y.b).length||x.b.localeCompare(y.b);
 function acha(x,L){const a=nz(x),z=sz(x),d=z.replace(/\D/g,'').replace(/^0+/,'');if(!a)return[];for(const g of[v=>nz(v.b)===a,v=>sz(v.b)===z,v=>d&&nz(v.b).replace(/\D/g,'').replace(/^0+/,'')===d]){const r=L.filter(g);if(r.length)return r}return[]}
-const estranho=(v,l)=>{const u=v.h[0]&&v.h[0][1];return l>60?`${nf(l)} L é muito leite`:u&&Math.abs(l-u)>Math.max(8,u*.4)?`A última foi ${nf(u)} L`:null};
-const linha=(b,at,dir)=>{const v=porB(Z.lact,b)||porB(Z.secas,b),ab=S.inf===b;return `<div class="li"><button class="item" ${at}><span class="br">${esc(b)}</span>${dir}</button><button class="inf" data-inf="${esc(b)}" aria-expanded="${ab}" aria-label="Últimas medições da ${esc(b)}">${ic('inf')}</button></div>${ab?`<div class="tres">${v.h.map(h=>`<div><b>${nf(h[1])} L</b><span>${dt(h[0])}</span></div>`).join('')||'<p class="sec">Nenhuma medição anterior.</p>'}</div>`:''}`};
+const estranho=(v,l)=>{const u=(ant(v)[0]||[])[1];return l>60?`${nf(l)} L é muito leite`:u&&Math.abs(l-u)>Math.max(8,u*.4)?`A última foi ${nf(u)} L`:null};
+const linha=(b,at,dir)=>{const v=porB(Z.lact,b)||porB(Z.secas,b),ab=S.inf===b;return `<div class="li"><button class="item" ${at}><span class="br">${esc(b)}</span>${dir}</button><button class="inf" data-inf="${esc(b)}" aria-expanded="${ab}" aria-label="Últimas medições da ${esc(b)}">${ic('inf')}</button></div>${ab?`<div class="tres">${ant(v).map(h=>`<div><b>${nf(h[1])} L</b><span>${dt(h[0])}</span></div>`).join('')||'<p class="sec">Nenhuma medição anterior.</p>'}</div>`:''}`};
 function tela(){if(!Z)return;const y=scrollY;
   if(!Z.lact.length&&!Z.secas.length)app.innerHTML=cab()+`<div class="pad">${faz()}<div class="card"><h2>${esc(Z.nome)}</h2><p class="sec">Os brincos entram quando chegar a lista dessa fazenda.</p></div></div>`;
   else({ini:tIni,toque:tDig,foto:tFoto,pariu:()=>tLact(1),secou:()=>tLact(0)})[S.tela]();scrollTo(0,y)}
-const cab=()=>`<div class="hd"><h1>${esc(nome||'Pesagem do leite')}</h1><p>${dt(HOJE)}<br><span id="sinal">${estado()}</span></p></div>`,faz=()=>F.length>1?`<div class="seg">${F.map(f=>`<button data-f="${f.id}" class="${f===Z?'on':''}">${esc(f.nome)}</button>`).join('')}</div>`:'';
+const cab=()=>`<div class="hd"><h1>${esc(nome||'Pesagem do leite')}</h1><p>${dt(HOJE)}<br><span id="sinal">${estado()}</span></p></div>`,dias=()=>`<p class="sec" style="margin:0 0 4px">De quando é a pesagem?</p><div class="seg">${DIAS().map((d,i)=>`<button data-d="${d}" class="${d===DIA?'on':''}">${['Hoje','Ontem','Anteontem'][i]}<br><span style="font-weight:400;font-size:13px">${dc(d)}</span></button>`).join('')}</div>`,faz=()=>F.length>1?`<div class="seg">${F.map(f=>`<button data-f="${f.id}" class="${f===Z?'on':''}">${esc(f.nome)}</button>`).join('')}</div>`:'';
 function tIni(){const{reg,lact,hist}=Z,vivas=lact.filter(v=>reg.has(v.b)).length,tot=[...reg.values()].reduce((a,b)=>a+b,0),falt=lact.length-vivas;
-  app.innerHTML=cab()+`<div class="pad">${faz()}
+  app.innerHTML=cab()+`<div class="pad">${faz()}${dias()}
   <div class="card"><button class="mic ${S.mic?'on':''}" data-a="falar" ${S.ouve?'disabled':''}><i>${S.mic?`<span id="seg">${S.seg}</span>`:ic('mic')}</i><b>${S.ouve?'Entendendo…':S.mic?'Tocar para terminar':'Falar'}</b></button>
   <div class="fala">${S.mic||S.ouve?'':'“vaca 114, trinta e sete e meio, vaca 200, vinte e oito, vaca 405 pariu”'}</div></div>
   ${S.pend.length?`<div class="card">${S.pend.map((p,i)=>`<div class="item du"><span class="br">${esc(p.b||p.dito||'?')}<small>${esc(p.m)}</small></span>${p.l!=null?`<span class="vl">${nf(p.l)} L</span>`:p.tipo!=='leite'?`<span class="vl">${p.tipo}</span>`:''}</div><div class="sug">${p.id?`<button data-ok="${i}">Está certo</button><button data-cor="${i}">Corrigir</button>`:(p.cand||[]).map(v=>`<button data-qual="${i}" data-v="${v.id}">${esc(v.b)}</button>`).join('')}<button data-fora="${i}">Descartar</button></div>`).join('')}</div>`:''}
   <div class="g2"><label class="bt">${ic('cam')}${S.lendo?'Lendo a folha…':'Foto da folha'}<input type="file" accept="image/*" capture="environment" id="ft" ${S.lendo?'disabled':''}></label><button class="bt" data-ir="toque">${ic('tec')}Digitar</button><button class="bt" data-ir="pariu">${ic('pa')}Pariu</button><button class="bt" data-ir="secou">${ic('se')}Secou</button></div>
-  <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><div><b class="num">${vivas}</b> de ${lact.length} vacas com leite</div><span class="sec">${nf(tot)} L</span></div><div class="bar"><i style="width:${lact.length?vivas/lact.length*100:0}%"></i></div>
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><div><b class="num">${vivas}</b> de ${lact.length} vacas com leite</div><span class="sec">${nf(tot)} L</span></div><div class="bar"><i style="width:${lact.length?vivas/lact.length*100:0}%"></i></div><p class="sec" style="margin-bottom:8px">Pesagem de ${quando()}, ${dc(DIA)}. Cada vaca fica salva na hora.</p>
   ${hist.slice(0,S.todas?999:6).map(([k,b])=>linha(b,`data-ed="${esc(b)}" data-kd="${k}"`,`<span class="vl">${k==='l'?nf(reg.get(b))+' L':k==='p'?'Pariu '+dc(Z.pa.get(b)):'Secou '+dc(Z.se.get(b))}</span>`)).join('')}${hist.length>6&&!S.todas?'<button class="b2" data-a="todas">Ver todas</button>':''}</div>
-  ${reg.size?`<button class="b1" data-a="fim">Enviar${falt?` · faltam ${falt}`:''}</button>`:''}</div>`}
+  ${reg.size?`<button class="b1" data-a="fim">Concluir${falt?` · faltam ${falt}`:''}</button>`:''}</div>`}
 function seis(){const f=Z.lact.filter(v=>!Z.reg.has(v.b)&&v.b!==S.dv),a=nz(S.tc);
   if(!S.dv&&a){const z=sz(a)||a,ini=f.filter(x=>nz(x.b).startsWith(a)||sz(x.b).startsWith(z)).sort(ordem);return[...ini,...f.filter(x=>!ini.includes(x)&&nz(x.b).includes(a)).sort(ordem)].slice(0,6)}
   const u=Z.hist.find(x=>x[0]==='l'),i=u?Z.lact.findIndex(v=>v.b===u[1]):-1,d=f.filter(v=>Z.lact.indexOf(v)>i);return[...d,...f.filter(v=>!d.includes(v))].slice(0,6)}
-function tDig(){const{reg,lact}=Z,f=lact.filter(v=>!reg.has(v.b)),v=S.dv?porB(lact,S.dv):null,X=seis(),ja=!v&&S.tc?acha(S.tc,lact).filter(x=>reg.has(x.b)):[],L=Z.hist.filter(x=>x[0]==='l'),u=v&&v.h[0],naF=S.fi!=null,J=ja[0]&&`${esc(ja[0].b)} já lançada: ${nf(reg.get(ja[0].b))} L`;
-  app.innerHTML=topo(naF?'Conferir':'Digitar',naF?`Na folha: ${esc(FR[S.fi].b)} · ${nf(FR[S.fi].l||0)} L`:`Faltam ${f.length}<br><span id="sinal">${estado()}</span>`)+`<div class="pad"><div class="card">
+function tDig(){const{reg,lact}=Z,f=lact.filter(v=>!reg.has(v.b)),v=S.dv?porB(lact,S.dv):null,X=seis(),ja=!v&&S.tc?acha(S.tc,lact).filter(x=>reg.has(x.b)):[],L=Z.hist.filter(x=>x[0]==='l'),u=v&&ant(v)[0],naF=S.fi!=null,J=ja[0]&&`${esc(ja[0].b)} já lançada: ${nf(reg.get(ja[0].b))} L`;
+  app.innerHTML=topo(naF?'Conferir':'Digitar',naF?`Na folha: ${esc(FR[S.fi].b)} · ${nf(FR[S.fi].l||0)} L`:`${quando()==='hoje'?'Hoje':quando()==='ontem'?'Ontem':'Anteontem'}, ${dc(DIA)} · faltam ${f.length}<br><span id="sinal">${estado()}</span>`)+`<div class="pad"><div class="card">
   <div class="duo"><button data-a="cb" class="${v?'':'on'}"><small>Brinco</small><b>${v?esc(v.b):esc(S.tc)||'&nbsp;'}</b></button><button class="${v?'on':''}" ${v?'':'disabled'}><small>Litros</small><b>${S.dl||'&nbsp;'}</b></button></div>
   ${J&&X.length?`<button class="lin k" data-cg="${esc(ja[0].b)}">${J}. Tocar para corrigir</button>`:`<p class="lin ${S.av?'w':''}">${esc(S.av||(v?(u?`Última: ${nf(u[1])} L em ${dc(u[0])}`:'Primeira pesagem'):''))}</p>`}
   <div class="six">${X.length?X.map(x=>`<button data-dv="${esc(x.b)}">${esc(x.b)}</button>`).join(''):J?`<button class="jf" data-cg="${esc(ja[0].b)}">${J}<br>Tocar para corrigir</button>`:`<p>${f.length?'Nenhuma vaca com '+esc(S.tc):'Todas lançadas'}</p>`}</div>
   <div class="tec">${[1,2,3,4,5,6,7,8,9,v?',':'J',0,'⌫'].map(k=>`<button data-kk="${k}" aria-label="${k==='⌫'?'Apagar':k===','?'Vírgula':k}">${k}</button>`).join('')}</div>
   <button class="b1" data-a="dg" ${v&&S.dl?'':'disabled'}>${naF?'Salvar na folha':S.ed?'Salvar correção':'Salvar e ir para a próxima'}</button>${naF?'<button class="b2" data-a="tira">Tirar da folha</button>':S.ed&&reg.has(S.dv)?'<button class="b2" data-a="da">Apagar este lançamento</button>':''}</div>
   ${naF?'':`${L.length?`<div class="card"><h2>Últimas lançadas</h2>${L.slice(0,S.todas?999:5).map(([,b])=>linha(b,`data-cg="${esc(b)}"`,`<span class="vl">${nf(reg.get(b))} L</span>`)).join('')}${L.length>5&&!S.todas?`<button class="b2" data-a="todas">Ver todas as ${L.length}</button>`:''}</div>`:''}
-  <div class="card"><h2>Faltam hoje</h2>${f.slice(0,S.mais?999:8).map(x=>linha(x.b,`data-dv="${esc(x.b)}"`,`<span class="sec">${x.h[0]?nf(x.h[0][1])+' L em '+dc(x.h[0][0]):'primeira pesagem'}</span>`)).join('')||'<p class="sec">Nenhuma.</p>'}${f.length>8&&!S.mais?'<button class="b2" data-a="mais">Ver todas</button>':''}</div>`}</div>`}
+  <div class="card"><h2>Faltam</h2>${f.slice(0,S.mais?999:8).map(x=>linha(x.b,`data-dv="${esc(x.b)}"`,`<span class="sec">${(h=>h?nf(h[1])+' L em '+dc(h[0]):'primeira pesagem')(ant(x)[0])}</span>`)).join('')||'<p class="sec">Nenhuma.</p>'}${f.length>8&&!S.mais?'<button class="b2" data-a="mais">Ver todas</button>':''}</div>`}</div>`}
 function dig(k){if(S.dv){S.av='';if(S.novo){S.dl='';S.novo=false;if(k==='⌫')return}S.dl=k==='⌫'?S.dl.slice(0,-1):k===','&&(S.dl.includes(',')||!S.dl)?S.dl:/,\d$/.test(S.dl)||(!S.dl.includes(',')&&S.dl.length>1&&k!==',')?S.dl:S.dl+k}
   else{S.tc=k==='⌫'?S.tc.slice(0,-1):(S.tc+k).slice(0,7);const e=acha(S.tc,Z.lact),m=Z.lact.filter(x=>nz(x.b).includes(nz(S.tc)));if(k!=='⌫'&&S.tc.length>2&&e.length===1&&m.length===1&&!Z.reg.has(e[0].b))escolhe(e[0].b)}}
 function limpa(){S.dv=null;S.dl='';S.tc='';S.av='';S.ed=false;S.novo=false}
 function escolhe(b){limpa();S.dv=b;if(S.fi!=null&&FR[S.fi].l){S.dl=nf(FR[S.fi].l);S.novo=true}}
 function corrige(b,l){limpa();S.tela='toque';S.dv=b;S.dl=nf(l??Z.reg.get(b));S.ed=true;S.novo=true}
-function tFoto(){const n=FR.length,d=FR.filter(x=>x.d).length;app.innerHTML=topo('Confira a leitura',`${pl(n)} na folha`)+`<div class="pad"><div class="card">${FR.map((x,i)=>`<button class="item ${x.d?'du':''}" data-fr="${i}"><span class="br">${esc(x.b)}${x.d?`<small>${esc(x.d)}</small>`:''}</span><span class="vl">${x.l?nf(x.l)+' L':'?'}</span></button>`).join('')}<button class="b1" data-a="gf" ${d||!n?'disabled':''}>${d?`Toque nas marcadas para conferir (${d})`:`Salvar ${pl(n)}`}</button></div></div>`}
+function tFoto(){const n=FR.length,d=FR.filter(x=>x.d).length;app.innerHTML=topo('Confira a leitura',`${pl(n)} · ${quando()}, ${dc(DIA)}`)+`<div class="pad"><div class="card">${FR.map((x,i)=>`<button class="item ${x.d?'du':''}" data-fr="${i}"><span class="br">${esc(x.b)}${x.d?`<small>${esc(x.d)}</small>`:''}</span><span class="vl">${x.l?nf(x.l)+' L':'?'}</span></button>`).join('')}<button class="b1" data-a="gf" ${d||!n?'disabled':''}>${d?`Toque nas marcadas para conferir (${d})`:`Salvar ${pl(n)}`}</button></div></div>`}
 function tLact(pa){const L=pa?Z.secas:Z.lact,li=pa?[menos(HOJE,30),menos(HOJE,-45)]:['',menos(HOJE,-100)],sg=L.filter(v=>v.pp&&v.pp>=li[0]&&v.pp<=li[1]).sort((a,b)=>a.pp.localeCompare(b.pp)),ex=[...S.sel].filter(b=>!sg.some(v=>v.b===b)).map(b=>porB(L,b)),d=menos(HOJE,S.dia),a=nz(S.tc),R=a?L.filter(v=>nz(v.b).includes(a)).sort(ordem).slice(0,6):[];
   app.innerHTML=topo(pa?'Pariu':'Secou',pa?'Começa a dar leite':'Para de dar leite')+`<div class="pad"><div class="seg">${['Hoje','Ontem'].map((x,i)=>`<button data-dia="${i}" class="${S.dia===i?'on':''}">${x}</button>`).join('')}<button data-dia="mais" class="${S.dia>1?'on':''}">${S.dia>1?dc(d):'Antes'}</button></div>
   <div class="card"><h2>${pa?'Parto previsto':'Perto de secar'}</h2>${[...ex,...sg].map(v=>`<button class="item ${S.sel.has(v.b)?'on':''}" data-sel="${esc(v.b)}" aria-pressed="${S.sel.has(v.b)}"><span class="sel">${S.sel.has(v.b)?'✓':''}</span><span class="br">${esc(v.b)}</span><span class="sec">${v.pp?(pa?dc(v.pp):'parto em '+dc(v.pp)):''}</span></button>`).join('')||'<p class="sec">Nenhuma por agora.</p>'}</div>
   ${S.mais?`<div class="card"><div class="vis" aria-live="polite">${esc(S.tc)||'<span class="sec">Número do brinco</span>'}</div>${a?`<div class="sug" style="justify-content:center">${R.map(v=>`<button data-esc="${esc(v.b)}">${esc(v.b)}</button>`).join('')||'<span class="sec">Nenhuma vaca</span>'}</div>`:''}<div class="tec">${[1,2,3,4,5,6,7,8,9,'J',0,'⌫'].map(k=>`<button data-k="${k}" aria-label="${k==='⌫'?'Apagar':k}">${k}</button>`).join('')}</div></div>`:'<button class="b2" data-a="mais" style="margin-bottom:10px">Outra vaca</button>'}
   <button class="b1" data-a="gl" ${S.sel.size?'':'disabled'}>Salvar${S.sel.size?' '+pl(S.sel.size):''}</button></div>`}
-function ir(t){if(rec){rec.onstop=null;try{rec.stop()}catch(e){/* já parou */}}solta();if(t==='ini'&&S.fi!=null){S.fi=null;t='foto'}else if(t!=='foto')FR=null;S.inf=null;S.tela=t;S.fi=null;limpa();S.mais=S.todas=false;S.sel=new Set();S.dia=0;tela();scrollTo(0,0)}
+function ir(t){if(rec){rec.onstop=null;try{rec.stop()}catch(e){/* já parou */}}solta();if(t==='ini'&&S.fi!=null){S.fi=null;t='foto'}else if(t!=='foto')FR=null;S.inf=null;S.tela=t;S.fi=null;limpa();S.mais=S.todas=false;S.sel=new Set();S.dia=DIAS().indexOf(DIA);tela();scrollTo(0,0)}
 let desf=null;
 const ACAO={falar,entrar(){tel=document.getElementById('tel').value.trim();if(tel.replace(/\D/g,'').length<10){document.getElementById('erro').textContent='Digite o celular com DDD.';return}abrir()},abrir(){abrir()},
   cb(){limpa();tela()},mais(){S.mais=true;tela()},todas(){S.todas=true;tela()},
@@ -179,10 +184,10 @@ const ACAO={falar,entrar(){tel=document.getElementById('tel').value.trim();if(te
     if(S.fi!=null){FR[S.fi]={id:v.id,b:v.b,l};ir('foto');return}leite([[v.id,l]]);limpa();tela()},
   gf(){const n=FR.length;leite(FR.map(x=>[x.id,x.l]));FR=null;ir('ini');toast(`${pl(n)} ${n===1?'salva':'salvas'}`)},
   gl(){const pa=S.tela==='pariu',L=pa?Z.secas:Z.lact,n=S.sel.size;mandar({lactacao:pa?'pariu':'secou',ids:[...S.sel].map(b=>porB(L,b).id),data:menos(HOJE,S.dia)});ir('ini');toast(`${pl(n)} ${pa?(n>1?'pariram':'pariu'):(n>1?'secaram':'secou')}`)},
-  async fim(){await escoar();const n=Z.lact.filter(v=>Z.reg.has(v.b)).length;toast(fila.length?'Guardado. Sai sozinho quando a internet voltar.':n<Z.lact.length?`Enviada com ${n} de ${Z.lact.length} vacas`:'Pesagem enviada')}};
+  async fim(){await escoar();const n=Z.lact.filter(v=>Z.reg.has(v.b)).length;const f=Z.lact.length-n;toast(fila.length?'Guardado no celular. Sai sozinho quando a internet voltar.':`Pesagem de ${dc(DIA)}: ${pl(n)} ${n===1?'salva':'salvas'}${f?`, faltam ${f}`:''}`)}};
 function resolve(p,v){if(p.tipo==='leite')leite([[v,p.l]]);else mandar({lactacao:p.tipo,ids:[v]});tela()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-  if(d.a)ACAO[d.a]();else if(d.f){Z=F.find(f=>f.id===d.f);S.pend=[];ir('ini')}else if(d.inf){S.inf=S.inf===d.inf?null:d.inf;tela()}else if(d.ir)ir(d.ir);
+  if(d.a)ACAO[d.a]();else if(d.f){Z=F.find(f=>f.id===d.f);S.pend=[];ir('ini')}else if(d.d){if(S.mic||S.ouve||S.lendo){toast('Espere terminar.');return}if(S.pend.length){toast('Resolva as vacas marcadas antes de trocar o dia.');return}DIA=d.d;S.todas=false;S.inf=null;tela()}else if(d.inf){S.inf=S.inf===d.inf?null:d.inf;tela()}else if(d.ir)ir(d.ir);
   else if(d.kk){dig(d.kk);tela()}else if(d.dv){escolhe(d.dv);tela();scrollTo(0,0)}else if(d.cg){if(S.fi!=null){escolhe(d.cg)}else corrige(d.cg);tela();scrollTo(0,0)}else if(d.k){S.tc=d.k==='⌫'?S.tc.slice(0,-1):(S.tc+d.k).slice(0,7);tela()}
   else if(d.esc){S.sel.add(d.esc);S.tc='';S.mais=false;tela()}else if(d.sel){S.sel.has(d.sel)?S.sel.delete(d.sel):S.sel.add(d.sel);tela()}else if(d.dia){S.dia=d.dia==='mais'?(S.dia<2||S.dia>6?2:S.dia+1):+d.dia;tela()}
   else if(d.ok)resolve(S.pend[d.ok],S.pend.splice(d.ok,1)[0].id);else if(d.qual){const p=S.pend.splice(d.qual,1)[0];resolve(p,d.v)}else if(d.fora){S.pend.splice(d.fora,1);tela()}
