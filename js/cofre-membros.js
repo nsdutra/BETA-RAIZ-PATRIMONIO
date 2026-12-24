@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-membros.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.1.0 · 24/12/2026
+// Versão: 1.1.1 · 24/12/2026
+//
+// v1.1.1 (24/12/2026, sessão 20261224-1550-icone-vaca, demanda 8ffbac6a; Nicola 24/12 15:46) — no lote bovino, cada animal mostra um
+// rosto de vaca no lugar do bife. Versão anterior: 1.1.0.
 //
 // v1.1.0 (24/12/2026, sessão 20261224-1426-pesagem-leite, demanda 8ffbac6a; PROPOSTA_PESAGEM_LEITE_RUYTER_RAIZ v1.4.0, de acordo do
 // Nicola 24/12 14:26) — no lote bovino, carrega o card "Leite" (js/pecuaria-leite.js), acima do Rebanho. Versão anterior: 1.0.0.
@@ -16,7 +19,7 @@
 // fn_membro_cadastrar, fn_membro_movimentar, fn_membro_desfazer_saida, fn_membro_editar e fn_membro_ciclo_abrir. O ciclo
 // do animal usa a tela da execução da fatia 6 (cofre-controles.js, abrirExecucao).
 // ============================================================================
-export const VERSAO = '1.1.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.1.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones } from './cofre-ui.js';
@@ -68,6 +71,11 @@ export async function montarCardMembros(a, opcoes = {}) {
 }
 window.__rzRecarregarMembros = () => { if (cardAtual && estado.ativoEmFoco?.id === cardAtual.ativo.id) montarCardMembros(cardAtual.ativo).catch(() => {}); };
 
+// Rosto de vaca (cow-head da Lucide Lab, licença ISC). Vai desenhado aqui porque a Lucide do recorte não tem este ícone.
+const SVG_VACA = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide" aria-hidden="true">'
+    + '<path d="M17.8 15.1a10 10 0 0 0 .9-7.1h.3c1.7 0 3-1.3 3-3V3h-3c-1.3 0-2.4.8-2.8 1.9a10 10 0 0 0-8.4 0C7.4 3.8 6.3 3 5 3H2v2c0 1.7 1.3 3 3 3h.3a10 10 0 0 0 .9 7.1"/>'
+    + '<path d="M9 9.5v.5"/><path d="M15 9.5v.5"/><path d="M15 22a4 4 0 1 0-3-6.6A4 4 0 1 0 9 22Z"/><path d="M9 18h.01"/><path d="M15 18h.01"/></svg>';
+
 function linhaMembroHtml(m, d) {
     const qtd = d.modo === 'quantidade';
     let sub, rt = '';
@@ -83,7 +91,7 @@ function linhaMembroHtml(m, d) {
             rt = status(n < 0 ? 'bad' : n <= 15 ? 'warn' : 'run', `${m.aviso.rotulo} ${formatarDataBR(m.aviso.data).slice(0, 5)}`);
         }
     }
-    return `<div class="rz-row rz-link" role="button" tabindex="0" data-mb-abrir="${esc(m.id)}"><div class="rz-ic"><i data-lucide="${qtd ? 'wine' : 'beef'}"></i></div>
+    return `<div class="rz-row rz-link" role="button" tabindex="0" data-mb-abrir="${esc(m.id)}"><div class="rz-ic">${d.especie === 'bovino' && !qtd ? SVG_VACA : `<i data-lucide="${qtd ? 'wine' : 'beef'}"></i>`}</div>
         <div class="rz-tx"><b>${esc(m.identificador)}${qtd && m.safra ? ' ' + esc(m.safra) : ''}${m.nome ? ' · ' + esc(m.nome) : ''}</b><span>${esc(sub)}</span></div>
         ${rt ? `<div class="rz-rt">${rt}</div>` : ''}</div>`;
 }
