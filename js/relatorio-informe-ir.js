@@ -1,6 +1,11 @@
 // ============================================================================
 // relatorio-informe-ir.js — Raiz Patrimônio · relatório "Informe para o IR" (Relatórios › Geral › Fiscal)
-// Versão: 1.1.0 · 22/12/2026
+// Versão: 1.2.0 · 24/12/2026
+//
+// v1.2.0 (24/12/2026, sessão 20261224-1245-aposentadoria-p5-4, demanda 99d623d6; PLANO_EXECUCAO_P5_4_INFORME_EMPRESA_E_DEPENDENTES_RAIZ v1.0.0
+//   F1, de acordo do Nicola 24/12 12:41) — exporta fichaHtml e garantirCssIr para o Informe fiscal da empresa (relatorio-informe-empresa.js)
+//   usar a mesma ficha; sem pessoa com ficha, a mensagem explica o que cadastrar e aponta o Informe da empresa (escolha "De quem").
+//   Versão anterior: 1.1.0
 //
 // v1.1.0 (22/12/2026, sessão 20261222-2105-aposentadoria-p4b, demanda 99d623d6; PLANO_EXECUCAO_P5_3_REVISAO_IR_2027_RAIZ v1.0.0 F4, de acordo do
 //   Nicola 22/12 21:01) — enquanto o mapa de códigos for de um exercício anterior ao da declaração, o Resumo avisa "códigos do programa de
@@ -11,7 +16,7 @@
 //   do relatorios-executivos.js (cabeçalho, rodapé, PDF e Compartilhar vêm de lá). Uma seção por ficha do programa da Receita, na ordem
 //   das fichas; cada linha com os campos para digitar e, em âmbar, o que falta cadastrar no Raiz. Não calcula imposto devido.
 // ============================================================================
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 
 const CSS = `
 .rzrel .page .irx .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -24,7 +29,7 @@ const CSS = `
 .rzrel .page .irx .ficha{break-inside:avoid;margin-bottom:14px}
 .rzrel .page .irx .vz{color:#6f7a76;font-size:.92em;padding:4px 0 8px}
 `;
-function garantirCss() {
+export function garantirCssIr() {
     if (document.getElementById('rz-relir-css')) return;
     const s = document.createElement('style'); s.id = 'rz-relir-css'; s.textContent = CSS; document.head.appendChild(s);
 }
@@ -38,7 +43,7 @@ function celula(v, H, larga) {
     return `<td${larga ? ' class="w"' : ''}>${H.esc(v)}</td>`;
 }
 
-function fichaHtml(s, H, d) {
+export function fichaHtml(s, H, d) {
     const cab = s.cab || [];
     const larga = cab.findIndex(c => /^(Discrimina|Fonte|Prestador|Nome|Tipo)/.test(c));
     const linhas = s.linhas || [];
@@ -53,13 +58,14 @@ function fichaHtml(s, H, d) {
 }
 
 export function montarInformeIr(d, H) {
-    garantirCss();
+    garantirCssIr();
     const nome = d.pessoa?.nome || 'Pessoa';
     const cfg = { nome: 'Informe para o IR', medida: `${nome} · ano-calendário ${d.ano} · declaração ${d.exercicio}`,
         subtitulo: `roteiro de digitação na ordem das fichas do programa · regime de caixa` };
     const secoes = d.secoes || [];
     if (!d.pessoa) {
-        const vaz = `<div class="irx"><div class="acao">Nenhuma pessoa com ficha no ramo Família</div><p class="mut">Cadastre a pessoa (vida ligada ao usuário) e abra o relatório de novo.</p></div>`;
+        const vaz = `<div class="irx"><div class="acao">O Informe para o IR de pessoa física precisa de uma pessoa com ficha no ramo Família</div>
+          <p class="mut">Cadastre a pessoa como vida no ramo Família, ligada ao cadastro da pessoa, e abra o relatório de novo. Para a empresa, toque em <b>De quem › A empresa</b>: o Informe fiscal da empresa aparece quando o cadastro tem CNPJ.</p></div>`;
         return { cfg, linhas3: [cfg.nome, 'Sem pessoa', ''], paginas: [[vaz, ['Resumo']]] };
     }
     const S = n => secoes.find(s => s.n === n) || { linhas: [] };

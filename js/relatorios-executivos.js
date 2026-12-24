@@ -1,6 +1,11 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.38.0 · 22/12/2026
+// Versão: 1.39.0 · 24/12/2026
+//
+// v1.39.0 (24/12/2026, sessão 20261224-1245-aposentadoria-p5-4, demanda 99d623d6; PLANO_EXECUCAO_P5_4_INFORME_EMPRESA_E_DEPENDENTES_RAIZ v1.0.0
+//   F1–F3, de acordo do Nicola 24/12 12:41) — Informe para o IR ganha a escolha "De quem" (cada pessoa com ficha ou "A empresa"); "A empresa"
+//   busca fn_relatorio_informe_empresa e monta pelo js/relatorio-informe-empresa.js (Informe fiscal da empresa, com os informes por
+//   beneficiário). Sem pessoa com ficha, abre direto o da empresa quando o cadastro tem CNPJ. Versão anterior: 1.38.0
 //
 // v1.38.0 (22/12/2026, sessão 20261222-2105-aposentadoria-p4b, demanda 99d623d6; PLANO_EXECUCAO_P4B_PROJECAO_EQUILIBRIO_RAIZ v1.0.0, E1–E6 de
 //   acordo do Nicola 22/12 21:01) — relatório novo "Projeção de equilíbrio" (tipo projecao, relatorios.projecao_equilibrio, Premium) no
@@ -20,20 +25,15 @@
 //
 // v1.35.1 (19/12/2026, sessão 20261219-0100-relatorio-despesas-fase2, demanda a8814c38; PLANO_EXECUCAO_RELATORIO_DESPESAS_RAIZ v1.3.0)
 //   — Despesas e onde economizar: o rodapé mostra a versão que fn_relatorio_despesas devolve, não "v1" fixo. Versão anterior: 1.35.0
-//
-// v1.35.0 (18/12/2026, sessão 20261218-2245-relatorio-despesas, demanda a8814c38; PLANO_EXECUCAO_RELATORIO_DESPESAS_RAIZ v1.1.0, de acordo
-//   do Nicola 18/12 22:45 e 23:17) — relatório novo "Despesas e onde economizar" (tipo despesas, relatorios.analise_despesas) no
-//   botão Família: dados de fn_relatorio_despesas, páginas montadas por js/relatorio-despesas.js (carregado só ao abrir), com a
-//   moldura, o PDF e o Compartilhar daqui. Período: últimos 3, 6 ou 12 meses ou o ano. Versão anterior: 1.34.1
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.34.1 … v1.34.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.35.0 … v1.35.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.38.0';
+export const VERSAO = '1.39.0';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -1907,10 +1907,11 @@ const AUX_DESPESAS = { esc, num, nf, brl, tab, compacto, mil, pct, comp, dma, kp
 let modApos = null;
 const AUX_APOS = { esc, num, nf, brl, tab, compacto, pct, dma, kpi, figura, secao, pontosHtml, qtdTxt };
 let modIr = null; // v1.37.0 — Informe para o IR (relatorio-informe-ir.js)
+let modIre = null; // v1.39.0 — Informe fiscal da empresa (relatorio-informe-empresa.js)
 let modPeq = null; // v1.38.0 — Projeção de equilíbrio (relatorio-projecao-equilibrio.js)
 const RELATORIOS = {
     projecao: { codigo: 'relatorios.projecao_equilibrio', nome: 'Projeção de equilíbrio', arquivo: 'projecao_equilibrio', montar: d => modPeq.montarProjecao(d, AUX_APOS) }, // v1.38.0
-    informe_ir: { codigo: 'relatorios.informe_ir', nome: 'Informe para o IR', arquivo: 'informe_ir', montar: d => modIr.montarInformeIr(d, AUX_APOS) }, // v1.37.0
+    informe_ir: { codigo: 'relatorios.informe_ir', nome: 'Informe para o IR', arquivo: 'informe_ir', montar: d => (d.modo === 'empresa' ? modIre.montarInformeEmpresa(d, AUX_APOS) : modIr.montarInformeIr(d, AUX_APOS)) }, // v1.37.0 · v1.39.0 De quem
     aposentadoria: { codigo: 'relatorios.aposentadoria', nome: 'Renda na aposentadoria', arquivo: 'renda_aposentadoria', montar: d => modApos.montarAposentadoria(d, AUX_APOS) }, // v1.36.0
     despesas: { codigo: 'relatorios.analise_despesas', nome: 'Despesas e onde economizar', arquivo: 'despesas_onde_economizar', montar: d => modDespesas.montarDespesas(d, AUX_DESPESAS) },
     viagem: { codigo: 'ciclos.ver', nome: 'Relatório de viagem', arquivo: 'viagem', montar: montarViagem }, // v1.22.0
@@ -1956,7 +1957,7 @@ function filtroPadrao(tipo, opcoes = {}) {
     if (tipo === 'viagens') return { ano: opcoes.ano || null }; // v1.22.0 — todas as viagens
     if (tipo === 'aposentadoria') return { pessoaId: opcoes.pessoaId || null, ajuste: null }; // v1.36.0 — situação de hoje
     if (tipo === 'projecao') return { pessoaId: opcoes.pessoaId || null, ajuste: null }; // v1.38.0 — situação de hoje
-    if (tipo === 'informe_ir') return { pessoaId: opcoes.pessoaId || null, ano: opcoes.ano || (hoje.getMonth() < 2 ? hoje.getFullYear() - 1 : hoje.getFullYear()) }; // v1.37.0
+    if (tipo === 'informe_ir') return { pessoaId: opcoes.pessoaId || null, quem: opcoes.quem || null, ano: opcoes.ano || (hoje.getMonth() < 2 ? hoje.getFullYear() - 1 : hoje.getFullYear()) }; // v1.37.0
     if (tipo === 'despesas') return { de: iso(somaMeses(m0, -2)), ate: iso(m0), rotulo: 'Últimos 3 meses' };
     if (tipo === 'executivo' || tipo === 'investimentos') return { ano: opcoes.ano || hoje.getFullYear(), ramo: opcoes.ramo || null, ramoNome: opcoes.ramoNome || null }; // v1.6.0 · v1.13.0
     if (ehComercial(tipo)) return { competencia: iso(m0), ativoId: opcoes.ativoId || null, ativoNome: opcoes.ativoNome || null }; // v1.14.0 — mês atual
@@ -2003,16 +2004,22 @@ async function buscar() {
         return { ...estado.cachePeq, ajuste: f.ajuste || null, empresa, gerado_em: new Date().toISOString(), gerado_por: estado.cachePeqQ, relatorio: 'fn_relatorio_projecao_equilibrio', versao: Number(estado.cachePeq?.versao) || 1, visao: 'situacao' };
     }
     if (estado.tipo === 'informe_ir') { // v1.37.0 — a busca fica guardada por pessoa e ano (o chip da pessoa já vem na 1ª tela)
-        const k = `${f.pessoaId || ''}|${f.ano}`;
+        const k = `${f.quem === 'empresa' ? 'empresa' : (f.pessoaId || '')}|${f.ano}`;
         if (!estado.cacheIr || estado.cacheIrK !== k) {
-            const [mod, { data, error }, quem] = await Promise.all([import('./relatorio-informe-ir.js'),
-                dbAuth.rpc('fn_relatorio_informe_ir', { p_cliente_id: CLIENTE_ID_SUPABASE, p_pessoa_id: f.pessoaId || null, p_ano: f.ano }), quemGera()]);
+            const empresaRpc = () => dbAuth.rpc('fn_relatorio_informe_empresa', { p_cliente_id: CLIENTE_ID_SUPABASE, p_ano: f.ano }); // v1.39.0
+            const [mod, modE, { data, error }, quem] = await Promise.all([import('./relatorio-informe-ir.js'), import('./relatorio-informe-empresa.js'),
+                f.quem === 'empresa' ? empresaRpc() : dbAuth.rpc('fn_relatorio_informe_ir', { p_cliente_id: CLIENTE_ID_SUPABASE, p_pessoa_id: f.pessoaId || null, p_ano: f.ano }), quemGera()]);
             if (error) throw new Error(error.message);
-            modIr = mod; estado.cacheIr = data || {}; estado.cacheIrK = k; estado.cacheIrQ = quem;
+            let dados = data || {};
+            if (f.quem !== 'empresa' && !dados.pessoa) { // v1.39.0 — sem pessoa com ficha: tenta o da empresa (só vale com CNPJ)
+                const r2 = await empresaRpc();
+                if (!r2.error && r2.data?.aplicavel) { dados = r2.data; f.quem = 'empresa'; }
+            }
+            modIr = mod; modIre = modE; estado.cacheIr = dados; estado.cacheIrK = `${f.quem === 'empresa' ? 'empresa' : (f.pessoaId || '')}|${f.ano}`; estado.cacheIrQ = quem;
         }
         const data = estado.cacheIr, quem = estado.cacheIrQ;
         const empresa = (typeof CONFIG_CLIENTE === 'object' && CONFIG_CLIENTE?.nomeEmpresa) || 'Empresa';
-        return { ...(data || {}), empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: 'fn_relatorio_informe_ir', versao: Number(data?.versao) || 1, visao: 'caixa' };
+        return { ...(data || {}), empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: data?.modo === 'empresa' ? 'fn_relatorio_informe_empresa' : 'fn_relatorio_informe_ir', versao: Number(data?.versao) || 1, visao: 'caixa' };
     }
     if (estado.tipo === 'despesas') {
         const [mod, { data, error }, quem] = await Promise.all([import('./relatorio-despesas.js'),
@@ -2155,7 +2162,7 @@ function telaHtml() {
         ${estado.tipo === 'viagem' ? `<button type="button" data-rx="valores"><svg data-lucide="${estado.filtro.semValores ? 'eye-off' : 'eye'}"></svg>${estado.filtro.semValores ? 'Sem valores' : 'Com valores'}</button>` : ''}
         ${estado.tipo === 'ativos_pessoa' || estado.tipo === 'fgc' || estado.tipo === 'rv' || estado.tipo === 'viagem' || estado.tipo === 'inv_indices' || estado.tipo === 'aposentadoria' || estado.tipo === 'projecao' ? '' : `<button type="button" data-rx="periodo"><svg data-lucide="calendar"></svg>${esc(rotuloFiltro())}<svg data-lucide="chevron-down"></svg></button>`}
         ${estado.tipo === 'projecao' ? `${(estado.cachePeq?.pessoas || []).length > 1 ? `<button type="button" data-rx="peqpessoa"><svg data-lucide="user"></svg>${esc(estado.cachePeq.pessoa?.nome || 'Pessoa')}<svg data-lucide="chevron-down"></svg></button>` : ''}<button type="button" data-rx="peqajustar"><svg data-lucide="sliders-horizontal"></svg>Ajustar</button>` : ''}
-        ${estado.tipo === 'informe_ir' && (estado.cacheIr?.pessoas || []).length > 1 ? `<button type="button" data-rx="irpessoa"><svg data-lucide="user"></svg>${esc(estado.cacheIr.pessoa?.nome || 'Pessoa')}<svg data-lucide="chevron-down"></svg></button>` : ''}
+        ${estado.tipo === 'informe_ir' && estado.cacheIr ? `<button type="button" data-rx="irpessoa"><svg data-lucide="${estado.cacheIr.modo === 'empresa' ? 'building-2' : 'user'}"></svg>${esc(estado.cacheIr.modo === 'empresa' ? 'A empresa' : (estado.cacheIr.pessoa?.nome || 'De quem'))}<svg data-lucide="chevron-down"></svg></button>` : ''}
         ${estado.tipo === 'aposentadoria' ? `${(estado.cacheApos?.data?.pessoas || []).length > 1 ? `<button type="button" data-rx="apopessoa"><svg data-lucide="user"></svg>${esc(estado.cacheApos.data.pessoa?.nome || 'Pessoa')}<svg data-lucide="chevron-down"></svg></button>` : ''}<button type="button" data-rx="apoajustar"><svg data-lucide="sliders-horizontal"></svg>Ajustar</button>` : ''}
         ${contaChip}${(ehInv(estado.tipo) || estado.tipo === 'inv_indices' || estado.tipo === 'patrimonio') ? `<button type="button" data-rx="titular"><svg data-lucide="user"></svg>${esc(estado.filtro.titularNome || 'Todas as pessoas')}<svg data-lucide="chevron-down"></svg></button>` : ''}
       </div>
@@ -2213,8 +2220,9 @@ function ligar(el) {
         else if (acao === 'peqajustar') { if (modPeq && estado.dados) modPeq.abrirAjuste(estado.dados, estado.filtro.ajuste, aj => { estado.filtro.ajuste = aj; carregar(); }, AUX_APOS); } // v1.38.0
         else if (acao === 'peqpessoa') abrirSheetAcoes({ titulo: 'Pessoa', sub: RELATORIOS[estado.tipo].nome, acoes: (estado.cachePeq?.pessoas || []).map(x => ({ // v1.38.0
             icone: 'user', titulo: x.nome, aoTocar: () => { Object.assign(estado.filtro, { pessoaId: x.id, ajuste: null }); carregar(); } })) });
-        else if (acao === 'irpessoa') abrirSheetAcoes({ titulo: 'Pessoa', sub: RELATORIOS[estado.tipo].nome, acoes: (estado.cacheIr?.pessoas || []).map(x => ({ // v1.37.0
-            icone: 'user', titulo: x.nome, aoTocar: () => { estado.filtro.pessoaId = x.id; carregar(); } })) });
+        else if (acao === 'irpessoa') abrirSheetAcoes({ titulo: 'De quem', sub: RELATORIOS[estado.tipo].nome, acoes: [...(estado.cacheIr?.pessoas || []).map(x => ({ // v1.37.0 · v1.39.0 + A empresa
+            icone: 'user', titulo: x.nome, aoTocar: () => { Object.assign(estado.filtro, { pessoaId: x.id, quem: null }); carregar(); } })),
+            { icone: 'building-2', titulo: 'A empresa', sub: 'Informe fiscal da empresa e informes a entregar', aoTocar: () => { Object.assign(estado.filtro, { pessoaId: null, quem: 'empresa' }); carregar(); } }] });
         else if (acao === 'apopessoa') abrirSheetAcoes({ titulo: 'Pessoa', sub: RELATORIOS[estado.tipo].nome, acoes: (estado.cacheApos?.data?.pessoas || []).map(x => ({ // v1.36.0
             icone: 'user', titulo: x.nome, aoTocar: () => { Object.assign(estado.filtro, { pessoaId: x.id, ajuste: null }); carregar(); } })) });
         else if (acao === 'pdf') imprimir();
@@ -2317,7 +2325,7 @@ function imprimir() {
         : (estado.tipo === 'ativos_pessoa' || estado.tipo === 'aposentadoria' || estado.tipo === 'projecao') ? new Date().toISOString().slice(0, 10) // v1.36.0 · v1.38.0
         : estado.tipo === 'viagem' ? String(estado.dados.ciclo?.nome || 'viagem').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') // v1.22.0
         : estado.tipo === 'viagens' ? (estado.filtro.ano ? String(estado.filtro.ano) : 'todas')
-        : estado.tipo === 'informe_ir' ? `${String(estado.dados.pessoa?.nome || 'pessoa').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}_${estado.filtro.ano}` // v1.37.0
+        : estado.tipo === 'informe_ir' ? `${String(estado.dados.modo === 'empresa' ? 'empresa' : (estado.dados.pessoa?.nome || 'pessoa')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}_${estado.filtro.ano}` // v1.37.0
         : estado.tipo === 'patrimonio' ? `${estado.filtro.ramo || 'todos'}_${estado.filtro.de.slice(0, 7)}_${estado.filtro.ate.slice(0, 7)}` // v1.31.0
         : estado.tipo === 'inv_indices' ? `${estado.filtro.conta ? String(estado.filtro.contaNome || 'conta').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') : 'todas'}_${new Date().toISOString().slice(0, 10)}` // v1.30.0
         : ehInv(estado.tipo) ? `${estado.filtro.conta ? String(estado.filtro.contaNome || 'conta').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') : 'todas'}_${estado.filtro.ano}` // v1.29.0
