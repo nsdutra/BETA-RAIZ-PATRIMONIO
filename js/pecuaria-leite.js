@@ -1,6 +1,10 @@
 // ============================================================================
 // pecuaria-leite.js — Raiz Patrimônio · Pecuária · Leite (programa, grupos de produção, lançar pesagem e cards)
-// Versão: 2.1.0 · 24/12/2026
+// Versão: 2.2.0 · 24/12/2026
+//
+// v2.2.0 (24/12/2026, sessão 20261224-1935-vinculo-funcionario, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.3.0, de acordo do Nicola
+// 24/12 19:31) — "Quem lança a pesagem" passa a ser o vínculo de Funcionário
+// com a fazenda: "Encerrar vínculo" no lugar de "Tirar o acesso", e "Abrir cadastro" (pecuaria-funcionario.js). Versão anterior: 2.1.0.
 //
 // v2.1.0 (24/12/2026, sessão 20261224-1725-leite-robo-mes, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, seção 5, de acordo do
 // Nicola 24/12 16:29 e 17:17) — leite ESTIMADO de cada mês (média por vaca × vacas com leite × dias do mês), separado do MEDIDO no dia; o
@@ -18,7 +22,7 @@
 // Os números vêm da fn_membros_medicoes (rebanho: litros das últimas 8 pesagens, partos e começo das lactações); aqui só se separa em
 // grupos e se desenha. Carregado por cofre-membros.js, cofre-controles.js e resultados.js.
 // ============================================================================
-export const VERSAO = '2.1.0';
+export const VERSAO = '2.2.0';
 
 import * as api from './cofre-api.js';
 
@@ -463,22 +467,16 @@ function desenhar() {
     ligar(el);
 }
 
-const endereco = (tk) => `https://app.raizpatrimonio.com.br/leite.html#t=${tk}`;
 function acesso(d) {
     if (!d.pode_link) return '';
     return `<div class="rz-card"><div class="rz-card-h"><h3>Quem lança a pesagem</h3></div>${d.links.length ? `<div class="rz-list">${d.links.map((l, i) => `<div class="rz-row rz-link" role="button" tabindex="0" data-lt-link="${i}"><div class="rz-ic"><i data-lucide="user"></i></div>
-        <div class="rz-tx"><b>${esc(l.nome)}</b><span>${esc(telVisivel(l.telefone))} · ${l.ultimo_acesso ? 'entrou em ' + new Date(l.ultimo_acesso).toLocaleDateString('pt-BR') : 'ainda não entrou'}</span></div></div>`).join('')}</div>` : '<p class="rz-desc" style="margin:0 0 8px">O funcionário lança pelo celular dele e só vê a pesagem.</p>'}
-        <button type="button" class="rz-add" data-lt-novo><i data-lucide="plus"></i>Dar acesso a um funcionário</button></div>`;
+        <div class="rz-tx"><b>${esc(l.nome)}</b><span>${esc(telVisivel(l.telefone))} · ${l.ultimo_acesso ? 'entrou em ' + new Date(l.ultimo_acesso).toLocaleDateString('pt-BR') : 'ainda não entrou'}</span></div></div>`).join('')}</div>` : '<p class="rz-desc" style="margin:0 0 8px">Quem tem o vínculo lança o leite pelo celular.</p>'}
+        <button type="button" class="rz-add" data-lt-novo><i data-lucide="plus"></i>Vincular funcionário</button></div>`;
 }
 
 // ============ quem lança (link do funcionário)
 async function recarregar(data) {
     try { atual.dados = await ler(atual.ativo.id, data); atual.aberto = null; desenhar(); } catch (e) { aviso(g('rzMensagemDeErro') ? g('rzMensagemDeErro')(e?.message || '') : e?.message, 'erro'); }
-}
-async function gravarAcesso(a, p) {
-    const { data, error } = await api.dbAuth.rpc('fn_medicao_link_gerar', { p_cliente_id: clienteDe(a), p_ativos: [a.id], p_canal: 'app', ...p });
-    if (error) { aviso(g('rzMensagemDeErro') ? g('rzMensagemDeErro')(error.message) : error.message, 'erro'); return null; }
-    return data;
 }
 function ligar(el) {
     icones();
@@ -494,23 +492,9 @@ function ligar(el) {
         desenhar();
     }));
 }
-function ligarAcesso(el, a, d, depois) {
+function ligarAcesso(el, a, d, depois) { // v2.2.0 — pelo vínculo de Funcionário com a fazenda
     const toque = (sel, fn) => el.querySelectorAll(sel).forEach(x => x.addEventListener('click', () => fn(x)));
-    toque('[data-lt-novo]', () => g('abrirSheetForm')?.({
-        titulo: 'Dar acesso', sub: 'Quem lança a pesagem', rotuloSalvar: 'Criar acesso', empilhar: true,
-        corpo: '<div class="rz-f"><label for="lt-nome">Nome</label><input id="lt-nome" autocomplete="off"></div><div class="rz-f"><label for="lt-tel">Celular com DDD</label><input id="lt-tel" type="tel" inputmode="tel" autocomplete="off"></div>',
-        aoSalvar: async (s) => {
-            const r = await gravarAcesso(a, { p_nome: s.querySelector('#lt-nome').value, p_telefone: s.querySelector('#lt-tel').value });
-            if (!r) return false;
-            aviso('Acesso criado. Toque no nome para mandar o link.', 'sucesso'); depois();
-        },
-    }));
-    toque('[data-lt-link]', x => {
-        const l = d.links[Number(x.dataset.ltLink)], url = endereco(l.token);
-        g('abrirSheetAcoes')?.({ titulo: l.nome, sub: telVisivel(l.telefone), empilhar: true, acoes: [
-            { icone: 'message-circle', titulo: 'Mandar pelo WhatsApp', aoTocar: () => window.open(`https://wa.me/${l.telefone}?text=${encodeURIComponent(`${l.nome}, este é o seu link para lançar o leite das vacas. Na primeira vez, confirme o seu celular.\n\n${url}`)}`, '_blank', 'noopener') },
-            { icone: 'copy', titulo: 'Copiar o link', aoTocar: () => navigator.clipboard?.writeText(url).then(() => aviso('Link copiado.', 'sucesso'), () => aviso('Não consegui copiar.', 'erro')) },
-            { icone: 'x', titulo: 'Tirar o acesso', sub: 'O link para de abrir na hora', aoTocar: async () => { if (await gravarAcesso(a, { p_nome: l.nome, p_telefone: l.telefone, p_remover: true })) { aviso('Acesso desligado.', 'sucesso'); depois(); } } },
-        ] });
-    });
+    const mod = () => import('./pecuaria-funcionario.js');
+    toque('[data-lt-novo]', async () => (await mod()).escolherParte(a.id, d.links.map(l => l.parte_id), depois));
+    toque('[data-lt-link]', async x => (await mod()).acoes(d.links[Number(x.dataset.ltLink)], a.id, '', depois));
 }

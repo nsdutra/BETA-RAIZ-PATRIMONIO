@@ -397,6 +397,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/alimentacao-casa.js`
 
 //
@@ -413,6 +415,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // Tudo em cofre_ativos.dados_especificos.alimentacao (sem tabela nem função nova; nada no catálogo comercial). Compras por
 // fornecedor e "Sugerir prato novo" (IA) ficam para a próxima versão.
 // ============================================================================
+
+---
 
 ---
 
@@ -1177,6 +1181,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // sem este ícone, Home/Alertas/"Em triagem"/"Comece pelo documento"
 // ficariam sem NENHUMA porta de entrada dentro da aba Ativos.
 // ============================================================================
+
+---
 
 ---
 
@@ -3128,6 +3134,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-app.js`
 
 //
@@ -4288,7 +4296,18 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-ativos.js`
+
+//
+// v1.187.0 (22/12/2026, sessão 20261222-2225-usos-cor, demanda e1736e90; Nicola 22/12 22:19: "ajustar o código de cores coerente com
+// ramo") — o anel de ocupação do card Usos usa a cor do ramo do uso de hoje (a mesma da barra e da etiqueta); sem uso hoje, a do
+// ramo do bem. Ex.: Casa RSVP em Moradia (Família) fica lilás, não azul. Versão anterior: 1.186.0
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.186.0 … v1.186.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 //
 // v1.186.0 (22/12/2026, sessão 20261222-2104-e5a-ficha-ativo, demanda e1736e90; DE_PARA_TELAS_RAIZ v1.5.0 aprovado pelo Nicola
@@ -7083,6 +7102,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-controles.js`
 
 //
@@ -8309,6 +8330,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // não está implementado (geração automática de ocorrências recorrentes,
 // Central de Alertas consolidada).
 // ============================================================================
+
+---
 
 ---
 
@@ -10505,6 +10528,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-estado.js`
 
 //
@@ -10650,6 +10675,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // v1.21.6 (Arquivar/RLS, sessão paralela) nem esta entrega — fechado
 // agora. Ver changelog completo em cofre.html v1.22.0 (merge das 2
 // sessões paralelas + badge fix + form fix + função Vendido).
+
+---
 
 ---
 
@@ -12210,6 +12237,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-ui.js`
 
 //
@@ -12241,6 +12270,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // genérica, template de card, indicador de "liga/desliga" (Design System
 // v1.43.0 §2). Não importa cofre-api.js — não sabe nada de Supabase.
 // ============================================================================
+
+---
 
 ---
 
@@ -13893,6 +13924,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/comum-licenca.js`
 
 // Versão anterior: 1.13.0 · 18/11/2026
@@ -14135,6 +14168,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // hospeda (index.html, cofre.html, ou um módulo futuro) é quem decide
 // COMO obtém esse client; este arquivo só usa o que recebe.
 // ============================================================================
+
+---
 
 ---
 
@@ -15816,7 +15851,20 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/comum-pessoas.js`
+
+// Versão anterior: 1.215.0 · 16/10/2026
+//
+// v1.215.0 (16/10/2026, sessão 20261016-0053-carga-silva, demanda 9404081c; pedido do Nicola 16/10 00:57) — Perfil de acesso,
+// Criar acesso e Vincular login existente voltam a funcionar: a escolha do perfil pedia a coluna "nome", que a tabela perfis
+// não tem; o select falhava, a lista vinha vazia e aparecia o aviso enganoso "só dentro do app principal". Agora lê
+// codigo/descricao, mostra o nome do perfil pelo rótulo e, se falhar, diz que não carregou os perfis.
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.214.0 … v1.214.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 // Versão anterior: 1.214.0 · 14/10/2026
 //
@@ -16206,6 +16254,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // por RLS no banco — não é segredo, mesmo padrão já replicado nesse
 // outro arquivo).
 // ============================================================================
+
+---
 
 ---
 
@@ -17731,6 +17781,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/comum-sobre.js`
 
 //
@@ -18538,6 +18590,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/conta.js`
 
 // Versão anterior: 1.3.0 · 19/10/2026
@@ -18593,6 +18647,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 //    virar assíncrona poderia deixar o primeiro render com o filtro errado. Não vale o risco
 //    por 345 bytes — é a mesma classe de armadilha do montarBoxDivisaoSocietaria.
 // ============================================================================
+
+---
 
 ---
 
@@ -20992,6 +21048,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/fechamento.js`
 
 //
@@ -21335,6 +21393,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // window.jspdf, CONFIG_CLIENTE (todos já globais no index.html clássico —
 // mesmo acesso que financeiro.js já faz).
 // ============================================================================
+
+---
 
 ---
 
@@ -24802,6 +24862,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/fiscal.js`
 
 //
@@ -25613,6 +25675,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/holerite.js`
 
 //
@@ -25623,6 +25687,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // Saídas (H1). Tocar abre os itens (valor editável enquanto aberto: fn_holerite_item_valor) e "Conciliar com o extrato"
 // (fn_holerite_conciliar; a diferença vira "Ajuste do holerite", H2). A Conciliação também sugere (regra HL01).
 // ============================================================================
+
+---
 
 ---
 
@@ -25809,6 +25875,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // ainda referencia `imovel_id`, não `ativo_id`. Os dois ficam pra quando a
 // fatia de Contratos migrar (passo 4), não escopo desta entrega.
 // ============================================================================
+
+---
 
 ---
 
@@ -26767,6 +26835,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/investimentos.js`
 
 //
@@ -27276,6 +27346,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/minutas.js`
 
 // Versão anterior: 1.4.0 · 08/10/2026
@@ -27382,6 +27454,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // pessoaIdLogada. Exclusivo (`__minzEstado`) virou nível de módulo.
 // Indentação de origem mantida (template literals). Strict verificado.
 // ============================================================================
+
+---
 
 ---
 
@@ -28518,7 +28592,20 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/partes.js`
+
+//
+// Versão anterior: 1.0.1 · 10/10/2026
+//
+// v1.0.1 (demanda 28aa5ce1, sessão 20261003-1707-ux-base) — ligarBuscaPartes não reescreve a barra enquanto a pessoa
+// digita: o termo guardado vem sem espaços nas pontas e, na pausa da digitação, o espaço depois de "Maria " sumia.
+// Só sincroniza a barra quando o termo muda por fora (limpar, outra tela).
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 //
 // Versão anterior: 1.0.0 · 10/10/2026
@@ -28895,6 +28982,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/pessoas-extrato.js`
 
 //
@@ -28927,6 +29016,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // O módulo não guarda regra de dinheiro: lê o banco e mostra. O saldo corrido é a soma das linhas na ordem da data, e a
 // última linha bate com o saldo do topo (teste T-FIN-02).
 // ============================================================================
+
+---
 
 ---
 
@@ -29760,7 +29851,20 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/relatorios-executivos.js`
+
+//
+// v1.36.0 (20/12/2026, sessão 20261220-1600-aposentadoria-p4a, demanda 99d623d6; PLANO_EXECUCAO_P4A_RENDA_APOSENTADORIA_RAIZ v1.2.0, de acordo
+//   do Nicola 20/12 15:52 e 15:56) — relatório novo "Renda na aposentadoria" (tipo aposentadoria, relatorios.aposentadoria) no grupo
+//   Investimentos: dados de fn_relatorio_aposentadoria, páginas e conta em js/relatorio-aposentadoria.js (carregado só ao abrir). Na
+//   barra: chip da pessoa (quando há mais de uma) e "Ajustar", que abre o painel de parâmetros; o resultado é refeito sem buscar de
+//   novo e nada é gravado. Versão anterior: 1.35.1
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.35.0 … v1.35.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 //
 // v1.35.1 (19/12/2026, sessão 20261219-0100-relatorio-despesas-fase2, demanda a8814c38; PLANO_EXECUCAO_RELATORIO_DESPESAS_RAIZ v1.3.0)
@@ -30180,6 +30284,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // que o bot usa); aqui só se monta o texto e o desenho — nunca se recalcula
 // (REL-02). Protótipo: raiz\docs\PROTOTIPO_RELATORIOS_FLUXO_GERENCIAL v1.1.0.
 // ============================================================================
+
+---
 
 ---
 
@@ -31999,6 +32105,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/viagem-roteiro.js`
 
 //
@@ -32089,6 +32197,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // vez (fn_ciclo_trechos_salvar). O dia em que se muda de cidade é do trecho que começa nele (regra do banco). As regras são do
 // banco; aqui só se monta, colhe e manda. Aberto por cofre-controles.js (botão "Roteiro" e ⋮ do trecho).
 // ============================================================================
+
+---
 
 ---
 
@@ -32509,6 +32619,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // CLIENTE_ID_SUPABASE, dbAuth. Exclusivo (4) virou nível de módulo.
 // Indentação de origem mantida. Strict verificado.
 // ============================================================================
+
+---
 
 ---
 

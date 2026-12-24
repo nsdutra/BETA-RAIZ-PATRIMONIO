@@ -1,6 +1,10 @@
 // ============================================================================
 // comum-pessoas.js — Raiz Patrimônio · Administração compartilhada
-// Versão: 1.219.0 · 29/11/2026
+// Versão: 1.220.0 · 24/12/2026
+//
+// v1.220.0 (24/12/2026, sessão 20261224-1935-vinculo-funcionario, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.3.0, de acordo do Nicola
+// 24/12 19:31) — grupo "Pelo celular" em Pessoas e acessos: funcionários de
+// fazenda que entram pelo vínculo, sem login (pecuaria-funcionario.js). Versão anterior: 1.219.0.
 //
 // v1.219.0 (29/11/2026, sessão 20261129-2204-cobrar-padrao-contas, demanda a32cff71; de acordo do Nicola 22:04) — Pessoas › Contas da
 // pessoa ganha "+ Nova conta", já com ela como titular (com Chave Pix e Favorecido). Antes o caminho era o ativo da pessoa › Controles,
@@ -23,17 +27,11 @@
 // era 'proativa') + os avisos da Raiz (convite diário, andamento de solicitação); recurso que não é aviso (NFS-e automática)
 // sai. Cada aviso traz o tema e se o tema está LIGADO NA EMPRESA (Minha empresa › Rotinas): desligado na empresa aparece
 // apagado, sem interruptor. A frequência só aparece no convite diário (é o único envio que ela muda).
-// Versão anterior: 1.215.0 · 16/10/2026
-//
-// v1.215.0 (16/10/2026, sessão 20261016-0053-carga-silva, demanda 9404081c; pedido do Nicola 16/10 00:57) — Perfil de acesso,
-// Criar acesso e Vincular login existente voltam a funcionar: a escolha do perfil pedia a coluna "nome", que a tabela perfis
-// não tem; o select falhava, a lista vinha vazia e aparecia o aviso enganoso "só dentro do app principal". Agora lê
-// codigo/descricao, mostra o nome do perfil pelo rótulo e, se falhar, diz que não carregou os perfis.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.214.0 … v1.214.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.215.0 … v1.215.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.219.0'; // v-check (18/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.220.0'; // v-check (18/09/2026): lido por Dev › Versões — manter igual ao header
 import { perguntar, avisarComDesfazer } from './cofre-ui.js'; // v1.203.0 (F0.2b) — sem diálogo nativo
 import { buscarContas, contasListaHtml, abrirFichaConta, abrirAcoesConta } from './comum-minha-empresa.js'; // v1.204.0 — contas da pessoa (P4a)
 import { rzMostrarBloqueio as rzBloqueio } from './comum-licenca.js'; // v1.204.0
@@ -397,6 +395,8 @@ export async function montarAbaPessoas(mountEl, ctx) {
         return p.userId ? rs('ok', 'Acessa') : rs('neu', 'Sem acesso');
     }
     renderLista();
+    if (chipsNaTela()) import('./pecuaria-funcionario.js').then(m => m.grupoPessoas(document.getElementById('cp-lista'))).catch(e => console.warn('[comum-pessoas]', e.message)); // v1.220.0
+    function chipsNaTela() { return !!document.getElementById('cp-chips'); }
 
     // ---------------------------------------------------------------
     // FICHA — leitura (Sheet), igual ao padrão de abrirFichaParte.

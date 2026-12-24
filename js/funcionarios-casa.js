@@ -1,6 +1,10 @@
 // ============================================================================
 // funcionarios-casa.js — Raiz Patrimônio · Programa Funcionários da casa (ramo Família)
-// Versão: 1.2.0 · 08/12/2026
+// Versão: 1.3.0 · 24/12/2026
+//
+// v1.3.0 (24/12/2026, sessão 20261224-1935-vinculo-funcionario, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.3.0, de acordo do Nicola
+// 24/12 19:31) — diarista com o vínculo encerrado na casa deixa de ter
+// diária prevista; o que já foi lançado continua (mesma regra do inquilino e do funcionário da fazenda). Versão anterior: 1.2.0.
 //
 // v1.2.0 (08/12/2026, sessão 20261208-1830-diarias-ferramentas, demanda e6e83aa1; PLANO_EXECUCAO_DIARIAS_FERRAMENTAS v1.0.0, de acordo
 // do Nicola 08/12 18:36) — Veio, Faltou e Paguei gravam pela fn_diarias_tratar e o "a pagar" do Paguei vem da fn_diarias_em_aberto: a
@@ -20,7 +24,7 @@
 // para a mais nova, e o lançamento vira realizado na data do pagamento (fn_ocorrencia_espelha_despesa).
 // Sob demanda: só a semana corrente é prevista, ao abrir a tela; nada para meses à frente; nenhum alerta.
 // ============================================================================
-export const VERSAO = '1.2.0';
+export const VERSAO = '1.3.0';
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 
@@ -89,7 +93,11 @@ async function ler() {
 async function preverSemana(r) {
     const seg = segundaDaSemana(hojeISO());
     const payloads = [];
-    for (const p of r.diaristas) for (const it of p.fixos) {
+    // v1.3.0 — só quem tem vínculo ativo com a casa
+    const { data: vinc, error: eV } = await db().from('partes_papeis').select('parte_id').eq('entidade_tipo', 'ativo').eq('entidade_id', ctx.ativoId).eq('ativo', true).in('parte_id', r.diaristas.map(p => p.parteId));
+    if (eV) return false;
+    const comVinculo = new Set((vinc || []).map(v => v.parte_id));
+    for (const p of r.diaristas.filter(x => comVinculo.has(x.parteId))) for (const it of p.fixos) {
         const dia = somaDias(seg, (diaSemana(it.data_base) + 6) % 7);
         if (dia < it.data_base) continue;
         if (r.ocs.some(o => o.item_controle_id === it.id && o.data_prevista_atual === dia)) continue;

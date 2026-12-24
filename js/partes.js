@@ -1,7 +1,11 @@
 // ============================================================================
 // partes.js — Raiz Patrimônio · Partes (pessoas do negócio): lista, busca,
 //             ficha, papéis, vínculos, empreendimentos e acesso de sócio
-// Versão: 1.3.0 · 15/11/2026
+// Versão: 1.4.0 · 24/12/2026
+//
+// v1.4.0 (24/12/2026, sessão 20261224-1935-vinculo-funcionario, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.3.0, de acordo do Nicola
+// 24/12 19:31) — papel "Funcionário": ligado à fazenda, dá o acesso pelo
+// celular (pecuaria-funcionario.js), e a ficha › Vínculos mostra "Acesso pelo celular". Encerrar o vínculo corta o acesso na hora. Versão anterior: 1.3.0.
 //
 // v1.3.0 (15/11/2026, sessão 20261115-1550-partes-doc, demanda 2a51055a; F3 aprovada pelo Nicola 15/11 15:42) — UM CADASTRO POR
 // CPF/CNPJ. Ao salvar um documento que outra pessoa da empresa já tem (com ou sem máscara), a tela não grava e pergunta
@@ -20,18 +24,11 @@
 // v1.0.2 (10/10/2026, sessão 20261003-1707-ux-base, demanda 28aa5ce1) — HOTFIX dos imports dinâmicos (mesma causa do
 // conta.js 1.0.1): import("./js/comum-endereco.js") e import("./js/comum-partes.js") viravam js/js/… dentro do módulo.
 // O formulário da parte caía no campo de endereço simples e o salvar não lia o endereço estruturado.
-//
-// Versão anterior: 1.0.1 · 10/10/2026
-//
-// v1.0.1 (demanda 28aa5ce1, sessão 20261003-1707-ux-base) — ligarBuscaPartes não reescreve a barra enquanto a pessoa
-// digita: o termo guardado vem sem espaços nas pontas e, na pausa da digitação, o espaço depois de "Maria " sumia.
-// Só sincroniza a barra quando o termo muda por fora (limpar, outra tela).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.0.1 … v1.0.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-
-export const VERSAO = '1.3.0';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.4.0';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // FORMULÁRIO — abrirSheetForm; campos base sempre, campos de
 // prestador aparecem quando o papel escolhido pede (pedido: "a
@@ -285,6 +282,7 @@ export async function salvarParteSheet(el, parteId) {
     }
 }
 
+Object.assign(PARTES_ROTULO_PAPEL, { funcionario: 'Funcionário' }); Object.assign(PARTES_ICONE_PAPEL, { funcionario: 'user-cog' }); // v1.4.0
 export async function carregarVinculosFichaParte(sheet, pt) {
     const listaEl = sheet.querySelector('#pf-vinculos-lista');
     const subEl = sheet.querySelector('#pf-vinculos-sub');
@@ -296,6 +294,7 @@ export async function carregarVinculosFichaParte(sheet, pt) {
         vinculosFichaParte = vincs;
         const ativos = vincs.filter(v => v.ativo !== false);
         const encerrados = vincs.filter(v => v.ativo === false);
+        if (vincs.some(v => v.papel === 'funcionario')) import('./pecuaria-funcionario.js').then(m => m.cardAcessoParte(sheet, pt)).catch(e => console.warn('[partes]', e.message)); // v1.4.0
         const nChip = sheet.querySelector('[data-pf-n="vinculos"]'); // F2.5c
         if (nChip) { nChip.textContent = String(ativos.length); nChip.hidden = false; }
         if (subEl) subEl.textContent = [
@@ -666,6 +665,7 @@ export function abrirAdicionarPapelParte(parteId) {
         { icone: 'user', titulo: 'Locatário', codigo: 'partes.editar', sub: 'Num contrato existente', aoTocar: ir('locatario', 'contrato') },
         { icone: 'shield-check', titulo: 'Fiador', codigo: 'partes.editar', sub: 'Num contrato existente', aoTocar: ir('fiador', 'contrato') },
         { icone: 'key-round', titulo: 'Proprietário', codigo: 'partes.editar', sub: 'De um ativo', aoTocar: ir('proprietario', 'ativo') },
+        { icone: 'user-cog', titulo: 'Funcionário', codigo: 'partes.editar', sub: 'De uma fazenda ou casa', aoTocar: ir('funcionario', 'ativo') },
         { icone: 'user-search', titulo: 'Interessado', codigo: 'partes.editar', sub: 'Sem vínculo com entidade', aoTocar: () => gravarPapelParte(parteId, 'interessado', null, null) },
         { icone: 'handshake', titulo: 'Corretor', codigo: 'partes.editar', sub: 'Sem vínculo com entidade', aoTocar: () => gravarPapelParte(parteId, 'corretor', null, null) },
         { icone: 'wrench', titulo: 'Prestador', codigo: 'partes.editar', sub: 'Síndico, administradora…', aoTocar: () => abrirFormParteSheet(parteId) },
@@ -674,6 +674,10 @@ export function abrirAdicionarPapelParte(parteId) {
 
 export async function gravarPapelParte(parteId, papel, entTipo, entId) {
     try {
+        if (papel === 'funcionario' && entId) { // v1.4.0 — na fazenda, o vínculo já nasce com o acesso pelo celular
+            const m = await import('./pecuaria-funcionario.js');
+            if (await m.temRebanho(entId)) { if (await m.vincular(parteId, entId)) { emitirEscritaGlobal('parte', { id: parteId, acao: 'adicionar-papel' }); await carregarPartes(); abrirFichaParte(parteId); } return; }
+        }
         const q = dbAuth.from('partes_papeis').select('id').eq('parte_id', parteId).eq('papel', papel).eq('ativo', true);
         const { data: jaTem } = entId ? await q.eq('entidade_id', entId) : await q.is('entidade_id', null);
         if (jaTem && jaTem.length) { mostrarToast('Este papel já existe pra esta parte.', 'danger'); return; }

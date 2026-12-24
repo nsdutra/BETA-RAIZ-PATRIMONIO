@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-24T21:25:10",
+  "gerado_em": "2026-12-24T22:51:29",
   "arquivos": {
-    "index.html": "1.499.81",
+    "index.html": "1.499.82",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.124.0",
@@ -13,7 +13,7 @@
     "js/imoveis.js": "1.12.0",
     "js/cofre-api.js": "1.60.0",
     "js/cofre-app.js": "1.53.0",
-    "js/cofre-ativos.js": "1.190.1",
+    "js/cofre-ativos.js": "1.191.0",
     "js/cofre-controles.js": "1.109.0",
     "js/cofre-documentos.js": "2.49.0",
     "js/cofre-imagem.js": "1.2.0",
@@ -24,14 +24,14 @@
     "js/comum-licenca.js": "1.17.1",
     "js/comum-renovacao.js": "1.6.1",
     "js/comum-minha-empresa.js": "1.25.0",
-    "js/comum-pessoas.js": "1.219.0",
+    "js/comum-pessoas.js": "1.220.0",
     "js/comum-sobre.js": "1.6.0",
     "js/comum-endereco.js": "1.2.1",
     "js/comum-partes.js": "1.0.0",
     "js/resultados.js": "2.51.0",
     "js/indicadores.js": "1.3.1",
     "js/configuracao-inicial.js": "1.2.0",
-    "js/relatorios-executivos.js": "1.40.0",
+    "js/relatorios-executivos.js": "1.41.0",
     "js/raiz-eventos.js": "1.0.0",
     "js/raiz-device.js": "1.2.0",
     "js/raiz-ui.js": "1.14.0",
@@ -39,7 +39,7 @@
     "js/ativos/ativos-boot.js": "1.4.0",
     "js/ativos/ativos-markup.js": "1.70.0",
     "js/nucleo/porta.js": "1.12.0",
-    "js/partes.js": "1.3.0",
+    "js/partes.js": "1.4.0",
     "js/conta.js": "1.8.0",
     "grupo.html": "1.0.0",
     "js/grupo-visao.js": "1.0.0",
@@ -77,7 +77,7 @@
     "js/cobranca-aviso.js": "1.3.0",
     "js/investimentos-print.js": "1.3.0",
     "js/nucleo/lista-agrupada.js": "1.1.0",
-    "js/funcionarios-casa.js": "1.2.0",
+    "js/funcionarios-casa.js": "1.3.0",
     "js/investimentos-rv-relatorios.js": "1.0.0",
     "js/nucleo/visualizador-documento.js": "1.0.0",
     "js/guia-casa.js": "1.1.0",
@@ -103,14 +103,16 @@
     "js/relatorio-projecao-equilibrio.js": "1.3.0",
     "js/relatorio-informe-empresa.js": "1.0.0",
     "leite.html": "1.1.0",
-    "js/pecuaria-leite.js": "2.1.0",
+    "js/pecuaria-leite.js": "2.2.0",
     "js/pecuaria-vacinas.js": "1.0.0",
+    "js/pecuaria-funcionario.js": "1.0.0",
+    "js/relatorios-pecuaria.js": "1.0.0",
     "tailwind-raiz.css": "1.0.2",
     "tailwind-raiz.fonte.css": "1.1.0"
   },
   "detalhes": {
     "index.html": {
-      "linhas": 15236,
+      "linhas": 15231,
       "funcoes": 81
     },
     "sw.js": {
@@ -154,8 +156,8 @@
       "funcoes": 13
     },
     "js/cofre-ativos.js": {
-      "linhas": 5747,
-      "funcoes": 230
+      "linhas": 5754,
+      "funcoes": 231
     },
     "js/cofre-controles.js": {
       "linhas": 4426,
@@ -199,7 +201,7 @@
     },
     "js/comum-pessoas.js": {
       "linhas": 981,
-      "funcoes": 31
+      "funcoes": 32
     },
     "js/comum-sobre.js": {
       "linhas": 333,
@@ -226,7 +228,7 @@
       "funcoes": 26
     },
     "js/relatorios-executivos.js": {
-      "linhas": 4123,
+      "linhas": 4147,
       "funcoes": 134
     },
     "js/raiz-eventos.js": {
@@ -258,7 +260,7 @@
       "funcoes": 34
     },
     "js/partes.js": {
-      "linhas": 851,
+      "linhas": 855,
       "funcoes": 30
     },
     "js/conta.js": {
@@ -410,7 +412,7 @@
       "funcoes": 10
     },
     "js/funcionarios-casa.js": {
-      "linhas": 317,
+      "linhas": 325,
       "funcoes": 17
     },
     "js/investimentos-rv-relatorios.js": {
@@ -514,12 +516,20 @@
       "funcoes": 0
     },
     "js/pecuaria-leite.js": {
-      "linhas": 516,
-      "funcoes": 43
+      "linhas": 500,
+      "funcoes": 42
     },
     "js/pecuaria-vacinas.js": {
       "linhas": 156,
       "funcoes": 15
+    },
+    "js/pecuaria-funcionario.js": {
+      "linhas": 158,
+      "funcoes": 12
+    },
+    "js/relatorios-pecuaria.js": {
+      "linhas": 158,
+      "funcoes": 12
     },
     "tailwind-raiz.css": {
       "linhas": 5,

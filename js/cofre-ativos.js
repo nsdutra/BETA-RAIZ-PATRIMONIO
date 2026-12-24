@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.190.1 · 24/12/2026
+// Versão: 1.191.0 · 24/12/2026
+//
+// v1.191.0 (24/12/2026, sessão 20261224-1935-vinculo-funcionario, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.3.0, de acordo do Nicola
+// 24/12 19:31) — card "Funcionários" na ficha da fazenda, com quem tem o
+// vínculo e o acesso pelo celular (pecuaria-funcionario.js). Versão anterior: 1.190.1.
 //
 // v1.190.1 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola
 // 24/12 16:29) — no início do uso, o lote de leite usa o rosto de
@@ -23,15 +27,11 @@
 // fecha: total de ativos, % de ocupação com a barra (Imóveis) e valor somado; (4) Família em lista: o núcleo e as pessoas recuadas, com
 // iniciais e idade; (5) placa na cor do ramo, bem livre em vinho; situação e locatário numa linha, valor e aluguel à direita.
 // Carteira com mais de 20 bens abre com os grupos fechados. Filtros novos: Vidas, Alugados, Livres e Sem valor. Versão anterior: 1.187.0
-//
-// v1.187.0 (22/12/2026, sessão 20261222-2225-usos-cor, demanda e1736e90; Nicola 22/12 22:19: "ajustar o código de cores coerente com
-// ramo") — o anel de ocupação do card Usos usa a cor do ramo do uso de hoje (a mesma da barra e da etiqueta); sem uso hoje, a do
-// ramo do bem. Ex.: Casa RSVP em Moradia (Família) fica lilás, não azul. Versão anterior: 1.186.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.186.0 … v1.186.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.187.0 … v1.187.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.190.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.191.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -2404,6 +2404,7 @@ export async function abrirFichaAtivo(id, chipInicial = 'resumo') {
         seguro(montarFinanceiroAtivo, 'montarFinanceiroAtivo'),
         seguro(montarPropriedadeAtivo, 'montarPropriedadeAtivo'),
         seguro(montarSubativosAtivo, 'montarSubativosAtivo'), // v1.102.0 (usos fatia 3)
+        seguro(montarFuncionariosAtivo, 'montarFuncionariosAtivo'), // v1.191.0
         seguro(montarMembrosAtivo, 'montarMembrosAtivo'), // v1.113.0 (usos fatia 7)
         seguro(montarKmAtivo, 'montarKmAtivo'), // v1.180.0 — Quilometragem do veículo
         seguro(aplicarAlertaMotorNoChipControles, 'aplicarAlertaMotorNoChipControles'),
@@ -2736,6 +2737,12 @@ async function montarKmAtivo(a) {
     const mod = await import('./veiculo-km.js');
     if (ativoAtualId !== a.id) return;
     await mod.montarCardKm(a);
+}
+async function montarFuncionariosAtivo(a) { // v1.191.0 — só para o bem que tem lote de pecuária e não é o próprio lote
+    if (a.ativo_principal_id || !(estado.ativos || []).some(x => (x.id === a.id || x.ativo_principal_id === a.id) && x.tipo_ativo === 'pecuaria')) { document.getElementById('fa-card-funcionarios')?.remove(); return; }
+    const mod = await import('./pecuaria-funcionario.js');
+    if (ativoAtualId !== a.id) return;
+    await mod.montarCardFuncionarios(a);
 }
 async function montarMembrosAtivo(a) {
     const t = tipoDoCatalogo(a.tipo_detalhe_id);
