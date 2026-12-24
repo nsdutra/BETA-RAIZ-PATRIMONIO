@@ -1,6 +1,12 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.188.0 · 23/12/2026
+// Versão: 1.189.0 · 23/12/2026
+//
+// v1.189.0 (23/12/2026, sessão 20261223-2150-patrimonio-ajuste, demanda e1736e90; teste do Nicola 23/12 21:47: "a ocupação parece estar
+// considerando só o fato de ter uso cadastrado. Nem todos os usos consideram ocupação. Alguns ativos com 3 ou 4 linhas") — (1) ocupação
+// pela classe do uso: Disponível, Guardado, Em venda, Em obra e Em construção não ocupam (Patrimônio e anel da ficha); (2) no celular,
+// toda linha do Patrimônio tem duas linhas: o alerta curto vai para a direita, embaixo do valor; (3) item com aviso desligado e evento
+// que já passou não contam como vencidos na lista (celular e computador). Versão anterior: 1.188.0
 //
 // v1.188.0 (23/12/2026, sessão 20261223-2100-e5d-patrimonio, demanda e1736e90; DE_PARA_TELAS_RAIZ v1.5.0 aprovado pelo Nicola 22/12
 // 20:33, etapa E5d, execução 23/12 20:42) — PATRIMÔNIO no visual novo, no celular (computador sem mudança): (1) card no topo com o valor,
@@ -22,14 +28,11 @@
 // v1.185.0 (22/12/2026, sessão 20261222-1755-cards-e4e, demanda e1736e90; prints e pedido do Nicola 22/12 17:51 "queria deixar o histórico dentro do menu 3 pontos do uso") — FICHA DO ATIVO
 // › Usos e contratos: o card Histórico sai da tela e vira a ação "Histórico" no ⋮ de cada uso (abre num sheet, com o Desfazer de
 // sempre); todo uso passa a ter ⋮ (o de contrato só com Histórico). Versão anterior: 1.184.0
-//
-// v1.184.0 (20/12/2026, sessão 20261220-2350-clt-ficha, demanda 99d623d6; de acordo do Nicola 20/12 23:49) — FICHA DA PESSOA › Contratos: contrato de trabalho mostra cargo e
-// empregador ("Gerente Projetos · Claro SA") no lugar de "Locatário não informado". Versão anterior: 1.183.1
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.183.1 … v1.183.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.184.0 … v1.184.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.188.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.189.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -1614,7 +1617,9 @@ function esperarAlertasDoMotor() {
 
 // v1.188.0 — extraídas do card do ativo, sem mudar a regra: o alerta da linha e a situação do imóvel
 function alertaDaLinha(a) {
-    const ocorrenciasDoAtivo = estado.ocorrenciasAbertas.filter(oc => oc.cofre_itens_controle?.ativo_id === a.id);
+    // v1.189.0 — aviso desligado não alerta; evento que já passou não é pendência (a mesma regra dos Itens de controle)
+    const ocorrenciasDoAtivo = estado.ocorrenciasAbertas.filter(oc => { const i = oc.cofre_itens_controle;
+        return i?.ativo_id === a.id && i.alerta_ativo !== false && !(i.tipo === 'evento' && diasAte(oc.data_prevista_atual) < 0); });
     const proximo = ocorrenciasDoAtivo.map(oc => diasAte(oc.data_prevista_atual)).filter(d => d !== null).sort((x, y) => x - y)[0];
     // v1.21.0 — alerta de vencimento na MESMA linguagem do status (Nicola:
     // "tags diferentes ficou ruim"): ponto + rótulo via renderStatus.
@@ -1652,7 +1657,12 @@ function alertaDaLinha(a) {
         const texto = nome ? `${nome} · ${quando}` : quando.charAt(0).toUpperCase() + quando.slice(1);
         return `<span class="rz-al rz-al-${x.d < 0 ? 'bad' : 'warn'}">${escapeHtml(texto + mais)}</span>`;
     })();
-    return { chip, alertaLinha, dias: proximo };
+    // v1.189.0 — versão curta, para a coluna da direita do Patrimônio
+    const venc = urgentes.filter(x => x.d < 0).length, futuro = ocorrenciasDoAtivo.map(oc => diasAte(oc.data_prevista_atual)).filter(d => d > 0 && d <= 30).sort((x, y) => x - y)[0];
+    const curto = atrasos.length ? ['bad', `${resumoImoveisPorId.has(a.id) ? 'aluguel' : 'mensalidade'} há ${-atrasos[0]}d`]
+        : venc ? ['bad', `${venc} ${venc === 1 ? 'vencido' : 'vencidos'}`] : urgentes.length ? ['warn', 'vence hoje']
+        : futuro ? ['prox', `vence em ${futuro}d`] : null;
+    return { chip, alertaLinha, curto };
 }
 function situacaoDoImovel(a, resumoImovel) {
         const principal = resumoImovel.contratoPrincipal;
@@ -1700,10 +1710,25 @@ function situacaoPat(a) {
 const ehImoveisPat = (a) => ramoDoAtivoLista(a) === 'imoveis';
 const bateSituacao = (a, sit) => sit === 'vida' ? a.tipo_ativo === 'vida' : sit === 'semvalor' ? a.tipo_ativo !== 'vida' && a.valor_referencia == null
     : ehImoveisPat(a) && (sit === 'livre' ? situacaoPat(a).livre : situacaoPat(a).alugado);
+// v1.189.0 — ocupação pela classe do uso (operacao_modelos.classe_status): estas não ocupam o bem
+const CLASSES_SEM_OCUPACAO = new Set(['Sem uso', 'Disponível', 'Guardado', 'Em venda', 'Em obra', 'Em construção']);
+function ocupadoPat(a) {
+    const sit = situacaoPat(a);
+    if (sit.alugado || sit.livre) return sit.alugado; // a etiqueta da linha e a conta dizem a mesma coisa
+    const st = typeof window.rzStatusDoAtivo === 'function' ? window.rzStatusDoAtivo(a.id) : null;
+    return st ? !CLASSES_SEM_OCUPACAO.has(st.classe) : ['alugado', 'assinando', 'em_uso'].includes(a.situacao_uso);
+}
+let classePorModelo = null; // código do modelo → classe do uso, lido uma vez (anel da ficha)
+async function garantirClassesUso() {
+    if (classePorModelo) return;
+    const { data, error } = await api.dbAuth.from('operacao_modelos').select('codigo, classe_status');
+    if (!error && data) classePorModelo = new Map(data.map(m => [m.codigo, m.classe_status]));
+}
+const usoOcupa = (u) => !!u.contrato_id || !classePorModelo || !CLASSES_SEM_OCUPACAO.has(classePorModelo.get(u.modelo));
 // ocupação: conta as unidades (o principal com unidades vale pelas unidades dele)
 function ocupacaoPat(itens) {
     const un = itens.flatMap(a => { const f = filhosDe(a); return f.length ? f : [a]; });
-    const oc = un.filter(a => !situacaoPat(a).livre).length;
+    const oc = un.filter(ocupadoPat).length;
     return { oc, n: un.length, pct: un.length ? Math.round(oc / un.length * 100) : 0 };
 }
 function idadePat(iso) {
@@ -1719,7 +1744,7 @@ function linhaPat(a, { filhos = null, aberto = false, chave = '' } = {}) {
     const pessoa = vida && tipo?.codigo !== 'pet' && !filhos && ehVidaPessoa(a);
     const ramo = ramoDoAtivoLista(a), sit = situacaoPat(a), livre = sit.livre && ramo === 'imoveis';
     const resumo = ehCategoriaImovel(a.tipo_ativo) ? resumoImoveisPorId.get(a.id) : null, con = resumo?.contratoPrincipal;
-    const { alertaLinha, dias } = alertaDaLinha(a);
+    const { curto, alertaLinha } = alertaDaLinha(a);
     let sub = [], dir = '', dir2 = '';
     if (vida && filhos) { sub = ['núcleo']; dir = `${filhos.length} ${filhos.length === 1 ? 'pessoa' : 'pessoas'}`; }
     else if (vida) {
@@ -1736,16 +1761,18 @@ function linhaPat(a, { filhos = null, aberto = false, chave = '' } = {}) {
         if (alug && con.valor != null) dir2 = `${Number(con.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}/mês`;
         if (filhos) { const info = rzRamoInfo(a.ramo); sub.push(`${filhos.length} ${(filhos.length === 1 ? info?.nome_subativo_singular : info?.nome_subativo_plural)?.toLowerCase() || (filhos.length === 1 ? 'subativo' : 'subativos')}`); }
     }
-    const prox = dias != null && dias > 0 && dias <= 30 ? `<span class="rz-pat-prox">vence em ${dias} ${dias === 1 ? 'dia' : 'dias'}</span>` : '';
     const lente = ramoDaLente(), vig = ramoVigenteLista(a);
     if (lente !== 'tudo' && vig && vig !== lente && ramo === lente) sub.push('hoje em ' + (window.rzNomeRamo ? window.rzNomeRamo(vig) : vig));
     const subHtml = sub.map(x => x && typeof x === 'object' ? x.h : escapeHtml(x || '')).filter(Boolean).join(' · ');
+    // v1.189.0 — duas linhas por bem: embaixo do valor, o que está vencido; senão o aluguel; senão o próximo vencimento
+    const aviso = curto && (curto[0] !== 'prox' || !dir2) ? `<small class="rz-pat-${curto[0]}" title="${escapeHtml(alertaLinha.replace(/<[^>]+>/g, ''))}">${escapeHtml(curto[1])}</small>` : '';
+    const baixo = aviso || (dir2 ? `<small>${escapeHtml(dir2)}</small>` : '');
     const placa = pessoa ? `<span class="rz-pat-av">${escapeHtml(iniciaisPat(a.nome_exibicao))}</span>`
         : `<div class="rz-ic rz-ic-ramo${livre ? ' rz-pat-warn' : ''}">${resumo?.foto ? `<img src="${resumo.foto}" alt="">` : tipo?.codigo === 'conta_investimento' ? '<svg data-lucide="landmark"></svg>' : iconeHtmlDoAtivo(a)}</div>`;
     const seta = filhos ? `<button type="button" class="rz-pat-tg" data-pat="${escapeHtml(chave)}" aria-expanded="${aberto}" aria-label="${aberto ? 'Fechar' : 'Mostrar'} ${escapeHtml(a.nome_exibicao)}" onclick="event.stopPropagation(); window.__rzPatAlternar(this)"><svg data-lucide="${aberto ? 'chevron-up' : 'chevron-down'}"></svg></button>` : '';
     return `<div class="rz-row rz-link rz-pat-l${filhos ? ' rz-pat-g' : ''}" style="--c:${corDoRamo(ramo)}" role="button" tabindex="0" data-action="abrir-ativo" data-id="${a.id}" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault(); this.click();}">
-        ${placa}<div class="rz-tx"><b>${escapeHtml(a.nome_exibicao)}</b>${subHtml ? `<span>${subHtml}</span>` : ''}${alertaLinha}${prox}</div>
-        ${dir || dir2 ? `<div class="rz-rt">${dir ? `<b>${dir}</b>` : ''}${dir2 ? `<small>${escapeHtml(dir2)}</small>` : ''}</div>` : ''}${seta}</div>`;
+        ${placa}<div class="rz-tx"><b>${escapeHtml(a.nome_exibicao)}</b>${subHtml ? `<span>${subHtml}</span>` : ''}</div>
+        ${dir || baixo ? `<div class="rz-rt">${dir ? `<b>${dir}</b>` : ''}${baixo}</div>` : ''}${seta}</div>`;
 }
 // lista: um card, uma seção por ramo; empreendimento e principal com integrantes abrem e fecham
 function listaPatHtml(blocos, porEmp, compacto, filtrando) {
@@ -3245,16 +3272,17 @@ async function desenharUsosAno(a, vig) {
     if (usosAno !== Y || usosAtivoId !== a.id) return;
     if (p && p.dias_alugado != null) { const al = Number(p.dias_alugado || 0), va = Number(p.dias_vago || 0); if (al + va > 0) { taxa = Math.round(al * 1000 / (al + va)) / 10; diasOc = al; } }
     if (taxa == null) {
+        await garantirClassesUso(); if (usosAno !== Y || usosAtivoId !== a.id) return; // v1.189.0 — só os usos que ocupam
         const fimAno = Y === anoHoje ? Date.parse(hoje + 'T00:00:00Z') + dia : t1, base = (fimAno - t0) / dia;
         let ocup = 0;
-        usos.forEach(u => { const i = Math.max(t0, Date.parse(u.inicio + 'T00:00:00Z')), f = Math.min(fimAno, u.fim ? Date.parse(u.fim + 'T00:00:00Z') + dia : fimAno); if (f > i) ocup += (f - i) / dia; });
+        usos.filter(usoOcupa).forEach(u => { const i = Math.max(t0, Date.parse(u.inicio + 'T00:00:00Z')), f = Math.min(fimAno, u.fim ? Date.parse(u.fim + 'T00:00:00Z') + dia : fimAno); if (f > i) ocup += (f - i) / dia; });
         if (base > 0) { taxa = Math.round(Math.min(1, ocup / base) * 1000) / 10; diasOc = Math.round(Math.min(ocup, base)); }
     }
     const el = document.getElementById('fa-uso-ocup'); if (el) el.textContent = taxa == null ? '—' : String(Math.round(taxa)) + '%';
     const arco = document.getElementById('fa-uso-arco'); if (arco && taxa != null) arco.setAttribute('stroke-dasharray', `${(Math.min(100, taxa) / 100 * 144.5).toFixed(1)} 144.5`);
     const tit = document.getElementById('fa-uso-tit');
     if (tit && taxa != null) tit.textContent = taxa >= 99.5 ? (Y === anoHoje ? 'Ocupado o ano todo' : `Ocupado todo o ${Y}`)
-        : taxa <= 0 ? `Livre em ${Y}` : `${diasOc != null ? `${diasOc} dia${diasOc === 1 ? '' : 's'} ocupado` : `Ocupação de ${Y}`}${Y === anoHoje ? ' até hoje' : ` em ${Y}`}`;
+        : taxa <= 0 ? (usos.length ? `Sem ocupação em ${Y}` : `Livre em ${Y}`) : `${diasOc != null ? `${diasOc} dia${diasOc === 1 ? '' : 's'} ocupado` : `Ocupação de ${Y}`}${Y === anoHoje ? ' até hoje' : ` em ${Y}`}`;
 }
 
 // ============================================================================
