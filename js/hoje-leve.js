@@ -1,8 +1,11 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/hoje-leve.js
-// VERSÃO: Beta v1.2.1 (23/12/2026 — o grupo da família não conta como vida)
+// VERSÃO: Beta v1.3.0 (24/12/2026 — Entradas e saídas vira favorito)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v1.3.0) (24/12/2026, sessão 20261224-2225-hoje-pecuaria, demanda e32bdcaf; pedido do Nicola 24/12 22:23 com prints) — "Entradas e saídas" sai dos cards fixos da
+//   Visão geral e vira opção de favorito (Raio-X, resultados.js 2.52.0); sem nenhum movimento no ano nem no anterior, não aparece.
+//   Contagens no singular quando é um. Versão anterior: 1.2.1
 // NOVIDADES (Beta v1.2.1) (23/12/2026, sessão 20261223-2100-e5d-patrimonio, demanda e1736e90) — a contagem de vidas segue a regra única
 //   (dem df13dba3): o grupo "Família …" é agrupamento e não conta; antes o Hoje dizia uma vida a mais que o cabeçalho e o Patrimônio.
 //   Versão anterior: 1.2.0
@@ -22,7 +25,7 @@
 //   Próximos 30 dias vem do fluxo de caixa, que não separa por ramo, e mostra o total com a etiqueta "todo o patrimônio".
 //   Quem desenha a página é js/resultados.js, que passa as peças de desenho comuns (kit) para não duplicar regra.
 // -----------------------------------------------------------------
-export const VERSAO = '1.2.1';
+export const VERSAO = '1.3.0';
 
 const hojeIso = (d = 0) => { const h = new Date(); h.setDate(h.getDate() + d); return h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0'); };
 const umDe = r => (Array.isArray(r?.data) ? r.data[0] : r?.data) || null;
@@ -139,13 +142,13 @@ export function heroiLeve(d, kit) {
 }
 
 export function cardsLeves(d, kit) {
-    return [cardResultado(d, kit), cardProximos(d, kit), cardContratos(d, kit)].filter(Boolean);
+    return [cardProximos(d, kit), cardContratos(d, kit)].filter(Boolean);
 }
 
 // v1.2.0 — um número principal (.rz-res-num) com a comparação; o segundo número fica menor, ao lado ou embaixo
 const curto = (v, kit) => (num(v) < 0 ? '−' : '') + kit.esc(kit.compacto(Math.abs(num(v))));
-function cardResultado(d, kit) {
-    if (!d.temResumo && !d.meses.some(Boolean)) return '';
+export function cardEntradas(d, kit) { // v1.3.0 — favorito 'hoje.entradas'
+    if (!d || !(d.resultado || d.saidas || d.resultadoAnt || d.saidasAnt || d.meses.some(Boolean))) return '';
     const c = v => curto(v, kit);
     const unid = Math.max(0, ...d.meses.map(v => Math.abs(num(v)))) >= 1e6 ? 'R$ mi' : 'R$ mil'; // a mesma regra de unidadeColunas
     const entrou = d.resultado + d.saidas;
@@ -182,7 +185,7 @@ function cardContratos(d, kit) {
     const c = d.contagem, { esc } = kit;
     const contratos = num(c.contratos) + num(c.usos);
     if (!contratos && !num(c.controles) && !num(c.documentos) && !d.eventos.length) return '';
-    const pe = [contratos ? `${contratos} contratos e usos` : '', num(c.controles) ? `${c.controles} controles` : '', c.documentos ? `${c.documentos} documentos` : ''].filter(Boolean).join(' · ');
+    const pe = [contratos ? `${contratos} ${contratos === 1 ? 'contrato ou uso' : 'contratos e usos'}` : '', num(c.controles) ? `${c.controles} ${num(c.controles) === 1 ? 'controle' : 'controles'}` : '', c.documentos ? `${c.documentos} ${num(c.documentos) === 1 ? 'documento' : 'documentos'}` : ''].filter(Boolean).join(' · ');
     const cor = e => e.ramo ? `var(--ramo-cor-${e.ramo}, var(--sage))` : 'var(--sage)';
     const evs = d.eventos.slice(0, 3).map(e => `<div class="rz-hl-ev"><span class="rz-hl-dia">${esc(diaMes(e.data))}</span><i class="rz-hl-pt" style="background:${cor(e)}"></i><span>${esc(e.titulo)}${e.sub ? `<small>${esc(e.sub)}</small>` : ''}</span></div>`).join('');
     return `<div class="rz-card rz-hl-card">

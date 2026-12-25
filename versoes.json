@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-24T22:51:29",
+  "gerado_em": "2026-12-25T01:26:48",
   "arquivos": {
-    "index.html": "1.499.82",
+    "index.html": "1.499.83",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.124.0",
@@ -28,7 +28,7 @@
     "js/comum-sobre.js": "1.6.0",
     "js/comum-endereco.js": "1.2.1",
     "js/comum-partes.js": "1.0.0",
-    "js/resultados.js": "2.51.0",
+    "js/resultados.js": "2.52.0",
     "js/indicadores.js": "1.3.1",
     "js/configuracao-inicial.js": "1.2.0",
     "js/relatorios-executivos.js": "1.41.0",
@@ -46,7 +46,7 @@
     "js/agenda.js": "1.28.1",
     "js/cofre-membros.js": "1.3.0",
     "js/cockpit-metas.js": "1.0.0",
-    "raiz.css": "1.66.0",
+    "raiz.css": "1.66.1",
     "js/nucleo/bibliotecas.js": "1.1.0",
     "icones-raiz.js": "1.3.0",
     "js/nucleo/calendario.js": "1.1.0",
@@ -90,7 +90,7 @@
     "js/investimentos-rv-dia.js": "1.4.1",
     "js/hoje-favoritos.js": "1.3.0",
     "js/hoje-familia.js": "1.1.0",
-    "js/hoje-leve.js": "1.2.1",
+    "js/hoje-leve.js": "1.3.0",
     "js/manutencao-ia.js": "1.2.0",
     "js/nota-raiz.js": "1.1.0",
     "js/veiculo-km.js": "1.0.0",
@@ -112,7 +112,7 @@
   },
   "detalhes": {
     "index.html": {
-      "linhas": 15231,
+      "linhas": 15232,
       "funcoes": 81
     },
     "sw.js": {
@@ -216,8 +216,8 @@
       "funcoes": 6
     },
     "js/resultados.js": {
-      "linhas": 2126,
-      "funcoes": 95
+      "linhas": 2129,
+      "funcoes": 96
     },
     "js/indicadores.js": {
       "linhas": 210,
@@ -288,7 +288,7 @@
       "funcoes": 8
     },
     "raiz.css": {
-      "linhas": 3004,
+      "linhas": 3007,
       "funcoes": 0
     },
     "js/nucleo/bibliotecas.js": {
@@ -464,7 +464,7 @@
       "funcoes": 13
     },
     "js/hoje-leve.js": {
-      "linhas": 193,
+      "linhas": 196,
       "funcoes": 7
     },
     "js/manutencao-ia.js": {

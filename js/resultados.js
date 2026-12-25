@@ -1,6 +1,9 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.51.0 (24/12/2026 — cards do leite na Pecuária)
+// VERSÃO: Beta v2.52.0 (24/12/2026 — Entradas e saídas como favorito)
+//
+// v2.52.0 (24/12/2026, sessão 20261224-2225-hoje-pecuaria, demanda e32bdcaf; pedido do Nicola 24/12 22:23 com prints) — card "Entradas e saídas" (hoje.entradas) no Raio-X, com
+// estrela, em qualquer lente; na Pecuária, "animais em N lotes" conta só os lotes de animais (a fazenda não é lote). Versão anterior: 2.51.0
 //
 // v2.51.0 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola 24/12
 // 16:29) — Pecuária com lote de leite: cards Leite por vaca, Grupos de produção, Partos e cobertura (no lugar de Próximos 30 dias) e Vacas
@@ -18,24 +21,11 @@
 //   Versão anterior: 2.47.0
 // NOVIDADES (Beta v2.47.0) (22/12/2026, sessão 20261222-0850-cards-e4d3, demanda e1736e90; print do Nicola 21/12 21:35) — o card
 //   Performance mostra só os campos com número: sai "R$ 0" de Tributos, Manutenção e Inadimplência e o "—" dos tempos sem contrato.
-//   Versão anterior: 2.46.0
-// NOVIDADES (Beta v2.46.0) (21/12/2026, sessão 20261221-2140-cards-e4d2, demanda e1736e90; plano v1.1.0 E4, prints do Nicola 21:36)
-//   — cards dos ramos sem placa de ícone e sem frase de instrução (Obras, Custo por bem, Casa, Ciclos, Safra, Rebanho…); Por vida,
-//   Casa e Custo por bem com o total como número e barra por linha, do maior para o menor; "Investido por mês", "Carteira × índices"
-//   e "Aluguel por índice" com título curto e o número embaixo (sai "Todo o aluguel reajusta pelo Sem índice reconhecido" e as
-//   fontes); Investimentos no patrimônio sem a taxa absurda (19.857%) e sem o parágrafo; Obras no Resultado por ramo mostra "—"
-//   fora do resultado em vez de "R$ 0,00 investido"; abertura do Raio-X em uma linha e botão primário. Versão anterior: 2.45.0
-// NOVIDADES (Beta v2.45.0) (21/12/2026, sessão 20261221-2130-cards-e4d1b, demanda e1736e90; plano v1.1.0 E4, "Vamos evoluir" 21:27)
-//   — Carteira e Previdência e FGTS no molde novo: título curto, total como número, legenda da barra de risco numa linha por faixa,
-//   títulos de seção pequenos, plano numa linha; saem a manchete longa e as linhas de fonte. Versão anterior: 2.44.0
-// NOVIDADES (Beta v2.44.0) (21/12/2026, sessão 20261221-0025-cards-e4d1, demanda e1736e90; plano v1.1.0 E4) — Exposição ao FGC no molde
-//   novo (uma linha por banco, nome sem caixa alta, % à direita, barra fina com o traço do limite, sem placa, legenda, frase e a linha
-//   final repetida); card longo recolhido: "Mostrar tudo" vira "Mostrar menos" e recolhe de novo (Nicola 21/12 00:21).
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.43.0 … v2.43.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.46.0 … v2.46.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.51.0';
+export const VERSAO = '2.52.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
@@ -302,7 +292,7 @@ function montarHeroi(resumo, perf, carregando, ctx = {}) {
         // Com uso escolhido (Renda/Uso próprio) a contagem vem da mesma consulta do valor: fn_hoje_ramo_indicadores não filtra por uso.
         const q = filtro.contexto !== 'tudo' && totalAtivos != null ? Number(totalAtivos) : Number(ind.qtd);
         ativosTxt = `${q} ${q === 1 ? (ramoInfo?.unidade_singular || 'ativo') : (ramoInfo?.unidade_plural || 'ativos')}`;
-        if (filtro.ramo === 'pecuaria' && ind.animais != null) ativosTxt = `${ind.animais} ${Number(ind.animais) === 1 ? 'animal' : 'animais'} em ${ativosTxt}`;
+        if (filtro.ramo === 'pecuaria' && ind.animais != null) ativosTxt = `${ind.animais} ${Number(ind.animais) === 1 ? 'animal' : 'animais'} em ${Number(ind.lotes) || 0} ${Number(ind.lotes) === 1 ? 'lote' : 'lotes'}`;
     }
     const seg = segRamoUsoHtml();
 
@@ -606,9 +596,11 @@ async function renderizarConteudo() {
         const qtd = ativosR.error ? null : (ativosR.data || []).filter(x => ramoDe(x) === p_ramo).length;
         const heroiR = elHeroi();
         if (heroiR) heroiR.innerHTML = montarHeroiRamo(qtd == null ? null : { qtd, valor: 0, ind: indFam, mensal: mensalF.error ? [] : (mensalF.data || []) });
+        const hEntradas = hf('hoje.entradas', await cardEntradasHtml().catch(() => '')); // v2.52.0
+        if (minha !== geracao) return;
         const famCards = [
             montarCardsDoRamo(p_ramo, indFam), // v2.11.0
-            mensalF.error ? '' : hf('hoje.mensal', montarGraficoMensal(mensalF.data || [])), // v2.33.0 — mesmo card, mesma estrela
+            hEntradas + (mensalF.error ? '' : hf('hoje.mensal', montarGraficoMensal(mensalF.data || []))), // v2.33.0 — mesmo card, mesma estrela
             grupoF.error ? '' : hf('hoje.por_grupo', montarPorGrupo(grupoF.data || [])),
         ];
         if (rzDesk() && famCards.some(Boolean)) montarColunasHoje(alvo, [famCards[0]], [famCards[1]], [famCards[2]]); // v2.20.0
@@ -718,9 +710,12 @@ async function renderizarConteudo() {
         let cIndicador = p_ramo === 'obras' ? '' : T('hoje.carteira_indicador', montarGraficoIndicador(graficoIndicador)); // v2.15.0 — não serve para obra
         let cPerf = filtro.contexto !== 'familia' && p_ramo !== 'obras' ? T('hoje.performance', montarPerformanceGrid(perf)) : ''; // v1.8.0 · v2.15.0
         let cInvest = !p_ramo && !p_uso && filtro.abrangencia === 'carteira' && filtro.contexto !== 'familia' ? T('hoje.investimentos', cardInvestimentosHtml()) : ''; // v2.23.0 (dem fd3898f7)
+        const hEntradas = !p_uso && filtro.abrangencia === 'carteira' ? T('hoje.entradas', await cardEntradasHtml().catch(() => '')) : ''; // v2.52.0
+        if (minha !== geracao) return;
         const esq = [
             cardPorRamo, // v2.11.0 — logo abaixo do herói: "qual ramo dá resultado"
             p_ramo ? montarCardsDoRamo(p_ramo, indRamo) : '', // v2.11.0 — os números da operação do ramo
+            hEntradas,
             p_ramo === 'obras' ? hf('ramo.obras.investido', montarGraficoInvestido(indRamo)) : T('hoje.mensal', montarGraficoMensal(mensal)), // v2.33.0 — investido com estrela // v2.15.0 (dem 87ff1a11) — Obras: investido por mês
             T('hoje.por_grupo', montarPorGrupo(porGrupo)), // v2.3.0
             cardGeral, // v2.9.0 (F23)
@@ -798,6 +793,7 @@ async function renderizarVisaoLeve(noLugar = false) {
         alvo.querySelector('#rz-res-tentar')?.addEventListener('click', () => renderizarVisaoLeve());
         return;
     }
+    dadosLeve = { chave: chaveVisao(), d }; // v2.52.0 — o favorito Entradas e saídas usa a mesma leitura
     const hHeroi = leve.heroiLeve(d, kit), cs = leve.cardsLeves(d, kit), hCards = cs.join('');
     if (heroi && (!noLugar || visaoAtual?.heroi !== hHeroi)) heroi.innerHTML = hHeroi; // v2.39.0 — só troca o que mudou
     if (!noLugar || visaoAtual?.cards !== hCards) { devolverArvore(); montarGradeLeve(alvo, cs); }
@@ -809,6 +805,12 @@ async function renderizarVisaoLeve(noLugar = false) {
 function montarGradeLeve(alvo, cs) {
     alvo.innerHTML = `<div class="rz-hl-grade">${cs.join('')}${rzDesk() ? '<div class="rz-hoje-arv"></div>' : ''}</div>`;
     levarArvore(alvo.querySelector('.rz-hoje-arv'));
+}
+let dadosLeve = null; // v2.52.0 — { chave, d } da última leitura da Visão geral
+async function cardEntradasHtml() {
+    const leve = await import('./hoje-leve.js'), k = chaveVisao();
+    if (dadosLeve?.chave !== k) { const d = await leve.lerVisaoLeve({ cliente: CLIENTE_ID_SUPABASE, ano: filtro.ano, ramos: lenteAtual() }); if (k !== chaveVisao()) return ''; dadosLeve = { chave: k, d }; }
+    return leve.cardEntradas(dadosLeve.d, kitLeve());
 }
 let visaoAtual = null; // { chave, heroi, cards } do último desenho da Visão geral
 let visaoEmCurso = null; // { chave, p } do desenho em andamento
@@ -883,7 +885,7 @@ function limitarAltura(card) {
 // Favoritos da Visão geral: até 10; com ramo na lente, só os do ramo.
 function favoritosDoRecorte(lente) {
     const liberado = r => typeof rzRamoLiberado !== 'function' || rzRamoLiberado(r);
-    return favoritosHoje().slice(0, LIMITE_FAV).filter(c => { const r = ramoDoCodigo(c); return lente ? !!r && lente.includes(r) : (!r || liberado(r)); });
+    return favoritosHoje().slice(0, LIMITE_FAV).filter(c => { if (c === 'hoje.entradas') return true; const r = ramoDoCodigo(c); return lente ? !!r && lente.includes(r) : (!r || liberado(r)); });
 }
 async function montarFavoritosLeve(minha) {
     const caixa = document.getElementById('hoje-favoritos-leve');
@@ -944,6 +946,7 @@ async function lerFonteFavorito(f) {
     }
     switch (f) {
         case 'hoje.por_ramo': { const pr = await rpc('fn_hoje_por_ramo', base); if (pr) ultimoPorRamo = pr; hf(f, montarResultadoPorRamo(pr)); return pr; }
+        case 'hoje.entradas': hf(f, await cardEntradasHtml()); return null; // v2.52.0
         case 'hoje.mensal': hf(f, montarGraficoMensal(await rpc('fn_resultado_mensal', nivel) || [])); return null;
         case 'hoje.por_grupo': hf(f, montarPorGrupo(await rpc('fn_resultado_por_grupo', nivel) || [])); return null;
         case 'hoje.concentracao': hf(f, montarConcentracao(await rpc('fn_carteira_concentracao', base) || [])); return null;

@@ -1,6 +1,9 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.66.0 · 24/12/2026
+   Versão: 1.66.1 · 24/12/2026
+
+   v1.66.1 (24/12/2026, sessão 20261224-2225-hoje-pecuaria, demanda e32bdcaf; pedido do Nicola 24/12 22:23 com prints) — contador de favoritos do Raio-X na
+        cor do ramo da lente; o texto pequeno dos números do topo quebra de linha em vez de cortar. Versão anterior: 1.66.0
 
    v1.66.0 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf) — leite: barras e tabelas (.rz-lt-*), rebanho por tipo
         (.rz-mb-rt, .rz-mb-mini) e família do animal (.rz-fam-*). Versão anterior: 1.65.0
@@ -2614,8 +2617,8 @@ button.rz-la-g{width:100%;background:none;border:0;cursor:pointer;text-align:lef
 .rz-rx-etapas li.rz-ok { color: var(--ink); }
 .rz-rx-etapas li.rz-ok::before { content: "✓ "; color: var(--success); font-weight: 700; }
 .rz-rx-etapas li.rz-vai::before { content: "… "; color: var(--brass); font-weight: 700; }
-.rz-rx-contador { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; gap: 8px; background: var(--pine); color: #fff; border-radius: var(--r-ctl); padding: 8px 12px; margin-bottom: 10px; font-size: var(--fs-sec); }
-.rz-rx-contador b { color: var(--brass-light); }
+.rz-rx-contador { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; gap: 8px; background: var(--ramo-hdr); color: #fff; border-radius: var(--r-ctl); padding: 8px 12px; margin-bottom: 10px; font-size: var(--fs-sec); }
+.rz-rx-contador b { color: var(--ramo-txt-esc, var(--brass-light)); }
 .rz-rx-ramo { margin-top: 18px; }
 .rz-hl-grade, .rz-hl-favs { columns: 3 320px; column-gap: 16px; }
 .rz-hl-grade > *, .rz-hl-favs > * { display: block; box-sizing: border-box; width: 100%; break-inside: avoid; page-break-inside: avoid; margin: 0 0 12px; }
@@ -2792,7 +2795,7 @@ button.rz-group.rz-gtog{width:100%;background:none;border:0;padding:6px 2px;font
 
 /* v1.56.0 — herói com 4 números mais leve e contador de favoritos numa linha (Nicola 22/12 17:51) */
 .rz-heroi-3.rz-q4 b { font-size: var(--fs-card); }
-.rz-heroi-3.rz-q4 .rz-vs { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rz-heroi-3.rz-q4 .rz-vs { white-space: normal; overflow: visible; }
 .rz-rx-contador { align-items: baseline; }
 .rz-rx-contador span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rz-rx-contador b { white-space: nowrap; }
