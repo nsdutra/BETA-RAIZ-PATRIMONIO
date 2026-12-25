@@ -1,6 +1,10 @@
 // ============================================================================
 // pecuaria-leite.js — Raiz Patrimônio · Pecuária · Leite (programa, grupos de produção, lançar pesagem e cards)
-// Versão: 2.3.0 · 24/12/2026
+// Versão: 2.4.0 · 25/12/2026
+//
+// v2.4.0 (25/12/2026, sessão 20261225-1150-virada-0501, demanda e32bdcaf; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.1.0, seção 1, de acordo
+// do Nicola 25/12 11:46) — o ano vira em 05/01, ou na primeira pesagem do ano novo; com mais de um ano, escolha do ano no topo; cada ano
+// mostra os números e as pesagens dele. Versão anterior: 2.3.0.
 //
 // v2.3.0 (24/12/2026, sessão 20261224-2235-virada-ciclo, demanda e32bdcaf; FICHA_ROTINA_FAZENDA_E_CICLO_RAIZ v1.0.0, Parte A, de acordo do
 // Nicola 24/12 22:32) — ciclo "A fechar": o Resumo mostra o que falta para o ano fechar sozinho (resultado.pendencias, da
@@ -18,13 +22,11 @@
 // 24/12 16:29) — o Controle leiteiro vira programa com ciclo do ano: tela própria (Resumo, Grupos, Pesagens), média por grupo (produção,
 // dias de leite, partos), mês a mês, quem mudou de grupo e quem está abaixo do esperado; "Lançar pesagem" dentro do app, por brinco;
 // e os 4 cards da Pecuária no Hoje. Litros do ano são estimados entre as pesagens. Versão anterior: 1.0.1.
-//
-// v1.0.1 (24/12/2026, mesma sessão e demanda) — título da ação de mandar o link dentro do limite de 24 letras (D6). Versão anterior: 1.0.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.0.1 … v1.0.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.3.0';
+export const VERSAO = '2.4.0';
 
 import * as api from './cofre-api.js';
 
@@ -156,6 +158,10 @@ export async function montarCardLeite(a) {
 export async function abrirPesagem(a, data) {
     try { await abrirRelatorio(a, await ler(a.id, data)); } catch (e) { erroDe(e); }
 }
+const dia10 = (x) => String(x || '').slice(0, 10);
+/** Pesagens até o fim do ciclo aberto na tela (a comparação com a pesagem anterior atravessa o ano). */
+const pesagensAte = (r, C) => pesagensDe(r).filter(p => !C?.fim_previsto || p.t <= dia10(C.fim_previsto));
+const noCiclo = (x, C) => !C || (dia10(x.data) >= dia10(C.inicio) && dia10(x.data) <= dia10(C.fim_previsto || '9999-12-31'));
 /** Abre a tela do programa do lote; sem o programa ligado, abre a lista da última pesagem. */
 export async function abrirProducaoDoLote(a) {
     const { data } = await api.dbAuth.from('ativo_programas').select('id').eq('ativo_id', a.id).eq('programa_codigo', 'controle_leiteiro').eq('situacao', 'ativo').limit(1);
@@ -169,12 +175,12 @@ export async function abrirPrograma(o) {
     let r;
     try { r = await ler(o.ativo.id); } catch (e) { erroDe(e); return; }
     if (!r?.pode_ver) { o.verLista?.(); return; }
-    prog = { aba: abaPedida(), lente: 'prod', aberto: null, metrica: 'media', ...o, a: o.ativo, r, P: pesagensDe(r) };
+    prog = { aba: abaPedida(), lente: 'prod', aberto: null, metrica: 'media', ...o, a: o.ativo, r, P: pesagensAte(r, o.d.ciclo) };
     pintarPrograma();
 }
 async function reabrirPrograma(releia) {
     if (!prog) return;
-    if (releia) { try { prog.r = await ler(prog.a.id); prog.P = pesagensDe(prog.r); } catch (e) { erroDe(e); } }
+    if (releia) { try { prog.r = await ler(prog.a.id); prog.P = pesagensAte(prog.r, prog.d.ciclo); } catch (e) { erroDe(e); } }
     pintarPrograma();
 }
 function pintarPrograma() {
@@ -186,13 +192,14 @@ function pintarPrograma() {
 }
 function desenharPrograma() {
     const el = document.getElementById('ltp-corpo'); if (!el) return;
-    const abas = seg('data-ltp-aba', [['resumo', 'Resumo'], ['grupos', 'Grupos'], ['pesagens', 'Pesagens']], prog.aba);
+    const Cs = prog.d.ciclos || [], anos = Cs.length > 1 ? `<div class="rz-chips" style="margin:0 0 4px">${Cs.map(c => `<button type="button" class="rz-chip ${c.id === prog.d.ciclo?.id ? 'rz-on' : ''}" data-ltp-ciclo="${esc(c.id)}">${esc(c.nome)}</button>`).join('')}</div>` : '';
+    const abas = anos + seg('data-ltp-aba', [['resumo', 'Resumo'], ['grupos', 'Grupos'], ['pesagens', 'Pesagens']], prog.aba);
     el.innerHTML = abas + (prog.aba === 'grupos' ? abaGrupos() : prog.aba === 'pesagens' ? abaPesagens() : abaResumo());
     ligarPrograma(el);
 }
 const semPesagem = () => `<div class="rz-card"><p class="rz-desc" style="margin:0">Nenhuma pesagem ainda. ${prog.r.em_leite ? vacas(prog.r.em_leite) + ' com leite neste lote.' : ''}</p></div>`;
 function abaResumo() {
-    const { d, r, P } = prog, C = d.ciclo, u = r.datas[r.datas.length - 1], ano = String(C?.inicio || diaISO()).slice(0, 4);
+    const { d, r, P } = prog, C = d.ciclo, doAno = r.datas.filter(x => noCiclo(x, C)), u = doAno[doAno.length - 1], ano = String(C?.inicio || diaISO()).slice(0, 4);
     const est = estimadoNoAno(r, ano), ult = est?.meses[est.meses.length - 1], custo = Number(d.custo?.realizado || 0) + Number(d.custo?.a_pagar || 0);
     const situ = C ? (C.situacao === 'fechado' ? ['neu', 'Fechado'] : C.situacao === 'a_fechar' ? ['warn', 'A fechar'] : ['ok', 'Em andamento']) : null;
     const st = situ ? (g('renderStatus') ? g('renderStatus')(situ[0], situ[1]) : esc(situ[1])) : '';
@@ -202,7 +209,7 @@ function abaResumo() {
             <div class="rz-kpi"><small>Medido${u ? ' em ' + dm(u.data) : ' no dia'}</small><b>${u ? nf(u.litros, 0) + ' L' : '–'}</b></div>
             <div class="rz-kpi"><small>${ult ? Maiu(nomeMes(ult.mes)) : 'Mês'}, estimado</small><b>${ult ? litrosCurto(ult.litros) : '–'}</b></div>
             <div class="rz-kpi"><small>${ano}, estimado</small><b>${est ? litrosCurto(est.litros) : '–'}</b></div></div>
-            ${C?.situacao === 'a_fechar' && C.resultado?.pendencias?.length ? `<p class="rz-desc" style="margin:0 0 6px"><b>Para fechar o ano:</b><br>${C.resultado.pendencias.map(esc).join('<br>')}</p>` : ''}${parc}<p class="rz-desc" style="margin:0">${est ? `Ano: soma de ${nomeMes(est.de)} a ${nomeMes(est.ate)}. ` : ''}Custo por litro: ${est && custo ? 'R$ ' + nf(custo / est.litros, 2) : 'aparece quando houver despesa neste ciclo'}.</p></div>
+            ${C?.situacao === 'a_fechar' && C.resultado?.pendencias?.length ? `<p class="rz-desc" style="margin:0 0 6px"><b>Falta para fechar o ano:</b><br>${C.resultado.pendencias.map(esc).join('<br>')}</p>` : ''}${C?.situacao === 'a_fechar' ? `<p class="rz-desc" style="margin:0 0 6px">Fecha em ${fechaEm(C)} ou na primeira pesagem do ano novo.</p>` : ''}${C?.situacao === 'fechado' && C.resultado?.pendencias?.length ? `<p class="rz-desc" style="margin:0 0 6px"><b>Fechou com pendência:</b><br>${C.resultado.pendencias.map(esc).join('<br>')}</p>` : ''}${parc}<p class="rz-desc" style="margin:0">${est ? `Ano: soma de ${nomeMes(est.de)} a ${nomeMes(est.ate)}. ` : ''}Custo por litro: ${est && custo ? 'R$ ' + nf(custo / est.litros, 2) : 'aparece quando houver despesa neste ciclo'}.</p></div>
         ${P.length ? `<div class="rz-card"><div class="rz-card-h"><h3>Litros por vaca</h3><span class="rz-sub">média de cada pesagem</span></div>${barrasMedia(P)}</div>` : semPesagem()}
         ${est ? `<div class="rz-card"><div class="rz-card-h"><h3>Leite por mês, estimado</h3></div>${tab(['Mês', 'Por dia', 'No mês'], [...est.meses].reverse().map(x => `<tr><td>${Maiu(nomeMes(x.mes))}${x.dias < 28 ? ` <small>${x.dias} dias</small>` : ''}</td><td>${nf(x.litros / x.dias, 0)} L</td><td><b>${nf(x.litros, 0)} L</b></td></tr>`))}
             <p class="rz-desc" style="margin:8px 0 0">Média por vaca × vacas com leite × dias do mês. Entre duas pesagens, a média caminha de uma para a outra. Pesagem com menos de 80% das vacas não entra.</p></div>` : ''}
@@ -234,9 +241,12 @@ function abaGrupos() {
             ${tabelaAbaixo(prog.todosB ? b : b.slice(0, 8))}${b.length > 8 && !prog.todosB ? '<button type="button" class="rz-btn rz-btn-3 rz-wide" data-ltp-mais="todosB">Ver todas</button>' : ''}</div>` : ''}`;
 }
 const tabelaAbaixo = (L) => tab(['Brinco', 'Litros', 'Média', 'Dias'], L.map(x => `<tr><td>${brinco(x)}</td><td>${nf(x.l)}</td><td>${nf(x.m)}</td><td>${x.d}</td></tr>`));
+const fechaEm = (C) => { const x = new Date(dia10(C.fim_previsto) + 'T12:00:00'); x.setDate(x.getDate() + 5); return dataBR(isoLocal(x)); };
 function abaPesagens() {
-    const { r } = prog, D = [...r.datas].reverse();
-    return (D.length ? `<div class="rz-card rz-list">${D.map((x, i) => linhaPesagem({ ...x, parcial: ehParcial(r, x) }, D[i + 1])).join('')}</div>` : semPesagem()) + acesso(r);
+    const { r, d } = prog, D = [...r.datas].reverse(), C = d.ciclo, primeiro = !(d.ciclos || []).some(c => c.inicio < C?.inicio);
+    const lista = (tit, f) => { const L = D.map((x, i) => [x, D[i + 1]]).filter(([x]) => f(x)); return !L.length ? '' : `<div class="rz-card"><div class="rz-card-h"><h3>${esc(tit)}</h3><span class="rz-sub">${L.length} ${L.length === 1 ? 'pesagem' : 'pesagens'}</span></div><div class="rz-list">${L.map(([x, ant]) => linhaPesagem({ ...x, parcial: ehParcial(r, x) }, ant)).join('')}</div></div>`; };
+    return (lista(C?.nome || 'Pesagens', x => noCiclo(x, C)) || `<div class="rz-card"><p class="rz-desc" style="margin:0">Nenhuma pesagem em ${esc(C?.nome || 'produção')}.</p></div>`)
+        + (C && primeiro ? lista('Antes de ' + dia10(C.inicio).slice(0, 4), x => dia10(x.data) < dia10(C.inicio)) : '') + acesso(r);
 }
 /** Linha de uma pesagem (também usada na ficha do item Pesagem do leite). */
 export function linhaPesagem(x, ant, attr = `data-ltp-data="${esc(x.data)}"`) {
@@ -255,6 +265,7 @@ function ligarPrograma(el) {
     toque('[data-ltp-grupo]', x => { const i = Number(x.dataset.ltpGrupo); prog.aberto = prog.aberto === i ? null : i; desenharPrograma(); });
     toque('[data-ltp-todosg]', x => { prog.todosG = Number(x.dataset.ltpTodosg); desenharPrograma(); });
     toque('[data-ltp-mais]', x => { prog[x.dataset.ltpMais] = true; desenharPrograma(); });
+    toque('[data-ltp-ciclo]', async x => { if (x.dataset.ltpCiclo !== prog.d.ciclo?.id) (await import('./cofre-controles.js')).abrirExecucao(prog.d.programa.id, x.dataset.ltpCiclo); });
     toque('[data-ltp-item]', x => prog.abrirItem?.(x.dataset.ltpItem));
     toque('[data-ltp-lista]', () => prog.verLista());
     toque('[data-ltp-data]', async x => abrirRelatorio(prog.a, await ler(prog.a.id, x.dataset.ltpData).catch(() => null), { voltar: () => reabrirPrograma(false) }));
