@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-25T01:35:12",
+  "gerado_em": "2026-12-25T01:55:33",
   "arquivos": {
-    "index.html": "1.499.84",
+    "index.html": "1.499.85",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.124.0",
@@ -13,7 +13,7 @@
     "js/imoveis.js": "1.12.0",
     "js/cofre-api.js": "1.60.0",
     "js/cofre-app.js": "1.53.0",
-    "js/cofre-ativos.js": "1.191.0",
+    "js/cofre-ativos.js": "1.192.0",
     "js/cofre-controles.js": "1.109.0",
     "js/cofre-documentos.js": "2.49.0",
     "js/cofre-imagem.js": "1.2.0",
@@ -90,7 +90,7 @@
     "js/investimentos-rv-dia.js": "1.4.1",
     "js/hoje-favoritos.js": "1.3.0",
     "js/hoje-familia.js": "1.1.0",
-    "js/hoje-leve.js": "1.3.0",
+    "js/hoje-leve.js": "1.4.0",
     "js/manutencao-ia.js": "1.2.0",
     "js/nota-raiz.js": "1.1.0",
     "js/veiculo-km.js": "1.0.0",
@@ -112,7 +112,7 @@
   },
   "detalhes": {
     "index.html": {
-      "linhas": 15232,
+      "linhas": 15231,
       "funcoes": 81
     },
     "sw.js": {
@@ -156,8 +156,8 @@
       "funcoes": 13
     },
     "js/cofre-ativos.js": {
-      "linhas": 5754,
-      "funcoes": 231
+      "linhas": 5773,
+      "funcoes": 232
     },
     "js/cofre-controles.js": {
       "linhas": 4426,
@@ -464,8 +464,8 @@
       "funcoes": 13
     },
     "js/hoje-leve.js": {
-      "linhas": 196,
-      "funcoes": 7
+      "linhas": 219,
+      "funcoes": 9
     },
     "js/manutencao-ia.js": {
       "linhas": 240,

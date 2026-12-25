@@ -1,8 +1,12 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/hoje-leve.js
-// VERSÃO: Beta v1.3.0 (24/12/2026 — Entradas e saídas vira favorito)
+// VERSÃO: Beta v1.4.0 (24/12/2026 — Próximos eventos pela lista da Agenda)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v1.4.0) (24/12/2026, sessão 20261224-2300-eventos-rebanho, demanda e32bdcaf; de acordo do Nicola 24/12 22:51) — "Próximos eventos" lê a
+//   mesma lista da Agenda e do robô (fn_agenda_linhas: viagem só reservada, cartão numa linha) mais os animais perto da data
+//   (fn_membros_agenda), que na Agenda viram alerta. Junta só o repetido do mesmo dia: animais do mesmo lote e "Atualizar valor".
+//   Versão anterior: 1.3.0
 // NOVIDADES (Beta v1.3.0) (24/12/2026, sessão 20261224-2225-hoje-pecuaria, demanda e32bdcaf; pedido do Nicola 24/12 22:23 com prints) — "Entradas e saídas" sai dos cards fixos da
 //   Visão geral e vira opção de favorito (Raio-X, resultados.js 2.52.0); sem nenhum movimento no ano nem no anterior, não aparece.
 //   Contagens no singular quando é um. Versão anterior: 1.2.1
@@ -25,7 +29,7 @@
 //   Próximos 30 dias vem do fluxo de caixa, que não separa por ramo, e mostra o total com a etiqueta "todo o patrimônio".
 //   Quem desenha a página é js/resultados.js, que passa as peças de desenho comuns (kit) para não duplicar regra.
 // -----------------------------------------------------------------
-export const VERSAO = '1.3.0';
+export const VERSAO = '1.4.0';
 
 const hojeIso = (d = 0) => { const h = new Date(); h.setDate(h.getDate() + d); return h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0'); };
 const umDe = r => (Array.isArray(r?.data) ? r.data[0] : r?.data) || null;
@@ -43,7 +47,7 @@ export async function lerVisaoLeve({ cliente, ano, ramos }) {
         porRamo('fn_resumo_resultados', { p_cliente_id: cliente, p_uso: null, p_ano: ano }),
         porRamo('fn_resumo_resultados', { p_cliente_id: cliente, p_uso: null, p_ano: ano - 1 }),
         porRamo('fn_resultado_mensal', { p_cliente_id: cliente, p_ano: ano, p_nivel: 'carteira', p_id: null, p_uso: null }),
-        porRamo('fn_agenda_periodo_v2', { p_cliente_id: cliente, p_de: hojeIso(), p_ate: hojeIso(30), p_ativos: null, p_pessoa_id: null }),
+        porRamo('fn_agenda_linhas', { p_cliente_id: cliente, p_de: hojeIso(), p_ate: hojeIso(30), p_ativos: null, p_pessoa_id: null }),
         ativosQ,
         seguro(dbAuth.rpc('fn_contas_fluxo_caixa', { p_cliente_id: cliente, p_de: hojeIso(), p_ate: hojeIso(30), p_conta_id: null, p_pessoa_id: null, p_canal: 'app' })),
     ]);
@@ -54,14 +58,16 @@ export async function lerVisaoLeve({ cliente, ano, ramos }) {
     const ehGrupo = a => a.tipo_detalhe?.codigo === 'familia'; // v1.2.1 — agrupamento, não é vida
     const doRecorte = ramos && ramos.length ? ativos.filter(a => ramos.includes(ramoDe(a))) : ativos;
     const ids = doRecorte.map(a => a.id);
-    const contagem = await lerContagens(cliente, ramos && ramos.length ? ids : null);
+    const comRebanho = doRecorte.some(a => a.tipo_ativo === 'pecuaria');
+    const [contagem, rebanho] = await Promise.all([lerContagens(cliente, ramos && ramos.length ? ids : null),
+        comRebanho ? seguro(dbAuth.rpc('fn_membros_agenda', { p_cliente_id: cliente, p_dias: 30 })) : null]); // v1.4.0
     const soma = (rs, k) => rs.reduce((t, r) => t + num(umDe(r)?.[k]), 0);
     const meses = Array.from({ length: 12 }, (_, i) => mensal.reduce((t, r) => t + num(((r.data || []).find(m => Number(m.mes) === i + 1) || {}).resultado), 0));
     const qtdPorRamo = {}, valorPorRamo = {}, vidasPorRamo = {};
     ativos.filter(a => !ehGrupo(a)).forEach(a => { const k = ramoDe(a); qtdPorRamo[k] = (qtdPorRamo[k] || 0) + 1;
         if (ehVida(a)) vidasPorRamo[k] = (vidasPorRamo[k] || 0) + 1; else valorPorRamo[k] = (valorPorRamo[k] || 0) + num(a.valor_referencia); });
-    const eventos = agenda.flatMap(r => r.error ? [] : (r.data || [])).filter(e => e.tipo !== 'feriado')
-        .sort((a, b) => String(a.data).localeCompare(String(b.data)));
+    const eventos = juntarRepetidos([...agenda.flatMap(r => r.error ? [] : (r.data || [])).filter(e => e.tipo !== 'feriado' && e.tipo !== 'membro'),
+        ...animaisPrevistos(rebanho, new Set(ids))]).sort((a, b) => String(a.data).localeCompare(String(b.data)));
     const ramoPorAtivo = Object.fromEntries(ativos.map(a => [a.id, ramoDe(a)]));
     eventos.forEach(e => { if (e.ativo_id) e.ramo = ramoPorAtivo[e.ativo_id]; }); // v1.1.0 — ponto do ramo no evento
     const fluxo = !fluxoR.error && fluxoR.data?.ok !== false ? (fluxoR.data?.dados?.a_vencer || null) : null;
@@ -74,6 +80,23 @@ export async function lerVisaoLeve({ cliente, ano, ramos }) {
         saidasAnt: ant.some(r => umDe(r)) ? soma(ant, 'saidas_ano') : null,
         meses, qtdPorRamo, valorPorRamo, vidasPorRamo, eventos, fluxo, contagem,
     };
+}
+
+// v1.4.0 — datas previstas dos animais, de hoje a 30 dias (inclui as que já estão no prazo de aviso)
+function animaisPrevistos(r, ids) {
+    return (Array.isArray(r?.data) ? r.data : []).filter(m => m.data >= hojeIso() && m.data <= hojeIso(30) && ids.has(m.ativo_id))
+        .map(m => ({ data: m.data, tipo: 'membro', titulo: `${m.rotulo} · ${m.identificador}`, sub: m.ativo_nome, ativo_id: m.ativo_id, rotulo: m.rotulo }));
+}
+// v1.4.0 — uma linha para o que é igual no mesmo dia; viagem, cartão e o resto seguem um a um
+export function juntarRepetidos(L) {
+    const mapa = new Map(), out = [];
+    L.forEach(e => {
+        const k = e.tipo === 'membro' ? `m|${e.data}|${e.rotulo}|${e.ativo_id}` : e.titulo === 'Atualizar valor' ? `v|${e.data}` : null;
+        if (!k) { out.push(e); return; }
+        const g = mapa.get(k);
+        if (g) g.n++; else { const n = { ...e, n: 1 }; mapa.set(k, n); out.push(n); }
+    });
+    return out.map(e => !(e.n > 1) ? e : e.tipo === 'membro' ? { ...e, titulo: `${e.rotulo} · ${e.n} ${e.rotulo === 'Secar' ? 'vacas' : 'animais'}` } : { ...e, titulo: `Atualizar valor · ${e.n} aplicações`, ativo_id: null });
 }
 
 // Contratos ativos, usos sem contrato, itens de controle ativos e documentos (os documentos só em todo o patrimônio).
@@ -187,7 +210,7 @@ function cardContratos(d, kit) {
     if (!contratos && !num(c.controles) && !num(c.documentos) && !d.eventos.length) return '';
     const pe = [contratos ? `${contratos} ${contratos === 1 ? 'contrato ou uso' : 'contratos e usos'}` : '', num(c.controles) ? `${c.controles} ${num(c.controles) === 1 ? 'controle' : 'controles'}` : '', c.documentos ? `${c.documentos} ${num(c.documentos) === 1 ? 'documento' : 'documentos'}` : ''].filter(Boolean).join(' · ');
     const cor = e => e.ramo ? `var(--ramo-cor-${e.ramo}, var(--sage))` : 'var(--sage)';
-    const evs = d.eventos.slice(0, 3).map(e => `<div class="rz-hl-ev"><span class="rz-hl-dia">${esc(diaMes(e.data))}</span><i class="rz-hl-pt" style="background:${cor(e)}"></i><span>${esc(e.titulo)}${e.sub ? `<small>${esc(e.sub)}</small>` : ''}</span></div>`).join('');
+    const evs = d.eventos.slice(0, 3).map(e => `<div class="rz-hl-ev"><span class="rz-hl-dia">${esc(diaMes(e.data))}</span><i class="rz-hl-pt" style="background:${cor(e)}"></i><span>${esc(e.titulo_curto && !(e.n > 1) ? e.titulo_curto : e.titulo)}${e.sub ? `<small>${esc(e.sub)}</small>` : ''}</span></div>`).join('');
     return `<div class="rz-card rz-hl-card">
         <div class="rz-hl-h"><h3 class="rz-plain-title">Próximos eventos</h3><span>${d.eventos.length ? `${d.eventos.length} em 30 dias` : 'nada em 30 dias'}</span></div>
         ${evs}

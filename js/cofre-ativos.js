@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.191.0 · 24/12/2026
+// Versão: 1.192.0 · 24/12/2026
+//
+// v1.192.0 (24/12/2026, sessão 20261224-2300-eventos-rebanho, demanda e32bdcaf; de acordo do Nicola 24/12 22:51) — Patrimônio mostra a quantidade de animais, como a
+// Família mostra as vidas: na seção do ramo, na fazenda, no lote e no card do topo; quando houver valor, os dois aparecem e o do lote entra na soma. A contagem de
+// ativos e a cota do plano não mudam. Versão anterior: 1.191.0.
 //
 // v1.191.0 (24/12/2026, sessão 20261224-1935-vinculo-funcionario, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.3.0, de acordo do Nicola
 // 24/12 19:31) — card "Funcionários" na ficha da fazenda, com quem tem o
@@ -20,18 +24,11 @@
 // pela classe do uso: Disponível, Guardado, Em venda, Em obra e Em construção não ocupam (Patrimônio e anel da ficha); (2) no celular,
 // toda linha do Patrimônio tem duas linhas: o alerta curto vai para a direita, embaixo do valor; (3) item com aviso desligado e evento
 // que já passou não contam como vencidos na lista (celular e computador). Versão anterior: 1.188.0
-//
-// v1.188.0 (23/12/2026, sessão 20261223-2100-e5d-patrimonio, demanda e1736e90; DE_PARA_TELAS_RAIZ v1.5.0 aprovado pelo Nicola 22/12
-// 20:33, etapa E5d, execução 23/12 20:42) — PATRIMÔNIO no visual novo, no celular (computador sem mudança): (1) card no topo com o valor,
-// a contagem, a barra por ramo e os filtros; (2) a lista num card só, com uma seção por ramo; (3) empreendimento numa linha que abre e
-// fecha: total de ativos, % de ocupação com a barra (Imóveis) e valor somado; (4) Família em lista: o núcleo e as pessoas recuadas, com
-// iniciais e idade; (5) placa na cor do ramo, bem livre em vinho; situação e locatário numa linha, valor e aluguel à direita.
-// Carteira com mais de 20 bens abre com os grupos fechados. Filtros novos: Vidas, Alugados, Livres e Sem valor. Versão anterior: 1.187.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.187.0 … v1.187.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.188.0 … v1.188.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.191.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.192.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -1061,6 +1058,7 @@ export function renderAtivosLista(filtroTipo = '', filtroTexto = '') {
             + (aberto ? `<div class="rz-card rz-list">${e.itens.slice(0, lim).map(linhaDe).join('')}${e.itens.length > lim ? `<button type="button" class="rz-ver-mais" onclick="window.__rzVerTodosEmp && window.__rzVerTodosEmp('${kq}')">Ver os outros ${e.itens.length - lim}</button>` : ''}</div>` : '');
     }).join('');
     const visualNovo = patNovo() && comCards; // v1.188.0 (E5d)
+    garantirAnimais(); // v1.192.0
     if (visualNovo) container.innerHTML = lista.length ? listaPatHtml(blocos, porEmp, compacto, !!(termo || chipAtivoAtual > 0 || filtroStatus || filtroAlerta)) + cardConvite : '';
     else container.innerHTML = blocos.map(bl => (bl.ramo ? cardRamo(bl.ramo, bl.itens) + (ramosRecolhidos.has(bl.ramo.replace(/[^a-z_]/g, '')) ? '' : listaHtml(bl.itens, bl.ramo)) : listaHtml(bl.itens, ''))).join('') + (soArquivados ? '' : cardConvite);
 
@@ -1335,6 +1333,25 @@ function ehVidaPessoa(a) {
     const cod = tipoDoCatalogo(a.tipo_detalhe_id)?.codigo;
     return cod ? cod !== 'familia' : !(estado.ativos || []).some(f => f.ativo_principal_id === a.id);
 }
+// v1.192.0 — animais por lote (indivíduos que não saíram), lidos uma vez por minuto; a lista se redesenha quando chegam
+let animaisLote = { cliente: null, em: 0, n: new Map(), lendo: false };
+function garantirAnimais() {
+    const lotes = (estado.ativos || []).filter(a => a.tipo_ativo === 'pecuaria' && (a.status || 'ativo') === 'ativo'), cli = estado.clienteId;
+    if (animaisLote.cliente !== cli) animaisLote = { cliente: cli, em: 0, n: new Map(), lendo: false };
+    if (!lotes.length || !cli || animaisLote.lendo || Date.now() - animaisLote.em < 60000) return;
+    const eu = animaisLote; eu.lendo = true;
+    Promise.all(lotes.map(l => api.dbAuth.from('ativo_membros').select('id', { count: 'exact', head: true }).eq('ativo_id', l.id).eq('modo', 'individuo').neq('situacao', 'saiu')
+        .then(r => (r.error ? null : [l.id, r.count || 0]), () => null))).then(L => {
+        eu.lendo = false; eu.em = Date.now();
+        const novo = new Map(L.filter(Boolean)), mudou = [...novo].some(([k, v]) => eu.n.get(k) !== v);
+        eu.n = novo;
+        if (mudou && animaisLote === eu) redesenharComFiltros();
+    });
+}
+const animaisDe = (lista) => (lista || []).reduce((t, a) => t + (animaisLote.n.get(a.id) || 0) + (a.ativo_principal_id ? 0 : filhosDe(a).reduce((s, f) => s + (animaisLote.n.get(f.id) || 0), 0)), 0);
+// valor do bem com o dos lotes de animais dentro dele: a terra e o rebanho são patrimônios distintos, então somam
+const valorComRebanho = (a) => Number(a.valor_referencia || 0) + (a.ativo_principal_id ? 0 : filhosDe(a).reduce((s, f) => s + (f.tipo_ativo === 'pecuaria' ? Number(f.valor_referencia || 0) : 0), 0));
+const animaisTxt = (n) => `${Number(n).toLocaleString('pt-BR')} ${n === 1 ? 'animal' : 'animais'}`;
 function contarItens(lista) {
     let ativos = 0, vidas = 0;
     const filhos = (estado.ativos || []).filter(f => f.ativo_principal_id && (f.status || 'ativo') !== 'arquivado');
@@ -1760,6 +1777,8 @@ function linhaPat(a, { filhos = null, aberto = false, chave = '' } = {}) {
         sub = [{ h: st }, alug ? (con.locatario || 'locatário não informado') : (d.modelo || (tipo?.nome || '').toLowerCase()), !resumo && id && !String(a.nome_exibicao).includes(id) ? id : ''];
         const v = a.valor_referencia;
         dir = v != null ? `<span title="${escapeHtml(Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))}">${escapeHtml(valorCompactoLinha(v))}</span>` : `<i class="rz-pat-sv">${inv ? 'sem saldo' : 'sem valor'}</i>`;
+        const nAn = ramo === 'pecuaria' ? animaisDe([a]) : 0; // v1.192.0 — sem valor, a quantidade no lugar; com valor, os dois
+        if (nAn && v == null) dir = animaisTxt(nAn); else if (nAn) dir2 = animaisTxt(nAn);
         if (alug && con.valor != null) dir2 = `${Number(con.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}/mês`;
         if (filhos) { const info = rzRamoInfo(a.ramo); sub.push(`${filhos.length} ${(filhos.length === 1 ? info?.nome_subativo_singular : info?.nome_subativo_plural)?.toLowerCase() || (filhos.length === 1 ? 'subativo' : 'subativos')}`); }
     }
@@ -1791,8 +1810,8 @@ function listaPatHtml(blocos, porEmp, compacto, filtrando) {
     };
     return `<div class="rz-card rz-pat">` + blocos.map(({ ramo, itens }) => {
         const info = rzRamoInfo(ramo) || { nome: ramo }, cod = ramo.replace(/[^a-z_]/g, ''), fechado = ramosRecolhidos.has(cod);
-        const c = contarItens(itens), valor = itens.reduce((t, x) => t + Number(x.valor_referencia || 0), 0), soVidas = info.soma_valor === false;
-        const topo = `<div class="rz-pat-sec" id="rz-ramo-faixa-${cod}" style="--c:${corDoRamo(ramo)}" role="button" tabindex="0" aria-expanded="${!fechado}" onclick="window.__rzAlternarRamo && window.__rzAlternarRamo('${cod}')"><i></i><h3>${escapeHtml(info.nome)} <span>· ${soVidas ? `${c.vidas} ${c.vidas === 1 ? 'vida' : 'vidas'}` : c.total}</span></h3>${!soVidas && valor ? `<b>${escapeHtml(compacto(valor))}</b>` : ''}<svg data-lucide="${fechado ? 'chevron-down' : 'chevron-up'}"></svg></div>`;
+        const nAn = animaisDe(itens), c = contarItens(itens), valor = itens.reduce((t, x) => t + valorComRebanho(x), 0), soVidas = info.soma_valor === false;
+        const topo = `<div class="rz-pat-sec" id="rz-ramo-faixa-${cod}" style="--c:${corDoRamo(ramo)}" role="button" tabindex="0" aria-expanded="${!fechado}" onclick="window.__rzAlternarRamo && window.__rzAlternarRamo('${cod}')"><i></i><h3>${escapeHtml(info.nome)} <span>· ${soVidas ? `${c.vidas} ${c.vidas === 1 ? 'vida' : 'vidas'}` : nAn ? animaisTxt(nAn) : c.total}</span></h3>${!soVidas && valor ? `<b>${escapeHtml(compacto(valor))}</b>` : ''}<svg data-lucide="${fechado ? 'chevron-down' : 'chevron-up'}"></svg></div>`;
         if (fechado) return topo;
         let grupos = porEmp(itens);
         if (ramo !== 'imoveis') { // fora de Imóveis, empreendimento com um bem só não vira grupo
@@ -1821,12 +1840,12 @@ function montarTopoPat(ligado, compacto) {
         linha.before(topo); topo.innerHTML = '<div></div>'; topo.appendChild(linha);
     }
     const base = ativosDoRamo(), c = contarItens(base), r = ramoDaLente(), porRamo = {};
-    base.forEach(a => { if (a.tipo_ativo !== 'vida') { const k = ramoDoAtivoLista(a) || 'outros'; porRamo[k] = (porRamo[k] || 0) + Number(a.valor_referencia || 0); } });
+    base.forEach(a => { if (a.tipo_ativo !== 'vida') { const k = ramoDoAtivoLista(a) || 'outros'; porRamo[k] = (porRamo[k] || 0) + valorComRebanho(a); } });
     const ordem = typeof RZ_RAMOS !== 'undefined' ? RZ_RAMOS.map(x => x.codigo) : [];
     const total = Object.values(porRamo).reduce((t, v) => t + v, 0);
     const partes = Object.entries(porRamo).filter(([, v]) => v > 0).sort((x, y) => (ordem.indexOf(x[0]) + 1 || 99) - (ordem.indexOf(y[0]) + 1 || 99));
     const nomeR = (k) => rzRamoInfo(k)?.nome || k, pct = (v) => { const p = v / total * 100; return p < 1 ? '<1' : Math.round(p); };
-    const qtd = [c.ativos && `${c.ativos} ${c.ativos === 1 ? 'ativo' : 'ativos'}`, c.vidas && `${c.vidas} ${c.vidas === 1 ? 'vida' : 'vidas'}`].filter(Boolean).join(' · ');
+    const nAn = animaisDe(base), qtd = [c.ativos && `${c.ativos} ${c.ativos === 1 ? 'ativo' : 'ativos'}`, c.vidas && `${c.vidas} ${c.vidas === 1 ? 'vida' : 'vidas'}`, nAn && animaisTxt(nAn)].filter(Boolean).join(' · ');
     const soImoveis = base.length && base.every(ehImoveisPat), oc = soImoveis ? ocupacaoPat(base) : null;
     topo.firstElementChild.innerHTML = `<div class="rz-card-h"><h3>${escapeHtml(r === 'tudo' ? (ramosDaLenteApp() ? ramosDaLenteApp().map(nomeR).join(' + ') : 'Todo o patrimônio') : nomeR(r))}</h3><span class="rz-sub">${escapeHtml(qtd)}</span></div>
         ${total ? `<div class="rz-res-num"><b>${escapeHtml(compacto(total))}</b>${oc ? `<span class="rz-pat-oc">${oc.oc} ${oc.oc === 1 ? 'ocupado' : 'ocupados'} · ${oc.pct}%</span>` : ''}</div>
