@@ -1,6 +1,10 @@
 // ============================================================================
 // pecuaria-leite.js — Raiz Patrimônio · Pecuária · Leite (programa, grupos de produção, lançar pesagem e cards)
-// Versão: 2.2.0 · 24/12/2026
+// Versão: 2.3.0 · 24/12/2026
+//
+// v2.3.0 (24/12/2026, sessão 20261224-2235-virada-ciclo, demanda e32bdcaf; FICHA_ROTINA_FAZENDA_E_CICLO_RAIZ v1.0.0, Parte A, de acordo do
+// Nicola 24/12 22:32) — ciclo "A fechar": o Resumo mostra o que falta para o ano fechar sozinho (resultado.pendencias, da
+// fn_ciclo_anual_virar). Versão anterior: 2.2.0.
 //
 // v2.2.0 (24/12/2026, sessão 20261224-1935-vinculo-funcionario, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.3.0, de acordo do Nicola
 // 24/12 19:31) — "Quem lança a pesagem" passa a ser o vínculo de Funcionário
@@ -16,13 +20,11 @@
 // e os 4 cards da Pecuária no Hoje. Litros do ano são estimados entre as pesagens. Versão anterior: 1.0.1.
 //
 // v1.0.1 (24/12/2026, mesma sessão e demanda) — título da ação de mandar o link dentro do limite de 24 letras (D6). Versão anterior: 1.0.0.
-//
-// v1.0.0 (24/12/2026, sessão 20261224-1426-pesagem-leite, demanda 8ffbac6a; PROPOSTA_PESAGEM_LEITE_RUYTER_RAIZ v1.4.0, de acordo do
-// Nicola 24/12 14:26) — criação: card "Leite" na ficha do lote, "Vacas por produção" e o acesso do funcionário que lança.
-// Os números vêm da fn_membros_medicoes (rebanho: litros das últimas 8 pesagens, partos e começo das lactações); aqui só se separa em
-// grupos e se desenha. Carregado por cofre-membros.js, cofre-controles.js e resultados.js.
-// ============================================================================
-export const VERSAO = '2.2.0';
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
+export const VERSAO = '2.3.0';
 
 import * as api from './cofre-api.js';
 
@@ -192,7 +194,7 @@ const semPesagem = () => `<div class="rz-card"><p class="rz-desc" style="margin:
 function abaResumo() {
     const { d, r, P } = prog, C = d.ciclo, u = r.datas[r.datas.length - 1], ano = String(C?.inicio || diaISO()).slice(0, 4);
     const est = estimadoNoAno(r, ano), ult = est?.meses[est.meses.length - 1], custo = Number(d.custo?.realizado || 0) + Number(d.custo?.a_pagar || 0);
-    const situ = C ? (C.situacao === 'fechado' ? ['neu', 'Fechado'] : ['ok', 'Em andamento']) : null;
+    const situ = C ? (C.situacao === 'fechado' ? ['neu', 'Fechado'] : C.situacao === 'a_fechar' ? ['warn', 'A fechar'] : ['ok', 'Em andamento']) : null;
     const st = situ ? (g('renderStatus') ? g('renderStatus')(situ[0], situ[1]) : esc(situ[1])) : '';
     const parc = u && ehParcial(r, u) ? `<p class="rz-desc" style="margin:0 0 6px">Última pesagem parcial: ${u.vacas} de ${esperadas(r, u.data)} vacas.</p>` : '';
     return `<div class="rz-card"><div class="rz-card-h"><h3>${esc(C?.nome || 'Produção')}</h3><span>${st}</span></div>
@@ -200,7 +202,7 @@ function abaResumo() {
             <div class="rz-kpi"><small>Medido${u ? ' em ' + dm(u.data) : ' no dia'}</small><b>${u ? nf(u.litros, 0) + ' L' : '–'}</b></div>
             <div class="rz-kpi"><small>${ult ? Maiu(nomeMes(ult.mes)) : 'Mês'}, estimado</small><b>${ult ? litrosCurto(ult.litros) : '–'}</b></div>
             <div class="rz-kpi"><small>${ano}, estimado</small><b>${est ? litrosCurto(est.litros) : '–'}</b></div></div>
-            ${parc}<p class="rz-desc" style="margin:0">${est ? `Ano: soma de ${nomeMes(est.de)} a ${nomeMes(est.ate)}. ` : ''}Custo por litro: ${est && custo ? 'R$ ' + nf(custo / est.litros, 2) : 'aparece quando houver despesa neste ciclo'}.</p></div>
+            ${C?.situacao === 'a_fechar' && C.resultado?.pendencias?.length ? `<p class="rz-desc" style="margin:0 0 6px"><b>Para fechar o ano:</b><br>${C.resultado.pendencias.map(esc).join('<br>')}</p>` : ''}${parc}<p class="rz-desc" style="margin:0">${est ? `Ano: soma de ${nomeMes(est.de)} a ${nomeMes(est.ate)}. ` : ''}Custo por litro: ${est && custo ? 'R$ ' + nf(custo / est.litros, 2) : 'aparece quando houver despesa neste ciclo'}.</p></div>
         ${P.length ? `<div class="rz-card"><div class="rz-card-h"><h3>Litros por vaca</h3><span class="rz-sub">média de cada pesagem</span></div>${barrasMedia(P)}</div>` : semPesagem()}
         ${est ? `<div class="rz-card"><div class="rz-card-h"><h3>Leite por mês, estimado</h3></div>${tab(['Mês', 'Por dia', 'No mês'], [...est.meses].reverse().map(x => `<tr><td>${Maiu(nomeMes(x.mes))}${x.dias < 28 ? ` <small>${x.dias} dias</small>` : ''}</td><td>${nf(x.litros / x.dias, 0)} L</td><td><b>${nf(x.litros, 0)} L</b></td></tr>`))}
             <p class="rz-desc" style="margin:8px 0 0">Média por vaca × vacas com leite × dias do mês. Entre duas pesagens, a média caminha de uma para a outra. Pesagem com menos de 80% das vacas não entra.</p></div>` : ''}
