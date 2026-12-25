@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.192.0 · 24/12/2026
+// Versão: 1.193.0 · 25/12/2026
+//
+// v1.193.0 (25/12/2026, sessão 20261225-0830-valor-rebanho, demanda 12787b01; de acordo do Nicola 25/12 08:17 e 08:21) — Pecuária no Patrimônio
+// igual a Imóveis: quantidade de animais embaixo do nome, valor à direita (a fazenda soma o rebanho). No lote, o card "Valor do bem"
+// abre o valor do rebanho (js/pecuaria-valor.js). Versão anterior: 1.192.0.
 //
 // v1.192.0 (24/12/2026, sessão 20261224-2300-eventos-rebanho, demanda e32bdcaf; de acordo do Nicola 24/12 22:51) — Patrimônio mostra a quantidade de animais, como a
 // Família mostra as vidas: na seção do ramo, na fazenda, no lote e no card do topo; quando houver valor, os dois aparecem e o do lote entra na soma. A contagem de
@@ -18,17 +22,11 @@
 // alguns tipos de uso como aluguéis padrões e temporada. Os demais nem faz sentido abordar este tema") — ocupação só de bem de aluguel
 // (classe do uso Ocupado ou Locado: aluguel, temporada, arrendamento, cowork, locação de bem), sobre os alugados mais os livres para alugar.
 // Sem nenhum, não aparece porcentagem, barra nem anel (Patrimônio e card Usos da ficha). Versão anterior: 1.189.0
-//
-// v1.189.0 (23/12/2026, sessão 20261223-2150-patrimonio-ajuste, demanda e1736e90; teste do Nicola 23/12 21:47: "a ocupação parece estar
-// considerando só o fato de ter uso cadastrado. Nem todos os usos consideram ocupação. Alguns ativos com 3 ou 4 linhas") — (1) ocupação
-// pela classe do uso: Disponível, Guardado, Em venda, Em obra e Em construção não ocupam (Patrimônio e anel da ficha); (2) no celular,
-// toda linha do Patrimônio tem duas linhas: o alerta curto vai para a direita, embaixo do valor; (3) item com aviso desligado e evento
-// que já passou não contam como vencidos na lista (celular e computador). Versão anterior: 1.188.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.188.0 … v1.188.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.189.0 … v1.189.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.192.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.193.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -373,7 +371,7 @@ async function lerBlocoEmpreendimentoValor(prefixo, clienteId) {
 // ---- Compra e valor do bem (série ativo_valores, dem fd3898f7) ----------------------------------------------
 // A compra é um fato único por bem; o valor de mercado é a série. Os dois moram em ativo_valores: a compra entra
 // por fn_ativo_valor_registrar; cada mudança de valor de referência entra pelo gatilho do banco.
-const FONTE_VALOR_ROTULO = { cadastro: 'Cadastro', edicao: 'Edição', revisao: 'Revisão anual', migracao: 'Valor inicial', importacao: 'Importação', ia: 'Raiz IA', aplicacoes: 'Soma das aplicações', fipe: 'Tabela FIPE' }; // v1.181.0 — fipe // v1.171.0 — aplicacoes (conta)
+const FONTE_VALOR_ROTULO = { cadastro: 'Cadastro', edicao: 'Edição', revisao: 'Revisão anual', migracao: 'Valor inicial', importacao: 'Importação', ia: 'Raiz IA', aplicacoes: 'Soma das aplicações', fipe: 'Tabela FIPE', curva: 'Valor do rebanho' }; // v1.181.0 — fipe // v1.171.0 — aplicacoes (conta)
 const fmtMoedaValor = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 function renderizarCamposCompra(prefixo, v = {}) {
@@ -628,6 +626,13 @@ async function montarValorDoBem(a) {
             card.querySelectorAll('[data-vb-modo]').forEach(x => x.classList.toggle('rz-on', x === b));
             desenhar(m);
         }));
+    }
+    if (a.tipo_ativo === 'pecuaria') { // v1.193.0 — ver, simular e atualizar o valor do rebanho
+        card.insertAdjacentHTML('beforeend', '<button type="button" class="rz-btn rz-btn-2 rz-wide" data-valor-rebanho style="margin-top:10px">Valor do rebanho</button>');
+        card.querySelector('[data-valor-rebanho]').addEventListener('click', () => import('./pecuaria-valor.js').then(m => m.abrirValorDoRebanho(a, { aoMudar: (L) => {
+            L.forEach(x => { const at = estado.ativos.find(y => y.id === x.id); if (at) { at.valor_referencia = x.valor; at.valor_revisado_em = x.data; } });
+            redesenharComFiltros(); return montarValorDoBem(a).catch(() => {});
+        } })).catch(e => mostrarToast(e?.message || 'Não consegui abrir o valor do rebanho.', 'erro')));
     }
     card.querySelector('[data-valor-bem-menu]')?.addEventListener('click', () => sheetOuAviso({
         titulo: 'Valor do bem', sub: a.nome_exibicao,
@@ -1775,12 +1780,12 @@ function linhaPat(a, { filhos = null, aberto = false, chave = '' } = {}) {
         const st = inv || (ramo === 'obras' && sit.livre) ? '' : sit.txt ? (livre ? '<em class="rz-pat-livre">livre</em>' : escapeHtml(sit.txt.toLowerCase())) : '';
         const id = identificadorDocumentoAtivo(a);
         sub = [{ h: st }, alug ? (con.locatario || 'locatário não informado') : (d.modelo || (tipo?.nome || '').toLowerCase()), !resumo && id && !String(a.nome_exibicao).includes(id) ? id : ''];
-        const v = a.valor_referencia;
+        const v = filhos && ramo === 'pecuaria' ? valorComRebanho(a) || null : a.valor_referencia;
         dir = v != null ? `<span title="${escapeHtml(Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))}">${escapeHtml(valorCompactoLinha(v))}</span>` : `<i class="rz-pat-sv">${inv ? 'sem saldo' : 'sem valor'}</i>`;
-        const nAn = ramo === 'pecuaria' ? animaisDe([a]) : 0; // v1.192.0 — sem valor, a quantidade no lugar; com valor, os dois
-        if (nAn && v == null) dir = animaisTxt(nAn); else if (nAn) dir2 = animaisTxt(nAn);
         if (alug && con.valor != null) dir2 = `${Number(con.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}/mês`;
         if (filhos) { const info = rzRamoInfo(a.ramo); sub.push(`${filhos.length} ${(filhos.length === 1 ? info?.nome_subativo_singular : info?.nome_subativo_plural)?.toLowerCase() || (filhos.length === 1 ? 'subativo' : 'subativos')}`); }
+        const nAn = ramo === 'pecuaria' ? animaisDe([a]) : 0; // v1.193.0 — a quantidade embaixo do nome, no lugar do tipo
+        if (nAn) sub = [animaisTxt(nAn), filhos ? sub[sub.length - 1] : sub[0]];
     }
     const lente = ramoDaLente(), vig = ramoVigenteLista(a);
     if (lente !== 'tudo' && vig && vig !== lente && ramo === lente) sub.push('hoje em ' + (window.rzNomeRamo ? window.rzNomeRamo(vig) : vig));

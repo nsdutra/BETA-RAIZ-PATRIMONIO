@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-membros.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.3.0 · 24/12/2026
+// Versão: 1.4.0 · 25/12/2026
+//
+// v1.4.0 (25/12/2026, sessão 20261225-0830-valor-rebanho, demanda 12787b01) — ficha do animal mostra o cruzamento junto da raça.
+// Versão anterior: 1.3.0
 //
 // v1.3.0 (24/12/2026, sessão 20261224-1816-vacinas-rebanho, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.1.0, de acordo do Nicola
 // 24/12 18:16) — ficha do bovino mostra as vacinas do animal e a que falta (js/pecuaria-vacinas.js). Versão anterior: 1.2.0
@@ -15,19 +18,11 @@
 //
 // v1.1.0 (24/12/2026, sessão 20261224-1426-pesagem-leite, demanda 8ffbac6a; PROPOSTA_PESAGEM_LEITE_RUYTER_RAIZ v1.4.0, de acordo do
 // Nicola 24/12 14:26) — no lote bovino, carrega o card "Leite" (js/pecuaria-leite.js), acima do Rebanho. Versão anterior: 1.0.0.
-//
-// v1.0.0 (16/10/2026, sessão 20261016-0020-usos-fatia7, demanda 3022603b; FICHA_FATIA7_MEMBROS_RAIZ v1.2.0, de acordo do
-// Nicola 15/10 23:17 e 16/10 00:05, D7-1 a D7-14; PROTOTIPO_MEMBROS_LOTES_RAIZ v1.0.0) — criação (D7-7: módulo próprio).
-// MEMBROS: o que vive dentro de um ativo sem ser ativo. No lote (bovino, suíno, equinos, ovinos e caprinos) é o ANIMAL
-// (espécie, categoria, raça, nascimento ou safra; ciclo próprio de reprodução); na adega é o RÓTULO (garrafas, saldo,
-// janela de consumo). Aqui moram: o card "Rebanho · N" ou "Garrafas · N" no Resumo da ficha do ativo (contagem por
-// categoria e por fase, busca, lista, "+ Cadastrar"), a ficha do membro (dados, ciclo atual com as datas previstas,
-// crias, histórico, lançamentos) e as folhas Cadastrar, Transferir, Registrar saída, Desfazer saída, Entrada/Saída/Ajuste
-// de garrafas, Editar e Abrir ciclo. A regra mora no banco (CAN-02): fn_ativo_membros, fn_membro_detalhe,
-// fn_membro_cadastrar, fn_membro_movimentar, fn_membro_desfazer_saida, fn_membro_editar e fn_membro_ciclo_abrir. O ciclo
-// do animal usa a tela da execução da fatia 6 (cofre-controles.js, abrirExecucao).
-// ============================================================================
-export const VERSAO = '1.3.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
+export const VERSAO = '1.4.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones } from './cofre-ui.js';
@@ -261,7 +256,7 @@ export async function abrirFichaMembro(id, opc = {}) {
         ['Janela de consumo', (m.dados?.janela_de || m.dados?.janela_ate) ? `${m.dados.janela_de || '…'} a ${m.dados.janela_ate || '…'}` : null],
         ['Situação', JANELA[m.janela]?.[1]], ['Observação', m.dados?.observacao],
     ] : [
-        ['Espécie', m.especie_nome], ['Sexo', m.sexo === 'femea' ? 'Fêmea' : 'Macho'], ['Raça', m.raca],
+        ['Espécie', m.especie_nome], ['Sexo', m.sexo === 'femea' ? 'Fêmea' : 'Macho'], ['Raça', [m.raca, m.dados?.grau_sangue].filter(Boolean).join(' · ')],
         ['Nascimento', m.nascimento ? formatarDataBR(m.nascimento) : (m.safra ? 'Safra ' + m.safra : null)],
         ['Categoria', m.categoria_nome ? m.categoria_nome + (m.categoria_manual ? ' (escolhida)' : ' (pela idade)') : null],
         ['Partos', m.sexo === 'femea' && m.partos ? m.partos : null],

@@ -1,6 +1,9 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.66.1 · 24/12/2026
+   Versão: 1.67.0 · 25/12/2026
+
+   v1.67.0 (25/12/2026, sessão 20261225-0830-valor-rebanho, demanda 12787b01; pedido do Nicola 25/12 08:21 com print) — botões no tom do ramo
+        da lente (preenchido, contorno e texto), em todas as telas e janelas; sem lente, o verde de sempre. Versão anterior: 1.66.1
 
    v1.66.1 (24/12/2026, sessão 20261224-2225-hoje-pecuaria, demanda e32bdcaf; pedido do Nicola 24/12 22:23 com prints) — contador de favoritos do Raio-X na
         cor do ramo da lente; o texto pequeno dos números do topo quebra de linha em vez de cortar. Versão anterior: 1.66.0
@@ -944,6 +947,10 @@
         .rz-btn-1{background:var(--pine);color:#fff}
         .rz-btn-2{background:#fff;color:var(--pine);border:1.5px solid var(--pine)}
         .rz-btn-3{color:var(--pine);padding:0 6px;text-decoration:underline;text-decoration-color:var(--sprout-light);text-underline-offset:3px}
+        /* v1.67.0 — tom do ramo da lente; :where não pesa, então as exceções (.rz-ft-lote etc.) continuam valendo */
+        :where(:root[data-ramo]:not([data-theme="dark"])) .rz-btn-1{background:var(--ramo-hdr)}
+        :where(:root[data-ramo]:not([data-theme="dark"])) .rz-btn-2{color:var(--ramo-hdr);border-color:var(--ramo-hdr)}
+        :where(:root[data-ramo]:not([data-theme="dark"])) .rz-btn-3{color:var(--ramo-txt);text-decoration-color:var(--ramo-acc)}
         .rz-btn-ia{background:var(--brass);color:#fff}
         .rz-btn.rz-sm{height:40px;font-size:var(--fs-sec);padding:0 12px}
         .rz-btn.rz-wide{width:100%}

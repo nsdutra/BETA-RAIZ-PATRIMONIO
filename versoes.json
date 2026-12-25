@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-25T01:55:33",
+  "gerado_em": "2026-12-25T11:28:17",
   "arquivos": {
-    "index.html": "1.499.85",
+    "index.html": "1.499.86",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.124.0",
@@ -13,7 +13,7 @@
     "js/imoveis.js": "1.12.0",
     "js/cofre-api.js": "1.60.0",
     "js/cofre-app.js": "1.53.0",
-    "js/cofre-ativos.js": "1.192.0",
+    "js/cofre-ativos.js": "1.193.0",
     "js/cofre-controles.js": "1.109.0",
     "js/cofre-documentos.js": "2.49.0",
     "js/cofre-imagem.js": "1.2.0",
@@ -44,9 +44,9 @@
     "grupo.html": "1.0.0",
     "js/grupo-visao.js": "1.0.0",
     "js/agenda.js": "1.28.1",
-    "js/cofre-membros.js": "1.3.0",
+    "js/cofre-membros.js": "1.4.0",
     "js/cockpit-metas.js": "1.0.0",
-    "raiz.css": "1.66.1",
+    "raiz.css": "1.67.0",
     "js/nucleo/bibliotecas.js": "1.1.0",
     "icones-raiz.js": "1.3.0",
     "js/nucleo/calendario.js": "1.1.0",
@@ -104,6 +104,7 @@
     "js/relatorio-informe-empresa.js": "1.0.0",
     "leite.html": "1.1.0",
     "js/pecuaria-leite.js": "2.3.0",
+    "js/pecuaria-valor.js": "1.0.0",
     "js/pecuaria-vacinas.js": "1.0.0",
     "js/pecuaria-funcionario.js": "1.0.0",
     "js/relatorios-pecuaria.js": "1.0.0",
@@ -156,7 +157,7 @@
       "funcoes": 13
     },
     "js/cofre-ativos.js": {
-      "linhas": 5773,
+      "linhas": 5778,
       "funcoes": 232
     },
     "js/cofre-controles.js": {
@@ -280,7 +281,7 @@
       "funcoes": 43
     },
     "js/cofre-membros.js": {
-      "linhas": 582,
+      "linhas": 577,
       "funcoes": 27
     },
     "js/cockpit-metas.js": {
@@ -288,7 +289,7 @@
       "funcoes": 8
     },
     "raiz.css": {
-      "linhas": 3007,
+      "linhas": 3014,
       "funcoes": 0
     },
     "js/nucleo/bibliotecas.js": {
@@ -518,6 +519,10 @@
     "js/pecuaria-leite.js": {
       "linhas": 502,
       "funcoes": 42
+    },
+    "js/pecuaria-valor.js": {
+      "linhas": 172,
+      "funcoes": 12
     },
     "js/pecuaria-vacinas.js": {
       "linhas": 156,
