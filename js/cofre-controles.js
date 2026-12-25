@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.109.0 · 24/12/2026
+// Versão: 1.110.0 · 25/12/2026
+//
+// v1.110.0 (25/12/2026, sessão 20261225-1210-ciclo-etapas, demanda 9d0409f8; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.2.0, seção 2; Nicola
+// 25/12 12:04: "aplicar este padrão apenas a esta parte da pecuária") — programa por animal (reprodução): abre nas etapas com o total de
+// animais, busca por brinco ou nome, filtros de 7 dias e vencidos; tocar na etapa mostra os animais. Versão anterior: 1.109.0
 //
 // v1.109.0 (24/12/2026, sessão 20261224-1816-vacinas-rebanho, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.1.0, de acordo do Nicola
 // 24/12 18:16) — programa Vacinas do rebanho: o grupo ganha "Abrir as vacinas" e a ficha da Vacina de brucelose (e das outras vacinas do lote)
@@ -24,15 +28,11 @@
 // cartões (em dia · próximos 30 dias · atrasados); cada cartão com a placa na cor do pior estado, o número grande à direita e uma
 // faixa fina com os estados; no grupo aberto, cabeçalho com placa e "N itens · 1 atrasado", blocos com ponto na cor do estado e a
 // data à direita no lugar da pílula (só no cartão aberto). Versão anterior: 1.105.0
-//
-// v1.105.0 (21/12/2026, sessão 20261221-0000-aposentadoria-p2b2, demanda 99d623d6; PLANO_EXECUCAO_P2B2_13O_FERIAS_RAIZ v1.1.0, de acordo do
-// Nicola 20/12 23:54) — programa Férias: o ⋮ do programa ganha "Férias" (período aquisitivo, prazo, dias que sobram, Programar férias e
-// desmarcar, js/ferias.js) e não oferece "+ Novo período aquisitivo" (o ciclo nasce sozinho no aniversário da admissão). Versão anterior: 1.104.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.104.0 … v1.104.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.105.0 … v1.105.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.109.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.110.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -536,7 +536,7 @@ function programasAgrupadosHtml(lista, opc = {}) {
         const its = lista.filter(i => !usados.has(i.id) && (i.ativo_programa_id === p.id || (i.ciclo_id && idsCiclos.has(i.ciclo_id))));
         its.forEach(i => usados.add(i.id));
         const ex = p.execucao; // obra (etapas), safra (ciclo e fases) ou animais em ciclo
-        const exBtn = !ex ? '' : ex.por_membro ? (ex.em_ciclo ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="heart-pulse"></i>Ver os animais em ciclo</button>` : '')
+        const exBtn = !ex ? '' : ex.por_membro ? (ex.em_ciclo ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="heart-pulse"></i>Ver as etapas</button>` : '')
             : `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="${escapeHtml(p.icone || (ex.tem_etapas ? 'hard-hat' : 'sprout'))}"></i>${ex.aberta ? 'Ver' : 'Abrir'} a ${ex.tem_etapas ? 'obra' : escapeHtml((ex.ciclo_rotulo || 'safra').toLowerCase())}</button>`;
         // v1.83.0 — várias execuções abertas (viagens): uma linha por viagem no lugar dos itens soltos
         const cics = (ex?.ciclos || []);
@@ -740,7 +740,7 @@ function abrirAcoesPrograma(id) {
     const ICONE = { pausar: 'pause', retomar: 'play', concluir: 'check', reabrir: 'rotate-ccw' };
     const SUB = { pausar: 'Os itens param de avisar', retomar: 'Os itens voltam a avisar', concluir: 'Encerra o programa e os itens' };
     const ex = p.execucao; // v1.61.0 (fatia 6b)
-    const exAcao = ex?.por_membro ? (ex.em_ciclo ? [{ icone: 'heart-pulse', codigo: 'ciclos.ver', titulo: 'Ver os animais em ciclo',
+    const exAcao = ex?.por_membro ? (ex.em_ciclo ? [{ icone: 'heart-pulse', codigo: 'ciclos.ver', titulo: 'Ver as etapas',
         sub: `${ex.em_ciclo} em ciclo`, aoTocar: () => abrirExecucao(p.id) }] : []) : ex ? [{ icone: p.icone || (ex.tem_etapas ? 'hard-hat' : 'sprout'), codigo: 'ciclos.ver',
         titulo: `${ex.aberta ? 'Ver' : 'Abrir'} a ${ex.tem_etapas ? 'obra' : (ex.ciclo_rotulo || 'ciclo').toLowerCase()}`,
         sub: ex.aberta ? `${ex.fase_atual || ''} (${ex.posicao} de ${ex.total})` : (ex.tem_etapas ? 'Etapas e custo' : 'Fases e custo'), aoTocar: () => abrirExecucao(p.id) }] : [];
@@ -1012,14 +1012,52 @@ window.__rzAbrirExecucao = (apId, cicloId) => abrirExecucao(apId, cicloId);
 // a próxima fase (cobertura, diagnóstico positivo, parto com a cria) com escolha de outra fase adiante, "Diagnóstico
 // negativo" (volta a Apta/Vazia) e Fechar. A fase final fecha o ciclo e abre o próximo sozinha (fn_fase_avancar).
 // ============================================================================
-function abrirListaPorMembro(d) {
-    const lista = d.membros || [];
-    const sheet = window.abrirSheet(window.rzSheetCabecalho(d.programa.nome, `${lista.length} ${lista.length === 1 ? 'animal' : 'animais'} em ciclo`)
-        + `<div class="rz-sh-b">${lista.length ? `<div class="rz-card rz-list">${lista.map(m => `<button type="button" class="rz-row" data-pm-ciclo="${m.ciclo_id}">
-            <div class="rz-tx"><b>${escapeHtml(m.identificador)}${m.nome ? ' · ' + escapeHtml(m.nome) : ''}</b><span>${escapeHtml((m.ciclo || '') + (m.fase ? ' · ' + m.fase : ''))}</span></div>
-            <i data-lucide="chevron-right"></i></button>`).join('')}</div>` : '<p class="rz-desc">Nenhum animal em ciclo. O ciclo abre pela ficha do animal, no card do rebanho.</p>'}</div>`);
+let porMembro = null; // { d, etapa, q, filtro, n } — onde a pessoa estava, para o Voltar do animal
+function abrirListaPorMembro(d, onde = null) {
+    porMembro = { d, etapa: null, q: '', filtro: 'todos', n: 60, ...(onde || {}) };
+    const lista = d.membros || [], lote = (estado.ativos || []).find(x => x.id === d.programa.ativo_id)?.nome_exibicao;
+    const temBusca = lista.length > 8, venc = lista.filter(vencidoMembro).length, sete = lista.filter(em7Membro).length;
+    const chip = (k, rot, n) => `<button type="button" class="rz-chip" data-pm-filtro="${k}">${rot}${n == null ? '' : ` <span class="rz-n">${n}</span>`}</button>`;
+    const sheet = window.abrirSheet(window.rzSheetCabecalho(d.programa.nome, [lote, `${lista.length} em ciclo`].filter(Boolean).join(' · '))
+        + `<div class="rz-sh-b">${!lista.length ? '<p class="rz-desc">Nenhum animal em ciclo. O ciclo abre pela ficha do animal, no card do rebanho.</p>'
+        : (temBusca ? `<div class="rz-f rz-mb-busca"><input type="search" id="pm-busca" placeholder="Buscar por brinco ou nome" value="${escapeHtml(porMembro.q)}" aria-label="Buscar"></div>` : '')
+        + `<div class="rz-chips" style="margin:0 0 10px;padding-left:0">${chip('todos', 'Todos')}${chip('7', 'Próximos 7 dias', sete)}${chip('vencidos', 'Vencidos', venc)}</div><div id="pm-corpo"></div>`}</div>`, { classe: 'rz-cheio' });
+    if (!lista.length) return;
+    sheet.querySelectorAll('[data-pm-filtro]').forEach(b => b.addEventListener('click', () => { porMembro.filtro = b.dataset.pmFiltro; porMembro.n = 60; pintarPorMembro(sheet); }));
+    sheet.querySelector('#pm-busca')?.addEventListener('input', (e) => { porMembro.q = e.target.value; porMembro.n = 60; pintarPorMembro(sheet); });
+    pintarPorMembro(sheet);
+}
+const diasMembro = (m) => (m.data ? diasAte(m.data) : null);
+const vencidoMembro = (m) => !m.automatica && m.data && diasMembro(m) < 0;
+const em7Membro = (m) => !!m.data && diasMembro(m) >= 0 && diasMembro(m) <= 7;
+function pintarPorMembro(sheet) {
+    const S = porMembro, el = sheet.querySelector('#pm-corpo'); if (!el) return;
+    sheet.querySelectorAll('[data-pm-filtro]').forEach(b => { const on = b.dataset.pmFiltro === S.filtro; b.classList.toggle('rz-on', on); b.setAttribute('aria-pressed', on); });
+    const q = S.q.trim().toLowerCase(), todos = S.d.membros || [];
+    const passa = (m) => (!q || `${m.identificador} ${m.nome || ''}`.toLowerCase().includes(q)) && (S.filtro === 'todos' || (S.filtro === '7' ? em7Membro(m) : vencidoMembro(m)));
+    const L = todos.filter(passa), da = (c) => L.filter(m => m.fase_codigo === c);
+    const etapas = (S.d.etapas || []).filter(e => !e.final || todos.some(m => m.fase_codigo === e.codigo));
+    if (!S.etapa && !q) { // as etapas, com o total de animais em cada uma
+        const mx = Math.max(1, ...etapas.map(e => da(e.codigo).length));
+        el.innerHTML = `<div class="rz-card"><div class="rz-card-h"><h3>Etapas</h3><span class="rz-sub">${L.length} ${L.length === 1 ? 'animal' : 'animais'}</span></div>${etapas.map(e => { const n = da(e.codigo).length;
+            return `<div class="rz-lt-g"><button type="button" data-pm-etapa="${escapeHtml(e.codigo)}" ${n ? '' : 'disabled'}><span class="rz-lt-l"><b>${escapeHtml(e.nome)}</b><b class="rz-lt-n">${n}</b></span><span class="rz-lt-bar"><i style="width:${n / mx * 100}%"></i></span></button></div>`; }).join('')}</div>`;
+    } else {
+        const e = etapas.find(x => x.codigo === S.etapa), V = (S.etapa ? da(S.etapa) : L).sort((a, b) => (q ? (b.identificador.toLowerCase().startsWith(q) - a.identificador.toLowerCase().startsWith(q)) || a.identificador.localeCompare(b.identificador, 'pt-BR', { numeric: true }) : 0) || String(a.automatica || !a.data ? '9' : a.data).localeCompare(String(b.automatica || !b.data ? '9' : b.data)) || a.identificador.localeCompare(b.identificador, 'pt-BR', { numeric: true }));
+        const linha = (m) => `<button type="button" class="rz-row" data-pm-ciclo="${m.ciclo_id}"><div class="rz-tx"><b>${escapeHtml(m.identificador)}${m.nome ? ' · ' + escapeHtml(m.nome) : ''}</b><span>${escapeHtml([S.etapa ? '' : m.fase, m.data ? `${String(m.aviso || 'Próxima').replace(/ de prenhez$/, '')} ${formatarDataBR(m.data)}` : m.desde ? 'desde ' + formatarDataBR(m.desde) : ''].filter(Boolean).join(' · '))}</span></div>${vencidoMembro(m) ? `<div class="rz-rt">${statusHtml('bad', 'Vencido')}</div>` : ''}<i data-lucide="chevron-right" class="rz-chev"></i></button>`;
+        el.innerHTML = (S.etapa ? '<button type="button" class="rz-ctl-todos" data-pm-voltar><i data-lucide="chevron-left"></i>Etapas</button>' : '')
+            + `<div class="rz-card"><div class="rz-card-h"><h3>${escapeHtml(e ? e.nome : 'Animais')}</h3><span class="rz-sub">${V.length} ${V.length === 1 ? 'animal' : 'animais'}</span></div>${V.length ? `<div class="rz-list">${V.slice(0, S.n).map(linha).join('')}</div>` : '<p class="rz-desc" style="margin:0">Nenhum animal com esta busca.</p>'}
+            ${V.length > S.n ? `<button type="button" class="rz-btn rz-btn-3 rz-wide" data-pm-mais>Ver mais ${Math.min(60, V.length - S.n)}</button>` : ''}</div>`;
+    }
     refrescarIcones();
-    sheet.querySelectorAll('[data-pm-ciclo]').forEach(b => b.addEventListener('click', () => abrirExecucao(d.programa.id, b.dataset.pmCiclo)));
+    el.querySelectorAll('[data-pm-etapa]').forEach(b => b.addEventListener('click', () => { S.etapa = b.dataset.pmEtapa; S.n = 60; pintarPorMembro(sheet); sheet.querySelector('.rz-sh-b')?.scrollTo?.(0, 0); }));
+    el.querySelector('[data-pm-voltar]')?.addEventListener('click', () => { S.etapa = null; pintarPorMembro(sheet); });
+    el.querySelector('[data-pm-mais]')?.addEventListener('click', () => { S.n += 60; pintarPorMembro(sheet); });
+    el.querySelectorAll('[data-pm-ciclo]').forEach(b => b.addEventListener('click', () => { S.saiu = true; abrirExecucao(S.d.programa.id, b.dataset.pmCiclo); }));
+}
+/** Volta do ciclo do animal para a lista, relida, na mesma etapa, busca e filtro. */
+async function voltarPorMembro() {
+    const { etapa, q, filtro, n, d } = porMembro;
+    const novo = await lerExecucao(d.programa.id); if (novo) abrirListaPorMembro(novo, { etapa, q, filtro, n });
 }
 const ehParto = (f) => f && f.aviso === 'Parto previsto';
 const ehDiag = (f) => f && /^Diagn/.test(f.aviso || '');
@@ -1070,7 +1108,8 @@ function abrirExecucaoMembro(d) {
     }
     if (C?.situacao === 'fechado' && d.pode_reabrir && M.situacao !== 'saiu' && !(d.ciclos || []).some(c => c.situacao !== 'fechado'))
         acoes.push(`<button type="button" class="rz-btn rz-btn-3" data-exec-reabrir>Reabrir ${escapeHtml(C.nome)}</button>`);
-    const corpo = ciclosChips + (resTxt ? `<div class="rz-exec-custo">${resTxt}</div>` : '')
+    const daLista = porMembro?.saiu && porMembro.d.programa.id === P.id;
+    const corpo = (daLista ? `<button type="button" class="rz-ctl-todos" data-pm-lista><i data-lucide="chevron-left"></i>${escapeHtml(P.nome)}</button>` : '') + ciclosChips + (resTxt ? `<div class="rz-exec-custo">${resTxt}</div>` : '')
         + `<div class="rz-exec-fases">${(d.fases || []).map(linhaFase).join('')}</div>`
         + ((d.itens || []).length ? `<div class="rz-group rz-group-t"><span>Itens · ${d.itens.length}</span></div><div class="rz-list" style="padding:0">` + d.itens.map(linhaItemExecHtml).join('') + '</div>' : '') // v1.63.1
         + `<button type="button" class="rz-btn rz-btn-3 rz-wide" data-mb-ficha style="margin-top:10px"><i data-lucide="${iconeDoMembro(M.especie, M.categoria)}"></i> Ficha de ${escapeHtml(M.identificador)}</button>`;
@@ -1080,6 +1119,7 @@ function abrirExecucaoMembro(d) {
     sheet.querySelectorAll('[data-exec-ciclo]').forEach(b => b.addEventListener('click', () => abrirExecucao(P.id, b.dataset.execCiclo)));
     sheet.querySelectorAll('[data-exec-item]').forEach(b => b.addEventListener('click', () => { window.fecharSheet(); abrirFichaItemControle(b.dataset.execItem); }));
     sheet.querySelectorAll('[data-exec-fase]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); abrirAcoesFase(d, b.dataset.execFase); }));
+    sheet.querySelector('[data-pm-lista]')?.addEventListener('click', voltarPorMembro);
     sheet.querySelector('[data-mb-registrar]')?.addEventListener('click', () => abrirFolhaRegistrarFase(d));
     sheet.querySelector('[data-mb-negativo]')?.addEventListener('click', () => diagnosticoNegativo(d, atual));
     sheet.querySelector('[data-exec-fechar]')?.addEventListener('click', () => abrirFolhaFecharCiclo(d));
