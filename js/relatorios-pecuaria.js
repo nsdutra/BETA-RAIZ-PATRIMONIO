@@ -1,6 +1,9 @@
 // ============================================================================
 // relatorios-pecuaria.js — Raiz Patrimônio · Relatórios da Pecuária: Produção de leite, Vida da vaca, Partos e inseminação
-// Versão: 1.0.0 · 24/12/2026
+// Versão: 1.1.0 · 25/12/2026
+//
+// v1.1.0 (25/12/2026, sessão 20261225-1430-contrato-funcionario, demanda 4caaaa07; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.3.0, seção 3, de acordo do Nicola 25/12 14:05)
+// — relatório "Acerto do mês" do funcionário (REL-56: só fatos e dados); números da fn_funcionarios_acerto. Versão anterior: 1.0.0.
 //
 // v1.0.0 (24/12/2026, sessão 20261224-1935-vinculo-funcionario, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.3.0, §3, de acordo
 // do Nicola 24/12 18:16 e 19:31) — criação. Forma pedida pelo Nicola em 24/12 19:40: menos frases e conclusões, só fatos e dados. Por
@@ -8,7 +11,7 @@
 // fn_membro_detalhe e fn_relatorio_partos; a conta do leite estimado é a de pecuaria-leite.js (CAN-01). Aberto por relatorios-executivos.js,
 // que dá a moldura, o PDF e o Compartilhar.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 
 import * as api from './cofre-api.js';
 import { pesagensDe, agrupamentos, estimadoPorMes, estimadoNoAno } from './pecuaria-leite.js';
@@ -140,6 +143,39 @@ function partos(d, A) {
         paginas: [[capa, ['Resumo', 'Evolução']], [p2, ['Composição', 'Notas']], ...G.map((g, i) => [`${secao(`Próximos 60 dias${G.length > 1 ? ` · ${i + 1} de ${G.length}` : ''}`, 'Datas previstas')}${tabela(['Data', 'Tarefa', 'Brinco'], g)}`, ['Detalhe']])], ligar: ligarVacas(A.abrirVaca) };
 }
 function vazioDoc(d, A, nome, t) { return { cfg: { nome, medida: nome, subtitulo: A.esc(d.lote?.nome || '') }, linhas3: [nome, t, ''], paginas: [[`<div class="mut" style="padding:24px 0">${A.esc(t)}</div>`, ['Resumo']]] }; }
+// ---------------------------------------------------------------------------- Acerto do mês do funcionário (v1.1.0)
+/** f: { contratoId, competencia } — sem contrato, o primeiro da empresa. */
+export async function buscarAcerto(cliente, f) {
+    const { data: L, error } = await api.dbAuth.rpc('fn_funcionarios_acerto', { p_cliente_id: cliente });
+    if (error) throw new Error(error.message);
+    if (!L?.pode_ver) throw new Error('Seu perfil não vê este relatório.');
+    const id = f.contratoId || L.contratos?.[0]?.id;
+    if (!id) return { vazio: 'Nenhum contrato de trabalho.', contratos: [] };
+    const { data, error: e } = await api.dbAuth.rpc('fn_funcionarios_acerto', { p_cliente_id: cliente, p_contrato_id: id, p_competencia: f.competencia });
+    if (e) throw new Error(e.message);
+    return { ...data, contratos: L.contratos || [] };
+}
+const dn = (v) => nf(v, 2), comSinal = (v, s) => (Number(v) ? s + dn(v) : '–');
+export function montarAcerto(d, A) {
+    const { esc, kpi, secao } = A;
+    if (d.vazio) return vazioDoc(d, A, 'Acerto do mês', d.vazio);
+    const c = d.contrato, m = d.mes, ac = m.situacao === 'acertado', mm = mesAno(m.competencia), T = (cab, L, tot, vz) => { const h = tabela(cab, L, vz); return tot && L.length ? h.replace('</tbody>', `<tr class="tot">${tot.map((x, i) => `<td class="${/#/.test(cab[i]) ? 'n' : ''}${/~/.test(cab[i]) ? ' hm' : ''}">${x}</td>`).join('')}</tr></tbody>`) : h; };
+    const it = (L) => L.map(x => [esc(x.nome), esc(x.ref || ''), dn(x.valor)]);
+    const px = new Date(Number(m.competencia.slice(0, 4)), Number(m.competencia.slice(5, 7)), 20), venc = (g) => (g === 'impostos' ? dma(`${px.getFullYear()}-${String(px.getMonth() + 1).padStart(2, '0')}-20`) : dma(m.vence));
+    const cfg = { nome: 'Acerto do mês', medida: 'Acerto do mês em R$', subtitulo: [c.nome, c.funcao, c.tipo_nome, mm].filter(Boolean).map(esc).join(' · ') };
+    const capa = `<div class="kpis">${kpi('Vencimentos', dn(m.total_vencimentos), '')}${kpi('Descontos', dn(m.total_descontos), '')}${kpi('A pagar', dn(m.a_pagar), ac ? 'acertado em ' + dma(m.pago_em) : 'vence em ' + dma(m.vence))}${kpi('Adiantado para depois', dn(m.adiantado_depois), '')}</div>
+        ${secao('Vencimentos', 'R$')}${T(['Item', 'Referência', 'Valor#'], it(m.vencimentos), ['Total', '', dn(m.total_vencimentos)], 'Nenhum.')}
+        ${secao('Descontos', 'R$')}${T(['Item', 'Referência', 'Valor#'], it(m.descontos), ['Total', '', dn(m.total_descontos)], 'Nenhum.')}
+        ${secao('Acerto', 'R$')}${T(['Item', 'Valor#'], [['Saldo anterior', dn(m.saldo_anterior)], ['Vencimentos', dn(m.total_vencimentos)], ['(−) Descontos', dn(m.total_descontos)], ['(−) Pago', dn(m.pago)]], ['(=) Saldo', dn(m.saldo)])}`;
+    const EF = { soma: '+', desconta: '−' }, G = m.encargos.slice().sort((a, b) => (a.grupo < b.grupo ? -1 : a.grupo > b.grupo ? 1 : 0));
+    const p2 = `${secao('Adiantamentos', 'R$')}${T(['Data', 'Valor#', 'Descontado#', 'A descontar#'], (m.adiantamentos || []).map(x => [dma(x.data), dn(x.valor), dn(x.descontado), dn(x.a_descontar)]), null, 'Nenhum.')}
+        ${secao('Ocorrências do mês', 'Efeito no acerto, em R$')}${T(['Data', 'Ocorrência', 'Efeito#'], (m.eventos || []).map(x => [dma(x.data), esc(x.nome), comSinal(x.valor, EF[x.efeito] || '')]), null, 'Nenhuma.')}
+        ${secao('Impostos e outros pagamentos', 'R$')}${T(['Item', 'Vencimento', 'Valor#'], G.map(x => [esc(x.nome), venc(x.grupo), dn(x.valor)]), ['Total', '', dn(Number(m.impostos) + Number(m.outros))], 'Nenhum.')}
+        ${secao('Mês a mês', 'R$')}${T(['Mês', 'Vencimentos#', 'Descontos#', 'Pago#', 'Saldo#~'], (d.meses || []).slice().reverse().map(x => [mesAno(x.competencia), dn(x.vencimentos), dn(x.descontos), dn(x.pago), dn(x.saldo)]))}
+        <div class="g2" style="margin-top:38px"><div style="border-top:1px solid #17211e;padding-top:4px">${esc(c.nome || 'Funcionário')}</div><div style="border-top:1px solid #17211e;padding-top:4px">${esc(d.empresa || '')}</div></div>
+        ${nota('Saldo = saldo anterior + vencimentos − descontos − pago.')}`;
+    return { cfg, linhas3: [`Acerto do mês · ${c.nome} · ${mm}`, `Vencimentos R$ ${dn(m.total_vencimentos)} · Descontos R$ ${dn(m.total_descontos)}`, ac ? `Pago R$ ${dn(m.pago)} · Saldo R$ ${dn(m.saldo)}` : `A pagar R$ ${dn(m.a_pagar)}`], paginas: [[capa, ['Resumo', 'Composição']], [p2, ['Detalhe', 'Notas']]] };
+}
 const NOMES = { leite_producao: 'Produção de leite', vida_vaca: 'Vida da vaca', partos: 'Partos e inseminação' };
 export function montar(tipo, d, A) { return d.vazio ? vazioDoc(d, A, NOMES[tipo], d.vazio) : ({ leite_producao: producao, vida_vaca: vida, partos })[tipo](d, A); }
 

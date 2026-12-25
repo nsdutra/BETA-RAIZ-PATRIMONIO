@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.193.0 · 25/12/2026
+// Versão: 1.194.0 · 25/12/2026
+//
+// v1.194.0 (25/12/2026, sessão 20261225-1430-contrato-funcionario, demanda 4caaaa07; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.3.0, seção 3, de acordo do Nicola 25/12 14:05)
+// — o funcionário mora no contrato: sai o card "Funcionários" da ficha da fazenda, e o contrato de trabalho não aparece nos contratos do bem
+// nem em "Adicionar uso". Versão anterior: 1.193.0.
 //
 // v1.193.0 (25/12/2026, sessão 20261225-0830-valor-rebanho, demanda 12787b01; de acordo do Nicola 25/12 08:17 e 08:21) — Pecuária no Patrimônio
 // igual a Imóveis: quantidade de animais embaixo do nome, valor à direita (a fazenda soma o rebanho). No lote, o card "Valor do bem"
@@ -17,16 +21,11 @@
 // v1.190.1 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola
 // 24/12 16:29) — no início do uso, o lote de leite usa o rosto de
 // vaca; o bife fica no de corte. Versão anterior: 1.190.0
-//
-// v1.190.0 (23/12/2026, sessão 20261223-2210-ocupacao-aluguel, demanda e1736e90; Nicola 23/12 22:04: "só faz sentido falar de ocupação em
-// alguns tipos de uso como aluguéis padrões e temporada. Os demais nem faz sentido abordar este tema") — ocupação só de bem de aluguel
-// (classe do uso Ocupado ou Locado: aluguel, temporada, arrendamento, cowork, locação de bem), sobre os alugados mais os livres para alugar.
-// Sem nenhum, não aparece porcentagem, barra nem anel (Patrimônio e card Usos da ficha). Versão anterior: 1.189.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.189.0 … v1.189.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.190.0 … v1.190.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.193.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.194.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -2428,7 +2427,6 @@ export async function abrirFichaAtivo(id, chipInicial = 'resumo') {
         seguro(montarFinanceiroAtivo, 'montarFinanceiroAtivo'),
         seguro(montarPropriedadeAtivo, 'montarPropriedadeAtivo'),
         seguro(montarSubativosAtivo, 'montarSubativosAtivo'), // v1.102.0 (usos fatia 3)
-        seguro(montarFuncionariosAtivo, 'montarFuncionariosAtivo'), // v1.191.0
         seguro(montarMembrosAtivo, 'montarMembrosAtivo'), // v1.113.0 (usos fatia 7)
         seguro(montarKmAtivo, 'montarKmAtivo'), // v1.180.0 — Quilometragem do veículo
         seguro(aplicarAlertaMotorNoChipControles, 'aplicarAlertaMotorNoChipControles'),
@@ -2762,12 +2760,6 @@ async function montarKmAtivo(a) {
     if (ativoAtualId !== a.id) return;
     await mod.montarCardKm(a);
 }
-async function montarFuncionariosAtivo(a) { // v1.191.0 — só para o bem que tem lote de pecuária e não é o próprio lote
-    if (a.ativo_principal_id || !(estado.ativos || []).some(x => (x.id === a.id || x.ativo_principal_id === a.id) && x.tipo_ativo === 'pecuaria')) { document.getElementById('fa-card-funcionarios')?.remove(); return; }
-    const mod = await import('./pecuaria-funcionario.js');
-    if (ativoAtualId !== a.id) return;
-    await mod.montarCardFuncionarios(a);
-}
 async function montarMembrosAtivo(a) {
     const t = tipoDoCatalogo(a.tipo_detalhe_id);
     if (!t || !t.modo_membro || t.modo_membro === 'nenhum') {
@@ -3053,13 +3045,15 @@ async function montarContratosAtivo(a) {
         // buscarContratosDoImovel(a.entidade_origem_id): filtra por
         // ativo_id agora, não imovel_id — sem isto, contrato NOVO de
         // imóvel LEGADO também sumiria daqui (achado no mesmo teste).
-        const lista = (await api.buscarContratosDoAtivo(a.id)).map(c => ({ ...c, st: String(c.status || '').toLowerCase() }));
+        let lista = (await api.buscarContratosDoAtivo(a.id)).map(c => ({ ...c, st: String(c.status || '').toLowerCase() }));
         // v1.88.0 (F25c) — o modelo de cada contrato (Aluguel, Temporada…)
         try {
             const [mc, mm] = await Promise.all([
                 api.dbAuth.from('contratos').select('id, modelo, tipo_contrato, descricao, dados_modelo').eq('ativo_id', a.id),
                 api.dbAuth.from('operacao_modelos').select('codigo, nome'),
             ]);
+            const doFunc = new Set((mc.data || []).filter(x => x.modelo === 'funcionario').map(x => x.id)); // v1.194.0 — fica em Contratos
+            lista = lista.filter(c => !doFunc.has(c.id));
             const nomeM = Object.fromEntries((mm.data || []).map(x => [x.codigo, x.nome]));
             const modC = Object.fromEntries((mc.data || []).map(x => [x.id, nomeM[x.modelo] || x.modelo]));
             lista.forEach(c => { c.modeloNome = modC[c.id] || ''; });
@@ -3737,7 +3731,7 @@ export async function abrirAdicionarModeloAtivo() {
         const stHoje = typeof window.rzStatusDoAtivo === 'function' ? window.rzStatusDoAtivo(a.id) : null;
         if (stHoje?.modelo) modelosHoje.add(stHoje.modelo);
         lista = (mods.data || []).filter(m => {
-            if (m.codigo === 'vago') return false;
+            if (m.codigo === 'vago' || m.codigo === 'funcionario') return false; // v1.194.0 — o contrato do funcionário nasce em Contratos
             if (semContrato(m) && modelosHoje.has(m.codigo)) return false;
             // Usos sem contrato seguem a lente "Ver o app de" (Nicola 16/10 00:48, dem 9404081c): com ramo escolhido, os do ramo
             // da lente ligados ao tipo; sem filtro, os ligados ao tipo em qualquer ramo liberado. Universais sempre.

@@ -1,7 +1,11 @@
 // ============================================================================
 // contratos.js — Raiz Patrimônio · Contratos (lista · ficha · formulário ·
 //                 status/reajuste/detalhes · fiadores · documentos · histórico)
-// Versão: 1.93.0 · 22/12/2026
+// Versão: 1.94.0 · 25/12/2026
+//
+// v1.94.0 (25/12/2026, sessão 20261225-1430-contrato-funcionario, demanda 4caaaa07; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.3.0, seção 3, de acordo do Nicola 25/12 14:05)
+// — contrato de trabalho do funcionário (modelo "funcionario"): ficha própria (js/contrato-funcionario.js), "Contrato de trabalho" em Novo
+// contrato e, na lista, o nome do funcionário com "A acertar" ou "Em dia". Não entra no aviso de reajuste de aluguel. Versão anterior: 1.93.0.
 //
 // v1.93.0 (22/12/2026, sessão 20261222-2205-e5c-agenda, demanda e1736e90; pedido do Nicola 22/12 22:07: "não vejo necessidade do escrito
 // sem fiador. O card partes deveria ser padrão mostrando as partes relacionadas") — card Partes: sai a frase "Nenhum fiador. Só se a
@@ -19,14 +23,8 @@
 // v1.90.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
 // LETRAS: 12 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
 // Campo de formulário fica em 16. Versão anterior: 1.89.0
-//
-// v1.89.0 (20/12/2026, sessão 20261220-2230-aposentadoria-p2a-ficha, demanda 99d623d6; correção da P2a, prints do Nicola 22:24) — ficha de
-// contrato com formulário por catálogo fora de Investimentos (contrato de trabalho): título = cargo e empregador (não "Locatário não
-// informado"); faixa com "Salário"/"Valor mensal"; card Condições com os campos do catálogo (os mesmos do Editar), sem Vencimento,
-// Reajuste IPCA e Imóvel do aluguel; sem o alerta "Reajustar" pelo aniversário (o salário reajusta no dissídio, pelo Reajustar);
-// Partes mostra o empregador em vez do locatário. ⋮ de Condições: Editar contrato (catálogo) e Reajustar. Versão anterior: 1.88.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.88.0 … v1.88.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.89.0 … v1.89.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { avaliarProntidaoContratoParaMinuta } from './minutas.js'; // v1.0.1
@@ -40,10 +38,11 @@ import { formatarEnderecoParte } from './comum-partes.js';
 import { sincronizarAdministradoraContrato } from './nucleo/porta.js'; // v1.72.0 — M3 prestadores→partes
 import { abrirVisualizador, tipoVisualizavel } from './nucleo/visualizador-documento.js'; // v1.87.0
 
-export const VERSAO = '1.93.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.94.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // Faixa do cabeçalho da ficha do contrato: o resumo que se procura primeiro (valor, o que está em aberto e até quando vai).
 // Fim em mês/ano curto ("fev/28"); a data inteira fica no card Condições.
+const precisaRevisao = (con) => con.modelo !== 'funcionario' && contratoPrecisaRevisao(con); // v1.94.0 — salário não segue o reajuste do aluguel
 function fcFaixaNumerosHtml(con, atrasadas, rotuloValor = 'Aluguel') { // v1.89.0 — rótulo do valor (contrato de trabalho)
     const meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
     const m = /^(\d{4})-(\d{2})/.exec(String(con.fim || ''));
@@ -1652,6 +1651,10 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
             await carregarContratoTipos(); // v1.57.0 (fatia 2) — nome do tipo no cabeçalho
             const con = contratos.find(c => c.id === id);
             if (!con) { rzAvisar('Contrato não encontrado.', 'danger'); return; }
+            if (con.modelo === 'funcionario') { // v1.94.0 — contrato de trabalho do funcionário: ficha própria
+                const m = await import('./contrato-funcionario.js');
+                return m.abrirFicha(con, { editar: editarContrato, excluir: excluirContrato, documentos: montarDocumentosContrato, anexar: abrirAcoesAnexosContrato, trocarChip: fcTrocarChip });
+            }
 
             const imo = imoveis.find(i => i.id === con.imovelId);
             const enderecoImo = imo ? `${imo.empreendimento || ''} - ${imo.enderecoRua || ''}, ${imo.enderecoNum || ''}` : '-';
@@ -1694,7 +1697,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
             const catOutroFicha = tipoUsaCatalogo(con) && con.modelo !== 'investimento';
             const empregadorFicha = catOutroFicha ? String((con.dadosModelo || {}).empregador_nome || '') : '';
             const semReajusteFicha = con.modelo === 'investimento' || catOutroFicha; // v1.78.0 — aplicação não tem reajuste · v1.89.0 trabalho: reajusta no dissídio
-            const temAlertaFicha = (!semReajusteFicha && contratoPrecisaRevisao(con)) || contratoVencido(con) || contratoAguardandoAssinatura(con);
+            const temAlertaFicha = (!semReajusteFicha && precisaRevisao(con)) || contratoVencido(con) || contratoAguardandoAssinatura(con);
 
             // v1.46.0 — prontidão canônica, calculada uma vez e reaproveitada
             // no HTML abaixo (evita chamar avaliarProntidaoContratoParaMinuta
@@ -1721,7 +1724,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
             // no banco pra estimar faixa/confiança/situação nem pra montar
             // o argumento de "Negociar acima do índice" (IA).
             const rs = (sem, txt) => (typeof renderStatus === 'function') ? renderStatus(sem, txt) : `<span class="rz-st rz-${sem}">${txt}</span>`;
-            const vencidoFicha = contratoVencido(con), revisarFicha = !semReajusteFicha && contratoPrecisaRevisao(con);
+            const vencidoFicha = contratoVencido(con), revisarFicha = !semReajusteFicha && precisaRevisao(con);
             const statusFicha = vencidoFicha ? rs('bad', 'Vencido')
                 : (con.status === 'Assinando' || contratoAguardandoAssinatura(con)) ? rs('run', 'Assinando')
                 : revisarFicha ? rs('warn', 'Reajustar')
@@ -2272,6 +2275,9 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
             }
             if (comImovel && typeof iniciarProcessoContratacao === 'function') {
                 acoes.push({ icone: 'link', titulo: 'Pedir dados do locatário', codigo: 'contratos.criar', sub: 'Link, WhatsApp e minuta', aoTocar: () => iniciarProcessoContratacao(imovelId) });
+            }
+            if (!comImovel && typeof rzRamoLiberado === 'function' && rzRamoLiberado('pecuaria')) { // v1.94.0
+                acoes.push({ icone: 'user-cog', titulo: 'Contrato de trabalho', codigo: 'contratos.criar', sub: 'Funcionário da fazenda', aoTocar: () => setTimeout(() => import('./contrato-funcionario.js').then(m => m.novoContrato()), 60) });
             }
             abrirSheetAcoes({ titulo: 'Novo contrato', sub: 'Como você quer cadastrar?', acoes });
         }
@@ -5195,7 +5201,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
 
             }
 
-            if (contratoPrecisaRevisao(con)) {
+            if (precisaRevisao(con)) {
 
                 alertas.push("🟠 Pendente de revisão/reajuste — sem alteração de valor desde " + formatarDataBR(obterUltimaVigenciaValor(con)) + " (mais de 12 meses).");
 
@@ -5241,9 +5247,9 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                 const em90 = new Date(); em90.setDate(em90.getDate() + 90);
                 contratos.forEach(c => {
                     const venc = contratoVencido(c) || (c.status === 'Ativo' && c.fim && new Date(c.fim + 'T00:00:00') <= em90);
-                    if (contratoPrecisaRevisao(c)) sets.reajustar.add(c.id);
+                    if (precisaRevisao(c)) sets.reajustar.add(c.id);
                     if (venc) sets.vencendo.add(c.id);
-                    if (contratoPrecisaRevisao(c) || contratoVencido(c) || contratoAguardandoAssinatura(c) || venc) sets.alerta.add(c.id);
+                    if (precisaRevisao(c) || contratoVencido(c) || contratoAguardandoAssinatura(c) || venc) sets.alerta.add(c.id);
                     if (contratoVencido(c)) { critico.alerta = true; critico.vencendo = true; }
                 });
             }
@@ -5294,7 +5300,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
             v60: (c) => { const d = diasAteCon(c.fim); return d !== null && d <= 60; },
             vprox: (c) => !!c.fim && Number(String(c.fim).slice(0, 4)) === new Date().getFullYear() + 1,
             sv: (c) => !c.fim,
-            reajustar: (c) => contratoPrecisaRevisao(c),
+            reajustar: (c) => precisaRevisao(c),
             Assinando: (c) => c.status === 'Assinando' || contratoAguardandoAssinatura(c),
         };
         const fmtCompacto = (v) => (typeof window.formatarValorCompacto === 'function' ? window.formatarValorCompacto(v) : formatarMoedaBR(v));
@@ -5453,7 +5459,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
             const statusContratoHtml = (con) => {
                 if (contratoVencido(con)) return rs('bad', 'Vencido');
                 if (contratoAguardandoAssinatura(con) || con.status === 'Assinando') return rs('run', 'Assinando');
-                if (contratoPrecisaRevisao(con)) return rs('warn', 'Reajustar');
+                if (precisaRevisao(con)) return rs('warn', 'Reajustar');
                 if (con.status === 'Ativo') return rs('ok', 'Vigente');
                 if (con.status === 'Suspenso') return rs('warn', 'Suspenso');
                 return rs('neu', con.status === 'Finalizado' ? 'Encerrado' : (con.status || '—'));
@@ -5490,7 +5496,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                 carregarContratoTipos().then(() => renderContratos());
             }
             const empDe = (c) => { const im = imoveis.find(i => i.id === c.imovelId); return im ? (im.empreendimento || 'Sem empreendimento') : 'Sem imóvel'; };
-            const tipoDe = (c) => nomeTipoContrato(c.tipoContrato) || (c.modelo === 'investimento' ? 'Investimento' : c.modelo === 'aluguel' ? 'Aluguel' : 'Outros contratos');
+            const tipoDe = (c) => (c.modelo === 'funcionario' ? 'Trabalho' : '') || nomeTipoContrato(c.tipoContrato) || (c.modelo === 'investimento' ? 'Investimento' : c.modelo === 'aluguel' ? 'Aluguel' : 'Outros contratos');
             const chaveDe = conAgrupar === 'emp' ? empDe : tipoDe;
             const statusLinha = (con) => {
                 const enc = contratoEncerrado(con);
@@ -5500,7 +5506,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                 if (enc) return mmaaaa ? rs('neu', mmaaaa) : '';
                 if (con.status === 'Assinando' || contratoAguardandoAssinatura(con)) return rs('run', 'Assinando');
                 if (d !== null && d < 0) return rs('bad', `${dt.slice(8, 10)}/${dt.slice(5, 7)}/${dt.slice(2, 4)}`);
-                if (contratoPrecisaRevisao(con)) return rs('warn', 'Reajustar');
+                if (precisaRevisao(con)) return rs('warn', 'Reajustar');
                 if (con.status === 'Suspenso') return rs('warn', 'Suspenso');
                 if (d !== null && d <= 60) return rs('warn', `${dt.slice(8, 10)}/${dt.slice(5, 7)}`);
                 return mmaaaa ? rs('neu', mmaaaa) : '';
@@ -5508,7 +5514,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
             const linhaHtml = (con) => {
                 const imo = imoveis.find(i => i.id === con.imovelId);
                 const vencido = contratoVencido(con);
-                const revisar = contratoPrecisaRevisao(con);
+                const revisar = precisaRevisao(con);
                 const assinando = con.status === 'Assinando' || contratoAguardandoAssinatura(con);
                 const encerrado = contratoEncerrado(con);
                 const classeIc = vencido ? ' rz-bad' : (revisar ? ' rz-warn' : (encerrado ? ' rz-neu' : ''));
@@ -5518,16 +5524,17 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                 if (imo && imo.energiaRumo === 'Sim' && con.descontoEnergia > 0) extras.push('energia c/ desconto');
                 if (con.anexos && con.anexos.length > 0) extras.push(`${con.anexos.length} anexo${con.anexos.length > 1 ? 's' : ''}`);
                 const subT = `<span class="rz-c-sub">${vinculo ? `<i class="rz-c-imo">${escapeHtmlSaidas(vinculo)}</i>` : ''}${extras.length ? `<i class="rz-c-x">${escapeHtmlSaidas(extras.join(' · '))}</i>` : ''}</span>`;
-                const titulo = con.locatario || con.descricao || nomeTipoContrato(con.tipoContrato) || 'Contrato';
+                const func = con.modelo === 'funcionario'; // v1.94.0
+                const titulo = (func && con.dadosModelo?.funcionario_nome) || con.locatario || con.descricao || nomeTipoContrato(con.tipoContrato) || 'Contrato';
                 return `
                     <div class="rz-row rz-link${encerrado ? ' rz-con-enc' : ''}" data-grade-con="2" role="button" tabindex="0" onclick="window.fichaContratoOrigem={tipo:'lista'};abrirFichaContrato('${con.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); window.fichaContratoOrigem={tipo:'lista'}; abrirFichaContrato('${con.id}');}">
                         <div class="rz-ic${classeIc}"><svg data-lucide="${icone}"></svg></div>
-                        <div class="rz-tx"><b>${escapeHtmlSaidas(titulo)}</b>${subT}</div>
-                        <div class="rz-rt"><b>${formatarMoedaBR(con.valor)}</b>${statusLinha(con)}</div>
+                        <div class="rz-tx"><b>${escapeHtmlSaidas(titulo)}</b>${func ? `<span class="rz-c-sub"><i class="rz-c-imo">${escapeHtmlSaidas([nomeTipoContrato(con.tipoContrato), con.descricao].filter(Boolean).join(' · '))}</i></span>` : subT}</div>
+                        <div class="rz-rt"><b>${formatarMoedaBR(con.valor)}</b>${func && con.status === 'Ativo' ? `<span data-cfu="${con.id}"></span>` : statusLinha(con)}</div>
                         <svg data-lucide="chevron-right" class="rz-chev"></svg>
                     </div>`;
             };
-            const atencao = (c) => !contratoEncerrado(c) && (CON_PRED.v60(c) || contratoPrecisaRevisao(c) || CON_PRED.Assinando(c));
+            const atencao = (c) => !contratoEncerrado(c) && (CON_PRED.v60(c) || precisaRevisao(c) || CON_PRED.Assinando(c));
             const ativosL = ordenados.filter(c => !contratoEncerrado(c));
             const encL = ordenados.filter(c => contratoEncerrado(c));
             const soEnc = !ativosL.length; // ex.: filtro "Encerrados" vindo de fora
@@ -5564,6 +5571,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
                 }
             }
             container.innerHTML = html;
+            if (container.querySelector('[data-cfu]')) import('./contrato-funcionario.js').then(m => m.pintarLista(container)).catch(e => console.warn('[contratos] trabalho:', e?.message || e)); // v1.94.0
             if (typeof lucide !== 'undefined') lucide.createIcons();
 
         }

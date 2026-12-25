@@ -1,6 +1,9 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.41.0 · 24/12/2026
+// Versão: 1.42.0 · 25/12/2026
+//
+// v1.42.0 (25/12/2026, sessão 20261225-1430-contrato-funcionario, demanda 4caaaa07; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.3.0, seção 3, de acordo do Nicola 25/12 14:05)
+// — Pecuária ganha "Acerto do mês" do funcionário (páginas e dados em relatorios-pecuaria.js 1.1.0), com escolha do mês e do funcionário. Versão anterior: 1.41.0.
 //
 // v1.41.0 (24/12/2026, sessão 20261224-1935-vinculo-funcionario, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.3.0, §3, de acordo do
 //   Nicola 24/12 19:31) — botão Pecuária no catálogo, com Produção de leite, Vida da vaca e Partos e inseminação (páginas e dados em
@@ -20,20 +23,15 @@
 //   acordo do Nicola 22/12 21:01) — relatório novo "Projeção de equilíbrio" (tipo projecao, relatorios.projecao_equilibrio, Premium) no
 //   grupo Investimentos, ao lado de "Renda na aposentadoria": dados de fn_relatorio_projecao_equilibrio, páginas, motor e "Ajustar" em
 //   js/relatorio-projecao-equilibrio.js (carregado só ao abrir). Chip da pessoa (titular) e Ajustar; nada é gravado. Versão anterior: 1.37.0
-//
-// v1.37.0 (22/12/2026, sessão 20261222-2025-aposentadoria-p5-2, demanda 99d623d6; PLANO_EXECUCAO_P5_INFORME_IR_RAIZ v1.1.0, D1–D6 de acordo
-//   do Nicola 20/12 23:08, "Pode fazer" 22/12 20:22) — relatório novo "Informe para o IR" (tipo informe_ir, relatorios.informe_ir) no
-//   grupo novo Fiscal de Geral: dados de fn_relatorio_informe_ir, páginas em js/relatorio-informe-ir.js (carregado só ao abrir). Na
-//   barra: chip do ano-calendário e da pessoa (quando há mais de uma). Versão anterior: 1.36.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.36.0 … v1.36.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.37.0 … v1.37.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.41.0';
+export const VERSAO = '1.42.0';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -1916,6 +1914,7 @@ const RELATORIOS = {
     leite_producao: { codigo: 'relatorios.leite_producao', nome: 'Produção de leite', arquivo: 'producao_leite', montar: d => modPec.montar('leite_producao', d, auxPec()) }, // v1.41.0
     vida_vaca: { codigo: 'relatorios.vida_vaca', nome: 'Vida da vaca', arquivo: 'vida_vaca', montar: d => modPec.montar('vida_vaca', d, auxPec()) },
     partos: { codigo: 'relatorios.partos', nome: 'Partos e inseminação', arquivo: 'partos_inseminacao', montar: d => modPec.montar('partos', d, auxPec()) },
+    acerto_funcionario: { codigo: 'relatorios.acerto_funcionario', nome: 'Acerto do mês', arquivo: 'acerto_funcionario', montar: d => modPec.montarAcerto(d, { esc, kpi, secao }) }, // v1.42.0
     projecao: { codigo: 'relatorios.projecao_equilibrio', nome: 'Projeção de equilíbrio', arquivo: 'projecao_equilibrio', montar: d => modPeq.montarProjecao(d, AUX_APOS) }, // v1.38.0
     informe_ir: { codigo: 'relatorios.informe_ir', nome: 'Informe para o IR', arquivo: 'informe_ir', montar: d => (d.modo === 'empresa' ? modIre.montarInformeEmpresa(d, AUX_APOS) : modIr.montarInformeIr(d, AUX_APOS)) }, // v1.37.0 · v1.39.0 De quem
     aposentadoria: { codigo: 'relatorios.aposentadoria', nome: 'Renda na aposentadoria', arquivo: 'renda_aposentadoria', montar: d => modApos.montarAposentadoria(d, AUX_APOS) }, // v1.36.0
@@ -1960,6 +1959,7 @@ function filtroPadrao(tipo, opcoes = {}) {
     if (tipo === 'inv_indices') return { conta: opcoes.contaId || null, contaNome: opcoes.contaNome || null, titular: opcoes.titular || null, titularNome: opcoes.titularNome || null }; // v1.30.0 — situação do dia
     if (ehInv(tipo)) return { ano: opcoes.ano || hoje.getFullYear(), conta: opcoes.contaId || null, contaNome: opcoes.contaNome || null, titular: opcoes.titular || null, titularNome: opcoes.titularNome || null }; // v1.29.0 — I3a
     if (tipo === 'viagem') return { cicloId: opcoes.cicloId || null, semValores: !!opcoes.semValores }; // v1.22.0
+    if (tipo === 'acerto_funcionario') return { competencia: String(opcoes.competencia || iso(m0)).slice(0, 10), contratoId: opcoes.contratoId || null }; // v1.42.0
     if (ehPec(tipo)) return { loteId: opcoes.ativoId || null, membroId: opcoes.membroId || null }; // v1.41.0 — situação de hoje
     if (tipo === 'viagens') return { ano: opcoes.ano || null }; // v1.22.0 — todas as viagens
     if (tipo === 'aposentadoria') return { pessoaId: opcoes.pessoaId || null, ajuste: null }; // v1.36.0 — situação de hoje
@@ -1988,6 +1988,13 @@ function rotuloFiltro() {
 async function buscar() {
     const f = estado.filtro;
     if (estado.tipo === 'balanco_analitico') return buscarBalancoAnalitico(f); // v1.16.0
+    if (estado.tipo === 'acerto_funcionario') { // v1.42.0
+        const [mod, quem] = await Promise.all([import('./relatorios-pecuaria.js'), quemGera()]); modPec = mod;
+        const d = await mod.buscarAcerto(CLIENTE_ID_SUPABASE, f), empresa = (typeof CONFIG_CLIENTE === 'object' && CONFIG_CLIENTE?.nomeEmpresa) || 'Empresa';
+        estado.funcs = d.contratos || []; f.contratoId = d.contrato?.id || null;
+        const chip = document.querySelector('#rz-relexec [data-rx="funcionario"]'); if (chip) { chip.hidden = estado.funcs.length < 2; chip.querySelector('span').textContent = d.contrato?.nome || 'Funcionário'; }
+        return { ...d, empresa, gerado_em: new Date().toISOString(), gerado_por: quem, relatorio: 'fn_funcionarios_acerto', versao: 1, visao: 'competencia' };
+    }
     if (ehPec(estado.tipo)) { // v1.41.0 — a busca fica guardada: o chip do lote e o da vaca já vêm na 1ª tela
         const k = `${estado.tipo}|${f.loteId || ''}|${f.membroId || ''}`;
         if (!estado.cachePec || estado.cachePecK !== k) {
@@ -2174,6 +2181,7 @@ function telaHtml() {
     const r = RELATORIOS[estado.tipo];
     const contaChip = estado.tipo === 'fluxo' ? `<button type="button" data-rx="conta"><svg data-lucide="wallet"></svg>${esc(estado.filtro.contaNome || 'Todas as contas')}<svg data-lucide="chevron-down"></svg></button>`
         : (estado.tipo === 'retiradas' || estado.tipo === 'balanco_analitico') && estado.filtro.pessoaId ? `<button type="button" data-rx="pessoa" aria-label="Ver todas as pessoas"><svg data-lucide="user"></svg>${esc(estado.filtro.pessoaNome || 'Pessoa')}<svg data-lucide="x"></svg></button>` // v1.3.0: recorte por pessoa; tocar volta a todas
+        : estado.tipo === 'acerto_funcionario' ? '<button type="button" data-rx="funcionario" hidden><svg data-lucide="user"></svg><span>Funcionário</span><svg data-lucide="chevron-down"></svg></button>' // v1.42.0
         : ehComercial(estado.tipo) ? `<button type="button" data-rx="ativo"><svg data-lucide="store"></svg>${esc(estado.filtro.ativoNome || 'Todos os pontos')}<svg data-lucide="chevron-down"></svg></button>` // v1.14.0
         : (ehInv(estado.tipo) || estado.tipo === 'inv_indices') ? `<button type="button" data-rx="invconta"><svg data-lucide="landmark"></svg>${esc(estado.filtro.contaNome || 'Todas as contas')}<svg data-lucide="chevron-down"></svg></button>` // v1.29.0
         : estado.tipo === 'patrimonio' ? `<button type="button" data-rx="ramo"><svg data-lucide="layers"></svg>${esc(estado.filtro.ramoNome || 'Todos os ramos')}<svg data-lucide="chevron-down"></svg></button><button type="button" data-rx="patvisao"><svg data-lucide="list"></svg>${estado.filtro.detalhado ? 'Detalhado' : 'Consolidado'}<svg data-lucide="chevron-down"></svg></button>` // v1.31.0
@@ -2232,6 +2240,7 @@ function ligar(el) {
         else if (acao === 'periodo') escolherPeriodo();
         else if (acao === 'pecvaca') modPec.escolherVaca(estado.cachePec.lote.id, id => { estado.filtro.membroId = id; carregar(); }); // v1.41.0
         else if (acao === 'peclote') abrirSheetAcoes({ titulo: 'Lote', sub: RELATORIOS[estado.tipo].nome, acoes: estado.cachePec.lotes.map(x => ({ icone: 'layers', titulo: x.nome, aoTocar: () => { Object.assign(estado.filtro, { loteId: x.id, membroId: null }); carregar(); } })) });
+        else if (acao === 'funcionario') abrirSheetAcoes({ titulo: 'Funcionário', sub: 'Acerto do mês', acoes: (estado.funcs || []).map(x => ({ icone: 'user', titulo: x.nome, sub: x.tipo, aoTocar: () => { estado.filtro.contratoId = x.id; carregar(); } })) }); // v1.42.0
         else if (acao === 'conta') escolherConta();
         else if (acao === 'invconta') escolherContaInvestimento(); // v1.29.0
         else if (acao === 'titular') escolherTitular(); // v1.32.0
@@ -4119,6 +4128,7 @@ function catalogoItens() {
         { r: 'pecuaria', g: 'M', codigo: 'relatorios.leite_producao', icone: 'milk', titulo: 'Produção de leite', sub: 'Por mês, grupo e vaca', acao: ex('leite_producao') }, // v1.41.0
         { r: 'pecuaria', g: 'M', codigo: 'relatorios.vida_vaca', icone: 'file-text', titulo: 'Vida da vaca', sub: 'Lactações, partos e crias', acao: ex('vida_vaca') },
         { r: 'pecuaria', g: 'M', codigo: 'relatorios.partos', icone: 'baby', titulo: 'Partos e inseminação', sub: 'Previsões e taxa por sêmen', acao: ex('partos') },
+        { r: 'pecuaria', g: 'M', codigo: 'relatorios.acerto_funcionario', icone: 'hand-coins', titulo: 'Acerto do mês', sub: 'Funcionário: adiantado, descontos e saldo', acao: ex('acerto_funcionario') }, // v1.42.0
         { r: 'geral', g: 'S', codigo: 'relatorios.distribuicao', icone: 'users', titulo: 'Distribuição aos sócios', sub: socios.length ? `PDF por sócio · ${socios.length} sócio${socios.length > 1 ? 's' : ''}` : 'PDF por sócio',
           acao: () => glob('abrirSheetAcoes')?.({ titulo: 'Distribuição aos sócios', sub: 'Escolha o sócio', acoes: socios.length ? socios.map(sc => ({ icone: 'user', titulo: sc, codigo: 'relatorios.distribuicao', aoTocar: () => glob('exportarRelatorioSocioPDF')?.(sc) })) : [{ icone: 'info', titulo: 'Sem distribuição ainda', aoTocar: () => {} }] }) },
     ];

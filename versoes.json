@@ -1,19 +1,19 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-25T15:07:18",
+  "gerado_em": "2026-12-25T18:00:14",
   "arquivos": {
-    "index.html": "1.499.88",
+    "index.html": "1.499.89",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.124.0",
     "js/fechamento.js": "1.16.0",
-    "js/contratos.js": "1.93.0",
+    "js/contratos.js": "1.94.0",
     "js/minutas.js": "1.9.0",
     "js/vitrine.js": "1.9.0",
     "js/imoveis.js": "1.12.0",
     "js/cofre-api.js": "1.60.0",
     "js/cofre-app.js": "1.53.0",
-    "js/cofre-ativos.js": "1.193.0",
+    "js/cofre-ativos.js": "1.194.0",
     "js/cofre-controles.js": "1.110.0",
     "js/cofre-documentos.js": "2.49.0",
     "js/cofre-imagem.js": "1.2.0",
@@ -31,7 +31,7 @@
     "js/resultados.js": "2.52.0",
     "js/indicadores.js": "1.3.1",
     "js/configuracao-inicial.js": "1.2.0",
-    "js/relatorios-executivos.js": "1.41.0",
+    "js/relatorios-executivos.js": "1.42.0",
     "js/raiz-eventos.js": "1.0.0",
     "js/raiz-device.js": "1.2.0",
     "js/raiz-ui.js": "1.14.0",
@@ -106,14 +106,15 @@
     "js/pecuaria-leite.js": "2.4.0",
     "js/pecuaria-valor.js": "1.0.0",
     "js/pecuaria-vacinas.js": "1.0.0",
-    "js/pecuaria-funcionario.js": "1.0.0",
-    "js/relatorios-pecuaria.js": "1.0.0",
+    "js/pecuaria-funcionario.js": "1.1.0",
+    "js/contrato-funcionario.js": "1.0.0",
+    "js/relatorios-pecuaria.js": "1.1.0",
     "tailwind-raiz.css": "1.0.2",
     "tailwind-raiz.fonte.css": "1.1.0"
   },
   "detalhes": {
     "index.html": {
-      "linhas": 15231,
+      "linhas": 15230,
       "funcoes": 81
     },
     "sw.js": {
@@ -133,7 +134,7 @@
       "funcoes": 30
     },
     "js/contratos.js": {
-      "linhas": 5920,
+      "linhas": 5928,
       "funcoes": 180
     },
     "js/minutas.js": {
@@ -157,8 +158,8 @@
       "funcoes": 13
     },
     "js/cofre-ativos.js": {
-      "linhas": 5778,
-      "funcoes": 232
+      "linhas": 5772,
+      "funcoes": 231
     },
     "js/cofre-controles.js": {
       "linhas": 4466,
@@ -229,7 +230,7 @@
       "funcoes": 26
     },
     "js/relatorios-executivos.js": {
-      "linhas": 4147,
+      "linhas": 4157,
       "funcoes": 134
     },
     "js/raiz-eventos.js": {
@@ -529,12 +530,16 @@
       "funcoes": 15
     },
     "js/pecuaria-funcionario.js": {
-      "linhas": 158,
-      "funcoes": 12
+      "linhas": 142,
+      "funcoes": 11
+    },
+    "js/contrato-funcionario.js": {
+      "linhas": 379,
+      "funcoes": 28
     },
     "js/relatorios-pecuaria.js": {
-      "linhas": 158,
-      "funcoes": 12
+      "linhas": 194,
+      "funcoes": 14
     },
     "tailwind-raiz.css": {
       "linhas": 5,

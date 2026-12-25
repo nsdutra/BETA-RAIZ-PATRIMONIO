@@ -1,14 +1,17 @@
 // ============================================================================
 // pecuaria-funcionario.js — Raiz Patrimônio · Pecuária · vínculo de Funcionário (quem lança e responde pelo celular)
-// Versão: 1.0.0 · 24/12/2026
+// Versão: 1.1.0 · 25/12/2026
+//
+// v1.1.0 (25/12/2026, sessão 20261225-1430-contrato-funcionario, demanda 4caaaa07; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.3.0, seção 3, de acordo do Nicola 25/12 14:05)
+// — o acesso nasce do contrato de trabalho: sem contrato, vincular abre o cadastro dele; sai o card "Funcionários" da fazenda. Versão anterior: 1.0.0.
 //
 // v1.0.0 (24/12/2026, sessão 20261224-1935-vinculo-funcionario, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.3.0, de acordo do
 // Nicola 24/12 18:16 e 19:31) — criação. O funcionário é uma parte ligada à fazenda, como o inquilino ao contrato: o vínculo dá o acesso
 // pelo celular, encerrar o vínculo corta na hora. Aqui ficam: gravar o vínculo (vincular), o card "Acesso pelo celular" na ficha da
-// parte, o card "Funcionários" na ficha da fazenda e o grupo "Pelo celular" em Pessoas e acessos. Tudo passa pela fn_medicao_link_gerar.
+// parte e o grupo "Pelo celular" em Pessoas e acessos. Tudo passa pela fn_medicao_link_gerar.
 // Carregado por partes.js, cofre-ativos.js, comum-pessoas.js e pecuaria-leite.js.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 
 import * as api from './cofre-api.js';
 
@@ -35,6 +38,8 @@ export async function temRebanho(ativoId) {
 }
 /** Vínculo de Funcionário numa fazenda: cria o vínculo e o acesso. */
 export async function vincular(parteId, ativoId) {
+    const m = await import('./contrato-funcionario.js');
+    if (!(await m.partesComContrato()).some(p => p.id === parteId)) { aviso('Cadastre antes o contrato de trabalho.', 'info'); m.novoContrato({ ativoId, parteId }); return null; } // v1.1.0
     const r = await gerar({ p_parte_id: parteId, p_ativos: [ativoId] });
     if (r) aviso('Vínculo criado. Mande o link.', 'sucesso');
     return r;
@@ -45,6 +50,7 @@ export async function encerrar(parteId, ativoId, nome, onde) {
     if (r) aviso('Vínculo encerrado.', 'sucesso');
     return !!r;
 }
+export const mandarLink = (nome, fone, tk) => mandar(nome, fone, tk); // v1.1.0
 const mandar = (nome, fone, tk) => window.open(`https://wa.me/${String(fone || '').replace(/\D/g, '').replace(/^(?=\d{10,11}$)/, '55')}?text=${encodeURIComponent(`${nome}, este é o seu link para lançar o leite e responder as tarefas da fazenda. Na primeira vez, confirme o seu celular.\n\n${endereco(tk)}`)}`, '_blank', 'noopener');
 const copiar = (tk) => navigator.clipboard?.writeText(endereco(tk)).then(() => aviso('Link copiado.', 'sucesso'), () => aviso('Não consegui copiar.', 'erro'));
 
@@ -110,36 +116,14 @@ export async function cardAcessoParte(sheet, pt) {
     el.querySelector('[data-pfu-copiar]').addEventListener('click', () => copiar(l.token));
 }
 
-// ============================================================================ ficha da fazenda: "Funcionários"
-export async function montarCardFuncionarios(a) {
-    const painel = document.getElementById('fa-painel-resumo'); if (!painel || !a) return;
-    const tira = () => document.getElementById('fa-card-funcionarios')?.remove();
-    let F; try { if (!await temRebanho(a.id)) { tira(); return; } F = await funcionarios(a.id); } catch (e) { console.warn('[pecuaria-funcionario]', e.message); tira(); return; }
-    if (document.getElementById('fa-painel-resumo') !== painel) return;
-    tira();
-    const card = document.createElement('div'); card.id = 'fa-card-funcionarios'; card.className = 'rz-card';
-    card.innerHTML = `<div class="rz-card-h"><h3>Funcionários</h3></div>${F.length ? `<div class="rz-list">${F.map((f, i) => `<div class="rz-row rz-link" role="button" tabindex="0" data-pfu-f="${i}"><div class="rz-ic"><i data-lucide="user-cog"></i></div>
-        <div class="rz-tx"><b>${esc(f.nome)}</b><span>${esc(visto(f.ultimo))}</span></div><span class="rz-st rz-${f.pausado ? 'neu">Desligado' : 'ok">Acessa'}</span></div>`).join('')}</div>` : '<p class="rz-desc" style="margin:0 0 8px">Quem tem o vínculo lança o leite e responde as tarefas pelo celular.</p>'}
-        <button type="button" class="rz-add" data-pfu-novo><i data-lucide="plus"></i>Vincular funcionário</button>`;
-    const ref = document.getElementById('fa-card-subativos'); // depois dos lotes da fazenda
-    if (ref && !ref.classList.contains('hidden')) ref.insertAdjacentElement('afterend', card); else painel.appendChild(card);
-    card.querySelectorAll('[data-pfu-f]').forEach(x => x.addEventListener('click', () => { const f = F[Number(x.dataset.pfuF)]; acoes(f, a.id, a.nome_exibicao, () => montarCardFuncionarios(a)); }));
-    card.querySelector('[data-pfu-novo]').addEventListener('click', () => escolherParte(a.id, F.map(f => f.parte_id), () => montarCardFuncionarios(a)));
-    icones();
-}
-/** Escolhe uma parte já cadastrada ou cadastra na hora (nome e celular). */
+/** Quem tem contrato de trabalho e ainda não acessa esta fazenda; ou o contrato novo. */
 export async function escolherParte(ativoId, jaTem, depois) {
-    const { data } = await db().from('partes').select('id, nome, whatsapp, doc_tipo').eq('cliente_id', empresa()).not('whatsapp', 'is', null).order('nome').limit(200);
-    const P = (data || []).filter(p => p.whatsapp && p.doc_tipo !== 'CNPJ' && !(jaTem || []).includes(p.id));
-    const novo = () => g('abrirSheetForm')?.({
-        titulo: 'Novo funcionário', sub: 'Cadastra e vincula', rotuloSalvar: 'Vincular', empilhar: true,
-        corpo: '<div class="rz-f"><label for="pfu-nome">Nome</label><input id="pfu-nome" autocomplete="off"></div><div class="rz-f"><label for="pfu-tel">Celular com DDD</label><input id="pfu-tel" type="tel" inputmode="tel" autocomplete="off"></div>',
-        aoSalvar: async (s) => { const r = await gerar({ p_ativos: [ativoId], p_nome: s.querySelector('#pfu-nome').value, p_telefone: s.querySelector('#pfu-tel').value }); if (!r) return false; aviso('Vínculo criado. Mande o link.', 'sucesso'); depois?.(); },
-    });
+    const m = await import('./contrato-funcionario.js'), P = (await m.partesComContrato()).filter(p => !(jaTem || []).includes(p.id));
+    const novo = () => m.novoContrato({ ativoId });
     if (!P.length || !g('abrirSheetAcoes')) { novo(); return; }
-    g('abrirSheetAcoes')({ titulo: 'Vincular funcionário', sub: 'Quem já está em Partes', empilhar: true, acoes: [
-        { icone: 'user-plus', titulo: 'Cadastrar outra pessoa', aoTocar: () => setTimeout(novo, 60) },
-        ...P.slice(0, 40).map(p => ({ icone: 'user', titulo: p.nome, sub: tel(p.whatsapp), aoTocar: async () => { if (await vincular(p.id, ativoId)) depois?.(); } }))] });
+    g('abrirSheetAcoes')({ titulo: 'Vincular funcionário', sub: 'Quem tem contrato de trabalho', empilhar: true, acoes: [
+        { icone: 'user-plus', titulo: 'Novo contrato de trabalho', aoTocar: () => setTimeout(novo, 60) },
+        ...P.map(p => ({ icone: 'user', titulo: p.nome, sub: tel(p.whatsapp), aoTocar: async () => { if (await vincular(p.id, ativoId)) depois?.(); } }))] });
 }
 
 // ============================================================================ Pessoas e acessos: grupo "Pelo celular"

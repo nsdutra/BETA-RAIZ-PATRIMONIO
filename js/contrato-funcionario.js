@@ -1,0 +1,369 @@
+// ============================================================================
+// contrato-funcionario.js — Raiz Patrimônio · Contrato de trabalho do lado de quem paga (modelo "funcionario")
+// Versão: 1.0.0 · 25/12/2026
+//
+// v1.0.0 (25/12/2026, sessão 20261225-1430-contrato-funcionario, demanda 4caaaa07; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.3.0, seção 3, e
+// PROTOTIPO_CONTRATO_TRABALHO_RAIZ v1.1.0, de acordo do Nicola 25/12 14:05) — criação. Tudo do funcionário mora no contrato, não na fazenda:
+// Resumo (condições, reajuste, acesso pelo celular, anotações), Controles (acerto do mês), Financeiro (líquido, impostos, outros),
+// Partes e Anexos. As contas são do banco (fn_funcionarios_acerto, fn_funcionarios_acertar); aqui só se desenha e se pede.
+// Carregado por contratos.js (ficha, novo contrato e lista), pecuaria-funcionario.js e partes.js.
+// ============================================================================
+export const VERSAO = '1.0.0';
+
+import * as api from './cofre-api.js';
+
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const g = (nome) => (typeof window !== 'undefined' && typeof window[nome] === 'function') ? window[nome] : null;
+const icones = () => { if (typeof lucide !== 'undefined') lucide.createIcons(); };
+const aviso = (msg, tipo = 'info') => (g('rzToast') ? g('rzToast')(msg, tipo) : g('mostrarToast')?.(msg, tipo));
+const erroDe = (m) => aviso(g('rzMensagemDeErro') ? g('rzMensagemDeErro')(m || '') : (m || 'Não deu certo.'), 'danger');
+const db = () => api.dbAuth;
+const empresa = () => (typeof CLIENTE_ID_SUPABASE !== 'undefined' ? CLIENTE_ID_SUPABASE : null);
+const nomeEmpresa = () => (typeof CONFIG_CLIENTE === 'object' && CONFIG_CLIENTE?.nomeEmpresa) || 'Empresa';
+const travado = (cod) => (g('rzMostrarBloqueio') ? g('rzMostrarBloqueio')(cod) : false);
+const MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const n2 = (v) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const rs = (v) => (Number(v || 0) < 0 ? '− ' : '') + 'R$ ' + n2(Math.abs(Number(v || 0)));
+const dma = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '–');
+const mesN = (c) => `${MES[Number(String(c).slice(5, 7)) - 1]} ${String(c).slice(0, 4)}`;
+const mesC = (c) => mesN(c).slice(0, 3).toLowerCase() + '/' + String(c).slice(0, 4);
+const hoje = () => new Date().toLocaleDateString('sv-SE');
+const fimDoMes = (c) => { const [a, m] = String(c).split('-').map(Number); return `${a}-${String(m).padStart(2, '0')}-${String(new Date(a, m, 0).getDate()).padStart(2, '0')}`; };
+const maisMes = (c, n) => { const [a, m] = String(c).split('-').map(Number), d = new Date(a, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`; };
+const numero = (t) => { const s = String(t ?? '').trim().replace(/[R$\s]/g, ''); if (!s) return null; const v = Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s); return Number.isFinite(v) ? v : null; };
+const st = (c, t) => `<span class="rz-st rz-${c}">${esc(t)}</span>`;
+const ini = (n) => String(n || '?').trim().split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase();
+const TIPO = { func_clt: 'CLT', func_diarista: 'Diarista', func_combinado: 'Combinado' };
+const SITUACAO = { aberto: ['neu', 'Em aberto'], a_acertar: ['warn', 'A acertar'], acertado: ['ok', 'Acertado'] };
+const IC = { salario: 'banknote', combinado: 'handshake', combinado_mensal: 'handshake', diaria: 'sun', hora_extra: 'clock', falta: 'calendar-x', imprevisto: 'triangle-alert', desconto: 'minus-circle', adiantamento: 'hand-coins', inss: 'landmark', irrf: 'landmark', fgts: 'landmark', inss_empresa: 'landmark', plano_saude: 'heart-pulse', seguro: 'shield', outro_custo: 'receipt' };
+
+// ---------------------------------------------------------------------------- peças
+const linha = (o) => `<div class="rz-row${o.at ? ' rz-link' : ''}"${o.at ? ` ${o.at} role="button" tabindex="0"` : ''}>${o.ini ? `<span class="rz-av-ini">${esc(o.ini)}</span>` : o.i ? `<div class="rz-ic"><svg data-lucide="${o.i}"></svg></div>` : ''}<div class="rz-tx"><b>${esc(o.t)}</b>${o.s ? `<span>${esc(o.s)}</span>` : ''}</div>${o.v ? `<div class="rz-rt"><b>${o.v}</b></div>` : ''}${o.d || ''}${o.at && !o.sem ? '<svg data-lucide="chevron-right" class="rz-chev"></svg>' : ''}</div>`;
+const lista = (L, vazio) => (L.length ? `<div class="rz-list">${L.map(linha).join('')}</div>` : `<p class="rz-desc" style="margin:0 0 4px">${vazio || 'Nada registrado.'}</p>`);
+const grupo = (t, v) => `<div class="rz-group rz-group-t"><span>${esc(t)}</span>${v ? `<span>${v}</span>` : ''}</div>`;
+const kv = (L) => `<div class="rz-kv">${L.map(([r, v]) => `<div><small>${esc(r)}</small><b>${v}</b></div>`).join('')}</div>`;
+const card = (t, sub, corpo, pe = '') => `<div class="rz-card"><div class="rz-card-h"><h3>${esc(t)}</h3>${sub ? (sub[0] === '<' ? sub : `<span class="rz-sub">${esc(sub)}</span>`) : ''}</div>${corpo}${pe ? `<div class="rz-card-f">${pe}</div>` : ''}</div>`;
+const mais = (at, rot) => `<button type="button" class="rz-more" ${at} aria-label="${rot}"><svg data-lucide="ellipsis-vertical"></svg></button>`;
+const botao = (t, k, at) => `<button type="button" class="rz-btn rz-btn-${k} rz-sm" ${at}>${t}</button>`;
+const soma = (t, at) => `<button type="button" class="rz-add" ${at}><svg data-lucide="plus"></svg>${t}</button>`;
+const campo = (id, r, h) => `<div class="rz-f"><label for="${id}">${r}</label>${h}</div>`;
+const cValor = (id, r, v = '') => campo(id, r, `<input id="${id}" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${v === '' || v == null ? '' : n2(v)}">`);
+const cData = (id, r, v, min, max) => campo(id, r, `<input id="${id}" type="date" value="${v}"${min ? ` min="${min}"` : ''}${max ? ` max="${max}"` : ''}>`);
+const cTexto = (id, r, ph = '') => campo(id, r, `<input id="${id}" type="text" maxlength="120" autocomplete="off" placeholder="${esc(ph)}">`);
+const cLista = (id, r, L, sel) => campo(id, r, `<select id="${id}">${L.map(([k, t]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`);
+
+// ---------------------------------------------------------------------------- dados
+let S = null; // { con, fn, d, chip, fin: { comp, mes, lanc } }
+async function ler(contratoId, comp) {
+    const { data, error } = await db().rpc('fn_funcionarios_acerto', { p_cliente_id: empresa(), p_contrato_id: contratoId, p_competencia: comp || null });
+    if (error) throw new Error(error.message);
+    if (!data?.pode_ver) throw new Error('Seu perfil não vê contratos.');
+    return data;
+}
+async function gravar(acao, dados) {
+    const { data, error } = await db().rpc('fn_funcionarios_acertar', { p_contrato_id: S.con.id, p_acao: acao, p_dados: dados, p_canal: 'app' });
+    if (error) { erroDe(error.message); return null; }
+    aviso(data?.mensagem || 'Salvo.', 'success');
+    listaCache = null;
+    window.dispatchEvent(new CustomEvent('cofre:recarregar-eventos'));
+    return data;
+}
+/** O mês mais antigo ainda sem acerto; sem nenhum, o mês atual. */
+const aAcertar = (d) => (d.meses || []).filter(m => m.situacao === 'a_acertar').pop() || (d.meses || []).find(m => m.situacao === 'aberto') || null;
+
+// ============================================================================ ficha do contrato
+/** con: contrato da lista em memória; fn: funções da contratos.js { editar, excluir, documentos, anexar, trocarChip }. */
+export async function abrirFicha(con, fn) {
+    const el = document.getElementById('ficha-contrato-conteudo'); if (!el) return;
+    const chip = S?.con?.id === con.id ? S.chip : 'resumo';
+    S = { con, fn, d: null, chip, fin: null };
+    const eu = S;
+    const btn = document.getElementById('fc-voltar');
+    if (btn) btn.innerHTML = `<svg data-lucide="chevron-left"></svg> ${window.fichaContratoOrigem?.tipo === 'ativo' ? 'Ativo' : 'Contratos'}`;
+    el.innerHTML = `<div class="rz-card">${g('rzSkeleton') ? g('rzSkeleton')('linhas', 5) : '<p class="rz-desc">Carregando.</p>'}</div>`;
+    g('switchTab')?.('tab-contrato-ficha'); icones();
+    try { const d = await ler(con.id); if (S !== eu) return; S.d = d; S.fin = { comp: d.mes.competencia, mes: d.mes }; } catch (e) { el.innerHTML = `<div class="rz-card"><p class="rz-desc">${esc(e.message)}</p></div>`; return; }
+    desenhar();
+}
+async function recarregar() {
+    const eu = S; if (!eu) return;
+    try { const d = await ler(eu.con.id); if (S !== eu) return; eu.d = d; eu.fin = eu.fin && eu.fin.comp !== d.mes.competencia ? { comp: eu.fin.comp, mes: (await ler(eu.con.id, eu.fin.comp)).mes } : { comp: d.mes.competencia, mes: d.mes }; } catch (e) { erroDe(e.message); return; }
+    if (S === eu) desenhar();
+}
+function desenhar() {
+    const el = document.getElementById('ficha-contrato-conteudo'); if (!el || !S?.d) return;
+    const { d } = S, c = d.contrato, vig = c.status === 'ativo', m = aAcertar(d), pc = d.parte ? 2 : 1;
+    const stt = vig ? st('ok', 'Vigente') : c.status === 'suspenso' ? st('warn', 'Suspenso') : st('neu', 'Encerrado');
+    const chips = [['resumo', 'Resumo'], ['controles', 'Controles'], ['financeiro', 'Financeiro'], ['partes', `Partes <span class="rz-n">${pc}</span>`], ['arquivos', 'Anexos <span class="rz-n" id="fc-chip-n-arquivos">0</span>']];
+    el.innerHTML = `<div class="rz-entity"><div class="rz-ic"><svg data-lucide="file-text"></svg></div><div class="rz-tx"><b>${esc(c.nome || 'Funcionário')}</b><span>${esc(['Contrato de trabalho', TIPO[c.tipo] || c.tipo_nome].filter(Boolean).join(' · '))}</span></div>${stt}${mais('data-cf="acoes" id="fc-mais"', 'Ações do contrato').replace('rz-more"', 'rz-more rz-more-topo"')}</div>
+        <div class="rz-fc-faixa"><div><small>${c.tipo === 'func_clt' ? 'Salário' : c.tipo === 'func_diarista' ? 'Diária' : 'Por mês'}</small><b>${rs(c.valor).replace(/,00$/, '')}</b></div><div><small>${m ? 'A pagar · ' + mesC(m.competencia).slice(0, 3) : 'A pagar'}</small><b>${rs(m ? m.a_pagar : 0).replace(/,00$/, '')}</b></div><div><small>Fim</small><b>${c.fim ? dma(c.fim) : 'sem fim'}</b></div></div>
+        <div class="rz-chips" id="fc-chips">${chips.map(([k, t]) => `<button type="button" class="rz-chip${k === S.chip ? ' rz-on' : ''}" data-fc-chip="${k}">${t}</button>`).join('')}</div>
+        ${chips.map(([k]) => `<div class="fc-painel${k === S.chip ? '' : ' hidden'}" id="fc-painel-${k}">${k === 'financeiro' ? '' : PAINEL[k](d, c)}</div>`).join('')}`;
+    el.querySelectorAll('[data-fc-chip]').forEach(b => b.addEventListener('click', () => { S.chip = b.dataset.fcChip; S.fn.trocarChip(S.chip); b.scrollIntoView?.({ inline: 'center', block: 'nearest' }); }));
+    ligar(el);
+    db().from('lancamentos').select('id').eq('contrato_id', S.con.id).limit(1).then(r => { if (S) S.temLancamento = !!r.data?.length; }); // com lançamento, encerra; não exclui
+    pintarFinanceiro(); condicoes(); cardAcesso(); S.fn.documentos(S.con.id); icones();
+}
+const PAINEL = {
+    resumo: (d, c) => {
+        const R = c.reajustes || [], u = R[0], futuro = u && u.data > hoje(), mr = Number(c.dados?.reajuste_mes || 0);
+        let prox = ''; if (mr) { const h = new Date(); prox = `${MES[mr - 1].toLowerCase()} de ${h.getFullYear() + (h.getMonth() + 1 > mr || (u && u.data.slice(0, 7) >= `${h.getFullYear()}-${String(mr).padStart(2, '0')}`) ? 1 : 0)}`; }
+        return card('Condições', d.pode_editar ? mais('data-cf="editar"', 'Editar contrato') : '', '<div class="rz-kv" id="cf-cond"></div>')
+            + card('Reajuste', d.pode_editar ? mais('data-cf="reajuste"', 'Reajustar') : '', `<div class="rz-res-num"><b>${rs(c.valor)}${c.tipo === 'func_diarista' ? '/dia' : '/mês'}</b><span class="rz-reaj-tag">${u ? (Number(u.pct) >= 0 ? '+' : '') + n2(u.pct) + '%' : 'sem reajuste'}</span></div>
+                <p class="rz-vb-sub">${[u ? `${futuro ? 'vale a partir de' : 'desde'} ${dma(u.data)}` : `desde ${dma(c.inicio)}`, prox ? 'próximo em ' + prox : ''].filter(Boolean).join(' · ')}</p>${R.length > 1 ? lista(R.slice(1, 6).map(x => ({ i: 'trending-up', t: rs(x.valor), s: 'Desde ' + dma(x.data), v: `${Number(x.pct) >= 0 ? '+' : ''}${n2(x.pct)}%` }))) : ''}`)
+            + '<div id="cf-acesso"></div>'
+            + card('Ocorrências', 'Anotações do contrato', lista(d.notas.map(x => ({ i: 'notebook-pen', t: x.texto, s: dma(x.data), at: d.pode_editar ? `data-cf="nota-x" data-id="${esc(x.id)}"` : '' })), 'Nenhuma anotação.') + (d.pode_editar ? soma('Adicionar anotação', 'data-cf="nota"') : ''));
+    },
+    controles: (d, c) => {
+        const L = d.meses.map(m => { const s = SITUACAO[m.situacao]; return { i: 'calendar-check', t: mesN(m.competencia), s: m.situacao === 'acertado' ? `Pago ${rs(m.pago)}` : `A pagar ${rs(m.a_pagar)}`, d: `<div class="rz-rt">${st(...s)}</div>`, at: `data-cf="mes" data-m="${m.competencia}"` }; });
+        const fixo = [...(c.tipo === 'func_diarista' ? [] : [{ i: 'banknote', t: c.tipo === 'func_clt' ? 'Salário' : 'Valor do mês', v: rs(c.valor) }]), ...d.combinados.map(x => ({ i: 'handshake', t: x.nome, s: 'Desde ' + mesC(x.desde), v: rs(x.valor), at: d.pode_editar ? `data-cf="evento-x" data-id="${esc(x.id)}" data-n="${esc(x.nome)}"` : '' }))];
+        return card('Acerto do mês', `${L.length} ${L.length === 1 ? 'mês' : 'meses'}`, lista(L) + (fixo.length ? grupo('Todo mês') + lista(fixo) : ''), (d.pode_editar && c.status === 'ativo' ? botao('Registrar', 2, 'data-cf="registrar"') : '') + botao('<svg data-lucide="file-text"></svg> Relatório', 2, 'data-cf="relatorio"'));
+    },
+    partes: (d) => card('Partes', '', `<div class="rz-list">${d.parte ? linha({ ini: ini(d.parte.nome), t: d.parte.nome, s: d.parte.whatsapp ? 'Celular cadastrado' : 'Sem celular', d: '<span class="rz-papel">Funcionário</span>', at: 'data-cf="parte"' }) : ''}${linha({ ini: ini(nomeEmpresa()), t: nomeEmpresa(), d: '<span class="rz-papel">Empregador</span>' })}</div>`),
+    arquivos: () => `<div class="rz-chips" id="fc-anexos-chips"></div><div class="rz-card"><div class="rz-card-h"><h3 id="fc-anexos-titulo">Anexos</h3><span class="rz-sub" id="fc-anexos-sub"></span></div><div id="fc-documentos"></div>${soma('Adicionar documento', 'data-cf="anexo"')}</div>`,
+};
+async function condicoes() {
+    const { con, d } = S, c = d.contrato, el = document.getElementById('cf-cond'); if (!el) return;
+    try {
+        const m = await import('./contrato-catalogo.js'), campos = await m.camposDoTipo(c.tipo);
+        el.innerHTML = m.condicoesHtml(campos, { descricao: c.funcao, inicio: c.inicio, fim: c.fim, valor: c.valor, dados_modelo: c.dados }); m.ligarInfos(el, campos); icones();
+    } catch (e) { console.warn('[contrato-funcionario] condições:', con.id, e?.message || e); }
+}
+
+// ---------------------------------------------------------------------------- Financeiro
+async function pintarFinanceiro() {
+    const el = document.getElementById('fc-painel-financeiro'); if (!el || !S?.fin) return;
+    const eu = S, { comp, mes } = S.fin, ac = mes.situacao === 'acertado', de = S.d.meses[S.d.meses.length - 1]?.competencia, ate = S.d.meses[0]?.competencia;
+    const { data } = await db().from('lancamentos').select('id, categoria, descricao, valor, status, vencimento, data_pagamento').eq('contrato_id', S.con.id).eq('competencia', comp).order('vencimento');
+    if (S !== eu || S.fin.comp !== comp) return;
+    const T = data || [], quando = (x) => (x.status === 'realizado' ? 'Pago em ' + dma(x.data_pagamento) : 'Vence em ' + dma(x.vencimento)), nome = (x) => String(x.descricao || '').split(' · ')[0];
+    const de1 = (cat) => T.filter(x => x.categoria === cat).map(x => ({ i: cat === 'func_adiantamento' ? 'hand-coins' : cat === 'func_salario' ? 'banknote' : cat === 'func_impostos' ? 'landmark' : 'receipt', t: nome(x), s: quando(x), v: rs(x.valor) }));
+    const prev = (gr) => mes.encargos.filter(e => e.grupo === gr).map(e => ({ i: IC[e.classe] || 'receipt', t: e.nome, s: 'Vence em ' + dma(gr === 'impostos' ? maisMes(comp, 1).slice(0, 8) + '20' : mes.vence), v: rs(e.valor), at: e.id && S.d.pode_editar ? `data-cf="evento-x" data-id="${esc(e.id)}" data-n="${esc(e.nome)}"` : '' }));
+    const func = [...de1('func_adiantamento'), ...(ac ? de1('func_salario') : [{ i: 'banknote', t: `Acerto de ${mesC(comp)}`, s: 'Vence em ' + dma(mes.vence), v: rs(mes.a_pagar) }])];
+    const seta = (n, ok, r) => `<button type="button" class="rz-more" data-cf="fin" data-m="${maisMes(comp, n)}" aria-label="${r}"${ok ? '' : ' disabled style="opacity:.3"'}><svg data-lucide="chevron-${n < 0 ? 'left' : 'right'}"></svg></button>`;
+    el.innerHTML = `<div class="rz-card"><div class="rz-card-h"><h3>${mesN(comp)}</h3>${seta(-1, comp > de, 'Mês anterior')}${seta(1, comp < ate, 'Próximo mês')}</div><div class="rz-kpis" style="margin:8px 0 4px">${[['Líquido', mes.liquido], ['Impostos', mes.impostos], ['Outros', mes.outros], ['Custo do mês', mes.custo]].map(([r, v]) => `<div class="rz-kpi"><small>${r}</small><b>${rs(v)}</b></div>`).join('')}</div></div>
+        ${card('Funcionário', rs(mes.liquido), lista(func))}
+        ${card('Impostos', rs(mes.impostos), lista(ac ? de1('func_impostos') : prev('impostos'), 'Nenhum valor neste mês.') + (!ac && S.d.pode_editar ? soma('Adicionar guia', 'data-cf="guia"') : ''))}
+        ${card('Outros pagamentos', rs(mes.outros), lista(ac ? de1('func_beneficios') : prev('outros'), 'Nenhum valor neste mês.') + (!ac && S.d.pode_editar ? soma('Adicionar pagamento', 'data-cf="outro"') : ''))}`;
+    ligar(el); icones();
+}
+async function trocarMesFin(comp) {
+    const eu = S; try { const d = await ler(eu.con.id, comp); if (S !== eu) return; eu.fin = { comp, mes: d.mes }; pintarFinanceiro(); } catch (e) { erroDe(e.message); }
+}
+
+// ---------------------------------------------------------------------------- Acesso pelo celular, por fazenda
+async function cardAcesso() {
+    const el = document.getElementById('cf-acesso'), eu = S; if (!el) return;
+    const pt = S.d.parte, c = S.d.contrato;
+    try {
+        const { data: L } = await db().from('cofre_ativos').select('id, nome_exibicao, ativo_principal_id').eq('cliente_id', empresa()).eq('tipo_ativo', 'pecuaria').eq('status', 'ativo');
+        const ids = [...new Set((L || []).map(x => x.ativo_principal_id || x.id))]; if (!ids.length || !pt) return;
+        const [{ data: F }, { data: V }, { data: K }] = await Promise.all([
+            db().from('cofre_ativos').select('id, nome_exibicao').in('id', ids).order('nome_exibicao'),
+            db().from('partes_papeis').select('entidade_id').eq('parte_id', pt.id).eq('papel', 'funcionario').eq('entidade_tipo', 'ativo').eq('ativo', true),
+            db().from('links_vitrine').select('token, escopo').eq('cliente_id', empresa()).eq('finalidade', 'pesagem').eq('escopo->>parte_id', pt.id)]);
+        if (S !== eu || !el.isConnected) return;
+        const on = new Set((V || []).map(x => x.entidade_id)), k = (K || []).find(x => !x.escopo?.removido), pode = S.d.pode_editar && c.status === 'ativo', tem = (F || []).some(f => on.has(f.id));
+        el.innerHTML = card('Acesso pelo celular', k?.escopo?.ultimo_acesso ? 'entrou em ' + new Date(k.escopo.ultimo_acesso).toLocaleDateString('pt-BR') : '', `<div class="rz-list">${(F || []).map(f => `<div class="rz-row"><div class="rz-tx"><b>${esc(f.nome_exibicao)}</b><span>Lança o leite e responde as tarefas</span></div><input type="checkbox" data-cf-faz="${esc(f.id)}" data-n="${esc(f.nome_exibicao)}" aria-label="${esc(f.nome_exibicao)}" style="width:22px;height:22px;accent-color:var(--pine);flex:none"${on.has(f.id) ? ' checked' : ''}${pode ? '' : ' disabled'}></div>`).join('')}</div>`,
+            tem && k ? botao('Mandar o link', 2, 'data-cf="link"') + botao('Avisos', 2, 'data-cf="parte"') : '');
+        S.token = tem ? k?.token : null;
+        el.querySelectorAll('[data-cf-faz]').forEach(x => x.addEventListener('change', () => ligarFazenda(x)));
+        ligar(el); icones();
+    } catch (e) { console.warn('[contrato-funcionario] acesso:', e?.message || e); }
+}
+async function ligarFazenda(x) {
+    const pt = S.d.parte, id = x.dataset.cfFaz, liga = x.checked, m = await import('./pecuaria-funcionario.js');
+    x.disabled = true;
+    if (!liga) await m.encerrar(pt.id, id, pt.nome, x.dataset.n);
+    else if (!pt.whatsapp) { pedirCelular(id); cardAcesso(); return; }
+    else await m.vincular(pt.id, id);
+    cardAcesso();
+}
+function pedirCelular(ativoId) {
+    const pt = S.d.parte;
+    g('abrirSheetForm')?.({ titulo: 'Celular do funcionário', sub: pt.nome, rotuloSalvar: 'Salvar e ligar', corpo: campo('cf-tel', 'Celular com DDD', '<input id="cf-tel" type="tel" inputmode="tel" autocomplete="off">'),
+        aoSalvar: async (s) => {
+            const t = s.querySelector('#cf-tel').value.replace(/\D/g, ''); if (!await gravar('celular', { telefone: t })) return false;
+            pt.whatsapp = t; await (await import('./pecuaria-funcionario.js')).vincular(pt.id, ativoId); cardAcesso(); return true;
+        } });
+}
+
+// ============================================================================ toques
+function ligar(raiz) {
+    raiz.querySelectorAll('[data-cf]').forEach(x => {
+        if (x.dataset.cfOk) return; x.dataset.cfOk = '1';
+        const ir = (e) => { e.stopPropagation(); if (x.disabled) return; ACAO[x.dataset.cf]?.(x.dataset); };
+        x.addEventListener('click', ir); if (x.getAttribute('role') === 'button') x.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(e); } });
+    });
+}
+const depois = (f) => { g('fecharSheet')?.(); setTimeout(f, 80); };
+const ACAO = {
+    acoes: () => acoesDoContrato(),
+    editar: () => S.fn.editar(S.con.id),
+    reajuste: () => formReajuste(),
+    nota: () => formNota(),
+    'nota-x': (d) => excluir(d.id, 'esta anotação'),
+    'evento-x': (d) => excluir(d.id, d.n),
+    mes: (d) => abrirMes(d.m),
+    registrar: () => registrar(aAcertar(S.d)?.competencia || S.d.mes.competencia),
+    relatorio: () => relatorio(aAcertar(S.d)?.competencia || S.d.meses[0].competencia),
+    fin: (d) => trocarMesFin(d.m),
+    guia: () => formGuia(S.fin.comp),
+    outro: () => formOutro(S.fin.comp),
+    parte: async () => { if (g('carregarPartes')) await g('carregarPartes')(); g('abrirFichaParte')?.(S.d.parte.id, 'vinculos'); },
+    link: async () => { const m = await import('./pecuaria-funcionario.js'); m.mandarLink(S.d.parte.nome, S.d.parte.whatsapp, S.token); },
+    anexo: () => { if (!travado('cofre.upload')) S.fn.anexar(S.con.id); },
+};
+function relatorio(comp) { g('abrirRelatorioExecutivo')?.('acerto_funcionario', { contratoId: S.con.id, competencia: comp }); }
+function acoesDoContrato() {
+    const c = S.d.contrato, id = S.con.id, L = [{ icone: 'pencil', titulo: 'Editar contrato', codigo: 'contratos.editar', aoTocar: () => S.fn.editar(id) }];
+    if (S.token) L.push({ icone: 'message-circle', titulo: 'Mandar o link do celular', aoTocar: () => ACAO.link() });
+    const corta = 'Perde o acesso pelo celular na hora';
+    if (c.status === 'ativo') L.push({ icone: 'pause-circle', titulo: 'Suspender contrato', sub: corta, codigo: 'contratos.editar', aoTocar: () => mudarStatus('suspender', 'Suspender contrato?', `${c.nome} deixa de lançar e de responder pelo celular na hora.`, 'Suspender') });
+    if (c.status === 'suspenso') L.push({ icone: 'play-circle', titulo: 'Reativar contrato', sub: 'O acesso pelo celular volta', codigo: 'contratos.editar', aoTocar: () => mudarStatus('reativar', 'Reativar contrato?', 'O acesso pelo celular volta.', 'Reativar') });
+    if (['ativo', 'suspenso'].includes(c.status)) L.push({ icone: 'square-check-big', titulo: 'Encerrar contrato', sub: corta, codigo: 'contratos.editar', aoTocar: () => formEncerrar() });
+    if (c.status === 'finalizado') L.push({ icone: 'rotate-ccw', titulo: 'Reativar contrato', sub: 'O acesso pelo celular volta', codigo: 'contratos.editar', aoTocar: () => mudarStatus('reativar', 'Reativar contrato?', 'A data de saída é apagada e o acesso pelo celular volta.', 'Reativar') });
+    if (!S.temLancamento) L.push({ icone: 'trash-2', titulo: 'Excluir contrato', codigo: 'contratos.excluir', tipo: 'bad', aoTocar: () => S.fn.excluir(id) });
+    g('abrirSheetAcoes')?.({ titulo: c.nome || 'Funcionário', sub: 'Contrato de trabalho', acoes: L });
+}
+// a data de saída vai no contrato (o acerto do último mês é proporcional); o corte do acesso é do banco
+async function reler() {
+    try { if (g('carregarContratosSupabase') && typeof contratos !== 'undefined') contratos = await window.carregarContratosSupabase(); } catch (_) { /* a ficha relê do banco */ } // eslint-disable-line no-global-assign
+    listaCache = null; const id = S.con.id; g('abrirFichaContrato')?.(id);
+}
+async function mudarStatus(acao, titulo, impacto, rotulo) {
+    if (g('rzPerguntar') && !await g('rzPerguntar')({ titulo, impacto, rotuloConfirmar: rotulo })) return;
+    if (await gravar(acao, {})) reler();
+}
+function formEncerrar() {
+    const c = S.d.contrato;
+    g('abrirSheetForm')?.({ titulo: 'Encerrar contrato', sub: c.nome, rotuloSalvar: 'Encerrar', corpo: cData('cf-d', 'Último dia de trabalho', hoje(), c.inicio) + cTexto('cf-t', 'Motivo', 'Opcional') + '<p class="rz-desc">O acesso pelo celular acaba na hora. O último mês entra proporcional no acerto; registre nele o que mais for devido.</p>', aoSalvar: async (s) => {
+        const d = s.querySelector('#cf-d').value; if (!d || d < c.inicio) { aviso('Confira a data.', 'danger'); return false; }
+        if (!await gravar('encerrar', { data: d, descricao: s.querySelector('#cf-t').value })) return false;
+        setTimeout(reler, 60); } });
+}
+async function excluir(id, nome, volta) {
+    if (g('rzPerguntar') && !await g('rzPerguntar')({ titulo: 'Excluir?', impacto: `${String(nome || 'O registro').replace(/^./, c => c.toUpperCase())} sai do acerto dos meses em aberto. Mês já acertado não muda.`, rotuloConfirmar: 'Excluir' })) return;
+    if (await gravar('excluir', { id })) { await recarregar(); volta?.(); }
+}
+
+// ---------------------------------------------------------------------------- o mês
+async function abrirMes(comp) {
+    let m; const c = S.d.contrato, eu = S;
+    try { m = (await ler(S.con.id, comp)).mes; } catch (e) { erroDe(e.message); return; }
+    if (S !== eu) return;
+    const ac = m.situacao === 'acertado', pode = S.d.pode_editar && !ac;
+    const L = (V, s) => lista(V.map(x => ({ i: IC[x.classe] || 'receipt', t: x.nome, s: x.ref, v: s + rs(x.valor), at: pode && x.id ? `data-mes-x="${esc(x.id)}" data-n="${esc(x.nome)}"` : '' })), 'Nenhum.');
+    const nada = (m.eventos || []).filter(x => x.efeito === 'nada');
+    const antigo = aAcertar(S.d), vez = !ac && antigo?.competencia === m.competencia, ult = S.d.meses.find(x => x.situacao === 'acertado')?.competencia === m.competencia;
+    const pe = (ac ? [botao('Relatório', 2, 'data-mes="relatorio"'), S.d.pode_editar && ult ? botao('Reabrir', 2, 'data-mes="reabrir"') : ''] : [pode ? botao('Registrar', 2, 'data-mes="registrar"') : '', pode && vez ? botao('Acertar o mês', 1, 'data-mes="acertar"') : botao('Relatório', 2, 'data-mes="relatorio"')]).filter(Boolean).join('');
+    const s = g('abrirSheetForm')?.({ titulo: mesN(m.competencia), sub: `Acerto do mês · ${c.nome}`, semRodape: true,
+        corpo: grupo('Vencimentos', rs(m.total_vencimentos)) + L(m.vencimentos, '') + grupo('Descontos', rs(m.total_descontos)) + L(m.descontos, '− ')
+            + (nada.length ? grupo('Sem efeito no acerto') + lista(nada.map(x => ({ i: IC[x.classe], t: x.nome, s: dma(x.data), at: pode ? `data-mes-x="${esc(x.id)}" data-n="${esc(x.nome)}"` : '' }))) : '')
+            + `<div style="margin-top:12px">${kv([...(Number(m.saldo_anterior) ? [['Saldo anterior', rs(m.saldo_anterior)]] : []), ['A pagar', rs(m.a_pagar)], ['Pago', ac ? `${rs(m.pago)}` : rs(0)], ['Saldo', rs(m.saldo)], ...(Number(m.adiantado_depois) ? [['Adiantado para depois', rs(m.adiantado_depois)]] : []), ...(ac ? [['Acertado em', dma(m.pago_em)]] : [])])}</div>
+            ${!ac && pode && !vez && antigo ? `<p class="rz-desc" style="margin-top:10px">Acerte antes ${mesN(antigo.competencia).toLowerCase()}.</p>` : ''}<div class="rz-card-f" style="margin-top:14px">${pe}</div>` });
+    if (!s) return;
+    s.querySelectorAll('[data-mes-x]').forEach(x => x.addEventListener('click', () => depois(() => excluir(x.dataset.mesX, x.dataset.n, () => abrirMes(comp)))));
+    s.querySelectorAll('[data-mes]').forEach(b => b.addEventListener('click', () => depois(() => ({ relatorio: () => relatorio(comp), registrar: () => registrar(comp), acertar: () => formAcertar(m), reabrir: () => formReabrir(comp) })[b.dataset.mes]())));
+    icones();
+}
+function registrar(comp) {
+    if (travado('contratos.editar')) return;
+    const c = S.d.contrato, a = (icone, titulo, sub, f) => ({ icone, titulo, sub, aoTocar: () => setTimeout(() => f(comp), 60) });
+    g('abrirSheetAcoes')?.({ titulo: `Registrar em ${mesN(comp).toLowerCase()}`, sub: c.nome, acoes: [
+        ...(c.tipo === 'func_diarista' ? [a('sun', 'Diárias', 'Dias trabalhados', formDiaria)] : []),
+        a('hand-coins', 'Adiantamento', 'Sai do caixa na hora', formAdiantamento), a('calendar-x', 'Ocorrência do mês', 'Falta, hora extra ou imprevisto', formOcorrencia),
+        a('handshake', 'Combinado', 'Uma vez ou todo mês', formCombinado), a('landmark', 'Imposto ou benefício do mês', 'Quando o valor é diferente do contrato', formGuia), a('receipt', 'Outro pagamento', 'Pago pela fazenda, não desconta', formOutro)] });
+}
+/** Formulário padrão do mês: lê os campos, grava e volta para o mês. */
+function form(titulo, comp, corpo, montar, rotulo = 'Salvar', aoAbrir) {
+    const s = g('abrirSheetForm')?.({ titulo, sub: `${mesN(comp)} · ${S.d.contrato.nome}`, corpo, rotuloSalvar: rotulo, aoSalvar: async (x) => {
+        const v = (id) => x.querySelector('#' + id)?.value ?? '', r = montar(v); if (!r) return false;
+        if (!await gravar(r.acao || 'evento', r.dados)) return false;
+        setTimeout(async () => { await recarregar(); abrirMes(comp); }, 60);
+    } });
+    if (s && aoAbrir) aoAbrir(s);
+}
+const dataPadrao = (comp) => (hoje().slice(0, 7) === comp.slice(0, 7) ? hoje() : fimDoMes(comp));
+const minimo = (comp) => (S.d.contrato.inicio > comp ? S.d.contrato.inicio : comp);
+const valorOk = (t) => { const n = numero(t); if (!(n > 0)) { aviso('Digite o valor.', 'danger'); return null; } return n; };
+const formAdiantamento = (comp) => form('Adiantamento', comp, cValor('cf-v', 'Valor') + cData('cf-d', 'Data', dataPadrao(comp), minimo(comp), fimDoMes(comp)) + cLista('cf-p', 'Descontar em', Array.from({ length: 12 }, (_, i) => [String(i + 1), i ? `${i + 1} meses` : '1 mês']), '1') + '<p class="rz-desc" data-calc></p>',
+    (v) => { const n = valorOk(v('cf-v')); return n && { dados: { classe: 'adiantamento', valor: n, data: v('cf-d'), parcelas: v('cf-p') } }; }, 'Salvar', (s) => {
+        const f = () => { const n = numero(s.querySelector('#cf-v').value), p = Number(s.querySelector('#cf-p').value); s.querySelector('[data-calc]').textContent = n > 0 ? (p > 1 ? `${rs(Math.round(n / p * 100) / 100)} por mês, de ${mesC(comp)} a ${mesC(maisMes(comp, p - 1))}.` : `Desconta tudo em ${mesC(comp)}.`) : ''; };
+        s.querySelectorAll('#rz-sheet-corpo input, #rz-sheet-corpo select').forEach(x => x.addEventListener('input', f)); });
+async function formOcorrencia(comp) {
+    let m = S.fin?.mes; if (m?.competencia !== comp) try { m = (await ler(S.con.id, comp)).mes; } catch (e) { erroDe(e.message); return; }
+    const c = S.d.contrato, sal = (m.vencimentos || []).find(x => x.classe === 'salario' && x.ref === '30 dias'), dia = Math.round(Number(sal ? sal.valor : c.valor) / 30 * 100) / 100; // um dia do salário daquele mês
+    form('Ocorrência do mês', comp, cLista('cf-c', 'O que aconteceu', [['falta', 'Falta'], ['hora_extra', 'Hora extra'], ['imprevisto', 'Imprevisto'], ['desconto', 'Desconto']], 'falta') + cTexto('cf-t', 'Detalhe', 'Opcional') + cData('cf-d', 'Data', dataPadrao(comp), minimo(comp), fimDoMes(comp))
+        + cLista('cf-e', 'No acerto', [['desconta', 'Desconta'], ['soma', 'Soma'], ['nada', 'Não muda']], 'desconta') + cValor('cf-v', 'Valor', c.tipo === 'func_diarista' ? '' : dia),
+        (v) => { const e = v('cf-e'), n = e === 'nada' ? 0 : valorOk(v('cf-v')); return n === null ? null : { dados: { classe: v('cf-c'), efeito: e, valor: n, data: v('cf-d'), descricao: v('cf-t') } }; }, 'Salvar', (s) => {
+            const q = (i) => s.querySelector(i), f = () => { q('#cf-v').closest('.rz-f').classList.toggle('hidden', q('#cf-e').value === 'nada'); };
+            q('#cf-c').addEventListener('change', () => { const k = q('#cf-c').value; q('#cf-e').value = k === 'hora_extra' ? 'soma' : k === 'imprevisto' ? 'nada' : 'desconta'; q('#cf-e').disabled = k === 'desconto'; q('#cf-v').value = k === 'falta' && c.tipo !== 'func_diarista' ? n2(dia) : ''; f(); });
+            q('#cf-e').addEventListener('change', f); });
+}
+const formCombinado = (comp) => form('Combinado', comp, cTexto('cf-t', 'O que foi combinado', 'Ajuda de custo') + cValor('cf-v', 'Valor') + cLista('cf-q', 'Quando', [['combinado_mensal', 'Todo mês'], ['combinado', 'Uma vez']], 'combinado_mensal'),
+    (v) => { if (!v('cf-t').trim()) { aviso('Diga o que foi combinado.', 'danger'); return null; } const n = valorOk(v('cf-v')); return n && { dados: { classe: v('cf-q'), valor: n, data: dataPadrao(comp), descricao: v('cf-t') } }; });
+const formDiaria = (comp) => form('Diárias', comp, campo('cf-q', 'Dias trabalhados', '<input id="cf-q" type="text" inputmode="decimal" value="1">') + cValor('cf-v', 'Valor da diária', S.d.contrato.valor) + cData('cf-d', 'Último dia', dataPadrao(comp), minimo(comp), fimDoMes(comp)),
+    (v) => { const q = numero(v('cf-q')), n = valorOk(v('cf-v')); if (!n) return null; if (!(q > 0 && q <= 31)) { aviso('Confira os dias.', 'danger'); return null; } return { dados: { classe: 'diaria', valor: Math.round(q * n * 100) / 100, data: v('cf-d'), descricao: q === 1 ? '1 diária' : `${String(q).replace('.', ',')} diárias` } }; });
+const formGuia = (comp) => form('Imposto ou benefício do mês', comp, cLista('cf-c', 'Qual', [['inss', 'INSS do funcionário'], ['irrf', 'IR do funcionário'], ['fgts', 'FGTS'], ['inss_empresa', 'INSS da empresa'], ['plano_saude', 'Plano de saúde'], ['seguro', 'Seguro de vida']], 'inss') + cValor('cf-v', 'Valor da guia') + '<p class="rz-desc">Vale só para este mês. Para todo mês, use Editar contrato.</p>',
+    (v) => { const n = numero(v('cf-v')); if (n === null || n < 0) { aviso('Digite o valor.', 'danger'); return null; } return { dados: { classe: v('cf-c'), valor: n, data: dataPadrao(comp) } }; });
+const formOutro = (comp) => form('Outro pagamento', comp, cTexto('cf-t', 'O que foi pago', 'Uniforme') + cValor('cf-v', 'Valor'),
+    (v) => { if (!v('cf-t').trim()) { aviso('Diga o que foi pago.', 'danger'); return null; } const n = valorOk(v('cf-v')); return n && { dados: { classe: 'outro_custo', valor: n, data: dataPadrao(comp), descricao: v('cf-t') } }; });
+const formAcertar = (m) => form(`Acertar ${mesN(m.competencia).toLowerCase()}`, m.competencia, `<div class="mb-3">${kv([['A pagar', rs(m.a_pagar)], ...(Number(m.adiantado_depois) ? [['Adiantado para depois', rs(m.adiantado_depois)]] : [])])}</div>` + cValor('cf-v', 'Valor pago', Math.max(0, Number(m.a_pagar))) + cData('cf-d', 'Data', hoje()) + `<p class="rz-desc">Pagando outro valor, a diferença vira saldo de ${mesC(maisMes(m.competencia, 1))}.</p>`,
+    (v) => { const n = numero(v('cf-v')); if (n === null || n < 0) { aviso('Digite o valor pago.', 'danger'); return null; } if (!v('cf-d')) { aviso('Informe a data.', 'danger'); return null; } return { acao: 'acertar', dados: { competencia: m.competencia, valor: n, data: v('cf-d') } }; }, 'Acertar');
+const formReabrir = (comp) => form('Reabrir o acerto', comp, cTexto('cf-t', 'Motivo') + '<p class="rz-desc">O pagamento do acerto e os impostos previstos deste mês saem do Financeiro.</p>',
+    (v) => { if (!v('cf-t').trim()) { aviso('Diga o motivo.', 'danger'); return null; } return { acao: 'reabrir', dados: { competencia: comp, descricao: v('cf-t') } }; }, 'Reabrir');
+function formNota() {
+    if (travado('contratos.editar')) return;
+    g('abrirSheetForm')?.({ titulo: 'Anotação', sub: S.d.contrato.nome, corpo: campo('cf-t', 'Anotação', '<textarea id="cf-t" rows="3" maxlength="500"></textarea>') + cData('cf-d', 'Data', hoje()), aoSalvar: async (s) => {
+        const t = s.querySelector('#cf-t').value.trim(); if (!t) { aviso('Escreva a anotação.', 'danger'); return false; }
+        if (!await gravar('nota', { descricao: t, data: s.querySelector('#cf-d').value })) return false; recarregar(); } });
+}
+function formReajuste() {
+    if (travado('contratos.reajustar')) return;
+    const c = S.d.contrato, mr = Number(c.dados?.reajuste_mes || 0), h = new Date(), pad = mr ? `${h.getFullYear() + (h.getMonth() + 1 > mr ? 1 : 0)}-${String(mr).padStart(2, '0')}-01` : maisMes(hoje(), 1);
+    const s = g('abrirSheetForm')?.({ titulo: 'Reajuste', sub: `${c.nome} · atual ${rs(c.valor)}`, rotuloSalvar: 'Aplicar', corpo: cValor('cf-v', c.tipo === 'func_clt' ? 'Novo salário' : 'Novo valor') + '<p class="rz-desc" data-calc></p>' + cData('cf-d', 'Vale a partir de', pad) + cLista('cf-m', 'Motivo', [['Dissídio', 'Dissídio'], ['Aumento', 'Aumento'], ['Combinado', 'Combinado']], 'Dissídio') + '<p class="rz-desc">Entra no acerto a partir do mês da data. Mês já acertado não muda.</p>', aoSalvar: async (x) => {
+        const n = valorOk(x.querySelector('#cf-v').value), d = x.querySelector('#cf-d').value; if (!n) return false; if (!d) { aviso('Informe a data.', 'danger'); return false; }
+        const { error } = await db().rpc('fn_contrato_reajustar', { p_contrato_id: S.con.id, p_novo_valor: n, p_percentual: Math.round((n / Number(c.valor) - 1) * 1e4) / 100, p_vigencia: d, p_observacao: x.querySelector('#cf-m').value });
+        if (error) { erroDe(error.message); return false; }
+        S.con.valor = n; aviso('Reajuste aplicado.', 'success'); listaCache = null; recarregar(); } });
+    s?.querySelector('#cf-v').addEventListener('input', (e) => { const n = numero(e.target.value); s.querySelector('[data-calc]').textContent = n > 0 ? `${n >= c.valor ? '+' : ''}${n2((n / Number(c.valor) - 1) * 100)}%` : ''; });
+}
+
+// ============================================================================ novo contrato de trabalho
+/** Escolhe o tipo e a fazenda, e abre o formulário do catálogo. o: { ativoId, parteId, aoConcluir }. */
+export async function novoContrato(o = {}) {
+    if (travado('contratos.criar')) return;
+    const { data: tf } = await db().from('ativo_tipos').select('id').eq('codigo', 'fazenda');
+    const [{ data: T, error }, { data: A }] = await Promise.all([db().from('contrato_tipos').select('codigo, nome, descricao, modelo').eq('modelo', 'funcionario').eq('status', 'ativo').order('ordem'),
+        db().from('cofre_ativos').select('id, cliente_id, nome_exibicao').eq('cliente_id', empresa()).eq('status', 'ativo').in('tipo_detalhe_id', (tf || []).map(x => x.id)).order('nome_exibicao')]);
+    if (error || !T?.length) { erroDe(error?.message); return; }
+    if (!A?.length) { aviso('Cadastre antes a fazenda, em Patrimônio.', 'danger'); return; }
+    const abrir = async (t, a) => {
+        const m = await import('./contrato-catalogo.js');
+        await m.abrirNovoContratoCatalogo(a, t, { aoConcluir: (id) => { listaCache = null; if (o.aoConcluir) o.aoConcluir(id); else { window.fichaContratoOrigem = { tipo: 'lista' }; g('abrirFichaContrato')?.(id); } } });
+        if (o.parteId) setTimeout(() => { const s = document.getElementById('ccn-funcionario'); if (s && [...s.options].some(x => x.value === o.parteId)) { s.value = o.parteId; s.dispatchEvent(new Event('change')); } }, 80);
+    };
+    const fazenda = (t) => { const a = A.find(x => x.id === o.ativoId) || (A.length === 1 ? A[0] : null); if (a) { abrir(t, a); return; }
+        g('abrirSheetAcoes')?.({ titulo: 'Fazenda', sub: 'Onde o contrato fica registrado', acoes: A.map(x => ({ icone: 'tractor', titulo: x.nome_exibicao, aoTocar: () => setTimeout(() => abrir(t, x), 60) })) }); };
+    g('abrirSheetAcoes')?.({ titulo: 'Contrato de trabalho', sub: 'Como ele trabalha', acoes: T.map(t => ({ icone: t.codigo === 'func_clt' ? 'id-card' : t.codigo === 'func_diarista' ? 'sun' : 'handshake', titulo: t.nome, sub: t.descricao, aoTocar: () => setTimeout(() => fazenda(t), 60) })) });
+}
+/** Partes com contrato de trabalho em vigor: [{ id, nome, whatsapp }]. */
+export async function partesComContrato() {
+    const { data: C } = await db().from('contratos').select('id').eq('cliente_id', empresa()).eq('modelo', 'funcionario').eq('status', 'ativo'); if (!C?.length) return [];
+    const { data: V } = await db().from('partes_papeis').select('parte_id').eq('papel', 'funcionario').eq('entidade_tipo', 'contrato').eq('ativo', true).in('entidade_id', C.map(x => x.id)); if (!V?.length) return [];
+    const { data: P } = await db().from('partes').select('id, nome, whatsapp').in('id', V.map(x => x.parte_id)).order('nome');
+    return P || [];
+}
+
+// ============================================================================ lista de contratos: "A acertar" ou "Em dia"
+let listaCache = null; // { cliente, em, m: Map(id → a_acertar) }
+export async function pintarLista(raiz) {
+    const X = [...(raiz?.querySelectorAll('[data-cfu]') || [])]; if (!X.length) return;
+    if (!listaCache || listaCache.cliente !== empresa() || Date.now() - listaCache.em > 60000) {
+        const { data, error } = await db().rpc('fn_funcionarios_acerto', { p_cliente_id: empresa() });
+        if (error || !data?.contratos) return;
+        listaCache = { cliente: empresa(), em: Date.now(), m: new Map(data.contratos.map(c => [c.id, c.a_acertar])) };
+    }
+    X.forEach(x => { if (listaCache.m.has(x.dataset.cfu)) x.innerHTML = listaCache.m.get(x.dataset.cfu) ? st('warn', 'A acertar') : st('ok', 'Em dia'); });
+}
