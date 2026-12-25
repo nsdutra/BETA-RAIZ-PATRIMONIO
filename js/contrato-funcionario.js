@@ -1,6 +1,9 @@
 // ============================================================================
 // contrato-funcionario.js — Raiz Patrimônio · Contrato de trabalho do lado de quem paga (modelo "funcionario")
-// Versão: 1.0.0 · 25/12/2026
+// Versão: 1.0.1 · 25/12/2026
+//
+// v1.0.1 (25/12/2026, sessão 20261225-2010-contrato-na-fazenda, demanda 4caaaa07) — o voltar diz "Ativo" quando a ficha foi aberta pela fazenda.
+// Versão anterior: 1.0.0.
 //
 // v1.0.0 (25/12/2026, sessão 20261225-1430-contrato-funcionario, demanda 4caaaa07; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.3.0, seção 3, e
 // PROTOTIPO_CONTRATO_TRABALHO_RAIZ v1.1.0, de acordo do Nicola 25/12 14:05) — criação. Tudo do funcionário mora no contrato, não na fazenda:
@@ -8,7 +11,7 @@
 // Partes e Anexos. As contas são do banco (fn_funcionarios_acerto, fn_funcionarios_acertar); aqui só se desenha e se pede.
 // Carregado por contratos.js (ficha, novo contrato e lista), pecuaria-funcionario.js e partes.js.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.0.1';
 
 import * as api from './cofre-api.js';
 
@@ -79,7 +82,7 @@ export async function abrirFicha(con, fn) {
     S = { con, fn, d: null, chip, fin: null };
     const eu = S;
     const btn = document.getElementById('fc-voltar');
-    if (btn) btn.innerHTML = `<svg data-lucide="chevron-left"></svg> ${window.fichaContratoOrigem?.tipo === 'ativo' ? 'Ativo' : 'Contratos'}`;
+    if (btn) btn.innerHTML = `<svg data-lucide="chevron-left"></svg> ${window.fichaContratoOrigem?.tipo === 'lista' ? 'Contratos' : 'Ativo'}`;
     el.innerHTML = `<div class="rz-card">${g('rzSkeleton') ? g('rzSkeleton')('linhas', 5) : '<p class="rz-desc">Carregando.</p>'}</div>`;
     g('switchTab')?.('tab-contrato-ficha'); icones();
     try { const d = await ler(con.id); if (S !== eu) return; S.d = d; S.fin = { comp: d.mes.competencia, mes: d.mes }; } catch (e) { el.innerHTML = `<div class="rz-card"><p class="rz-desc">${esc(e.message)}</p></div>`; return; }
@@ -341,7 +344,7 @@ export async function novoContrato(o = {}) {
     if (!A?.length) { aviso('Cadastre antes a fazenda, em Patrimônio.', 'danger'); return; }
     const abrir = async (t, a) => {
         const m = await import('./contrato-catalogo.js');
-        await m.abrirNovoContratoCatalogo(a, t, { aoConcluir: (id) => { listaCache = null; if (o.aoConcluir) o.aoConcluir(id); else { window.fichaContratoOrigem = { tipo: 'lista' }; g('abrirFichaContrato')?.(id); } } });
+        await m.abrirNovoContratoCatalogo(a, t, { aoConcluir: (id) => { listaCache = null; if (o.aoConcluir) o.aoConcluir(id); else { window.fichaContratoOrigem = { tipo: 'ativo', id: a.id }; g('abrirFichaContrato')?.(id); } } });
         if (o.parteId) setTimeout(() => { const s = document.getElementById('ccn-funcionario'); if (s && [...s.options].some(x => x.value === o.parteId)) { s.value = o.parteId; s.dispatchEvent(new Event('change')); } }, 80);
     };
     const fazenda = (t) => { const a = A.find(x => x.id === o.ativoId) || (A.length === 1 ? A[0] : null); if (a) { abrir(t, a); return; }

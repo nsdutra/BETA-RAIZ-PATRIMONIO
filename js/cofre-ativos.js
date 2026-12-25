@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.194.0 · 25/12/2026
+// Versão: 1.195.0 · 25/12/2026
+//
+// v1.195.0 (25/12/2026, sessão 20261225-2010-contrato-na-fazenda, demanda 4caaaa07; Nicola 25/12 20:08: "não aparece a opção de contrato") —
+// o contrato de trabalho volta a "Adicionar uso" da fazenda, primeiro da lista, e aparece nos contratos dela com o nome do funcionário. Versão anterior: 1.194.0.
 //
 // v1.194.0 (25/12/2026, sessão 20261225-1430-contrato-funcionario, demanda 4caaaa07; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.3.0, seção 3, de acordo do Nicola 25/12 14:05)
 // — o funcionário mora no contrato: sai o card "Funcionários" da ficha da fazenda, e o contrato de trabalho não aparece nos contratos do bem
@@ -17,15 +20,11 @@
 // v1.191.0 (24/12/2026, sessão 20261224-1935-vinculo-funcionario, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.3.0, de acordo do Nicola
 // 24/12 19:31) — card "Funcionários" na ficha da fazenda, com quem tem o
 // vínculo e o acesso pelo celular (pecuaria-funcionario.js). Versão anterior: 1.190.1.
-//
-// v1.190.1 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola
-// 24/12 16:29) — no início do uso, o lote de leite usa o rosto de
-// vaca; o bife fica no de corte. Versão anterior: 1.190.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.190.0 … v1.190.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.190.1 … v1.190.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.194.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.195.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -3045,20 +3044,19 @@ async function montarContratosAtivo(a) {
         // buscarContratosDoImovel(a.entidade_origem_id): filtra por
         // ativo_id agora, não imovel_id — sem isto, contrato NOVO de
         // imóvel LEGADO também sumiria daqui (achado no mesmo teste).
-        let lista = (await api.buscarContratosDoAtivo(a.id)).map(c => ({ ...c, st: String(c.status || '').toLowerCase() }));
+        const lista = (await api.buscarContratosDoAtivo(a.id)).map(c => ({ ...c, st: String(c.status || '').toLowerCase() }));
         // v1.88.0 (F25c) — o modelo de cada contrato (Aluguel, Temporada…)
         try {
             const [mc, mm] = await Promise.all([
                 api.dbAuth.from('contratos').select('id, modelo, tipo_contrato, descricao, dados_modelo').eq('ativo_id', a.id),
                 api.dbAuth.from('operacao_modelos').select('codigo, nome'),
             ]);
-            const doFunc = new Set((mc.data || []).filter(x => x.modelo === 'funcionario').map(x => x.id)); // v1.194.0 — fica em Contratos
-            lista = lista.filter(c => !doFunc.has(c.id));
             const nomeM = Object.fromEntries((mm.data || []).map(x => [x.codigo, x.nome]));
             const modC = Object.fromEntries((mc.data || []).map(x => [x.id, nomeM[x.modelo] || x.modelo]));
             lista.forEach(c => { c.modeloNome = modC[c.id] || ''; });
             // v1.184.0 — contrato de trabalho: cargo e empregador no lugar de "Locatário não informado"
             const trab = Object.fromEntries((mc.data || []).filter(x => String(x.tipo_contrato || '').startsWith('trab_')).map(x => [x.id, x]));
+            (mc.data || []).filter(x => x.modelo === 'funcionario').forEach(x => { const c = lista.find(y => y.id === x.id); if (c) c.trabTitulo = (x.dados_modelo || {}).funcionario_nome || 'Funcionário'; }); // v1.195.0
             lista.forEach(c => { const x = trab[c.id]; if (x) c.trabTitulo = [x.descricao, (x.dados_modelo || {}).empregador_nome].filter(Boolean).join(' · ') || 'Contrato de trabalho'; });
         } catch (e) { /* sem o nome do modelo a lista segue igual */ }
         const vigentes = lista.filter(c => c.st === 'ativo' || c.st === 'assinando');
@@ -3731,7 +3729,7 @@ export async function abrirAdicionarModeloAtivo() {
         const stHoje = typeof window.rzStatusDoAtivo === 'function' ? window.rzStatusDoAtivo(a.id) : null;
         if (stHoje?.modelo) modelosHoje.add(stHoje.modelo);
         lista = (mods.data || []).filter(m => {
-            if (m.codigo === 'vago' || m.codigo === 'funcionario') return false; // v1.194.0 — o contrato do funcionário nasce em Contratos
+            if (m.codigo === 'vago') return false;
             if (semContrato(m) && modelosHoje.has(m.codigo)) return false;
             // Usos sem contrato seguem a lente "Ver o app de" (Nicola 16/10 00:48, dem 9404081c): com ramo escolhido, os do ramo
             // da lente ligados ao tipo; sem filtro, os ligados ao tipo em qualquer ramo liberado. Universais sempre.
@@ -3784,7 +3782,8 @@ export async function abrirAdicionarModeloAtivo() {
                 abrirEscolhaNovoContratoDoAtivo();
             } };
     };
-    const ordemRamo = r => (r === ramoAtivo ? 0 : r === 'comercial' ? 1 : 2);
+    const comFunc = new Set(porTipo.filter(x => x.m.codigo === 'funcionario' && x.m.livre).map(x => x.m.ramo)); // v1.195.0 — o que dá para usar vem antes
+    const ordemRamo = r => (comFunc.has(r) ? -1 : r === ramoAtivo ? 0 : r === 'comercial' ? 1 : 2);
     const ramosDosContratos = [...new Set(porTipo.map(x => x.m.ramo))].sort((x, y) => ordemRamo(x) - ordemRamo(y));
     const grupos = ramosDosContratos.map(r => ({ titulo: `Contratos · ${nomeRamo(r)}`,
         acoes: porTipo.filter(x => x.m.ramo === r).map(({ m, t }) => itemContrato(m, t)) }));
