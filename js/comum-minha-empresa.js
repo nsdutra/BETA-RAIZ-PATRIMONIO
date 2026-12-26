@@ -1,6 +1,9 @@
 // ============================================================================
 // comum-minha-empresa.js — Raiz Patrimônio · Administração compartilhada
-// Versão: 1.26.0 · 26/12/2026
+// Versão: 1.26.1 · 26/12/2026
+//
+// v1.26.1 (26/12/2026, sessão 20261226-1924-item-cartao-editar, demanda ed6f3d60; Nicola 26/12 19:24) — abrirFichaConta aceita `aviso` (linha
+// curta no topo; o item de controle do cartão usa). Versão anterior: 1.26.0
 //
 // v1.26.0 (26/12/2026, sessão 20261226-1618-cartao-debito-automatico, demanda c4a1f190; de acordo do Nicola 26/12 16:18) — cadastro do cartão
 // de crédito principal ganha "Débito automático" (fn_cartao_debito_automatico_definir, gravado à parte depois da conta). Versão anterior: 1.25.0
@@ -18,15 +21,11 @@
 // normaliza CPF, CNPJ, e-mail, telefone e chave aleatória. A chave da conta é a que o Aviso de cobrança mostra ao inquilino, na ordem
 // imóvel × proprietário > administradora > pessoa > empresa. A linha da conta mostra "Pix". Conta de parte externa aparece com o nome
 // dela. Versão anterior: 1.22.0.
-//
-// v1.22.0 (14/11/2026, sessão 20261114-1045-crm-f2b-2, demanda 09277cba; FICHA_CRM_AGENDA_OCUPACAO_RAIZ v1.2.0 E5 + PLANO_EXECUCAO_CRM
-// F2B_A_F4 v1.0.1, entrega 2) — Rotinas e alertas ganha a linha "Pedidos de reserva e reunião": prazo em horas (1 a 168, padrão 12)
-// que um pedido fica aguardando antes de expirar (clientes.pedido_validade_horas). Muda quem aprova pedidos (agenda.aprovar).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.21.0 … v1.21.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.22.0 … v1.22.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.26.0'; // v-check (20/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.26.1'; // v-check (20/09/2026): lido por Dev › Versões — manter igual ao header
 import { perguntar } from './cofre-ui.js'; // v1.9.0 (F0.2b) — sem diálogo nativo
 import { rzMostrarBloqueio as rzBloqueio, podeUsar as podeUsarMod } from './comum-licenca.js'; // v1.10.0 — porta de licença (contas)
 export const COMUM_MINHA_EMPRESA_VERSAO = '1.0.0';
@@ -759,7 +758,7 @@ async function pessoasDaEmpresa(dbAuth, clienteId) {
 }
 
 /** Ficha da conta (criar ou editar) em Sheet. `fixarPessoaId` prende o titular (ficha da pessoa). */
-export async function abrirFichaConta({ dbAuth, clienteId, conta = null, fixarPessoaId = null, fixarEmpresa = false, onToast, aoSalvar }) {
+export async function abrirFichaConta({ dbAuth, clienteId, conta = null, fixarPessoaId = null, fixarEmpresa = false, onToast, aoSalvar, aviso = '' }) {
     if (typeof window.abrirSheetForm !== 'function') return;
     if (rzBloqueio('financeiro.contas.editar')) return;
     const [pessoas, contasRes] = await Promise.all([pessoasDaEmpresa(dbAuth, clienteId), buscarContas(dbAuth, clienteId).catch(() => ({ dados: [] }))]);
@@ -779,7 +778,7 @@ export async function abrirFichaConta({ dbAuth, clienteId, conta = null, fixarPe
         titulo: conta ? (tipoAtual === 'cartao_adicional' ? 'Editar cartão adicional' : tipoAtual === 'cartao_credito' ? 'Editar cartão' : 'Editar conta') : 'Nova conta',
         sub: conta ? conta.nome : 'Conta, cartão de crédito ou caixa',
         rotuloSalvar: conta ? 'Salvar' : 'Criar',
-        corpo: `
+        corpo: `${aviso ? `<p class="rz-hint" style="margin:0 0 10px">${escC(aviso)}</p>` : ''}
             <div class="rz-f"><label>Tipo</label>
                 <input type="hidden" id="cc-tipo" value="${tipoAtual}">
                 <div class="rz-seg" id="cc-seg-tipo">

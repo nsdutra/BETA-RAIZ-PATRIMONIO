@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.110.0 · 25/12/2026
+// Versão: 1.111.0 · 26/12/2026
+//
+// v1.111.0 (26/12/2026, sessão 20261226-1924-item-cartao-editar, demanda ed6f3d60; de acordo do Nicola 26/12 19:24) — "Editar item" num item de
+// conta ou cartão abre direto a edição da conta/cartão, com a linha "Os dados deste item vêm do cartão" no topo; sai a janela intermediária.
+// Versão anterior: 1.110.0
 //
 // v1.110.0 (25/12/2026, sessão 20261225-1210-ciclo-etapas, demanda 9d0409f8; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.2.0, seção 2; Nicola
 // 25/12 12:04: "aplicar este padrão apenas a esta parte da pecuária") — programa por animal (reprodução): abre nas etapas com o total de
@@ -22,17 +26,11 @@
 // um bloco só; o item com alertas desligados vai para "Sem aviso" (antes caía em "Depois" com data passada); (3) item sem aviso não conta
 // como "em dia": grupo só com eles diz "sem aviso", grupo vazio diz "nenhum item", e a faixa do bem mostra quantos são, em cinza; (4) programa
 // com viagens ou ciclos: as linhas ganham o título do bloco ("Viagens", "Ciclos") e a data à direita, como os demais. Versão anterior: 1.106.0
-//
-// v1.106.0 (22/12/2026, sessão 20261222-2104-e5a-ficha-ativo, demanda e1736e90; DE_PARA_TELAS_RAIZ v1.5.0 aprovado pelo Nicola
-// 22/12 20:33, etapa E5a) — ITENS DE CONTROLE no visual novo, partindo dos cartões da v1.103.0: faixa do bem inteiro acima dos
-// cartões (em dia · próximos 30 dias · atrasados); cada cartão com a placa na cor do pior estado, o número grande à direita e uma
-// faixa fina com os estados; no grupo aberto, cabeçalho com placa e "N itens · 1 atrasado", blocos com ponto na cor do estado e a
-// data à direita no lugar da pílula (só no cartão aberto). Versão anterior: 1.105.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.105.0 … v1.105.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.106.0 … v1.106.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.110.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.111.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -3123,13 +3121,8 @@ export async function abrirEditarItem() {
     const item = itemEmFoco;
     // v1.54.0 (demanda 1f9a8d04) — item de conta ou cartão (F18, conta_id): nome, tipo, início e vencimento são da conta;
     // o item acompanha (fn_conta_item_sincronizar, mão única). Editar aqui desfazia o vínculo — vai para a ficha da conta.
+    // v1.111.0 (dem ed6f3d60) — abre direto a edição da conta/cartão (antes passava por uma janela com uma opção só, "editar" de novo)
     if (item?.conta_id) {
-        const escolha = await escolher({
-            titulo: 'Este item é de uma conta do Financeiro',
-            sub: 'Edite pela conta ou cartão',
-            opcoes: [{ valor: 'conta', titulo: 'Editar a conta ou o cartão', sub: 'No Financeiro', icone: 'credit-card' }],
-        });
-        if (escolha !== 'conta') return;
         try {
             const me = await import('./comum-minha-empresa.js');
             const res = await me.buscarContas(api.dbAuth, estado.clienteId, true);
@@ -3137,6 +3130,7 @@ export async function abrirEditarItem() {
             if (!conta) { mostrarToast('Você não tem acesso a esta conta.', 'erro'); return; }
             await me.abrirFichaConta({
                 dbAuth: api.dbAuth, clienteId: estado.clienteId, conta,
+                aviso: conta.tipo === 'cartao_credito' ? 'Os dados deste item vêm do cartão.' : 'Os dados deste item vêm da conta.',
                 onToast: (m, t) => mostrarToast(m, t === 'danger' ? 'erro' : undefined),
                 aoSalvar: () => recarregarFichaItemControle(),
             });
