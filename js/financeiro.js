@@ -1,7 +1,12 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.126.0 · 26/12/2026
+// Versão: 1.127.0 · 26/12/2026
+//
+// v1.127.0 (26/12/2026, sessão 20261226-1511-fatura-cancelamento, demanda 311c9136; de acordo do Nicola 26/12 15:11) — CANCELAMENTO NA FATURA:
+// todas as parcelas da mesma compra na mesma fatura e um crédito com o total delas (financeiroCancelamentosFatura). Na importação ficam de
+// fora, marcadas ("Não importar essas N linhas"); na fatura já importada, aviso com "Descartar" (mesma exclusão de "Excluir compra",
+// registrada com origem cancelamento). Versão anterior: 1.126.0
 //
 // v1.126.0 (26/12/2026, sessão 20261226-1358-fatura-pdf-senha, demanda 99a3f009; de acordo do Nicola 26/12 13:58)
 // — Importar fatura do cartão aceita PDF com senha: pede a senha e abre o arquivo no celular com o mesmo recurso do Cofre
@@ -19,15 +24,11 @@
 // visão líquida?", print do Financeiro da ficha da pessoa) — Financeiro da ficha (fcDesenharAtivo): os itens de um holerite (mesma
 // ocorrência de origem, com salário, 13º ou férias) viram UMA linha com o líquido, como em Recebimentos; tocar abre o holerite
 // (js/holerite.js). Gráfico, Previsto, Recebido, Vencido e Em aberto passam a contar o líquido. Versão anterior: 1.122.0
-//
-// v1.122.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
-// LETRAS: 16 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
-// Campo de formulário fica em 16. Versão anterior: 1.121.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.121.0 … v1.121.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.122.0 … v1.122.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.126.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.127.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -1645,6 +1646,16 @@ function financeiroRenderCabecalho(aba) {
                         <button type="button" class="rz-btn rz-btn-1" style="height:32px;padding:0 12px;margin-top:4px" data-fat-casar="${i.id}" data-prev="${pv.id}">Confirmar</button></div>
                 </div>`;
             };
+            // v1.127.0 — cancelamento já importado: aviso com "Descartar" (mesma exclusão de "Excluir compra")
+            const todosItens = f.itens || [];
+            const cancelGrupos = f.parcial ? [] : financeiroCancelamentosFatura(todosItens.map(i => ({ descricao: i.descricao, valor: i.valor, data: i.compra,
+                parcela: (/parcela ([0-9]+\/[0-9]+)/.exec(i.observacao || '') || [])[1] || '' })));
+            const cancelIds = cancelGrupos.flatMap(g => g.idx.map(k => todosItens[k]?.id)).filter(Boolean);
+            const cancelHtml = cancelIds.length && pode('cartao.importar') ? `<div class="rz-card">
+                    <b style="display:block;margin-bottom:4px">Parece cancelamento</b>
+                    ${cancelGrupos.map(g => `<span class="rz-hint" style="display:block">${escapeHtmlSaidas(financeiroTextoCancelamento(g))} (saldo zero)</span>`).join('')}
+                    <button type="button" class="rz-btn rz-btn-2" style="width:100%;margin-top:10px" data-fat-cancel>Descartar ${cancelIds.length} ${cancelIds.length === 1 ? 'linha' : 'linhas'}</button>
+                </div>` : '';
             const classificadas = itens.length - ac.length;
             const pct = itens.length ? Math.round(classificadas * 100 / itens.length) : 100;
             const quem = f.titular_tipo === 'pessoa' ? `Cartão de ${f.titular_nome}` : 'Empresa';
@@ -1660,6 +1671,7 @@ function financeiroRenderCabecalho(aba) {
                     <span class="rz-hint">${classificadas} de ${itens.length} ${itens.length === 1 ? 'compra classificada' : 'compras classificadas'}</span>
                     ${f.parcial ? '<span class="rz-hint" style="display:block;margin-top:6px">Você vê só as compras do seu cartão adicional. A fatura inteira é de quem tem o cartão principal.</span>' : ''}
                 </div>
+                ${cancelHtml}
                 ${financeiroCardPorCartaoFatura(f, filtroCartao)}
                 <div style="display:flex;gap:8px;margin:0 0 12px">
                     ${ac.length && podeClassificar ? `<button type="button" class="rz-btn rz-btn-2" style="flex:1" data-fat-selecionar>${selecionando ? 'Cancelar seleção' : 'Selecionar'}</button>` : ''}
@@ -1688,6 +1700,20 @@ function financeiroRenderCabecalho(aba) {
                 financeiroAbrirFatura(faturaId, { semReler: true, cartao: v === filtroCartao ? null : v });
             }));
             sheet.querySelector('[data-fat-baixar]')?.addEventListener('click', () => financeiroBaixarFatura(f));
+            sheet.querySelector('[data-fat-cancel]')?.addEventListener('click', async (ev) => { // v1.127.0
+                if (!await rzConfirmar({ titulo: `Descartar ${cancelIds.length} ${cancelIds.length === 1 ? 'linha' : 'linhas'}?`, impacto: 'Saem da fatura de vez; o saldo não muda, porque débito e crédito se anulam. Só voltam importando a fatura de novo.', destrutivo: true, rotuloConfirmar: 'Descartar' })) return;
+                ev.target.disabled = true;
+                for (const id of cancelIds) {
+                    const it = todosItens.find(x => x.id === id);
+                    const { error: eDel } = await dbAuth.from('lancamentos').delete().eq('id', id);
+                    if (eDel) { rzToast('Não consegui descartar uma linha: ' + eDel.message, { tipo: 'danger' }); break; }
+                    if (typeof registrarLog === 'function') registrarLog('cartao.excluir_compra', { lancamento_id: id, fatura_id: f.id, descricao: it?.descricao, valor: it?.valor, origem: 'cancelamento' });
+                }
+                rzToast('Cancelamento descartado.', { tipo: 'success' });
+                emitirEscrita('despesa', { id: f.id, acao: 'descartar_cancelamento' });
+                financeiroRecarregarSaidas();
+                financeiroAbrirFatura(faturaId, { manterRolagem: true });
+            });
             sheet.querySelectorAll('[data-fat-casar]').forEach(b => b.addEventListener('click', async (ev) => { // v1.77.0
                 ev.stopPropagation();
                 b.disabled = true; b.textContent = '…';
@@ -1972,6 +1998,38 @@ function financeiroRenderCabecalho(aba) {
             });
         }
 
+        /** v1.127.0 (dem 311c9136) — CANCELAMENTO NA FATURA: todas as parcelas 1..N da mesma compra (marca, data e valor) na mesma
+         *  fatura e um crédito da mesma marca com o total delas. Débito e crédito se anulam: a fatura já compensa, as linhas só sujam a
+         *  classificação. Recebe [{descricao, valor, data, parcela}] e devolve [{marca, n, total, idx: [posições]}]. Igual no robô. */
+        export function financeiroCancelamentosFatura(itens) {
+            const marca = (d) => String(d || '').toUpperCase().split('*')[0].replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+            const grupos = new Map();
+            itens.forEach((i, k) => {
+                const v = Number(i.valor || 0); const m = /(\d+)\s*\/\s*(\d+)/.exec(String(i.parcela || ''));
+                if (!(v > 0) || !m || Number(m[2]) < 2) return;
+                const mc = marca(i.descricao); if (!mc) return;
+                const chave = `${mc}|${i.data || ''}|${Math.round(v * 100)}|${Number(m[2])}`;
+                const g = grupos.get(chave) || { marca: mc, n: Number(m[2]), valor: v, partes: new Map() };
+                if (!g.partes.has(Number(m[1]))) g.partes.set(Number(m[1]), k);
+                grupos.set(chave, g);
+            });
+            const usados = new Set(); const out = [];
+            for (const g of grupos.values()) {
+                if (g.partes.size !== g.n || ![...g.partes.keys()].every(p => p >= 1 && p <= g.n)) continue;
+                const total = Math.round(g.valor * g.n * 100) / 100;
+                const kc = itens.findIndex((i, k) => !usados.has(k) && Number(i.valor) < 0 && Math.abs(Math.abs(Number(i.valor)) - total) <= 0.05 && marca(i.descricao) === g.marca);
+                if (kc < 0) continue;
+                usados.add(kc);
+                out.push({ marca: g.marca, n: g.n, total, idx: [...g.partes.values(), kc] });
+            }
+            return out;
+        }
+        function financeiroAplicarCancelFatura(lido) {
+            const fora = new Set(lido.foraCancel ? (lido.cancel || []).flatMap(g => g.idx) : []);
+            lido.itens = (lido.todos || lido.itens || []).filter((_, k) => !fora.has(k));
+        }
+        const financeiroTextoCancelamento = (g) => `${g.marca}: ${g.n} parcelas e o crédito de ${formatarMoedaBR(g.total)} se anulam`;
+
         /** v1.126.0 (dem 99a3f009) — PDF com senha na fatura: reaproveita detectarPdfProtegido/destravarPdf do Cofre (js/cofre-imagem.js).
          *  Devolve o arquivo para a leitura: o próprio, se não tem senha; uma cópia sem senha, se a senha confere; null se a pessoa desistir.
          *  A senha fica só no celular: não é enviada, gravada nem registrada. */
@@ -2078,6 +2136,11 @@ function financeiroRenderCabecalho(aba) {
                         if (!data?.extraido) { prog.fim(); el.querySelector('#fi-escolher').style.display = ''; ev.target.value = ''; rzToast(data?.motivo || data?.erro || 'Não consegui ler essa fatura.', { tipo: 'danger' }); return; }
                         prog.passo(2);
                         lido = data.resultado;
+                        // v1.127.0 — cancelamento (parcelas + crédito que se anulam) fica de fora, marcado; a pessoa pode trazer de volta
+                        lido.todos = lido.itens || [];
+                        lido.cancel = financeiroCancelamentosFatura(lido.todos.map(i => ({ descricao: i.descricao, valor: i.valor, data: i.data, parcela: i.parcela })));
+                        lido.foraCancel = true;
+                        financeiroAplicarCancelFatura(lido);
                         prog.fim();
                         conferir(el);
                     } catch (e) { prog.fim(); el.querySelector('#fi-escolher').style.display = ''; ev.target.value = ''; rzToast(e.message, { tipo: 'danger' }); }
@@ -2116,6 +2179,12 @@ function financeiroRenderCabecalho(aba) {
             };
             const conferir = (el) => {
                 const venc = lido.dataVencimento || '';
+                const nCancel = (lido.cancel || []).reduce((t, g) => t + g.idx.length, 0);
+                const boxCancel = nCancel ? `<div class="rz-card" style="margin-bottom:12px">
+                        <b style="display:block;margin-bottom:4px">Parece cancelamento</b>
+                        ${lido.cancel.map(g => `<span class="rz-hint" style="display:block">${escapeHtmlSaidas(financeiroTextoCancelamento(g))} (saldo zero)</span>`).join('')}
+                        <label class="rz-row rz-chk" style="border-top:0;padding-bottom:0"><input type="checkbox" id="fi-cancel" ${lido.foraCancel ? 'checked' : ''}><div class="rz-tx"><b>Não importar ${nCancel === 1 ? 'essa linha' : `essas ${nCancel} linhas`}</b><span>A fatura já compensa o débito e o crédito</span></div></label>
+                    </div>` : '';
                 const comp = venc ? venc.slice(0, 7) + '-01' : (financeiroCompetenciaAtual || financeiroCompetenciaHojeISO());
                 const meses = [-1, 0, 1].map(d => { const x = new Date(comp + 'T00:00:00'); x.setMonth(x.getMonth() + d); return x.toISOString().slice(0, 7) + '-01'; });
                 const soma = lido.itens.reduce((t, i) => t + Number(i.valor || 0), 0);
@@ -2124,6 +2193,7 @@ function financeiroRenderCabecalho(aba) {
                     && !(lido.itens || []).some(i => i.virtual && i.final === lido.finalCartao); // final do cabeçalho de um virtual não é outro cartão
                 el.querySelector('#fi-escolher').style.display = 'none';
                 el.querySelector('#fi-conf').innerHTML = `
+                    ${boxCancel}
                     ${finalDiverge ? `<p class="rz-hint" style="color:var(--danger);margin:0 0 8px">A fatura é do final ${escapeHtmlSaidas(lido.finalCartao)} e o cartão escolhido é ${escapeHtmlSaidas(cart.final_identificador)}. Confira o cartão.</p>` : ''}
                     <div class="rz-f"><label>Mês da fatura</label><select id="fi-comp">${meses.map(m => `<option value="${m}" ${m === comp ? 'selected' : ''}>${financeiroCompetenciaLabel(m)}</option>`).join('')}</select></div>
                     <div class="rz-card">
@@ -2134,6 +2204,7 @@ function financeiroRenderCabecalho(aba) {
                     <span class="rz-hint">${lido.itens.length} ${lido.itens.length === 1 ? 'compra lida' : 'compras lidas'} no arquivo</span>
                     <div id="fi-sim"></div>`;
                 if (typeof rzIcones === 'function') rzIcones();
+                el.querySelector('#fi-cancel')?.addEventListener('change', (ev) => { lido.foraCancel = ev.target.checked; financeiroAplicarCancelFatura(lido); conferir(el); }); // v1.127.0
                 el.querySelector('#fi-comp').addEventListener('change', () => simular(el));
                 el.querySelector('#fi-cartao').addEventListener('change', () => simular(el));
                 simular(el);
