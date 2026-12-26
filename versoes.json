@@ -1,11 +1,11 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-25T23:09:42",
+  "gerado_em": "2026-12-26T01:44:27",
   "arquivos": {
-    "index.html": "1.499.90",
+    "index.html": "1.499.91",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
-    "js/financeiro.js": "1.124.0",
+    "js/financeiro.js": "1.125.0",
     "js/fechamento.js": "1.16.0",
     "js/contratos.js": "1.94.0",
     "js/minutas.js": "1.9.0",
@@ -106,8 +106,8 @@
     "js/pecuaria-leite.js": "2.4.0",
     "js/pecuaria-valor.js": "1.0.0",
     "js/pecuaria-vacinas.js": "1.0.0",
-    "js/pecuaria-funcionario.js": "1.1.0",
-    "js/contrato-funcionario.js": "1.0.1",
+    "js/pecuaria-funcionario.js": "1.1.1",
+    "js/contrato-funcionario.js": "1.1.0",
     "js/relatorios-pecuaria.js": "1.1.0",
     "tailwind-raiz.css": "1.0.2",
     "tailwind-raiz.fonte.css": "1.1.0"
@@ -126,7 +126,7 @@
       "funcoes": 7
     },
     "js/financeiro.js": {
-      "linhas": 8164,
+      "linhas": 8160,
       "funcoes": 308
     },
     "js/fechamento.js": {
@@ -530,12 +530,12 @@
       "funcoes": 15
     },
     "js/pecuaria-funcionario.js": {
-      "linhas": 142,
+      "linhas": 145,
       "funcoes": 11
     },
     "js/contrato-funcionario.js": {
-      "linhas": 372,
-      "funcoes": 27
+      "linhas": 401,
+      "funcoes": 30
     },
     "js/relatorios-pecuaria.js": {
       "linhas": 194,

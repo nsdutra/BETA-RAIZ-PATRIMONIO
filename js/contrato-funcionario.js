@@ -1,6 +1,11 @@
 // ============================================================================
 // contrato-funcionario.js — Raiz Patrimônio · Contrato de trabalho do lado de quem paga (modelo "funcionario")
-// Versão: 1.0.1 · 25/12/2026
+// Versão: 1.1.0 · 25/12/2026
+//
+// v1.1.0 (25/12/2026, sessão 20261225-2245-ajustes-contrato-funcionario, demanda 4caaaa07; Nicola 25/12 22:39) — sem botão em card: registrar é
+// a linha "+", e o relatório fica dentro do mês; sai o bloco "Todo mês"; o Financeiro é o mesmo componente das outras fichas
+// (rzFinCompetencias), com o mês em aberto como previsto; o acesso pelo celular é só da fazenda do contrato; o card Reajuste segue a
+// variação do salário mínimo (série salario_minimo dos indicadores). Versão anterior: 1.0.1.
 //
 // v1.0.1 (25/12/2026, sessão 20261225-2010-contrato-na-fazenda, demanda 4caaaa07) — o voltar diz "Ativo" quando a ficha foi aberta pela fazenda.
 // Versão anterior: 1.0.0.
@@ -11,7 +16,7 @@
 // Partes e Anexos. As contas são do banco (fn_funcionarios_acerto, fn_funcionarios_acertar); aqui só se desenha e se pede.
 // Carregado por contratos.js (ficha, novo contrato e lista), pecuaria-funcionario.js e partes.js.
 // ============================================================================
-export const VERSAO = '1.0.1';
+export const VERSAO = '1.1.0';
 
 import * as api from './cofre-api.js';
 
@@ -47,7 +52,6 @@ const grupo = (t, v) => `<div class="rz-group rz-group-t"><span>${esc(t)}</span>
 const kv = (L) => `<div class="rz-kv">${L.map(([r, v]) => `<div><small>${esc(r)}</small><b>${v}</b></div>`).join('')}</div>`;
 const card = (t, sub, corpo, pe = '') => `<div class="rz-card"><div class="rz-card-h"><h3>${esc(t)}</h3>${sub ? (sub[0] === '<' ? sub : `<span class="rz-sub">${esc(sub)}</span>`) : ''}</div>${corpo}${pe ? `<div class="rz-card-f">${pe}</div>` : ''}</div>`;
 const mais = (at, rot) => `<button type="button" class="rz-more" ${at} aria-label="${rot}"><svg data-lucide="ellipsis-vertical"></svg></button>`;
-const botao = (t, k, at) => `<button type="button" class="rz-btn rz-btn-${k} rz-sm" ${at}>${t}</button>`;
 const soma = (t, at) => `<button type="button" class="rz-add" ${at}><svg data-lucide="plus"></svg>${t}</button>`;
 const campo = (id, r, h) => `<div class="rz-f"><label for="${id}">${r}</label>${h}</div>`;
 const cValor = (id, r, v = '') => campo(id, r, `<input id="${id}" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${v === '' || v == null ? '' : n2(v)}">`);
@@ -56,7 +60,7 @@ const cTexto = (id, r, ph = '') => campo(id, r, `<input id="${id}" type="text" m
 const cLista = (id, r, L, sel) => campo(id, r, `<select id="${id}">${L.map(([k, t]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`);
 
 // ---------------------------------------------------------------------------- dados
-let S = null; // { con, fn, d, chip, fin: { comp, mes, lanc } }
+let S = null; // { con, fn, d, chip, sm }
 async function ler(contratoId, comp) {
     const { data, error } = await db().rpc('fn_funcionarios_acerto', { p_cliente_id: empresa(), p_contrato_id: contratoId, p_competencia: comp || null });
     if (error) throw new Error(error.message);
@@ -79,18 +83,18 @@ const aAcertar = (d) => (d.meses || []).filter(m => m.situacao === 'a_acertar').
 export async function abrirFicha(con, fn) {
     const el = document.getElementById('ficha-contrato-conteudo'); if (!el) return;
     const chip = S?.con?.id === con.id ? S.chip : 'resumo';
-    S = { con, fn, d: null, chip, fin: null };
+    S = { con, fn, d: null, chip, sm: null };
     const eu = S;
     const btn = document.getElementById('fc-voltar');
     if (btn) btn.innerHTML = `<svg data-lucide="chevron-left"></svg> ${window.fichaContratoOrigem?.tipo === 'lista' ? 'Contratos' : 'Ativo'}`;
     el.innerHTML = `<div class="rz-card">${g('rzSkeleton') ? g('rzSkeleton')('linhas', 5) : '<p class="rz-desc">Carregando.</p>'}</div>`;
     g('switchTab')?.('tab-contrato-ficha'); icones();
-    try { const d = await ler(con.id); if (S !== eu) return; S.d = d; S.fin = { comp: d.mes.competencia, mes: d.mes }; } catch (e) { el.innerHTML = `<div class="rz-card"><p class="rz-desc">${esc(e.message)}</p></div>`; return; }
+    try { const d = await ler(con.id); if (S !== eu) return; S.d = d; } catch (e) { el.innerHTML = `<div class="rz-card"><p class="rz-desc">${esc(e.message)}</p></div>`; return; }
     desenhar();
 }
 async function recarregar() {
     const eu = S; if (!eu) return;
-    try { const d = await ler(eu.con.id); if (S !== eu) return; eu.d = d; eu.fin = eu.fin && eu.fin.comp !== d.mes.competencia ? { comp: eu.fin.comp, mes: (await ler(eu.con.id, eu.fin.comp)).mes } : { comp: d.mes.competencia, mes: d.mes }; } catch (e) { erroDe(e.message); return; }
+    try { const d = await ler(eu.con.id); if (S !== eu) return; eu.d = d; } catch (e) { erroDe(e.message); return; }
     if (S === eu) desenhar();
 }
 function desenhar() {
@@ -101,27 +105,25 @@ function desenhar() {
     el.innerHTML = `<div class="rz-entity"><div class="rz-ic"><svg data-lucide="file-text"></svg></div><div class="rz-tx"><b>${esc(c.nome || 'Funcionário')}</b><span>${esc(['Contrato de trabalho', TIPO[c.tipo] || c.tipo_nome].filter(Boolean).join(' · '))}</span></div>${stt}${mais('data-cf="acoes" id="fc-mais"', 'Ações do contrato').replace('rz-more"', 'rz-more rz-more-topo"')}</div>
         <div class="rz-fc-faixa"><div><small>${c.tipo === 'func_clt' ? 'Salário' : c.tipo === 'func_diarista' ? 'Diária' : 'Por mês'}</small><b>${rs(c.valor).replace(/,00$/, '')}</b></div><div><small>${m ? 'A pagar · ' + mesC(m.competencia).slice(0, 3) : 'A pagar'}</small><b>${rs(m ? m.a_pagar : 0).replace(/,00$/, '')}</b></div><div><small>Fim</small><b>${c.fim ? dma(c.fim) : 'sem fim'}</b></div></div>
         <div class="rz-chips" id="fc-chips">${chips.map(([k, t]) => `<button type="button" class="rz-chip${k === S.chip ? ' rz-on' : ''}" data-fc-chip="${k}">${t}</button>`).join('')}</div>
-        ${chips.map(([k]) => `<div class="fc-painel${k === S.chip ? '' : ' hidden'}" id="fc-painel-${k}">${k === 'financeiro' ? '' : PAINEL[k](d, c)}</div>`).join('')}`;
+        ${chips.map(([k]) => `<div class="fc-painel${k === S.chip ? '' : ' hidden'}" id="fc-painel-${k}">${PAINEL[k](d, c)}</div>`).join('')}`;
     el.querySelectorAll('[data-fc-chip]').forEach(b => b.addEventListener('click', () => { S.chip = b.dataset.fcChip; S.fn.trocarChip(S.chip); b.scrollIntoView?.({ inline: 'center', block: 'nearest' }); }));
     ligar(el);
     db().from('lancamentos').select('id').eq('contrato_id', S.con.id).limit(1).then(r => { if (S) S.temLancamento = !!r.data?.length; }); // com lançamento, encerra; não exclui
-    pintarFinanceiro(); condicoes(); cardAcesso(); S.fn.documentos(S.con.id); icones();
+    financeiro(); condicoes(); reajuste(); cardAcesso(); S.fn.documentos(S.con.id); icones();
 }
 const PAINEL = {
     resumo: (d, c) => {
-        const R = c.reajustes || [], u = R[0], futuro = u && u.data > hoje(), mr = Number(c.dados?.reajuste_mes || 0);
-        let prox = ''; if (mr) { const h = new Date(); prox = `${MES[mr - 1].toLowerCase()} de ${h.getFullYear() + (h.getMonth() + 1 > mr || (u && u.data.slice(0, 7) >= `${h.getFullYear()}-${String(mr).padStart(2, '0')}`) ? 1 : 0)}`; }
         return card('Condições', d.pode_editar ? mais('data-cf="editar"', 'Editar contrato') : '', '<div class="rz-kv" id="cf-cond"></div>')
-            + card('Reajuste', d.pode_editar ? mais('data-cf="reajuste"', 'Reajustar') : '', `<div class="rz-res-num"><b>${rs(c.valor)}${c.tipo === 'func_diarista' ? '/dia' : '/mês'}</b><span class="rz-reaj-tag">${u ? (Number(u.pct) >= 0 ? '+' : '') + n2(u.pct) + '%' : 'sem reajuste'}</span></div>
-                <p class="rz-vb-sub">${[u ? `${futuro ? 'vale a partir de' : 'desde'} ${dma(u.data)}` : `desde ${dma(c.inicio)}`, prox ? 'próximo em ' + prox : ''].filter(Boolean).join(' · ')}</p>${R.length > 1 ? lista(R.slice(1, 6).map(x => ({ i: 'trending-up', t: rs(x.valor), s: 'Desde ' + dma(x.data), v: `${Number(x.pct) >= 0 ? '+' : ''}${n2(x.pct)}%` }))) : ''}`)
+            + '<div class="rz-card" id="cf-reajuste"></div>'
             + '<div id="cf-acesso"></div>'
             + card('Ocorrências', 'Anotações do contrato', lista(d.notas.map(x => ({ i: 'notebook-pen', t: x.texto, s: dma(x.data), at: d.pode_editar ? `data-cf="nota-x" data-id="${esc(x.id)}"` : '' })), 'Nenhuma anotação.') + (d.pode_editar ? soma('Adicionar anotação', 'data-cf="nota"') : ''));
     },
     controles: (d, c) => {
         const L = d.meses.map(m => { const s = SITUACAO[m.situacao]; return { i: 'calendar-check', t: mesN(m.competencia), s: m.situacao === 'acertado' ? `Pago ${rs(m.pago)}` : `A pagar ${rs(m.a_pagar)}`, d: `<div class="rz-rt">${st(...s)}</div>`, at: `data-cf="mes" data-m="${m.competencia}"` }; });
-        const fixo = [...(c.tipo === 'func_diarista' ? [] : [{ i: 'banknote', t: c.tipo === 'func_clt' ? 'Salário' : 'Valor do mês', v: rs(c.valor) }]), ...d.combinados.map(x => ({ i: 'handshake', t: x.nome, s: 'Desde ' + mesC(x.desde), v: rs(x.valor), at: d.pode_editar ? `data-cf="evento-x" data-id="${esc(x.id)}" data-n="${esc(x.nome)}"` : '' }))];
-        return card('Acerto do mês', `${L.length} ${L.length === 1 ? 'mês' : 'meses'}`, lista(L) + (fixo.length ? grupo('Todo mês') + lista(fixo) : ''), (d.pode_editar && c.status === 'ativo' ? botao('Registrar', 2, 'data-cf="registrar"') : '') + botao('<svg data-lucide="file-text"></svg> Relatório', 2, 'data-cf="relatorio"'));
+        return card('Acerto do mês', `${L.length} ${L.length === 1 ? 'mês' : 'meses'}`, lista(L) + (d.pode_editar && c.status === 'ativo' ? soma('Registrar', 'data-cf="registrar"') : ''));
     },
+    // o mesmo card e o mesmo componente da ficha dos outros contratos (contratos.js)
+    financeiro: (d, c) => `<div class="rz-card"><div id="fc-fin-comp"></div>${d.pode_editar && c.status === 'ativo' ? soma('Registrar movimento', 'data-cf="registrar"') : ''}</div>`,
     partes: (d) => card('Partes', '', `<div class="rz-list">${d.parte ? linha({ ini: ini(d.parte.nome), t: d.parte.nome, s: d.parte.whatsapp ? 'Celular cadastrado' : 'Sem celular', d: '<span class="rz-papel">Funcionário</span>', at: 'data-cf="parte"' }) : ''}${linha({ ini: ini(nomeEmpresa()), t: nomeEmpresa(), d: '<span class="rz-papel">Empregador</span>' })}</div>`),
     arquivos: () => `<div class="rz-chips" id="fc-anexos-chips"></div><div class="rz-card"><div class="rz-card-h"><h3 id="fc-anexos-titulo">Anexos</h3><span class="rz-sub" id="fc-anexos-sub"></span></div><div id="fc-documentos"></div>${soma('Adicionar documento', 'data-cf="anexo"')}</div>`,
 };
@@ -133,42 +135,69 @@ async function condicoes() {
     } catch (e) { console.warn('[contrato-funcionario] condições:', con.id, e?.message || e); }
 }
 
-// ---------------------------------------------------------------------------- Financeiro
-async function pintarFinanceiro() {
-    const el = document.getElementById('fc-painel-financeiro'); if (!el || !S?.fin) return;
-    const eu = S, { comp, mes } = S.fin, ac = mes.situacao === 'acertado', de = S.d.meses[S.d.meses.length - 1]?.competencia, ate = S.d.meses[0]?.competencia;
-    const { data } = await db().from('lancamentos').select('id, categoria, descricao, valor, status, vencimento, data_pagamento').eq('contrato_id', S.con.id).eq('competencia', comp).order('vencimento');
-    if (S !== eu || S.fin.comp !== comp) return;
-    const T = data || [], quando = (x) => (x.status === 'realizado' ? 'Pago em ' + dma(x.data_pagamento) : 'Vence em ' + dma(x.vencimento)), nome = (x) => String(x.descricao || '').split(' · ')[0];
-    const de1 = (cat) => T.filter(x => x.categoria === cat).map(x => ({ i: cat === 'func_adiantamento' ? 'hand-coins' : cat === 'func_salario' ? 'banknote' : cat === 'func_impostos' ? 'landmark' : 'receipt', t: nome(x), s: quando(x), v: rs(x.valor) }));
-    const prev = (gr) => mes.encargos.filter(e => e.grupo === gr).map(e => ({ i: IC[e.classe] || 'receipt', t: e.nome, s: 'Vence em ' + dma(gr === 'impostos' ? maisMes(comp, 1).slice(0, 8) + '20' : mes.vence), v: rs(e.valor), at: e.id && S.d.pode_editar ? `data-cf="evento-x" data-id="${esc(e.id)}" data-n="${esc(e.nome)}"` : '' }));
-    const func = [...de1('func_adiantamento'), ...(ac ? de1('func_salario') : [{ i: 'banknote', t: `Acerto de ${mesC(comp)}`, s: 'Vence em ' + dma(mes.vence), v: rs(mes.a_pagar) }])];
-    const seta = (n, ok, r) => `<button type="button" class="rz-more" data-cf="fin" data-m="${maisMes(comp, n)}" aria-label="${r}"${ok ? '' : ' disabled style="opacity:.3"'}><svg data-lucide="chevron-${n < 0 ? 'left' : 'right'}"></svg></button>`;
-    el.innerHTML = `<div class="rz-card"><div class="rz-card-h"><h3>${mesN(comp)}</h3>${seta(-1, comp > de, 'Mês anterior')}${seta(1, comp < ate, 'Próximo mês')}</div><div class="rz-kpis" style="margin:8px 0 4px">${[['Líquido', mes.liquido], ['Impostos', mes.impostos], ['Outros', mes.outros], ['Custo do mês', mes.custo]].map(([r, v]) => `<div class="rz-kpi"><small>${r}</small><b>${rs(v)}</b></div>`).join('')}</div></div>
-        ${card('Funcionário', rs(mes.liquido), lista(func))}
-        ${card('Impostos', rs(mes.impostos), lista(ac ? de1('func_impostos') : prev('impostos'), 'Nenhum valor neste mês.') + (!ac && S.d.pode_editar ? soma('Adicionar guia', 'data-cf="guia"') : ''))}
-        ${card('Outros pagamentos', rs(mes.outros), lista(ac ? de1('func_beneficios') : prev('outros'), 'Nenhum valor neste mês.') + (!ac && S.d.pode_editar ? soma('Adicionar pagamento', 'data-cf="outro"') : ''))}`;
+// ---------------------------------------------------------------------------- Reajuste pela variação do salário mínimo
+async function salarioMinimo() { // [{ c: 'aaaa-mm-01', v }] em ordem
+    const { data: s } = await db().from('indicador_series').select('id').eq('codigo', 'salario_minimo').limit(1); if (!s?.[0]) return [];
+    const { data } = await db().from('indicador_valores').select('competencia, valor').eq('serie_id', s[0].id).order('competencia', { ascending: false }).limit(60);
+    return (data || []).map(x => ({ c: String(x.competencia).slice(0, 10), v: Number(x.valor) })).reverse();
+}
+/** Próximo reajuste: a data (mês do reajuste, ou janeiro), a variação do mínimo em 12 meses e o salário que resulta. */
+export function proximoReajuste(c, desde, SM, h = hoje()) {
+    const mr = Number(c.dados?.reajuste_mes || 1), dia = (a) => `${a}-${String(mr).padStart(2, '0')}-01`, u = (c.reajustes || [])[0];
+    const base = [c.inicio, desde, u?.data].filter(Boolean).sort().pop().slice(0, 7) + '-01'; // o salário de hoje vale desde aqui
+    let a = Number(base.slice(0, 4)); while (dia(a) <= base) a++;
+    while (dia(a + 1) <= h) a++; // vários anos sem reajuste: vale o mais recente
+    const data = dia(a), em = (x, ano) => SM.filter(p => p.c <= x && p.c.slice(0, 4) === ano).pop()?.v, novo = em(data, String(a)), antes = em(dia(a - 1), String(a - 1));
+    const pct = novo && antes ? (novo / antes - 1) * 100 : null;
+    return { data, novo, antes, pct, valor: pct == null ? null : Math.round(Number(c.valor) * novo / antes * 100) / 100 };
+}
+async function reajuste() {
+    const el = document.getElementById('cf-reajuste'), eu = S; if (!el) return;
+    try { if (!S.sm) S.sm = await salarioMinimo(); } catch (e) { S.sm = []; console.warn('[contrato-funcionario] salário mínimo:', e?.message || e); }
+    if (S !== eu || !el.isConnected) return;
+    const { d, sm: SM } = S, c = d.contrato, R = c.reajustes || [], p = S.prox = proximoReajuste(c, d.meses[d.meses.length - 1]?.competencia, SM), un = c.tipo === 'func_diarista' ? '/dia' : '/mês';
+    const anos = [...new Map(SM.map(x => [x.c.slice(0, 4), x])).values()].slice(-5); // o valor no fim de cada ano
+    let curva = '';
+    if (anos.length > 1) {
+        const W = 300, H = 64, mn = Math.min(...anos.map(x => x.v)) * .9, mx = Math.max(...anos.map(x => x.v)), X = (i) => (6 + i / (anos.length - 1) * (W - 12)).toFixed(1), Y = (v) => (H - 6 - (v - mn) / (mx - mn) * (H - 16)).toFixed(1), pts = anos.map((x, i) => `${X(i)},${Y(x.v)}`).join(' '), cor = 'var(--info, #3d6b8c)';
+        curva = `<svg class="rz-reaj-curva" viewBox="0 0 ${W} ${H}" role="img" aria-label="Salário mínimo por ano"><polygon points="6,${H} ${pts} ${W - 6},${H}" style="fill:${cor};opacity:.12"/><polyline points="${pts}" fill="none" style="stroke:${cor}" stroke-width="2" stroke-linejoin="round"/>${anos.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x.v)}" r="3" style="fill:${cor}"/>`).join('')}</svg>
+            <div class="rz-reaj-eixo"><span>Mínimo ${anos[0].c.slice(0, 4)} · ${rs(anos[0].v)}</span><span>${anos[anos.length - 1].c.slice(0, 4)} · ${rs(anos[anos.length - 1].v)}</span></div>`;
+    }
+    el.innerHTML = `<div class="rz-card-h"><h3>Reajuste ${p.data.slice(0, 4)}</h3><button type="button" class="rz-reaj-info" data-cf="reaj-info" aria-label="O que é isso?"><svg data-lucide="info" style="width:16px;height:16px"></svg></button>${d.pode_editar && c.status === 'ativo' ? mais('data-cf="reajuste"', 'Reajustar') : ''}</div>
+        <div class="rz-res-num"><b>${rs(p.valor ?? c.valor)}${un}</b><span class="rz-reaj-tag${p.pct == null ? '' : ' rz-on'}">${p.pct == null ? 'mínimo a definir' : `Salário mínimo ${p.pct >= 0 ? '+' : ''}${n2(p.pct)}%`}</span></div>
+        <p class="rz-vb-sub">vale a partir de ${dma(p.data)} · ${R[0] && R[0].data > hoje() ? 'já aplicado: ' : 'hoje '}${rs(c.valor)}</p>${curva}
+        ${R.length ? lista(R.slice(0, 6).map(x => ({ i: 'trending-up', t: rs(x.valor), s: 'Desde ' + dma(x.data), v: `${Number(x.pct) >= 0 ? '+' : ''}${n2(x.pct)}%` }))) : ''}`;
     ligar(el); icones();
 }
-async function trocarMesFin(comp) {
-    const eu = S; try { const d = await ler(eu.con.id, comp); if (S !== eu) return; eu.fin = { comp, mes: d.mes }; pintarFinanceiro(); } catch (e) { erroDe(e.message); }
+
+// ---------------------------------------------------------------------------- Financeiro: o componente padrão, com o mês em aberto como previsto
+async function previstos(ano) {
+    const eu = S, L = (eu?.d?.meses || []).filter(m => m.situacao !== 'acertado' && m.competencia.slice(0, 4) === String(ano)), itens = [];
+    for (const x of L) {
+        const m = x.competencia === eu.d.mes.competencia ? eu.d.mes : (await ler(eu.con.id, x.competencia)).mes, imp = maisMes(m.competencia, 1).slice(0, 8) + '20', abrir = () => abrirMes(m.competencia);
+        const it = (cat, titulo, valor, data) => itens.push({ k: 'prev', comp: m.competencia, grupo: 'despesa', cat, titulo, valor: -valor, data, sub: '', status: 'Previsto', abrir });
+        if (Number(m.a_pagar) > 0) it('Salários e acertos', `Acerto de ${mesC(m.competencia)}`, Number(m.a_pagar), m.vence);
+        m.encargos.forEach(e => (e.grupo === 'impostos' ? it('INSS, FGTS e IR', e.nome, Number(e.valor), imp) : it('Plano de saúde, seguro e outros', e.nome, Number(e.valor), m.vence)));
+    }
+    return itens;
+}
+function financeiro() {
+    g('rzFinCompetencias')?.('fc-fin-comp', { contratoId: S.con.id, custo: true, previstos,
+        aoTocar: (i) => { if (!['func_salario', 'func_adiantamento'].includes(i.codCat)) return false; abrirMes(i.comp); return true; } }); // o acerto se mexe pelo mês; imposto e benefício, pela despesa
 }
 
-// ---------------------------------------------------------------------------- Acesso pelo celular, por fazenda
+// ---------------------------------------------------------------------------- Acesso pelo celular, na fazenda do contrato
 async function cardAcesso() {
     const el = document.getElementById('cf-acesso'), eu = S; if (!el) return;
     const pt = S.d.parte, c = S.d.contrato;
     try {
-        const { data: L } = await db().from('cofre_ativos').select('id, nome_exibicao, ativo_principal_id').eq('cliente_id', empresa()).eq('tipo_ativo', 'pecuaria').eq('status', 'ativo');
-        const ids = [...new Set((L || []).map(x => x.ativo_principal_id || x.id))]; if (!ids.length || !pt) return;
-        const [{ data: F }, { data: V }, { data: K }] = await Promise.all([
-            db().from('cofre_ativos').select('id, nome_exibicao').in('id', ids).order('nome_exibicao'),
-            db().from('partes_papeis').select('entidade_id').eq('parte_id', pt.id).eq('papel', 'funcionario').eq('entidade_tipo', 'ativo').eq('ativo', true),
+        const m = await import('./pecuaria-funcionario.js'); if (!pt || !await m.temRebanho(c.ativo_id)) return;
+        const [{ data: V }, { data: K }] = await Promise.all([
+            db().from('partes_papeis').select('id').eq('parte_id', pt.id).eq('papel', 'funcionario').eq('entidade_tipo', 'ativo').eq('entidade_id', c.ativo_id).eq('ativo', true),
             db().from('links_vitrine').select('token, escopo').eq('cliente_id', empresa()).eq('finalidade', 'pesagem').eq('escopo->>parte_id', pt.id)]);
         if (S !== eu || !el.isConnected) return;
-        const on = new Set((V || []).map(x => x.entidade_id)), k = (K || []).find(x => !x.escopo?.removido), pode = S.d.pode_editar && c.status === 'ativo', tem = (F || []).some(f => on.has(f.id));
-        el.innerHTML = card('Acesso pelo celular', k?.escopo?.ultimo_acesso ? 'entrou em ' + new Date(k.escopo.ultimo_acesso).toLocaleDateString('pt-BR') : '', `<div class="rz-list">${(F || []).map(f => `<div class="rz-row"><div class="rz-tx"><b>${esc(f.nome_exibicao)}</b><span>Lança o leite e responde as tarefas</span></div><input type="checkbox" data-cf-faz="${esc(f.id)}" data-n="${esc(f.nome_exibicao)}" aria-label="${esc(f.nome_exibicao)}" style="width:22px;height:22px;accent-color:var(--pine);flex:none"${on.has(f.id) ? ' checked' : ''}${pode ? '' : ' disabled'}></div>`).join('')}</div>`,
-            tem && k ? botao('Mandar o link', 2, 'data-cf="link"') + botao('Avisos', 2, 'data-cf="parte"') : '');
+        const k = (K || []).find(x => !x.escopo?.removido), pode = S.d.pode_editar && c.status === 'ativo', tem = !!V?.length;
+        el.innerHTML = card('Acesso pelo celular', tem && k ? mais('data-cf="acesso"', 'Ações do acesso') : '', `<div class="rz-row"><div class="rz-tx"><b>${esc(c.ativo)}</b><span>${tem ? (k?.escopo?.ultimo_acesso ? 'Entrou em ' + new Date(k.escopo.ultimo_acesso).toLocaleDateString('pt-BR') : 'Ainda não entrou') : 'Desligado'}</span></div><input type="checkbox" data-cf-faz="${esc(c.ativo_id)}" data-n="${esc(c.ativo)}" aria-label="Acesso pelo celular" style="width:22px;height:22px;accent-color:var(--pine);flex:none"${tem ? ' checked' : ''}${pode ? '' : ' disabled'}></div>`);
         S.token = tem ? k?.token : null;
         el.querySelectorAll('[data-cf-faz]').forEach(x => x.addEventListener('change', () => ligarFazenda(x)));
         ligar(el); icones();
@@ -209,10 +238,8 @@ const ACAO = {
     'evento-x': (d) => excluir(d.id, d.n),
     mes: (d) => abrirMes(d.m),
     registrar: () => registrar(aAcertar(S.d)?.competencia || S.d.mes.competencia),
-    relatorio: () => relatorio(aAcertar(S.d)?.competencia || S.d.meses[0].competencia),
-    fin: (d) => trocarMesFin(d.m),
-    guia: () => formGuia(S.fin.comp),
-    outro: () => formOutro(S.fin.comp),
+    'reaj-info': () => { const p = S.prox; g('rzAviso')?.({ titulo: 'Reajuste pelo salário mínimo', linhas: [p?.pct == null ? 'O salário mínimo deste ano ainda não foi publicado.' : `Salário mínimo: de ${rs(p.antes)} para ${rs(p.novo)} (${p.pct >= 0 ? '+' : ''}${n2(p.pct)}%).`, 'É uma referência: o salário só muda quando você aplica o reajuste. Confira a convenção coletiva da categoria.'] }); },
+    acesso: () => g('abrirSheetAcoes')?.({ titulo: 'Acesso pelo celular', sub: S.d.parte.nome, acoes: [{ icone: 'message-circle', titulo: 'Mandar o link', sub: 'Pelo WhatsApp', aoTocar: () => ACAO.link() }, { icone: 'bell', titulo: 'Avisos', sub: 'O que ele recebe', aoTocar: () => ACAO.parte() }] }),
     parte: async () => { if (g('carregarPartes')) await g('carregarPartes')(); g('abrirFichaParte')?.(S.d.parte.id, 'vinculos'); },
     link: async () => { const m = await import('./pecuaria-funcionario.js'); m.mandarLink(S.d.parte.nome, S.d.parte.whatsapp, S.token); },
     anexo: () => { if (!travado('cofre.upload')) S.fn.anexar(S.con.id); },
@@ -259,15 +286,15 @@ async function abrirMes(comp) {
     const L = (V, s) => lista(V.map(x => ({ i: IC[x.classe] || 'receipt', t: x.nome, s: x.ref, v: s + rs(x.valor), at: pode && x.id ? `data-mes-x="${esc(x.id)}" data-n="${esc(x.nome)}"` : '' })), 'Nenhum.');
     const nada = (m.eventos || []).filter(x => x.efeito === 'nada');
     const antigo = aAcertar(S.d), vez = !ac && antigo?.competencia === m.competencia, ult = S.d.meses.find(x => x.situacao === 'acertado')?.competencia === m.competencia;
-    const pe = (ac ? [botao('Relatório', 2, 'data-mes="relatorio"'), S.d.pode_editar && ult ? botao('Reabrir', 2, 'data-mes="reabrir"') : ''] : [pode ? botao('Registrar', 2, 'data-mes="registrar"') : '', pode && vez ? botao('Acertar o mês', 1, 'data-mes="acertar"') : botao('Relatório', 2, 'data-mes="relatorio"')]).filter(Boolean).join('');
-    const s = g('abrirSheetForm')?.({ titulo: mesN(m.competencia), sub: `Acerto do mês · ${c.nome}`, semRodape: true,
+    const fim = [pode ? { i: 'plus', t: 'Registrar', s: 'Adiantamento, falta, combinado', at: 'data-mes="registrar"' } : null, { i: 'file-text', t: 'Relatório do mês', s: 'Para conferir, imprimir ou mandar', at: 'data-mes="relatorio"' }, ac && S.d.pode_editar && ult ? { i: 'rotate-ccw', t: 'Reabrir o acerto', s: 'Pede o motivo', at: 'data-mes="reabrir"' } : null].filter(Boolean);
+    const s = g('abrirSheetForm')?.({ titulo: mesN(m.competencia), sub: `Acerto do mês · ${c.nome}`, semRodape: !(pode && vez), rotuloSalvar: 'Acertar o mês', aoSalvar: () => { setTimeout(() => formAcertar(m), 80); },
         corpo: grupo('Vencimentos', rs(m.total_vencimentos)) + L(m.vencimentos, '') + grupo('Descontos', rs(m.total_descontos)) + L(m.descontos, '− ')
             + (nada.length ? grupo('Sem efeito no acerto') + lista(nada.map(x => ({ i: IC[x.classe], t: x.nome, s: dma(x.data), at: pode ? `data-mes-x="${esc(x.id)}" data-n="${esc(x.nome)}"` : '' }))) : '')
             + `<div style="margin-top:12px">${kv([...(Number(m.saldo_anterior) ? [['Saldo anterior', rs(m.saldo_anterior)]] : []), ['A pagar', rs(m.a_pagar)], ['Pago', ac ? `${rs(m.pago)}` : rs(0)], ['Saldo', rs(m.saldo)], ...(Number(m.adiantado_depois) ? [['Adiantado para depois', rs(m.adiantado_depois)]] : []), ...(ac ? [['Acertado em', dma(m.pago_em)]] : [])])}</div>
-            ${!ac && pode && !vez && antigo ? `<p class="rz-desc" style="margin-top:10px">Acerte antes ${mesN(antigo.competencia).toLowerCase()}.</p>` : ''}<div class="rz-card-f" style="margin-top:14px">${pe}</div>` });
+            ${!ac && pode && !vez && antigo ? `<p class="rz-desc" style="margin-top:10px">Acerte antes ${mesN(antigo.competencia).toLowerCase()}.</p>` : ''}<div style="margin-top:10px">${lista(fim)}</div>` });
     if (!s) return;
     s.querySelectorAll('[data-mes-x]').forEach(x => x.addEventListener('click', () => depois(() => excluir(x.dataset.mesX, x.dataset.n, () => abrirMes(comp)))));
-    s.querySelectorAll('[data-mes]').forEach(b => b.addEventListener('click', () => depois(() => ({ relatorio: () => relatorio(comp), registrar: () => registrar(comp), acertar: () => formAcertar(m), reabrir: () => formReabrir(comp) })[b.dataset.mes]())));
+    s.querySelectorAll('[data-mes]').forEach(b => b.addEventListener('click', () => depois(() => ({ relatorio: () => relatorio(comp), registrar: () => registrar(comp), reabrir: () => formReabrir(comp) })[b.dataset.mes]())));
     icones();
 }
 function registrar(comp) {
@@ -295,7 +322,7 @@ const formAdiantamento = (comp) => form('Adiantamento', comp, cValor('cf-v', 'Va
         const f = () => { const n = numero(s.querySelector('#cf-v').value), p = Number(s.querySelector('#cf-p').value); s.querySelector('[data-calc]').textContent = n > 0 ? (p > 1 ? `${rs(Math.round(n / p * 100) / 100)} por mês, de ${mesC(comp)} a ${mesC(maisMes(comp, p - 1))}.` : `Desconta tudo em ${mesC(comp)}.`) : ''; };
         s.querySelectorAll('#rz-sheet-corpo input, #rz-sheet-corpo select').forEach(x => x.addEventListener('input', f)); });
 async function formOcorrencia(comp) {
-    let m = S.fin?.mes; if (m?.competencia !== comp) try { m = (await ler(S.con.id, comp)).mes; } catch (e) { erroDe(e.message); return; }
+    let m = S.d.mes; if (m?.competencia !== comp) try { m = (await ler(S.con.id, comp)).mes; } catch (e) { erroDe(e.message); return; }
     const c = S.d.contrato, sal = (m.vencimentos || []).find(x => x.classe === 'salario' && x.ref === '30 dias'), dia = Math.round(Number(sal ? sal.valor : c.valor) / 30 * 100) / 100; // um dia do salário daquele mês
     form('Ocorrência do mês', comp, cLista('cf-c', 'O que aconteceu', [['falta', 'Falta'], ['hora_extra', 'Hora extra'], ['imprevisto', 'Imprevisto'], ['desconto', 'Desconto']], 'falta') + cTexto('cf-t', 'Detalhe', 'Opcional') + cData('cf-d', 'Data', dataPadrao(comp), minimo(comp), fimDoMes(comp))
         + cLista('cf-e', 'No acerto', [['desconta', 'Desconta'], ['soma', 'Soma'], ['nada', 'Não muda']], 'desconta') + cValor('cf-v', 'Valor', c.tipo === 'func_diarista' ? '' : dia),
@@ -324,13 +351,14 @@ function formNota() {
 }
 function formReajuste() {
     if (travado('contratos.reajustar')) return;
-    const c = S.d.contrato, mr = Number(c.dados?.reajuste_mes || 0), h = new Date(), pad = mr ? `${h.getFullYear() + (h.getMonth() + 1 > mr ? 1 : 0)}-${String(mr).padStart(2, '0')}-01` : maisMes(hoje(), 1);
-    const s = g('abrirSheetForm')?.({ titulo: 'Reajuste', sub: `${c.nome} · atual ${rs(c.valor)}`, rotuloSalvar: 'Aplicar', corpo: cValor('cf-v', c.tipo === 'func_clt' ? 'Novo salário' : 'Novo valor') + '<p class="rz-desc" data-calc></p>' + cData('cf-d', 'Vale a partir de', pad) + cLista('cf-m', 'Motivo', [['Dissídio', 'Dissídio'], ['Aumento', 'Aumento'], ['Combinado', 'Combinado']], 'Dissídio') + '<p class="rz-desc">Entra no acerto a partir do mês da data. Mês já acertado não muda.</p>', aoSalvar: async (x) => {
+    const c = S.d.contrato, p = S.prox || {}, pad = p.data || maisMes(hoje(), 1);
+    const s = g('abrirSheetForm')?.({ titulo: 'Reajuste', sub: `${c.nome} · atual ${rs(c.valor)}`, rotuloSalvar: 'Aplicar', corpo: cValor('cf-v', c.tipo === 'func_clt' ? 'Novo salário' : 'Novo valor', p.valor ?? '') + '<p class="rz-desc" data-calc></p>' + cData('cf-d', 'Vale a partir de', pad) + cLista('cf-m', 'Motivo', [['Salário mínimo', 'Salário mínimo'], ['Dissídio', 'Dissídio'], ['Aumento', 'Aumento'], ['Combinado', 'Combinado']], p.valor ? 'Salário mínimo' : 'Dissídio') + '<p class="rz-desc">Entra no acerto a partir do mês da data. Mês já acertado não muda.</p>', aoSalvar: async (x) => {
         const n = valorOk(x.querySelector('#cf-v').value), d = x.querySelector('#cf-d').value; if (!n) return false; if (!d) { aviso('Informe a data.', 'danger'); return false; }
         const { error } = await db().rpc('fn_contrato_reajustar', { p_contrato_id: S.con.id, p_novo_valor: n, p_percentual: Math.round((n / Number(c.valor) - 1) * 1e4) / 100, p_vigencia: d, p_observacao: x.querySelector('#cf-m').value });
         if (error) { erroDe(error.message); return false; }
         S.con.valor = n; aviso('Reajuste aplicado.', 'success'); listaCache = null; recarregar(); } });
-    s?.querySelector('#cf-v').addEventListener('input', (e) => { const n = numero(e.target.value); s.querySelector('[data-calc]').textContent = n > 0 ? `${n >= c.valor ? '+' : ''}${n2((n / Number(c.valor) - 1) * 100)}%` : ''; });
+    const v = s?.querySelector('#cf-v'), conta = () => { const n = numero(v.value); s.querySelector('[data-calc]').textContent = n > 0 ? `${n >= c.valor ? '+' : ''}${n2((n / Number(c.valor) - 1) * 100)}%` : ''; };
+    if (v) { v.addEventListener('input', conta); conta(); }
 }
 
 // ============================================================================ novo contrato de trabalho
@@ -351,9 +379,10 @@ export async function novoContrato(o = {}) {
         g('abrirSheetAcoes')?.({ titulo: 'Fazenda', sub: 'Onde o contrato fica registrado', acoes: A.map(x => ({ icone: 'tractor', titulo: x.nome_exibicao, aoTocar: () => setTimeout(() => abrir(t, x), 60) })) }); };
     g('abrirSheetAcoes')?.({ titulo: 'Contrato de trabalho', sub: 'Como ele trabalha', acoes: T.map(t => ({ icone: t.codigo === 'func_clt' ? 'id-card' : t.codigo === 'func_diarista' ? 'sun' : 'handshake', titulo: t.nome, sub: t.descricao, aoTocar: () => setTimeout(() => fazenda(t), 60) })) });
 }
-/** Partes com contrato de trabalho em vigor: [{ id, nome, whatsapp }]. */
-export async function partesComContrato() {
-    const { data: C } = await db().from('contratos').select('id').eq('cliente_id', empresa()).eq('modelo', 'funcionario').eq('status', 'ativo'); if (!C?.length) return [];
+/** Partes com contrato de trabalho em vigor (na fazenda, se vier): [{ id, nome, whatsapp }]. */
+export async function partesComContrato(ativoId) {
+    let q = db().from('contratos').select('id').eq('cliente_id', empresa()).eq('modelo', 'funcionario').eq('status', 'ativo'); if (ativoId) q = q.eq('ativo_id', ativoId);
+    const { data: C } = await q; if (!C?.length) return [];
     const { data: V } = await db().from('partes_papeis').select('parte_id').eq('papel', 'funcionario').eq('entidade_tipo', 'contrato').eq('ativo', true).in('entidade_id', C.map(x => x.id)); if (!V?.length) return [];
     const { data: P } = await db().from('partes').select('id, nome, whatsapp').in('id', V.map(x => x.parte_id)).order('nome');
     return P || [];

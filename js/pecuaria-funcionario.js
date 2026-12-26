@@ -1,6 +1,9 @@
 // ============================================================================
 // pecuaria-funcionario.js — Raiz Patrimônio · Pecuária · vínculo de Funcionário (quem lança e responde pelo celular)
-// Versão: 1.1.0 · 25/12/2026
+// Versão: 1.1.1 · 25/12/2026
+//
+// v1.1.1 (25/12/2026, sessão 20261225-2245-ajustes-contrato-funcionario, demanda 4caaaa07; Nicola 25/12 22:39)
+// — o acesso vale só na fazenda do contrato: vincular em outra fazenda abre o contrato novo. Versão anterior: 1.1.0.
 //
 // v1.1.0 (25/12/2026, sessão 20261225-1430-contrato-funcionario, demanda 4caaaa07; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.3.0, seção 3, de acordo do Nicola 25/12 14:05)
 // — o acesso nasce do contrato de trabalho: sem contrato, vincular abre o cadastro dele; sai o card "Funcionários" da fazenda. Versão anterior: 1.0.0.
@@ -11,7 +14,7 @@
 // parte e o grupo "Pelo celular" em Pessoas e acessos. Tudo passa pela fn_medicao_link_gerar.
 // Carregado por partes.js, cofre-ativos.js, comum-pessoas.js e pecuaria-leite.js.
 // ============================================================================
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.1.1';
 
 import * as api from './cofre-api.js';
 
@@ -39,7 +42,7 @@ export async function temRebanho(ativoId) {
 /** Vínculo de Funcionário numa fazenda: cria o vínculo e o acesso. */
 export async function vincular(parteId, ativoId) {
     const m = await import('./contrato-funcionario.js');
-    if (!(await m.partesComContrato()).some(p => p.id === parteId)) { aviso('Cadastre antes o contrato de trabalho.', 'info'); m.novoContrato({ ativoId, parteId }); return null; } // v1.1.0
+    if (!(await m.partesComContrato(ativoId)).some(p => p.id === parteId)) { aviso('Cadastre antes o contrato de trabalho.', 'info'); m.novoContrato({ ativoId, parteId }); return null; } // v1.1.0
     const r = await gerar({ p_parte_id: parteId, p_ativos: [ativoId] });
     if (r) aviso('Vínculo criado. Mande o link.', 'sucesso');
     return r;
@@ -118,7 +121,7 @@ export async function cardAcessoParte(sheet, pt) {
 
 /** Quem tem contrato de trabalho e ainda não acessa esta fazenda; ou o contrato novo. */
 export async function escolherParte(ativoId, jaTem, depois) {
-    const m = await import('./contrato-funcionario.js'), P = (await m.partesComContrato()).filter(p => !(jaTem || []).includes(p.id));
+    const m = await import('./contrato-funcionario.js'), P = (await m.partesComContrato(ativoId)).filter(p => !(jaTem || []).includes(p.id));
     const novo = () => m.novoContrato({ ativoId });
     if (!P.length || !g('abrirSheetAcoes')) { novo(); return; }
     g('abrirSheetAcoes')({ titulo: 'Vincular funcionário', sub: 'Quem tem contrato de trabalho', empilhar: true, acoes: [

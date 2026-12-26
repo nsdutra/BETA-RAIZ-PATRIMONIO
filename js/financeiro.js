@@ -1,7 +1,11 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.124.0 · 22/12/2026
+// Versão: 1.125.0 · 25/12/2026
+//
+// v1.125.0 (25/12/2026, sessão 20261225-2245-ajustes-contrato-funcionario, demanda 4caaaa07; Nicola 25/12 22:39)
+// — o Financeiro da ficha (rzFinCompetencias) serve ao contrato de trabalho: escopo.previstos traz o que ainda não virou lançamento,
+// escopo.aoTocar decide o que o toque abre e escopo.custo troca "Recebido" por "Pago". Sem eles, nada muda. Versão anterior: 1.124.0
 //
 // v1.124.0 (22/12/2026, sessão 20261222-1615-aposentadoria-p2b3, demanda 99d623d6; PLANO_EXECUCAO_P2B3_PREVIDENCIA_FOLHA_RAIZ v1.2.0, de acordo
 // do Nicola 22/12 16:15) — a contribuição da empresa à previdência (recebimento) e o aporte no plano (saída) do holerite não entram na linha
@@ -20,20 +24,11 @@
 // do Nicola 20/12 23:16) — HOLERITE. Recebimentos: o holerite do contrato CLT é UMA linha com o líquido (js/holerite.js), no lugar dos
 // itens soltos; Saídas: os descontos do holerite não aparecem soltos (H1). Conciliação: sugestão HL01 "Concilia o holerite"
 // (fn_holerite_conciliar), também no lote. Versão anterior: 1.120.0
-//
-// v1.120.0 (19/12/2026, sessão 20261219-2305-financeiro-natureza, demanda 6ab1335a; PLANO_EXECUCAO_FINANCEIRO_POR_NATUREZA_RAIZ v1.3.0, de
-//   acordo do Nicola 19/12 23:04 "Pode executar") — FINANCEIRO POR NATUREZA. Recebimentos e Saídas: os 4 KPIs e a faixa de chips
-//   Operação/Investimento dão lugar ao quadro Resultado + Movimentação com as colunas Previsto · Recebido/Pago · Atraso · A vencer
-//   (financeiro-natureza.js); as listas saem de "Avulsas / De contratos / Para sócios" para os blocos Resultado e Movimentação, um
-//   cartão por categoria e os lançamentos por data; a lente de ramos do topo filtra as listas (lançamento sem bem só com todos os
-//   ramos) e trocar a lente redesenha a aba aberta; os chips de status contam também as receitas sem contrato e filtram as duas
-//   listas; baixa automática aparece como "Automática"; ficha da receita avulsa: origem certa, "sem contrato" só quando não tem, e
-//   sem Divisão na movimentação. Versão anterior: 1.119.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.119.0 … v1.119.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.120.0 … v1.120.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.124.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.125.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -7923,6 +7918,7 @@ async function fcCarregar(e, ano) {
             data: r.data_real || r.competencia, sub: BAL_NATUREZA[r.natureza] || r.natureza, valor: sinal * Number(r.valor || 0),
             status: r.natureza === 'extraordinaria' ? 'Extraordinária' : '' });
     });
+    if (typeof e.previstos === 'function') itens.push(...await e.previstos(ano)); // v1.125.0 — { k: 'prev', …, abrir }
     return itens;
 }
 
@@ -8020,7 +8016,7 @@ function fcDesenharAtivo(el) {
     if (holGr.size && !window.rzAbrirHoleriteId) import('./holerite.js').catch(() => {});
     const mi = (i) => Number(String(i.comp).slice(5, 7)) - 1;
     const conta = (i) => i.grupo !== 'quitacao' && !i.isento; // quitação entre pessoas não é receita nem despesa do ativo
-    const aberto = (i) => (i.k === 'lanc' && i.status === 'Previsto') || (i.k === 'mens' && !i.pago && !i.isento);
+    const aberto = (i) => ((i.k === 'lanc' || i.k === 'prev') && i.status === 'Previsto') || (i.k === 'mens' && !i.pago && !i.isento);
     const vencido = (i) => aberto(i) && (i.k === 'mens' ? !!i.atraso : String(i.data || '') < hojeIso);
     const mov = it.filter(conta), temEntrada = mov.some(i => i.grupo === 'receita');
     // v1.105.0 (D) — olhar do investimento: a série vem do js/investimentos.js (ganho do mês); sem ela, zeros até chegar
@@ -8051,7 +8047,7 @@ function fcDesenharAtivo(el) {
     const rot = st.sel === null ? `Ano de ${anoN}` : `${FC_MESES_L[st.sel]} de ${anoN}`;
     if (st.escopo.investimento) { fcDesenharInvestimento(el, st, { cardGraf, lista, rot, anoN, inv }); return; }
     const cardKpi = `<div class="rz-card"><div class="rz-card-h"><h3>${rot}</h3><span class="rz-sub">${lista.length} ${lista.length === 1 ? 'lançamento' : 'lançamentos'}</span></div>
-        <div class="rz-kv"><div><small>Previsto</small><b>${formatarMoedaBR(previsto)}</b></div><div><small>${st.escopo.contratoId ? 'Recebido' : temEntrada ? 'Realizado' : 'Pago'}</small><b>${formatarMoedaBR(pago)}</b></div>
+        <div class="rz-kv"><div><small>Previsto</small><b>${formatarMoedaBR(previsto)}</b></div><div><small>${st.escopo.custo ? 'Pago' : st.escopo.contratoId ? 'Recebido' : temEntrada ? 'Realizado' : 'Pago'}</small><b>${formatarMoedaBR(pago)}</b></div>
         <div><small>Vencido</small><b style="color:${venc > 0.004 ? 'var(--danger)' : 'inherit'}">${formatarMoedaBR(venc)}</b></div><div><small>${temEntrada ? 'Em aberto' : 'A pagar'}</small><b>${formatarMoedaBR(falta)}</b></div></div></div>`;
     const rs = (c, r) => (typeof renderStatus === 'function') ? renderStatus(c, r) : fcEsc(r);
     const etiqueta = (i) => i.aClassificar ? rs('warn', 'A classificar') : i.isento ? rs('neu', 'Isento') : i.grupo === 'quitacao' ? (i.status ? rs('neu', i.status) : '')
@@ -8136,7 +8132,7 @@ function fcLigar(el) {
     el.querySelectorAll('[data-fc-ano]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); st.ano = b.dataset.fcAno; st.aberto = {}; st.sel = undefined; rzFinCompetencias(el, st.escopo); }));
     el.querySelectorAll('[data-fc-mes]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); st.aberto = st.aberto.mes === b.dataset.fcMes ? {} : { mes: b.dataset.fcMes }; fcDesenhar(el); }));
     el.querySelectorAll('[data-fc-cat]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); st.aberto.cat = st.aberto.cat === b.dataset.fcCat ? null : b.dataset.fcCat; fcDesenhar(el); }));
-    el.querySelectorAll('[data-fc-item]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); fcAbrirItem(st.itens[Number(b.dataset.fcItem)]); }));
+    el.querySelectorAll('[data-fc-item]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); const i = st.itens[Number(b.dataset.fcItem)]; if (i?.abrir) return i.abrir(); if (st.escopo.aoTocar?.(i)) return; fcAbrirItem(i); })); // v1.125.0
     el.querySelectorAll('[data-fc-bar]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); const m = Number(b.dataset.fcBar); st.sel = st.sel === m ? null : m; fcDesenhar(el); })); // v1.74.0
     el.querySelector('[data-fc-anotodo]')?.addEventListener('click', (ev) => { ev.stopPropagation(); st.sel = null; fcDesenhar(el); });
     el.querySelectorAll('[data-fc-atalho]').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); fcAtalho(st, b.dataset.fcAtalho); }));
