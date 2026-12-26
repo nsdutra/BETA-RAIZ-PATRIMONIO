@@ -1,6 +1,10 @@
 // ============================================================================
 // pecuaria-funcionario.js — Raiz Patrimônio · Pecuária · vínculo de Funcionário (quem lança e responde pelo celular)
-// Versão: 1.1.1 · 25/12/2026
+// Versão: 1.2.0 · 25/12/2026
+//
+// v1.2.0 (25/12/2026, sessão 20261225-2305-evolucao-salario, demanda 4caaaa07; Nicola 25/12 22:59)
+// — no card "Acesso pelo celular" da parte, a situação é selo e se ativa ou desativa pelo ⋮, com os links; os avisos usam o interruptor
+// do design system. desativar() pausa o acesso inteiro, sem desfazer o contrato. Versão anterior: 1.1.1.
 //
 // v1.1.1 (25/12/2026, sessão 20261225-2245-ajustes-contrato-funcionario, demanda 4caaaa07; Nicola 25/12 22:39)
 // — o acesso vale só na fazenda do contrato: vincular em outra fazenda abre o contrato novo. Versão anterior: 1.1.0.
@@ -14,7 +18,7 @@
 // parte e o grupo "Pelo celular" em Pessoas e acessos. Tudo passa pela fn_medicao_link_gerar.
 // Carregado por partes.js, cofre-ativos.js, comum-pessoas.js e pecuaria-leite.js.
 // ============================================================================
-export const VERSAO = '1.1.1';
+export const VERSAO = '1.2.0';
 
 import * as api from './cofre-api.js';
 
@@ -40,17 +44,24 @@ export async function temRebanho(ativoId) {
     return !!data?.length;
 }
 /** Vínculo de Funcionário numa fazenda: cria o vínculo e o acesso. */
-export async function vincular(parteId, ativoId) {
+export async function vincular(parteId, ativoId, msg = 'Vínculo criado. Mande o link.') {
     const m = await import('./contrato-funcionario.js');
     if (!(await m.partesComContrato(ativoId)).some(p => p.id === parteId)) { aviso('Cadastre antes o contrato de trabalho.', 'info'); m.novoContrato({ ativoId, parteId }); return null; } // v1.1.0
     const r = await gerar({ p_parte_id: parteId, p_ativos: [ativoId] });
-    if (r) aviso('Vínculo criado. Mande o link.', 'sucesso');
+    if (r) aviso(msg, 'sucesso');
     return r;
 }
 export async function encerrar(parteId, ativoId, nome, onde) {
     if (g('rzPerguntar') && !await g('rzPerguntar')({ titulo: 'Encerrar vínculo?', impacto: `${nome} deixa de lançar e de responder ${onde ? 'em ' + onde : 'por esta fazenda'} na hora. O que já foi lançado continua.`, rotuloConfirmar: 'Encerrar vínculo' })) return false;
     const r = await gerar({ p_parte_id: parteId, p_ativos: [ativoId], p_remover: true });
     if (r) aviso('Vínculo encerrado.', 'sucesso');
+    return !!r;
+}
+/** Desativa o acesso pelo celular (v1.2.0): o contrato e o vínculo ficam; ativar de novo devolve o mesmo link. */
+export async function desativar(parteId, nome) {
+    if (g('rzPerguntar') && !await g('rzPerguntar')({ titulo: 'Desativar acesso?', impacto: `${nome} deixa de lançar e de responder pelo celular na hora. O que já foi lançado continua.`, rotuloConfirmar: 'Desativar acesso' })) return false;
+    const r = await gerar({ p_parte_id: parteId, p_config: { acesso: false } });
+    if (r) aviso('Acesso desativado.', 'sucesso');
     return !!r;
 }
 export const mandarLink = (nome, fone, tk) => mandar(nome, fone, tk); // v1.1.0
@@ -93,7 +104,7 @@ export async function funcionarios(ativoId) {
 }
 
 // ============================================================================ ficha da parte › Vínculos: "Acesso pelo celular"
-const LIGA = [['acesso', 'Lançar e responder', 'Leite, parto e secagem'], ['geral', 'Avisos da manhã', 'WhatsApp, menos domingo'], ['pesagem', 'Pesagem', 'Dia de pesar e vacas que faltaram'], ['parto', 'Parto', 'A partir de 7 dias antes'], ['secar', 'Secar', 'A partir de 7 dias antes'], ['prenhez', 'Ver prenhez', 'No dia de conferir']];
+const LIGA = [['geral', 'Avisos da manhã', 'WhatsApp, menos domingo'], ['pesagem', 'Pesagem', 'Dia de pesar e vacas que faltaram'], ['parto', 'Parto', 'A partir de 7 dias antes'], ['secar', 'Secar', 'A partir de 7 dias antes'], ['prenhez', 'Ver prenhez', 'No dia de conferir']];
 export async function cardAcessoParte(sheet, pt) {
     const pane = sheet?.querySelector?.('[data-pf-pane="vinculos"]'); if (!pane) return;
     let l; try { l = (await links(pt.id))[0]; } catch (e) { console.warn('[pecuaria-funcionario]', e.message); return; }
@@ -103,20 +114,23 @@ export async function cardAcessoParte(sheet, pt) {
     pane.querySelector('[data-pfu]')?.remove();
     const el = document.createElement('div'); el.className = 'rz-card'; el.dataset.pfu = '1';
     if (!v?.length) { el.innerHTML = '<div class="rz-card-h"><h3>Acesso pelo celular</h3></div><p class="rz-desc" style="margin:0">Sem acesso: nenhum vínculo de Funcionário ativo.</p>'; pane.appendChild(el); return; }
-    const av = l.escopo.avisos || {}, on = (k) => (k === 'acesso' ? !l.escopo.pausado : av[k] !== false), mestre = on('acesso'), geral = on('geral');
-    el.innerHTML = `<div class="rz-card-h"><h3>Acesso pelo celular</h3><span class="rz-sub">${esc(visto(l.escopo.ultimo_acesso))}</span></div>
-        <div class="rz-list">${LIGA.map(([k, t, s]) => { const fora = (k !== 'acesso' && !mestre) || (!['acesso', 'geral'].includes(k) && !geral);
-            return `<div class="rz-row"${fora ? ' style="opacity:.45"' : ''}><div class="rz-tx"><b>${t}</b><span>${s}</span></div><input type="checkbox" data-pfu-k="${k}" aria-label="${t}" style="width:22px;height:22px;accent-color:var(--pine);flex:none"${on(k) ? ' checked' : ''}${fora ? ' disabled' : ''}></div>`; }).join('')}</div>
-        <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="rz-btn rz-btn-2" style="flex:1" data-pfu-mandar>Mandar o link</button><button type="button" class="rz-btn rz-btn-3" style="flex:1" data-pfu-copiar>Copiar o link</button></div>`;
-    pane.appendChild(el);
-    el.querySelectorAll('[data-pfu-k]').forEach(c => c.addEventListener('change', async () => {
-        const k = c.dataset.pfuK; c.disabled = true;
-        const r = await gerar({ p_parte_id: pt.id, p_config: k === 'acesso' ? { acesso: c.checked } : { avisos: { [k]: c.checked } } });
-        if (r) aviso('Salvo.', 'sucesso');
+    const av = l.escopo.avisos || {}, on = (k) => av[k] !== false, mestre = !l.escopo.pausado, geral = on('geral');
+    el.innerHTML = `<div class="rz-card-h"><h3>Acesso pelo celular</h3><button type="button" class="rz-more" data-pfu-mais aria-label="Ações do acesso"><svg data-lucide="ellipsis-vertical"></svg></button></div>
+        <div class="rz-list"><div class="rz-row"><div class="rz-ic"><svg data-lucide="smartphone"></svg></div><div class="rz-tx"><b>Lançar e responder</b><span>${esc(visto(l.escopo.ultimo_acesso).replace(/^./, x => x.toUpperCase()))}</span></div><span class="rz-st rz-${mestre ? 'ok' : 'neu'}">${mestre ? 'Ativo' : 'Desativado'}</span></div>
+        ${LIGA.map(([k, t, s]) => { const fora = !mestre || (k !== 'geral' && !geral);
+            return `<div class="rz-row rz-pref"><div class="rz-tx"><b>${t}</b><span>${s}</span></div><button type="button" role="switch" class="rz-switch" data-pfu-k="${k}" aria-checked="${on(k)}" aria-label="${t}"${fora ? ' disabled' : ''}></button></div>`; }).join('')}</div>`;
+    pane.appendChild(el); icones();
+    el.querySelectorAll('[data-pfu-k]').forEach(c => c.addEventListener('click', async () => {
+        c.disabled = true;
+        if (await gerar({ p_parte_id: pt.id, p_config: { avisos: { [c.dataset.pfuK]: c.getAttribute('aria-checked') !== 'true' } } })) aviso('Salvo.', 'sucesso');
         cardAcessoParte(sheet, pt);
     }));
-    el.querySelector('[data-pfu-mandar]').addEventListener('click', () => (pt.whatsapp ? mandar(pt.nome, pt.whatsapp, l.token) : aviso('Cadastre o WhatsApp.', 'erro')));
-    el.querySelector('[data-pfu-copiar]').addEventListener('click', () => copiar(l.token));
+    const depois = () => cardAcessoParte(sheet, pt);
+    el.querySelector('[data-pfu-mais]').addEventListener('click', () => g('abrirSheetAcoes')?.({ titulo: 'Acesso pelo celular', sub: pt.nome, empilhar: true, acoes: mestre ? [
+        { icone: 'message-circle', titulo: 'Mandar o link', sub: 'Pelo WhatsApp', aoTocar: () => (pt.whatsapp ? mandar(pt.nome, pt.whatsapp, l.token) : aviso('Cadastre o WhatsApp.', 'erro')) },
+        { icone: 'copy', titulo: 'Copiar o link', aoTocar: () => copiar(l.token) },
+        { icone: 'pause-circle', titulo: 'Desativar acesso', sub: 'Deixa de lançar na hora', tipo: 'bad', aoTocar: async () => { if (await desativar(pt.id, pt.nome)) depois(); } },
+    ] : [{ icone: 'play-circle', titulo: 'Ativar acesso', sub: 'Lança pelo celular', aoTocar: async () => { if (await gerar({ p_parte_id: pt.id, p_config: { acesso: true } })) { aviso('Acesso ativado.', 'sucesso'); depois(); } } }] }));
 }
 
 /** Quem tem contrato de trabalho e ainda não acessa esta fazenda; ou o contrato novo. */

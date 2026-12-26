@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.87) Ano.
+------------------------------------------------------------------
+Versões anteriores (v1.499.86 … v1.499.86): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.86) Valor.
 ------------------------------------------------------------------
 Versões anteriores (v1.499.85 … v1.499.85): CHANGELOG_APP.md, na raiz do

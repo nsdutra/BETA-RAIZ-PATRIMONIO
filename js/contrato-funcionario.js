@@ -1,6 +1,10 @@
 // ============================================================================
 // contrato-funcionario.js — Raiz Patrimônio · Contrato de trabalho do lado de quem paga (modelo "funcionario")
-// Versão: 1.1.0 · 25/12/2026
+// Versão: 1.2.0 · 25/12/2026
+//
+// v1.2.0 (25/12/2026, sessão 20261225-2305-evolucao-salario, demanda 4caaaa07; Nicola 25/12 22:59) — o gráfico do card Reajuste é o salário do
+// funcionário, com a previsão tracejada quando o salário mínimo do ano já saiu; o gráfico do mínimo vai para o ⋮; no formulário, o percentual
+// diz do que se trata; o acesso pelo celular mostra a situação em selo e liga ou desliga pelo ⋮. Versão anterior: 1.1.0.
 //
 // v1.1.0 (25/12/2026, sessão 20261225-2245-ajustes-contrato-funcionario, demanda 4caaaa07; Nicola 25/12 22:39) — sem botão em card: registrar é
 // a linha "+", e o relatório fica dentro do mês; sai o bloco "Todo mês"; o Financeiro é o mesmo componente das outras fichas
@@ -16,7 +20,7 @@
 // Partes e Anexos. As contas são do banco (fn_funcionarios_acerto, fn_funcionarios_acertar); aqui só se desenha e se pede.
 // Carregado por contratos.js (ficha, novo contrato e lista), pecuaria-funcionario.js e partes.js.
 // ============================================================================
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 
 import * as api from './cofre-api.js';
 
@@ -151,23 +155,55 @@ export function proximoReajuste(c, desde, SM, h = hoje()) {
     const pct = novo && antes ? (novo / antes - 1) * 100 : null;
     return { data, novo, antes, pct, valor: pct == null ? null : Math.round(Number(c.valor) * novo / antes * 100) / 100 };
 }
+/** Reajustes aplicados, do mais novo ao mais antigo, com o salário de antes de cada um. */
+async function historicoSalario(c) {
+    const { data, error } = await db().from('cofre_ocorrencias_controle').select('data_prevista_atual, valor_a_receber, medidas').eq('contrato_id', S.con.id).eq('tipo', 'reajuste').eq('status_execucao', 'concluido').order('data_prevista_atual', { ascending: false });
+    if (error) console.warn('[contrato-funcionario] reajustes:', error.message);
+    return (c.reajustes || []).map(x => { const o = (data || []).find(y => String(y.data_prevista_atual).slice(0, 10) === String(x.data).slice(0, 10) && Number(y.valor_a_receber) === Number(x.valor));
+        return { ...x, antes: Number(o?.medidas?.valor_antes) || Math.round(Number(x.valor) / (1 + Number(x.pct || 0) / 100) * 100) / 100 }; });
+}
+/** Linha com o valor em cada ponto. P: [{ r: rótulo, v, s: segunda linha, prev: previsto }]. */
+function curva(P, rotulo) {
+    if (P.length < 2) return '';
+    const W = 300, H = 104, B = 74, n = P.length - 1, vs = P.map(x => x.v), mn = Math.min(...vs), amp = Math.max(...vs) - mn, cor = 'var(--info, #3d6b8c)', m = 8;
+    const X = (i) => +(m + i / n * (W - 2 * m)).toFixed(1), Y = (v) => +(amp ? B - 14 - (v - mn) / amp * (B - 36) : B - 30).toFixed(1), pt = (i) => `${X(i)},${Y(P[i].v)}`, ate = P[n].prev ? n - 1 : n;
+    const anc = (i) => (i === 0 ? 'start' : i === n ? 'end' : 'middle'), xt = (i) => (i === 0 ? 0 : i === n ? W : X(i)), txt = (i, y, s, forte) => `<text x="${xt(i)}" y="${y}" text-anchor="${anc(i)}" style="font-size:var(--fs-graf);fill:var(${forte ? '--ink' : '--muted'});font-weight:${forte ? 600 : 500}">${esc(s)}</text>`;
+    const real = P.slice(0, ate + 1).map((_, i) => pt(i)).join(' ');
+    return `<svg class="rz-reaj-curva" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(rotulo)}: ${P.map(x => `${x.r} ${rs(x.v)}${x.prev ? ' previsto' : ''}`).join(', ')}">
+        <polygon points="${X(0)},${B} ${P.map((_, i) => pt(i)).join(' ')} ${X(n)},${B}" style="fill:${cor};opacity:.1"/>
+        ${ate > 0 ? `<polyline points="${real}" fill="none" style="stroke:${cor}" stroke-width="2" stroke-linejoin="round"/>` : ''}${ate < n ? `<polyline points="${pt(ate)} ${pt(n)}" fill="none" style="stroke:${cor}" stroke-width="2" stroke-dasharray="5 4"/>` : ''}
+        ${P.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x.v)}" r="3.5" style="fill:${x.prev ? 'var(--card)' : cor};stroke:${cor}" stroke-width="2"/>${txt(i, Y(x.v) - 10, n2(x.v).replace(/,00$/, ''), i === n)}${txt(i, B + 14, x.r)}${x.s ? txt(i, B + 27, x.s) : ''}`).join('')}</svg>`;
+}
+const pc = (v) => `${v >= 0 ? '+' : '−'}${n2(Math.abs(v))}%`;
 async function reajuste() {
     const el = document.getElementById('cf-reajuste'), eu = S; if (!el) return;
-    try { if (!S.sm) S.sm = await salarioMinimo(); } catch (e) { S.sm = []; console.warn('[contrato-funcionario] salário mínimo:', e?.message || e); }
+    const { d } = S, c = d.contrato;
+    const [sm, R] = await Promise.all([S.sm || salarioMinimo().catch(e => { console.warn('[contrato-funcionario] salário mínimo:', e?.message || e); return []; }), historicoSalario(c)]);
     if (S !== eu || !el.isConnected) return;
-    const { d, sm: SM } = S, c = d.contrato, R = c.reajustes || [], p = S.prox = proximoReajuste(c, d.meses[d.meses.length - 1]?.competencia, SM), un = c.tipo === 'func_diarista' ? '/dia' : '/mês';
-    const anos = [...new Map(SM.map(x => [x.c.slice(0, 4), x])).values()].slice(-5); // o valor no fim de cada ano
-    let curva = '';
-    if (anos.length > 1) {
-        const W = 300, H = 64, mn = Math.min(...anos.map(x => x.v)) * .9, mx = Math.max(...anos.map(x => x.v)), X = (i) => (6 + i / (anos.length - 1) * (W - 12)).toFixed(1), Y = (v) => (H - 6 - (v - mn) / (mx - mn) * (H - 16)).toFixed(1), pts = anos.map((x, i) => `${X(i)},${Y(x.v)}`).join(' '), cor = 'var(--info, #3d6b8c)';
-        curva = `<svg class="rz-reaj-curva" viewBox="0 0 ${W} ${H}" role="img" aria-label="Salário mínimo por ano"><polygon points="6,${H} ${pts} ${W - 6},${H}" style="fill:${cor};opacity:.12"/><polyline points="${pts}" fill="none" style="stroke:${cor}" stroke-width="2" stroke-linejoin="round"/>${anos.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x.v)}" r="3" style="fill:${cor}"/>`).join('')}</svg>
-            <div class="rz-reaj-eixo"><span>Mínimo ${anos[0].c.slice(0, 4)} · ${rs(anos[0].v)}</span><span>${anos[anos.length - 1].c.slice(0, 4)} · ${rs(anos[anos.length - 1].v)}</span></div>`;
-    }
-    el.innerHTML = `<div class="rz-card-h"><h3>Reajuste ${p.data.slice(0, 4)}</h3><button type="button" class="rz-reaj-info" data-cf="reaj-info" aria-label="O que é isso?"><svg data-lucide="info" style="width:16px;height:16px"></svg></button>${d.pode_editar && c.status === 'ativo' ? mais('data-cf="reajuste"', 'Reajustar') : ''}</div>
-        <div class="rz-res-num"><b>${rs(p.valor ?? c.valor)}${un}</b><span class="rz-reaj-tag${p.pct == null ? '' : ' rz-on'}">${p.pct == null ? 'mínimo a definir' : `Salário mínimo ${p.pct >= 0 ? '+' : ''}${n2(p.pct)}%`}</span></div>
-        <p class="rz-vb-sub">vale a partir de ${dma(p.data)} · ${R[0] && R[0].data > hoje() ? 'já aplicado: ' : 'hoje '}${rs(c.valor)}</p>${curva}
-        ${R.length ? lista(R.slice(0, 6).map(x => ({ i: 'trending-up', t: rs(x.valor), s: 'Desde ' + dma(x.data), v: `${Number(x.pct) >= 0 ? '+' : ''}${n2(x.pct)}%` }))) : ''}`;
+    S.sm = sm;
+    const p = S.prox = proximoReajuste(c, d.meses[d.meses.length - 1]?.competencia, sm), un = c.tipo === 'func_diarista' ? '/dia' : '/mês', fut = R[0] && R[0].data > hoje() ? R[0] : null, prev = !fut && p.pct != null;
+    const U = R.slice(0, prev ? 3 : 4).reverse(), P = U.length ? [{ r: 'antes', v: U[0].antes }, ...U.map(x => ({ r: mesC(x.data), v: Number(x.valor) }))] : [{ r: 'hoje', v: Number(c.valor) }];
+    if (prev) P.push({ r: mesC(p.data), v: p.valor, s: 'previsto', prev: true });
+    const [num, tag, sub] = fut ? [fut.valor, `Aplicado ${pc(Number(fut.pct))}`, `vale a partir de ${dma(fut.data)} · hoje ${rs(fut.antes)}`]
+        : prev ? [p.valor, `Salário mínimo ${pc(p.pct)}`, `previsto para ${dma(p.data)} · hoje ${rs(c.valor)}`]
+            : [c.valor, 'mínimo a definir', `próximo reajuste em ${dma(p.data)}`];
+    el.innerHTML = `<div class="rz-card-h"><h3>Reajuste ${(fut || p).data.slice(0, 4)}</h3><button type="button" class="rz-reaj-info" data-cf="reaj-info" aria-label="O que é isso?"><svg data-lucide="info" style="width:16px;height:16px"></svg></button>${mais('data-cf="reaj-acoes"', 'Ações do reajuste')}</div>
+        <div class="rz-res-num"><b>${rs(num)}${un}</b><span class="rz-reaj-tag${fut || prev ? ' rz-on' : ''}">${tag}</span></div>
+        <p class="rz-vb-sub">${sub}</p>${curva(P, 'Evolução do salário')}
+        ${R.length ? lista(R.slice(0, 6).map(x => ({ i: 'trending-up', t: rs(x.valor), s: 'Desde ' + dma(x.data), v: pc(Number(x.pct)) }))) : ''}`;
     ligar(el); icones();
+}
+/** O mínimo por ano, com a variação de cada um. */
+function verSalarioMinimo() {
+    const cab = g('rzSheetCabecalho'), A = [...new Map((S.sm || []).map(x => [x.c.slice(0, 4), x])).values()], V = A.map((x, i) => ({ r: x.c.slice(0, 4), v: x.v, s: i ? pc((x.v / A[i - 1].v - 1) * 100) : '' })).slice(-5);
+    if (!cab || V.length < 2) return aviso('Sem dados do salário mínimo.', 'info');
+    g('abrirSheet')?.(cab('Salário mínimo', 'Valor e variação por ano') + `<div class="rz-sh-b">${curva(V, 'Salário mínimo por ano')}<p class="rz-desc" style="margin:8px 0 0">Fonte: Banco Central e decreto do ano.</p></div>`); icones();
+}
+function acoesReajuste() {
+    const c = S.d.contrato, p = S.prox || {}, L = [];
+    if (S.d.pode_editar && c.status === 'ativo') L.push({ icone: 'trending-up', titulo: 'Aplicar reajuste', sub: p.valor ? `De ${rs(c.valor)}`.replace(/,00$/, '') + ` para ${rs(p.valor)}` : 'Muda o salário', codigo: 'contratos.reajustar', aoTocar: () => formReajuste() });
+    L.push({ icone: 'line-chart', titulo: 'Ver o salário mínimo', sub: 'Evolução por ano', aoTocar: () => verSalarioMinimo() });
+    g('abrirSheetAcoes')?.({ titulo: 'Reajuste', sub: c.nome, acoes: L });
 }
 
 // ---------------------------------------------------------------------------- Financeiro: o componente padrão, com o mês em aberto como previsto
@@ -196,27 +232,28 @@ async function cardAcesso() {
             db().from('partes_papeis').select('id').eq('parte_id', pt.id).eq('papel', 'funcionario').eq('entidade_tipo', 'ativo').eq('entidade_id', c.ativo_id).eq('ativo', true),
             db().from('links_vitrine').select('token, escopo').eq('cliente_id', empresa()).eq('finalidade', 'pesagem').eq('escopo->>parte_id', pt.id)]);
         if (S !== eu || !el.isConnected) return;
-        const k = (K || []).find(x => !x.escopo?.removido), pode = S.d.pode_editar && c.status === 'ativo', tem = !!V?.length;
-        el.innerHTML = card('Acesso pelo celular', tem && k ? mais('data-cf="acesso"', 'Ações do acesso') : '', `<div class="rz-row"><div class="rz-tx"><b>${esc(c.ativo)}</b><span>${tem ? (k?.escopo?.ultimo_acesso ? 'Entrou em ' + new Date(k.escopo.ultimo_acesso).toLocaleDateString('pt-BR') : 'Ainda não entrou') : 'Desligado'}</span></div><input type="checkbox" data-cf-faz="${esc(c.ativo_id)}" data-n="${esc(c.ativo)}" aria-label="Acesso pelo celular" style="width:22px;height:22px;accent-color:var(--pine);flex:none"${tem ? ' checked' : ''}${pode ? '' : ' disabled'}></div>`);
-        S.token = tem ? k?.token : null;
-        el.querySelectorAll('[data-cf-faz]').forEach(x => x.addEventListener('change', () => ligarFazenda(x)));
+        const k = (K || []).find(x => !x.escopo?.removido), pode = S.d.pode_editar && c.status === 'ativo', on = !!V?.length && !!k && !k.escopo?.pausado, u = k?.escopo?.ultimo_acesso;
+        S.token = on ? k.token : null; S.acesso = { on, link: k?.token };
+        el.innerHTML = card('Acesso pelo celular', pode ? mais('data-cf="acesso"', 'Ações do acesso') : '', linha({ i: 'smartphone', t: c.ativo, s: u ? 'Entrou em ' + new Date(u).toLocaleDateString('pt-BR') : 'Ainda não entrou', d: on ? st('ok', 'Ativo') : st('neu', 'Desativado') }));
         ligar(el); icones();
     } catch (e) { console.warn('[contrato-funcionario] acesso:', e?.message || e); }
 }
-async function ligarFazenda(x) {
-    const pt = S.d.parte, id = x.dataset.cfFaz, liga = x.checked, m = await import('./pecuaria-funcionario.js');
-    x.disabled = true;
-    if (!liga) await m.encerrar(pt.id, id, pt.nome, x.dataset.n);
-    else if (!pt.whatsapp) { pedirCelular(id); cardAcesso(); return; }
-    else await m.vincular(pt.id, id);
-    cardAcesso();
+async function ativarAcesso() {
+    const pt = S.d.parte, id = S.d.contrato.ativo_id; if (!pt.whatsapp) return pedirCelular(id);
+    await (await import('./pecuaria-funcionario.js')).vincular(pt.id, id, 'Acesso ativado. Mande o link.'); cardAcesso();
+}
+async function desativarAcesso() { if (await (await import('./pecuaria-funcionario.js')).desativar(S.d.parte.id, S.d.parte.nome)) cardAcesso(); }
+function acoesAcesso() {
+    const L = S.acesso?.on ? [{ icone: 'message-circle', titulo: 'Mandar o link', sub: 'Pelo WhatsApp', aoTocar: () => ACAO.link() }, { icone: 'bell', titulo: 'Avisos', sub: 'O que ele recebe', aoTocar: () => ACAO.parte() },
+        { icone: 'pause-circle', titulo: 'Desativar acesso', sub: 'Deixa de lançar na hora', tipo: 'bad', aoTocar: () => desativarAcesso() }] : [{ icone: 'play-circle', titulo: 'Ativar acesso', sub: 'Lança pelo celular', aoTocar: () => ativarAcesso() }];
+    g('abrirSheetAcoes')?.({ titulo: 'Acesso pelo celular', sub: S.d.parte.nome, acoes: L });
 }
 function pedirCelular(ativoId) {
     const pt = S.d.parte;
-    g('abrirSheetForm')?.({ titulo: 'Celular do funcionário', sub: pt.nome, rotuloSalvar: 'Salvar e ligar', corpo: campo('cf-tel', 'Celular com DDD', '<input id="cf-tel" type="tel" inputmode="tel" autocomplete="off">'),
+    g('abrirSheetForm')?.({ titulo: 'Celular do funcionário', sub: pt.nome, rotuloSalvar: 'Salvar e ativar', corpo: campo('cf-tel', 'Celular com DDD', '<input id="cf-tel" type="tel" inputmode="tel" autocomplete="off">'),
         aoSalvar: async (s) => {
             const t = s.querySelector('#cf-tel').value.replace(/\D/g, ''); if (!await gravar('celular', { telefone: t })) return false;
-            pt.whatsapp = t; await (await import('./pecuaria-funcionario.js')).vincular(pt.id, ativoId); cardAcesso(); return true;
+            pt.whatsapp = t; await (await import('./pecuaria-funcionario.js')).vincular(pt.id, ativoId, 'Acesso ativado. Mande o link.'); cardAcesso(); return true;
         } });
 }
 
@@ -232,14 +269,14 @@ const depois = (f) => { g('fecharSheet')?.(); setTimeout(f, 80); };
 const ACAO = {
     acoes: () => acoesDoContrato(),
     editar: () => S.fn.editar(S.con.id),
-    reajuste: () => formReajuste(),
+    'reaj-acoes': () => acoesReajuste(),
     nota: () => formNota(),
     'nota-x': (d) => excluir(d.id, 'esta anotação'),
     'evento-x': (d) => excluir(d.id, d.n),
     mes: (d) => abrirMes(d.m),
     registrar: () => registrar(aAcertar(S.d)?.competencia || S.d.mes.competencia),
     'reaj-info': () => { const p = S.prox; g('rzAviso')?.({ titulo: 'Reajuste pelo salário mínimo', linhas: [p?.pct == null ? 'O salário mínimo deste ano ainda não foi publicado.' : `Salário mínimo: de ${rs(p.antes)} para ${rs(p.novo)} (${p.pct >= 0 ? '+' : ''}${n2(p.pct)}%).`, 'É uma referência: o salário só muda quando você aplica o reajuste. Confira a convenção coletiva da categoria.'] }); },
-    acesso: () => g('abrirSheetAcoes')?.({ titulo: 'Acesso pelo celular', sub: S.d.parte.nome, acoes: [{ icone: 'message-circle', titulo: 'Mandar o link', sub: 'Pelo WhatsApp', aoTocar: () => ACAO.link() }, { icone: 'bell', titulo: 'Avisos', sub: 'O que ele recebe', aoTocar: () => ACAO.parte() }] }),
+    acesso: () => acoesAcesso(),
     parte: async () => { if (g('carregarPartes')) await g('carregarPartes')(); g('abrirFichaParte')?.(S.d.parte.id, 'vinculos'); },
     link: async () => { const m = await import('./pecuaria-funcionario.js'); m.mandarLink(S.d.parte.nome, S.d.parte.whatsapp, S.token); },
     anexo: () => { if (!travado('cofre.upload')) S.fn.anexar(S.con.id); },
@@ -247,7 +284,6 @@ const ACAO = {
 function relatorio(comp) { g('abrirRelatorioExecutivo')?.('acerto_funcionario', { contratoId: S.con.id, competencia: comp }); }
 function acoesDoContrato() {
     const c = S.d.contrato, id = S.con.id, L = [{ icone: 'pencil', titulo: 'Editar contrato', codigo: 'contratos.editar', aoTocar: () => S.fn.editar(id) }];
-    if (S.token) L.push({ icone: 'message-circle', titulo: 'Mandar o link do celular', aoTocar: () => ACAO.link() });
     const corta = 'Perde o acesso pelo celular na hora';
     if (c.status === 'ativo') L.push({ icone: 'pause-circle', titulo: 'Suspender contrato', sub: corta, codigo: 'contratos.editar', aoTocar: () => mudarStatus('suspender', 'Suspender contrato?', `${c.nome} deixa de lançar e de responder pelo celular na hora.`, 'Suspender') });
     if (c.status === 'suspenso') L.push({ icone: 'play-circle', titulo: 'Reativar contrato', sub: 'O acesso pelo celular volta', codigo: 'contratos.editar', aoTocar: () => mudarStatus('reativar', 'Reativar contrato?', 'O acesso pelo celular volta.', 'Reativar') });
@@ -352,12 +388,12 @@ function formNota() {
 function formReajuste() {
     if (travado('contratos.reajustar')) return;
     const c = S.d.contrato, p = S.prox || {}, pad = p.data || maisMes(hoje(), 1);
-    const s = g('abrirSheetForm')?.({ titulo: 'Reajuste', sub: `${c.nome} · atual ${rs(c.valor)}`, rotuloSalvar: 'Aplicar', corpo: cValor('cf-v', c.tipo === 'func_clt' ? 'Novo salário' : 'Novo valor', p.valor ?? '') + '<p class="rz-desc" data-calc></p>' + cData('cf-d', 'Vale a partir de', pad) + cLista('cf-m', 'Motivo', [['Salário mínimo', 'Salário mínimo'], ['Dissídio', 'Dissídio'], ['Aumento', 'Aumento'], ['Combinado', 'Combinado']], p.valor ? 'Salário mínimo' : 'Dissídio') + '<p class="rz-desc">Entra no acerto a partir do mês da data. Mês já acertado não muda.</p>', aoSalvar: async (x) => {
+    const s = g('abrirSheetForm')?.({ titulo: 'Reajuste', sub: `${c.nome} · atual ${rs(c.valor)}`, rotuloSalvar: 'Aplicar', corpo: cValor('cf-v', c.tipo === 'func_clt' ? 'Novo salário' : 'Novo valor', p.valor ?? '').replace(/<\/div>$/, '<span class="rz-hint" data-calc aria-live="polite"></span></div>') + cData('cf-d', 'Vale a partir de', pad) + cLista('cf-m', 'Motivo', [['Salário mínimo', 'Salário mínimo'], ['Dissídio', 'Dissídio'], ['Aumento', 'Aumento'], ['Combinado', 'Combinado']], p.valor ? 'Salário mínimo' : 'Dissídio') + '<p class="rz-desc">Entra no acerto a partir do mês da data. Mês já acertado não muda.</p>', aoSalvar: async (x) => {
         const n = valorOk(x.querySelector('#cf-v').value), d = x.querySelector('#cf-d').value; if (!n) return false; if (!d) { aviso('Informe a data.', 'danger'); return false; }
         const { error } = await db().rpc('fn_contrato_reajustar', { p_contrato_id: S.con.id, p_novo_valor: n, p_percentual: Math.round((n / Number(c.valor) - 1) * 1e4) / 100, p_vigencia: d, p_observacao: x.querySelector('#cf-m').value });
         if (error) { erroDe(error.message); return false; }
         S.con.valor = n; aviso('Reajuste aplicado.', 'success'); listaCache = null; recarregar(); } });
-    const v = s?.querySelector('#cf-v'), conta = () => { const n = numero(v.value); s.querySelector('[data-calc]').textContent = n > 0 ? `${n >= c.valor ? '+' : ''}${n2((n / Number(c.valor) - 1) * 100)}%` : ''; };
+    const v = s?.querySelector('#cf-v'), conta = () => { const n = numero(v.value); s.querySelector('[data-calc]').textContent = !(n > 0) ? '' : n === Number(c.valor) ? 'Igual ao salário atual' : `${n > c.valor ? 'Aumento' : 'Redução'} de ${n2(Math.abs(n / Number(c.valor) - 1) * 100)}% sobre o salário atual`; };
     if (v) { v.addEventListener('input', conta); conta(); }
 }
 
