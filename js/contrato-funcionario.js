@@ -1,6 +1,10 @@
 // ============================================================================
 // contrato-funcionario.js — Raiz Patrimônio · Contrato de trabalho do lado de quem paga (modelo "funcionario")
-// Versão: 1.2.0 · 25/12/2026
+// Versão: 1.3.0 · 26/12/2026
+//
+// v1.3.0 (26/12/2026, sessão 20261226-1430-ferias-funcionario, demanda 4caaaa07; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.3.0, seção 3.2, Nicola 25/12 14:05 e 26/12 14:25)
+// — Controles ganha Férias (contrato CLT): um período por ano, programar com venda de 10 dias, desmarcar, atualizar pelo salário novo e
+// relatório. As regras e os valores são do banco (fn_funcionarios_ferias, fn_funcionarios_ferias_gravar). Versão anterior: 1.2.0.
 //
 // v1.2.0 (25/12/2026, sessão 20261225-2305-evolucao-salario, demanda 4caaaa07; Nicola 25/12 22:59) — o gráfico do card Reajuste é o salário do
 // funcionário, com a previsão tracejada quando o salário mínimo do ano já saiu; o gráfico do mínimo vai para o ⋮; no formulário, o percentual
@@ -20,7 +24,7 @@
 // Partes e Anexos. As contas são do banco (fn_funcionarios_acerto, fn_funcionarios_acertar); aqui só se desenha e se pede.
 // Carregado por contratos.js (ficha, novo contrato e lista), pecuaria-funcionario.js e partes.js.
 // ============================================================================
-export const VERSAO = '1.2.0';
+export const VERSAO = '1.3.0';
 
 import * as api from './cofre-api.js';
 
@@ -113,7 +117,7 @@ function desenhar() {
     el.querySelectorAll('[data-fc-chip]').forEach(b => b.addEventListener('click', () => { S.chip = b.dataset.fcChip; S.fn.trocarChip(S.chip); b.scrollIntoView?.({ inline: 'center', block: 'nearest' }); }));
     ligar(el);
     db().from('lancamentos').select('id').eq('contrato_id', S.con.id).limit(1).then(r => { if (S) S.temLancamento = !!r.data?.length; }); // com lançamento, encerra; não exclui
-    financeiro(); condicoes(); reajuste(); cardAcesso(); S.fn.documentos(S.con.id); icones();
+    financeiro(); condicoes(); reajuste(); cardAcesso(); cardFerias(); S.fn.documentos(S.con.id); icones();
 }
 const PAINEL = {
     resumo: (d, c) => {
@@ -124,7 +128,7 @@ const PAINEL = {
     },
     controles: (d, c) => {
         const L = d.meses.map(m => { const s = SITUACAO[m.situacao]; return { i: 'calendar-check', t: mesN(m.competencia), s: m.situacao === 'acertado' ? `Pago ${rs(m.pago)}` : `A pagar ${rs(m.a_pagar)}`, d: `<div class="rz-rt">${st(...s)}</div>`, at: `data-cf="mes" data-m="${m.competencia}"` }; });
-        return card('Acerto do mês', `${L.length} ${L.length === 1 ? 'mês' : 'meses'}`, lista(L) + (d.pode_editar && c.status === 'ativo' ? soma('Registrar', 'data-cf="registrar"') : ''));
+        return card('Acerto do mês', `${L.length} ${L.length === 1 ? 'mês' : 'meses'}`, lista(L) + (d.pode_editar && c.status === 'ativo' ? soma('Registrar', 'data-cf="registrar"') : '')) + (c.tipo === 'func_clt' ? '<div id="cf-ferias"></div>' : '');
     },
     // o mesmo card e o mesmo componente da ficha dos outros contratos (contratos.js)
     financeiro: (d, c) => `<div class="rz-card"><div id="fc-fin-comp"></div>${d.pode_editar && c.status === 'ativo' ? soma('Registrar movimento', 'data-cf="registrar"') : ''}</div>`,
@@ -257,6 +261,87 @@ function pedirCelular(ativoId) {
         } });
 }
 
+// ---------------------------------------------------------------------------- Férias (v1.3.0): um período por ano de contrato
+const FER = { em_curso: ['neu', 'Em curso'], a_programar: ['warn', 'A programar'], parcial: ['warn', 'Em parte'], programadas: ['ok', 'Programadas'], tiradas: ['ok', 'Tiradas'], vencida: ['bad', 'Vencidas'] };
+const dm = (d) => dma(d).slice(0, 5), maisDia = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toLocaleDateString('sv-SE'); };
+const quando = (x) => `${x.inicio.slice(0, 4) === x.fim.slice(0, 4) ? dm(x.inicio) : dma(x.inicio)} a ${dma(x.fim)}`;
+const podeFerias = (p) => S.d.pode_editar && S.d.contrato.status === 'ativo' && p.situacao !== 'em_curso' && p.saldo > 0;
+async function lerFerias() {
+    const { data, error } = await db().rpc('fn_funcionarios_ferias', { p_cliente_id: empresa(), p_contrato_id: S.con.id });
+    if (error) throw new Error(error.message);
+    return data?.contratos?.[0]?.periodos || [];
+}
+async function cardFerias() {
+    const el = document.getElementById('cf-ferias'), eu = S; if (!el) return;
+    let P; try { P = await lerFerias(); } catch (e) { console.warn('[contrato-funcionario] férias:', e?.message || e); return; }
+    if (S !== eu || !el.isConnected) return;
+    S.fer = P;
+    const sub = (p) => (p.situacao === 'em_curso' ? 'Fecha em ' + dma(p.fim) : p.saldo > 0 ? 'Até ' + dma(p.prazo) : p.partes.length === 1 ? `${dm(p.partes[0].inicio)} a ${dm(p.partes[0].fim)}` : p.partes.length + ' partes');
+    el.style.marginTop = '12px';
+    el.innerHTML = card('Férias', `${P.length} ${P.length === 1 ? 'período' : 'períodos'}`, lista(P.slice().reverse().map(p => ({ i: 'palmtree', t: 'Férias ' + p.nome, s: sub(p), d: `<div class="rz-rt">${st(...FER[p.situacao])}</div>`, at: `data-cf="ferias" data-p="${p.inicio}"` })))
+        + (P.some(podeFerias) ? soma('Programar férias', 'data-cf="ferias-nova"') : ''));
+    ligar(el); icones();
+}
+async function relerFerias(ini) { await recarregar(); try { S.fer = await lerFerias(); } catch (e) { erroDe(e.message); return; } abrirFerias(ini); }
+function abrirFerias(ini) {
+    const p = (S.fer || []).find(x => x.inicio === ini); if (!p) return;
+    const pode = podeFerias(p), fim = [{ i: 'file-text', t: 'Relatório de férias', s: 'Para conferir, imprimir ou mandar', at: 'data-fer="relatorio"' }];
+    const s = g('abrirSheetForm')?.({ titulo: 'Férias ' + p.nome, sub: S.d.contrato.nome, semRodape: !pode, rotuloSalvar: 'Programar férias', aoSalvar: () => { setTimeout(() => formFerias(p), 80); },
+        corpo: kv([['Período', `${dma(p.inicio)} a ${dma(p.fim)}`], ['Tirar até', dma(p.prazo)], ['Programados', p.programados + ' dias'], ['Vendidos', p.vendidos + ' dias'], ['Saldo', p.situacao === 'em_curso' ? 'Completa em ' + dma(p.fim) : p.saldo + ' dias']])
+            + (p.situacao === 'em_curso' ? '' : `<div style="margin-top:12px">${grupo('Programadas')}${lista(p.partes.map(x => ({ i: 'palmtree', t: quando(x), s: `${x.dias} dias${x.vender ? ' · vendeu ' + x.vender : ''}${x.pago ? ' · paga' : ''}`, v: rs(x.total), at: `data-fer-x="${esc(x.id)}"` })), 'Nenhuma.')}</div>`)
+            + `<div style="margin-top:10px">${lista(fim)}</div>` });
+    if (!s) return;
+    s.querySelectorAll('[data-fer-x]').forEach(x => x.addEventListener('click', () => depois(() => abrirParteFerias(p, x.dataset.ferX))));
+    s.querySelector('[data-fer="relatorio"]')?.addEventListener('click', () => depois(() => g('abrirRelatorioExecutivo')?.('ferias_funcionarios', { contratoId: S.con.id })));
+    icones();
+}
+const contaFerias = (sal, dias, vd) => { const c2 = (v) => Math.round(v * 100) / 100, a = c2(sal / 30 * dias), b = c2(sal / 30 * dias / 3), x = c2(sal / 30 * vd), y = c2(sal / 30 * vd / 3); return { ferias: a, terco: b, venda: x, terco_venda: y, total: c2(a + b + x + y) }; };
+const composicao = (x, dias, vd) => grupo('Valor bruto', rs(x.total)) + lista([{ t: 'Férias', s: dias + ' dias', v: rs(x.ferias) }, { t: '1/3 de férias', v: rs(x.terco) }, ...(vd ? [{ t: 'Venda de férias', s: vd + ' dias', v: rs(x.venda) }, { t: '1/3 da venda', v: rs(x.terco_venda) }] : [])]);
+function abrirParteFerias(p, id) {
+    const x = p.partes.find(y => y.id === id); if (!x) return;
+    const ed = S.d.pode_editar, novo = !x.pago && Number(x.salario_hoje) !== Number(x.salario);
+    const L = ed ? [novo ? { i: 'refresh-cw', t: 'Atualizar o valor', s: `Salário nas férias: ${rs(x.salario_hoje)}`, at: 'data-fer="atualizar"' } : null, { i: 'calendar-x', t: 'Desmarcar férias', s: 'Sai também a despesa', at: 'data-fer="desmarcar"' }].filter(Boolean) : [];
+    const s = g('abrirSheetForm')?.({ titulo: quando(x), sub: `Férias ${p.nome} · ${S.d.contrato.nome}`, semRodape: true,
+        corpo: kv([['Volta em', dma(x.volta)], [x.pago ? 'Paga em' : 'Pagar em', dma(x.pago ? x.pago_em : x.pagamento)], ['Salário', rs(x.salario)]]) + `<div style="margin-top:12px">${composicao(x, x.dias, x.vender)}</div>` + (L.length ? `<div style="margin-top:10px">${lista(L)}</div>` : '') });
+    if (!s) return;
+    s.querySelector('[data-fer="atualizar"]')?.addEventListener('click', () => depois(async () => { if (await gravarFerias('atualizar', { id })) relerFerias(p.inicio); }));
+    s.querySelector('[data-fer="desmarcar"]')?.addEventListener('click', () => depois(async () => {
+        if (g('rzPerguntar') && !await g('rzPerguntar')({ titulo: 'Desmarcar férias?', impacto: `As férias de ${quando(x)} e a despesa delas saem. O salário do mês volta a contar esses dias.`, rotuloConfirmar: 'Desmarcar' })) return;
+        if (await gravarFerias('desmarcar', { id })) relerFerias(p.inicio); }));
+    icones();
+}
+async function gravarFerias(acao, dados) {
+    const { data, error } = await db().rpc('fn_funcionarios_ferias_gravar', { p_contrato_id: S.con.id, p_acao: acao, p_dados: dados, p_canal: 'app' });
+    if (error) { erroDe(error.message); return null; }
+    aviso(data?.mensagem || 'Salvo.', 'success'); window.dispatchEvent(new CustomEvent('cofre:recarregar-eventos'));
+    return data;
+}
+async function formFerias(p) {
+    if (travado('contratos.editar')) return;
+    const c = S.d.contrato, R = await historicoSalario(c), terceira = p.partes.length === 2, podeVender = p.saldo >= 15 && !p.vendidos;
+    const min = maisDia(p.fim, 1), m1 = maisMes(maisDia(hoje(), 30), 1), pad = m1 > min ? m1 : maisMes(min, min.slice(8) === '01' ? 0 : 1);
+    const salarioEm = (d) => R.filter(x => x.data > d).pop()?.antes ?? Number(c.valor); // antes de um reajuste que ainda não vale na data
+    const opcoes = (vd) => { const mx = p.saldo - vd, L = []; for (let d = mx; d >= 5; d--) if (d === mx || (mx - d >= 5 && !terceira)) L.push(d); return L; };
+    const s = g('abrirSheetForm')?.({ titulo: 'Programar férias', sub: `${c.nome} · ${p.nome} · saldo ${p.saldo} dias`, rotuloSalvar: 'Programar',
+        corpo: cData('cf-fi', 'Início', pad, min) + (podeVender ? cLista('cf-fv', 'Vender férias', [['0', 'Não vender'], ['10', 'Vender 10 dias']], '0') : '') + campo('cf-fd', 'Dias de descanso', '<select id="cf-fd"></select>' + (p.saldo > 14 ? '<span class="rz-hint">Em partes, uma precisa ter 14 dias ou mais.</span>' : ''))
+            + '<div data-calc aria-live="polite"></div><p class="rz-desc" style="margin-top:10px">Valor antes de INSS e IR. O salário do mês desconta os dias de férias.</p>',
+        aoSalvar: async (x) => {
+            const ini = x.querySelector('#cf-fi').value; if (!ini) { aviso('Informe o início.', 'danger'); return false; }
+            if (!await gravarFerias('programar', { periodo: p.inicio, inicio: ini, dias: Number(x.querySelector('#cf-fd').value), vender: x.querySelector('#cf-fv')?.value === '10' })) return false;
+            setTimeout(() => relerFerias(p.inicio), 60);
+        } });
+    if (!s) return;
+    const el = (i) => s.querySelector('#' + i), vd = () => Number(el('cf-fv')?.value || 0);
+    const dias = () => { const antes = Number(el('cf-fd').value), L = opcoes(vd()); el('cf-fd').innerHTML = L.map(d => `<option value="${d}"${d === antes ? ' selected' : ''}>${d} dias</option>`).join(''); };
+    const conta = () => {
+        const ini = el('cf-fi').value, d = Number(el('cf-fd').value), v = vd(), alvo = s.querySelector('[data-calc]'); if (!ini) { alvo.innerHTML = ''; return; }
+        let pag = maisDia(ini, -2); const w = new Date(pag + 'T12:00:00').getDay(); if (w === 6) pag = maisDia(pag, -1); if (w === 0) pag = maisDia(pag, -2);
+        alvo.innerHTML = composicao(contaFerias(salarioEm(ini), d, v), d, v) + `<div style="margin-top:12px">${kv([['Volta em', dma(maisDia(ini, d))], ['Pagar em', dma(pag)], ['Salário', rs(salarioEm(ini))], ['Saldo', `${p.saldo - d - v} dias`]])}</div>`;
+    };
+    el('cf-fv')?.addEventListener('change', () => { dias(); conta(); }); ['cf-fi', 'cf-fd'].forEach(i => el(i).addEventListener('input', conta));
+    dias(); conta();
+}
+
 // ============================================================================ toques
 function ligar(raiz) {
     raiz.querySelectorAll('[data-cf]').forEach(x => {
@@ -274,6 +359,8 @@ const ACAO = {
     'nota-x': (d) => excluir(d.id, 'esta anotação'),
     'evento-x': (d) => excluir(d.id, d.n),
     mes: (d) => abrirMes(d.m),
+    ferias: (d) => abrirFerias(d.p),
+    'ferias-nova': () => { const p = (S.fer || []).find(podeFerias); if (p) formFerias(p); },
     registrar: () => registrar(aAcertar(S.d)?.competencia || S.d.mes.competencia),
     'reaj-info': () => { const p = S.prox; g('rzAviso')?.({ titulo: 'Reajuste pelo salário mínimo', linhas: [p?.pct == null ? 'O salário mínimo deste ano ainda não foi publicado.' : `Salário mínimo: de ${rs(p.antes)} para ${rs(p.novo)} (${p.pct >= 0 ? '+' : ''}${n2(p.pct)}%).`, 'É uma referência: o salário só muda quando você aplica o reajuste. Confira a convenção coletiva da categoria.'] }); },
     acesso: () => acoesAcesso(),
