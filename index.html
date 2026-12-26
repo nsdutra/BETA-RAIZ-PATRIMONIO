@@ -6,16 +6,16 @@
    (base derivada do RUMO v7.4.2 — histórico de versões anteriores
    preservado abaixo para referência técnica)
 
-   VERSÃO: Beta v1.499.98
-   LINHAS: 15226
-   DATA: 26/12/2026 (sessão 20261226-1618)
+   VERSÃO: Beta v1.499.99
+   LINHAS: 15160
+   DATA: 26/12/2026 (sessão 20261226-1916)
+   NOVIDADES (Beta v1.499.99) Lista de empresas.
    NOVIDADES (Beta v1.499.98) Débito.
    NOVIDADES (Beta v1.499.97) Estorno.
    NOVIDADES (Beta v1.499.96) Sol.
    NOVIDADES (Beta v1.499.95) Largura.
-   NOVIDADES (Beta v1.499.94) Fatura com senha.
    ------------------------------------------------------------------
-   Versões anteriores (v1.499.93 … v1.499.93): CHANGELOG_APP.md, na raiz do
+   Versões anteriores (v1.499.94 … v1.499.94): CHANGELOG_APP.md, na raiz do
    repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
    das 5 versões mais recentes deste cabeçalho.
 
@@ -43,7 +43,7 @@
          O navegador aplica o mapa também aos imports estáticos dentro dos
          módulos (cofre-app.js → ./cofre-api.js etc.). -->
     <!-- RZ-IMPORTMAP:INICIO -->
-    <script type="importmap">{"imports":{"./js/cadastros.js":"./js/cadastros.js?v=1.3.0","./js/financeiro.js":"./js/financeiro.js?v=1.128.0","./js/fechamento.js":"./js/fechamento.js?v=1.16.0","./js/contratos.js":"./js/contratos.js?v=1.94.0","./js/minutas.js":"./js/minutas.js?v=1.9.0","./js/vitrine.js":"./js/vitrine.js?v=1.9.0","./js/imoveis.js":"./js/imoveis.js?v=1.12.0","./js/cofre-api.js":"./js/cofre-api.js?v=1.60.0","./js/cofre-app.js":"./js/cofre-app.js?v=1.53.0","./js/cofre-ativos.js":"./js/cofre-ativos.js?v=1.195.0","./js/cofre-controles.js":"./js/cofre-controles.js?v=1.110.0","./js/cofre-documentos.js":"./js/cofre-documentos.js?v=2.49.0","./js/cofre-imagem.js":"./js/cofre-imagem.js?v=1.2.0","./js/cofre-estado.js":"./js/cofre-estado.js?v=1.5.2","./js/cofre-navegacao.js":"./js/cofre-navegacao.js?v=1.10.0","./js/cofre-ui.js":"./js/cofre-ui.js?v=1.7.2","./js/cofre-validacoes.js":"./js/cofre-validacoes.js?v=2.17.0","./js/comum-licenca.js":"./js/comum-licenca.js?v=1.17.1","./js/comum-renovacao.js":"./js/comum-renovacao.js?v=1.6.1","./js/comum-minha-empresa.js":"./js/comum-minha-empresa.js?v=1.26.0","./js/comum-pessoas.js":"./js/comum-pessoas.js?v=1.220.0","./js/comum-sobre.js":"./js/comum-sobre.js?v=1.6.0","./js/comum-endereco.js":"./js/comum-endereco.js?v=1.2.1","./js/comum-partes.js":"./js/comum-partes.js?v=1.0.0","./js/resultados.js":"./js/resultados.js?v=2.52.0","./js/indicadores.js":"./js/indicadores.js?v=1.3.1","./js/configuracao-inicial.js":"./js/configuracao-inicial.js?v=1.2.0","./js/relatorios-executivos.js":"./js/relatorios-executivos.js?v=1.43.0","./js/raiz-eventos.js":"./js/raiz-eventos.js?v=1.0.0","./js/raiz-device.js":"./js/raiz-device.js?v=1.2.0","./js/raiz-ui.js":"./js/raiz-ui.js?v=1.14.0","./js/fiscal.js":"./js/fiscal.js?v=1.7.0","./js/ativos/ativos-boot.js":"./js/ativos/ativos-boot.js?v=1.4.0","./js/ativos/ativos-markup.js":"./js/ativos/ativos-markup.js?v=1.70.0","./js/nucleo/porta.js":"./js/nucleo/porta.js?v=1.12.0","./js/partes.js":"./js/partes.js?v=1.4.0","./js/conta.js":"./js/conta.js?v=1.8.0","./js/grupo-visao.js":"./js/grupo-visao.js?v=1.0.0","./js/agenda.js":"./js/agenda.js?v=1.28.1","./js/cofre-membros.js":"./js/cofre-membros.js?v=1.4.0","./js/cockpit-metas.js":"./js/cockpit-metas.js?v=1.0.0","./js/nucleo/bibliotecas.js":"./js/nucleo/bibliotecas.js?v=1.1.0","./js/nucleo/calendario.js":"./js/nucleo/calendario.js?v=1.1.0","./js/agenda-form.js":"./js/agenda-form.js?v=1.3.1","./js/ativo-disponibilidade.js":"./js/ativo-disponibilidade.js?v=1.0.0","./js/ativo-interessados.js":"./js/ativo-interessados.js?v=1.7.0","./js/contrato-licenca.js":"./js/contrato-licenca.js?v=1.1.1","./js/comercial-itens.js":"./js/comercial-itens.js?v=1.3.0","./js/ativo-forma-pagamento.js":"./js/ativo-forma-pagamento.js?v=1.0.0","./js/pessoas-extrato.js":"./js/pessoas-extrato.js?v=1.5.0","./js/pessoas-revisar.js":"./js/pessoas-revisar.js?v=1.0.0","./js/comercial-tabelas.js":"./js/comercial-tabelas.js?v=1.0.1","./js/comum-ramos-oferta.js":"./js/comum-ramos-oferta.js?v=1.3.1","./js/conciliacao-pilhas.js":"./js/conciliacao-pilhas.js?v=1.2.0","./js/financeiro-resumo.js":"./js/financeiro-resumo.js?v=1.2.0","./js/comercial-pedidos.js":"./js/comercial-pedidos.js?v=1.3.0","./js/nucleo/lente.js":"./js/nucleo/lente.js?v=1.1.1","./js/cartao-descobrir.js":"./js/cartao-descobrir.js?v=1.1.0","./js/cofre-seguro-renovacao.js":"./js/cofre-seguro-renovacao.js?v=1.0.0","./js/nucleo/colunas.js":"./js/nucleo/colunas.js?v=1.0.0","./js/viagem-roteiro.js":"./js/viagem-roteiro.js?v=1.12.2","./js/viagem-compartilhar.js":"./js/viagem-compartilhar.js?v=1.2.1","./js/investimentos.js":"./js/investimentos.js?v=1.30.0","./js/contrato-catalogo.js":"./js/contrato-catalogo.js?v=1.4.0","./js/nucleo/campos.js":"./js/nucleo/campos.js?v=1.1.0","./js/investimentos-rv.js":"./js/investimentos-rv.js?v=1.12.0","./js/busca-filtro.js":"./js/busca-filtro.js?v=1.0.1","./js/cobranca-aviso.js":"./js/cobranca-aviso.js?v=1.3.0","./js/investimentos-print.js":"./js/investimentos-print.js?v=1.3.0","./js/nucleo/lista-agrupada.js":"./js/nucleo/lista-agrupada.js?v=1.1.0","./js/funcionarios-casa.js":"./js/funcionarios-casa.js?v=1.3.0","./js/investimentos-rv-relatorios.js":"./js/investimentos-rv-relatorios.js?v=1.0.0","./js/nucleo/visualizador-documento.js":"./js/nucleo/visualizador-documento.js?v=1.0.0","./js/guia-casa.js":"./js/guia-casa.js?v=1.1.0","./js/alimentacao-casa.js":"./js/alimentacao-casa.js?v=1.6.1","./js/saude-pet.js":"./js/saude-pet.js?v=1.3.0","./js/saude-vacinas.js":"./js/saude-vacinas.js?v=1.0.0","./js/saude-curva.js":"./js/saude-curva.js?v=1.1.0","./js/card-saude.js":"./js/card-saude.js?v=1.1.0","./js/relatorio-despesas.js":"./js/relatorio-despesas.js?v=1.2.0","./js/investimentos-rv-dia.js":"./js/investimentos-rv-dia.js?v=1.4.1","./js/hoje-favoritos.js":"./js/hoje-favoritos.js?v=1.3.0","./js/hoje-familia.js":"./js/hoje-familia.js?v=1.1.0","./js/hoje-leve.js":"./js/hoje-leve.js?v=1.4.0","./js/manutencao-ia.js":"./js/manutencao-ia.js?v=1.2.0","./js/nota-raiz.js":"./js/nota-raiz.js?v=1.1.0","./js/veiculo-km.js":"./js/veiculo-km.js?v=1.0.0","./js/veiculo-fipe.js":"./js/veiculo-fipe.js?v=1.0.0","./js/financeiro-natureza.js":"./js/financeiro-natureza.js?v=1.1.0","./js/relatorio-aposentadoria.js":"./js/relatorio-aposentadoria.js?v=1.0.0","./js/holerite.js":"./js/holerite.js?v=1.5.0","./js/ferias.js":"./js/ferias.js?v=1.0.0","./js/relatorio-informe-ir.js":"./js/relatorio-informe-ir.js?v=1.3.0","./js/relatorio-projecao-equilibrio.js":"./js/relatorio-projecao-equilibrio.js?v=1.3.0","./js/relatorio-informe-empresa.js":"./js/relatorio-informe-empresa.js?v=1.0.0","./js/pecuaria-leite.js":"./js/pecuaria-leite.js?v=2.4.0","./js/pecuaria-valor.js":"./js/pecuaria-valor.js?v=1.0.0","./js/pecuaria-vacinas.js":"./js/pecuaria-vacinas.js?v=1.0.0","./js/pecuaria-funcionario.js":"./js/pecuaria-funcionario.js?v=1.2.0","./js/contrato-funcionario.js":"./js/contrato-funcionario.js?v=1.3.0","./js/minhas-empresas.js":"./js/minhas-empresas.js?v=1.0.0","./js/relatorios-pecuaria.js":"./js/relatorios-pecuaria.js?v=1.2.0"}}</script>
+    <script type="importmap">{"imports":{"./js/cadastros.js":"./js/cadastros.js?v=1.3.0","./js/financeiro.js":"./js/financeiro.js?v=1.128.0","./js/fechamento.js":"./js/fechamento.js?v=1.16.0","./js/contratos.js":"./js/contratos.js?v=1.94.0","./js/minutas.js":"./js/minutas.js?v=1.9.0","./js/vitrine.js":"./js/vitrine.js?v=1.9.0","./js/imoveis.js":"./js/imoveis.js?v=1.12.0","./js/cofre-api.js":"./js/cofre-api.js?v=1.60.0","./js/cofre-app.js":"./js/cofre-app.js?v=1.53.0","./js/cofre-ativos.js":"./js/cofre-ativos.js?v=1.195.0","./js/cofre-controles.js":"./js/cofre-controles.js?v=1.110.0","./js/cofre-documentos.js":"./js/cofre-documentos.js?v=2.49.0","./js/cofre-imagem.js":"./js/cofre-imagem.js?v=1.2.0","./js/cofre-estado.js":"./js/cofre-estado.js?v=1.5.2","./js/cofre-navegacao.js":"./js/cofre-navegacao.js?v=1.10.0","./js/cofre-ui.js":"./js/cofre-ui.js?v=1.7.2","./js/cofre-validacoes.js":"./js/cofre-validacoes.js?v=2.17.0","./js/comum-licenca.js":"./js/comum-licenca.js?v=1.17.1","./js/comum-renovacao.js":"./js/comum-renovacao.js?v=1.6.1","./js/comum-minha-empresa.js":"./js/comum-minha-empresa.js?v=1.26.0","./js/comum-pessoas.js":"./js/comum-pessoas.js?v=1.220.0","./js/comum-sobre.js":"./js/comum-sobre.js?v=1.6.0","./js/comum-endereco.js":"./js/comum-endereco.js?v=1.2.1","./js/comum-partes.js":"./js/comum-partes.js?v=1.0.0","./js/resultados.js":"./js/resultados.js?v=2.52.0","./js/indicadores.js":"./js/indicadores.js?v=1.3.1","./js/configuracao-inicial.js":"./js/configuracao-inicial.js?v=1.2.0","./js/relatorios-executivos.js":"./js/relatorios-executivos.js?v=1.43.0","./js/raiz-eventos.js":"./js/raiz-eventos.js?v=1.0.0","./js/raiz-device.js":"./js/raiz-device.js?v=1.2.0","./js/raiz-ui.js":"./js/raiz-ui.js?v=1.14.0","./js/fiscal.js":"./js/fiscal.js?v=1.7.0","./js/ativos/ativos-boot.js":"./js/ativos/ativos-boot.js?v=1.4.0","./js/ativos/ativos-markup.js":"./js/ativos/ativos-markup.js?v=1.70.0","./js/nucleo/porta.js":"./js/nucleo/porta.js?v=1.12.0","./js/partes.js":"./js/partes.js?v=1.4.0","./js/conta.js":"./js/conta.js?v=1.8.0","./js/grupo-visao.js":"./js/grupo-visao.js?v=1.0.0","./js/agenda.js":"./js/agenda.js?v=1.28.1","./js/cofre-membros.js":"./js/cofre-membros.js?v=1.4.0","./js/cockpit-metas.js":"./js/cockpit-metas.js?v=1.0.0","./js/nucleo/bibliotecas.js":"./js/nucleo/bibliotecas.js?v=1.1.0","./js/nucleo/calendario.js":"./js/nucleo/calendario.js?v=1.1.0","./js/agenda-form.js":"./js/agenda-form.js?v=1.3.1","./js/ativo-disponibilidade.js":"./js/ativo-disponibilidade.js?v=1.0.0","./js/ativo-interessados.js":"./js/ativo-interessados.js?v=1.7.0","./js/contrato-licenca.js":"./js/contrato-licenca.js?v=1.1.1","./js/comercial-itens.js":"./js/comercial-itens.js?v=1.3.0","./js/ativo-forma-pagamento.js":"./js/ativo-forma-pagamento.js?v=1.0.0","./js/pessoas-extrato.js":"./js/pessoas-extrato.js?v=1.5.0","./js/pessoas-revisar.js":"./js/pessoas-revisar.js?v=1.0.0","./js/comercial-tabelas.js":"./js/comercial-tabelas.js?v=1.0.1","./js/comum-ramos-oferta.js":"./js/comum-ramos-oferta.js?v=1.3.1","./js/conciliacao-pilhas.js":"./js/conciliacao-pilhas.js?v=1.2.0","./js/financeiro-resumo.js":"./js/financeiro-resumo.js?v=1.2.0","./js/comercial-pedidos.js":"./js/comercial-pedidos.js?v=1.3.0","./js/nucleo/lente.js":"./js/nucleo/lente.js?v=1.1.1","./js/cartao-descobrir.js":"./js/cartao-descobrir.js?v=1.1.0","./js/cofre-seguro-renovacao.js":"./js/cofre-seguro-renovacao.js?v=1.0.0","./js/nucleo/colunas.js":"./js/nucleo/colunas.js?v=1.0.0","./js/viagem-roteiro.js":"./js/viagem-roteiro.js?v=1.12.2","./js/viagem-compartilhar.js":"./js/viagem-compartilhar.js?v=1.2.1","./js/investimentos.js":"./js/investimentos.js?v=1.30.0","./js/contrato-catalogo.js":"./js/contrato-catalogo.js?v=1.4.0","./js/nucleo/campos.js":"./js/nucleo/campos.js?v=1.1.0","./js/investimentos-rv.js":"./js/investimentos-rv.js?v=1.12.0","./js/busca-filtro.js":"./js/busca-filtro.js?v=1.0.1","./js/cobranca-aviso.js":"./js/cobranca-aviso.js?v=1.3.0","./js/investimentos-print.js":"./js/investimentos-print.js?v=1.3.0","./js/nucleo/lista-agrupada.js":"./js/nucleo/lista-agrupada.js?v=1.1.0","./js/funcionarios-casa.js":"./js/funcionarios-casa.js?v=1.3.0","./js/investimentos-rv-relatorios.js":"./js/investimentos-rv-relatorios.js?v=1.0.0","./js/nucleo/visualizador-documento.js":"./js/nucleo/visualizador-documento.js?v=1.0.0","./js/guia-casa.js":"./js/guia-casa.js?v=1.1.0","./js/alimentacao-casa.js":"./js/alimentacao-casa.js?v=1.6.1","./js/saude-pet.js":"./js/saude-pet.js?v=1.3.0","./js/saude-vacinas.js":"./js/saude-vacinas.js?v=1.0.0","./js/saude-curva.js":"./js/saude-curva.js?v=1.1.0","./js/card-saude.js":"./js/card-saude.js?v=1.1.0","./js/relatorio-despesas.js":"./js/relatorio-despesas.js?v=1.2.0","./js/investimentos-rv-dia.js":"./js/investimentos-rv-dia.js?v=1.4.1","./js/hoje-favoritos.js":"./js/hoje-favoritos.js?v=1.3.0","./js/hoje-familia.js":"./js/hoje-familia.js?v=1.1.0","./js/hoje-leve.js":"./js/hoje-leve.js?v=1.4.0","./js/manutencao-ia.js":"./js/manutencao-ia.js?v=1.2.0","./js/nota-raiz.js":"./js/nota-raiz.js?v=1.1.0","./js/veiculo-km.js":"./js/veiculo-km.js?v=1.0.0","./js/veiculo-fipe.js":"./js/veiculo-fipe.js?v=1.0.0","./js/financeiro-natureza.js":"./js/financeiro-natureza.js?v=1.1.0","./js/relatorio-aposentadoria.js":"./js/relatorio-aposentadoria.js?v=1.0.0","./js/holerite.js":"./js/holerite.js?v=1.5.0","./js/ferias.js":"./js/ferias.js?v=1.0.0","./js/relatorio-informe-ir.js":"./js/relatorio-informe-ir.js?v=1.3.0","./js/relatorio-projecao-equilibrio.js":"./js/relatorio-projecao-equilibrio.js?v=1.3.0","./js/relatorio-informe-empresa.js":"./js/relatorio-informe-empresa.js?v=1.0.0","./js/pecuaria-leite.js":"./js/pecuaria-leite.js?v=2.4.0","./js/pecuaria-valor.js":"./js/pecuaria-valor.js?v=1.0.0","./js/pecuaria-vacinas.js":"./js/pecuaria-vacinas.js?v=1.0.0","./js/pecuaria-funcionario.js":"./js/pecuaria-funcionario.js?v=1.2.0","./js/contrato-funcionario.js":"./js/contrato-funcionario.js?v=1.3.0","./js/minhas-empresas.js":"./js/minhas-empresas.js?v=1.0.1","./js/relatorios-pecuaria.js":"./js/relatorios-pecuaria.js?v=1.2.0"}}</script>
     <!-- RZ-IMPORTMAP:FIM -->
 
     <!-- ===== PWA: permite "instalar" o app no celular (Android e iPhone) ===== -->
@@ -95,7 +95,7 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="raiz.css?v=1.68.0">
+    <link rel="stylesheet" href="raiz.css?v=1.69.0">
 
 </head>
 
@@ -703,26 +703,6 @@
 
         <button id="btn-solicitar-acesso-socio" onclick="solicitarAcessoSocio()" title="Sou sócio — solicitar acesso sem senha" class="hidden absolute top-4 right-4 w-10 h-10 flex items-center justify-center bg-white text-slate-700 rounded-full shadow-lg z-10"><svg data-lucide="user" style="width:18px;height:18px"></svg></button>
 
-        <!-- Botão de IA da splash (v1.202.0) — migrado do mascote R.AI.Z
-             próprio (v1.40.3, print real do Nicola mostrava anel branco
-             malposicionado, fora do padrão visual do app) pro MESMO círculo
-             brass + sparkles do .rz-hdr .rz-ia pós-login (REGRAS §15/16) —
-             ver CSS de #btn-falar-bot-splash acima ("v1.202.0") pra
-             posição/animação. Handler e telemetria (abrirBotWhatsapp,
-             eventos_landing) intocados — só visual e posição mudaram.
-             v1.203.0 — chip de convite (#splash-ia-tooltip) some/aparece
-             via JS em window.onload (chaveLocal, 1ª vez só neste
-             aparelho); some sozinho depois de alguns segundos ou ao tocar
-             no botão. Sem JS/localStorage, fica oculto pra sempre — nunca
-             atrapalha o botão em si. -->
-        <div id="splash-ia-tooltip" class="hidden" style="position:absolute; top:20px; right:118px; z-index:10; background:#fff; color:#17211e; font-size:var(--fs-min); font-weight:600; border-radius:999px; padding:8px 14px; box-shadow:0 1px 2px rgba(23,33,30,.06), 0 4px 14px rgba(23,33,30,.05); white-space:nowrap;">
-            Fale com a Raiz IA no WhatsApp
-            <div style="position:absolute; right:-5px; top:50%; transform:translateY(-50%) rotate(45deg); width:10px; height:10px; background:#fff;"></div>
-        </div>
-        <button id="btn-falar-bot-splash" onclick="abrirBotWhatsapp()" title="Falar com a Raiz IA no WhatsApp" aria-label="Falar com a Raiz IA no WhatsApp">
-            <svg data-lucide="sparkles" style="width:20px;height:20px" aria-hidden="true"></svg>
-        </button>
-
         <div id="splash-conteudo" class="w-full max-w-sm text-center space-y-5 py-8">
 
             <!-- v1.368.0 (marca e ramos, fase 1) — assinatura vertical no lugar da foto do Unsplash; a classe rz-splash-foto continua
@@ -765,14 +745,10 @@
 
             </div>
 
-            <!-- dem 4fa92c2c (protótipo aprovado pelo Nicola 10/10 22:26) — escolha de empresa na gramática do app:
-                 "Olá, <nome>" · barra digitável (6+ empresas) · lista em card claro (v1.360.0: sem chips, sem foto/título; versão + Sair no rodapé)
-                 com a última acessada no topo · status só para teste e vencido · Sair no rodapé. -->
+            <!-- Escolha de empresa: "Olá", todas juntas (js/minhas-empresas.js), a última acessada e as outras; versão e Sair no rodapé.
+                 Sem busca e sem Raiz IA (Nicola 26/12 19:16). -->
             <div id="area-selecao-empresa" class="hidden text-left">
                 <div class="rz-esc-topo rz-esc-linha" id="esc-topo"><div><p class="rz-esc-ola" id="esc-ola">Olá</p><p class="rz-esc-sub" id="esc-sub">Escolha a empresa</p></div></div>
-                <div class="rz-topo rz-esc-linha" id="esc-busca-wrap" hidden>
-                    <label class="rz-search rz-search-in" id="esc-busca-btn"><svg data-lucide="search"></svg><input type="search" id="esc-busca-q" class="rz-raw" placeholder="Buscar empresa" enterkeyhint="search" autocomplete="off" aria-label="Buscar empresa"></label>
-                </div>
                 <p id="aviso-erro-licencas-selecao" class="hidden rz-esc-aviso"></p>
                 <div id="lista-selecao-empresa"></div>
                 <div class="rz-esc-rodape"><span class="rz-esc-versao" id="esc-versao"></span><button type="button" onclick="fazerLogoutSupabase()">Sair <svg data-lucide="log-out"></svg></button></div>
@@ -2744,7 +2720,7 @@
     <script>
 
         // Fonte ÚNICA da versão exibida no app (splash + Sobre); window.onload aplica nos dois.
-        const APP_VERSAO = "Beta v1.499.98"; // = cabeçalho
+        const APP_VERSAO = "Beta v1.499.99"; // = cabeçalho
 
         // ====================================================================
         // v1.105.0 — HELPERS DE SUPERFÍCIE DA GRAMÁTICA ÚNICA
@@ -5566,7 +5542,6 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             const areaSelecao = document.getElementById('area-selecao-empresa');
             if (areaSelecao) areaSelecao.classList.add('hidden');
             document.getElementById('splash-screen')?.classList.remove('splash-lista-ativa'); // v1.203.0
-            escPosicionarIa(null); // v1.361.0 — o botão da IA volta ao canto da splash
             statusEl.textContent = '';
 
             registrarLog('login', { nome: socioLogado, perfil: perfilLogado, empresa: CONFIG_CLIENTE.nomeEmpresa });
@@ -5645,12 +5620,10 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             import('./js/minhas-empresas.js').then(m => m.montar(pessoaRows)).catch(e => console.warn('[minhas-empresas]', e.message)); // dem b990d486
         }
 
-        // dem 4fa92c2c — escolha de empresa (protótipo aprovado 10/10 22:26). Chips por plano (só os que existem), barra
-        // digitável a partir de 6 empresas, última acessada no topo (guardada no aparelho com o prefixo raiz_d_, que o
-        // Sair apaga), status só para teste grátis (com os dias) e vencido. Teste segue a regra do comum-licenca:
-        // plano 'trial', ou término sem pagamento e sem plano contratado.
-        let escFiltroPlano = 'todos', escTermo = '';
-        const ESC_PLANOS = { trial: 'Teste grátis', standard: 'Standard', plus: 'Plus', premium: 'Premium', premium_ampliado: 'Premium ampliado' };
+        // Escolha de empresa: a última acessada fica no topo (guardada no aparelho com o prefixo raiz_d_, que o Sair apaga).
+        // O selo só aparece vencido ou a 30 dias do fim. Teste segue o comum-licenca: plano 'trial', ou término sem pagamento
+        // e sem plano contratado.
+        const ESC_PLANOS = { trial: 'Teste grátis', patrimonio: 'Patrimônio', patrimonio_ampliado: 'Patrimônio ampliado' };
         const ESC_PERFIS = { master: 'Master', admin: 'Administrador', operador: 'Operador', consulta: 'Consulta' };
         const escNomePlano = (c) => c ? (ESC_PLANOS[c] || (c.charAt(0).toUpperCase() + c.slice(1)).replace(/_/g, ' ')) : 'Sem plano';
         const escChaveUltima = () => RZ_CACHE_PREFIXO + 'ultima_empresa_' + (rzDonoCache() || 'x');
@@ -5662,16 +5635,8 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             const dias = diaExp && /^\d{4}-\d{2}-\d{2}$/.test(diaExp) ? Math.ceil((new Date(diaExp + 'T23:59:59') - new Date()) / 86400000) : null;
             if ((lic.status && lic.status !== 'ativo') || (dias !== null && dias < 0)) return { sem: 'bad', txt: 'Vencido' };
             const teste = lic.plano_codigo === 'trial' || (!!lic.data_expiracao && !lic.id_item_pagamento && !lic.id_plano_contratado);
-            if (teste) return { sem: 'warn', txt: dias !== null ? `Teste · ${dias} d` : 'Teste' };
+            if (dias !== null && dias <= 30) return { sem: 'warn', txt: `${teste ? 'Teste' : 'Termina'} · ${dias} d` };
             return null;
-        }
-        // v1.361.0 — o botão da IA da splash entra na linha da busca (ou do "Olá") enquanto a escolha de empresa está
-        // aberta, e volta ao lugar de sempre (canto da splash) quando ela fecha. Mesmo elemento: handler e telemetria iguais.
-        function escPosicionarIa(linha) {
-            const ia = document.getElementById('btn-falar-bot-splash'); if (!ia) return;
-            if (linha) { if (ia.parentNode !== linha) linha.appendChild(ia); return; }
-            const splash = document.getElementById('splash-screen'), conteudo = document.getElementById('splash-conteudo');
-            if (splash && conteudo && ia.parentNode !== splash) splash.insertBefore(ia, conteudo);
         }
         function renderizarListaSelecaoEmpresa() {
             const lista = document.getElementById('lista-selecao-empresa');
@@ -5682,44 +5647,30 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             const hora = new Date().getHours(), cump = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite'; // v1.378.0 (C1)
             const ola = document.getElementById('esc-ola'); if (ola) ola.textContent = nome ? cump + ', ' + nome : cump;
             const sub = document.getElementById('esc-sub'); if (sub) sub.textContent = 'Escolha a empresa';
-            // v1.360.0 — chips por plano retirados (Nicola 10/10 23:05); a versão vai para o rodapé, junto do Sair
-            escFiltroPlano = 'todos';
             const ver = document.getElementById('esc-versao'); if (ver) ver.textContent = APP_VERSAO;
-            // barra digitável a partir de 6 empresas
-            const wrap = document.getElementById('esc-busca-wrap');
-            if (wrap) wrap.hidden = itens.length < 6;
-            escPosicionarIa(wrap && !wrap.hidden ? wrap : document.getElementById('esc-topo')); // v1.361.0 — IA ao lado da busca
-            if (itens.length >= 6) rzBuscaInline('esc-busca-q', (v) => { escTermo = v.toLowerCase(); renderizarListaSelecaoEmpresa(); });
-            // filtro
             const nomeDe = (it) => (it.p.clientes && it.p.clientes.nome_empresa) || '(empresa sem nome)';
-            const vis = itens.filter(it => (escFiltroPlano === 'todos' || (it.lic && (it.lic.plano_codigo || '-') === escFiltroPlano))
-                && (!escTermo || nomeDe(it).toLowerCase().includes(escTermo)))
-                .sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), 'pt-BR'));
-            if (!vis.length) {
-                lista.innerHTML = `<div class="rz-card"><p class="rz-desc rz-esc-vazio">${escTermo ? `Nenhuma empresa com “${rzEsc(escTermo)}”. Toque no × para ver todas.` : 'Nenhuma empresa com esse plano.'}</p></div>`;
-                return;
-            }
-            const sigla = (n) => n.split(/\s+/).filter(w => w.length > 2 || /^[A-Z]/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || n.slice(0, 2).toUpperCase();
+            const vis = itens.sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), 'pt-BR'));
+            // O perfil só diz algo quando muda de uma empresa para outra; se é o mesmo em todas, a linha mostra o plano.
+            const variaPerfil = new Set(itens.map(it => it.p.perfil)).size > 1;
             const linha = (it) => {
                 const n = nomeDe(it), st = escSituacao(it.lic), logo = it.p.clientes && it.p.clientes.logo_url;
-                const perfil = ESC_PERFIS[it.p.perfil] || (it.p.perfil ? it.p.perfil.charAt(0).toUpperCase() + it.p.perfil.slice(1) : '');
-                // v1.378.0 (C1) — logo numa placa clara; sem logo, só o nome (sem iniciais). À direita, os ramos como frutos.
+                const sub = variaPerfil ? ESC_PERFIS[it.p.perfil] || it.p.perfil : it.lic && escNomePlano(it.lic.plano_codigo);
                 return `<button type="button" class="rz-row rz-link" onclick="escolherEmpresa(${it.indice})">
-                    ${logo ? `<div class="rz-esc-logo"><img src="${rzEsc(logo)}" alt=""></div>` : ''}
-                    <div class="rz-tx"><b>${rzEsc(n)}</b><span>${rzEsc([perfil, it.lic ? escNomePlano(it.lic.plano_codigo) : ''].filter(Boolean).join(' · '))}</span></div>
-                    <span class="rz-esc-frutos" data-cli="${rzEsc(it.p.cliente_id)}">${escFrutosHtml(it.p.cliente_id)}</span>
-                    ${st ? `<div class="rz-rt">${renderStatus(st.sem, st.txt)}</div>` : ''}
+                    ${logo ? `<span class="rz-esc-logo"><img src="${rzEsc(logo)}" alt=""></span>` : ''}
+                    <span class="rz-esc-tx"><span class="rz-esc-l1"><b>${rzEsc(n)}</b>${st ? renderStatus(st.sem, st.txt) : ''}</span>
+                    <span class="rz-esc-l2"><small>${rzEsc(sub || '')}</small><span class="rz-esc-frutos" data-cli="${rzEsc(it.p.cliente_id)}">${escFrutosHtml(it.p.cliente_id)}</span></span></span>
                 </button>`;
             };
             const ultimaId = escUltimaEmpresa();
-            const ultima = !escTermo && escFiltroPlano === 'todos' ? vis.find(it => it.p.cliente_id === ultimaId) : null;
+            const ultima = vis.find(it => it.p.cliente_id === ultimaId);
             const resto = vis.filter(it => it !== ultima);
             lista.innerHTML = (ultima ? `<div class="rz-esc-grupo">Última acessada</div><div class="rz-card rz-list">${linha(ultima)}</div>` : '')
-                + (resto.length ? `<div class="rz-esc-grupo">${ultima ? 'Outras empresas' : (escTermo ? (resto.length === 1 ? '1 empresa' : resto.length + ' empresas') : 'Empresas')}</div><div class="rz-card rz-list">${resto.map(linha).join('')}</div>` : '');
+                + (resto.length ? `<div class="rz-esc-grupo">${ultima ? 'Outras empresas' : 'Empresas'}</div><div class="rz-card rz-list">${resto.map(linha).join('')}</div>` : '');
             rzIcones();
             escCarregarFrutos(vis.map(it => it.p.cliente_id));
         }
-        // v1.378.0 (C1) — ramos de cada empresa (fn_cliente_ramos, a mesma regra de licença do app), guardados por sessão
+        // Ramos da licença de cada empresa (fn_cliente_ramos), todos na cor cheia; nome e ícone vêm do ativo_ramos, lido aqui
+        // porque esta tela vem antes de entrar na empresa.
         const escRamosCache = {};
         function escFrutosHtml(cli) {
             const rs = escRamosCache[cli];
@@ -5727,18 +5678,18 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             return rs.map(c => {
                 const r = (typeof RZ_RAMOS !== 'undefined' ? RZ_RAMOS : []).find(x => x.codigo === c);
                 if (!r) return '';
-                return `<i class="${r.status === 'ativo' ? '' : 'rz-breve'}" style="background-color:var(--ramo-cor-${rzEsc(c)}, var(--sage))" title="${rzEsc(r.nome)}"><svg data-lucide="${rzEsc(r.icone || 'circle')}"></svg></i>`;
+                return `<i style="background-color:var(--ramo-cor-${rzEsc(c)}, var(--sage))" title="${rzEsc(r.nome)}"><svg data-lucide="${rzEsc(r.icone || 'circle')}"></svg></i>`;
             }).join('');
         }
         async function escCarregarFrutos(ids) {
             const faltam = ids.filter(id => id && !escRamosCache[id]);
             if (!faltam.length) return;
-            await Promise.all(faltam.map(async (id) => {
+            await Promise.all([rzLerCatalogoRamos(), ...faltam.map(async (id) => {
                 try {
                     const { data, error } = await dbAuth.rpc('fn_cliente_ramos', { p_cliente_id: id });
                     escRamosCache[id] = !error && Array.isArray(data) ? data.map(x => typeof x === 'string' ? x : Object.values(x)[0]) : [];
                 } catch (_) { escRamosCache[id] = []; }
-            }));
+            })]);
             let mudou = false;
             document.querySelectorAll('#lista-selecao-empresa .rz-esc-frutos').forEach(el => {
                 const h = escFrutosHtml(el.dataset.cli);
@@ -10264,8 +10215,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             }
         }
-        async function rzCarregarRamos() {
-            rzRamosCarregados = true;
+        async function rzLerCatalogoRamos() {
             try {
                 const { data, error } = await dbAuth.from('ativo_ramos')
                     .select('codigo, nome, descricao, icone, unidade_singular, unidade_plural, soma_valor, tem_uso, ordem, status, nome_subativo_singular, nome_subativo_plural') // v1.418.0 — nome do subativo na lista
@@ -10273,6 +10223,10 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
                 if (!error && Array.isArray(data) && data.length) RZ_RAMOS = data;
                 else if (error) console.warn('[ramos] catálogo:', error.message);
             } catch (e) { console.warn('[ramos] catálogo:', e.message); }
+        }
+        async function rzCarregarRamos() {
+            rzRamosCarregados = true;
+            await rzLerCatalogoRamos();
             // v1.353.0 (F25) — ramos contratados e o modelo de hoje de cada ativo
             try {
                 const { data, error } = await dbAuth.rpc('fn_cliente_ramos', { p_cliente_id: CLIENTE_ID_SUPABASE });
@@ -13895,26 +13849,6 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
 
             // Design System (Sprint 1) — inicializa ícones Lucide da splash/login.
             if (typeof lucide !== 'undefined') lucide.createIcons();
-
-            // v1.203.0 — chip "Fale com a Raiz IA" (#splash-ia-tooltip) some
-            // só na 1ª vez que a splash aparece NESTE aparelho (chaveLocal,
-            // mesmo padrão de outras flags por instalação — ver comentário
-            // de chaveLocal() acima). Nunca mais reaparece sozinho depois
-            // disso; some antes também se a pessoa tocar no botão ou em
-            // qualquer lugar da tela. try/catch porque localStorage pode
-            // não existir (aba anônima/modo restrito) — nesse caso o chip
-            // simplesmente não aparece, o botão continua funcionando normal.
-            try {
-                const tooltipIA = document.getElementById('splash-ia-tooltip');
-                const chaveTooltipIA = chaveLocal('splash_ia_tooltip_visto');
-                if (tooltipIA && !localStorage.getItem(chaveTooltipIA)) {
-                    tooltipIA.classList.remove('hidden');
-                    localStorage.setItem(chaveTooltipIA, '1');
-                    const esconderTooltipIA = () => tooltipIA.classList.add('hidden');
-                    setTimeout(esconderTooltipIA, 6000);
-                    document.getElementById('splash-screen')?.addEventListener('click', esconderTooltipIA, { once: true });
-                }
-            } catch (e) { /* localStorage indisponível — chip fica oculto, sem quebrar nada */ }
 
             // v1.42.0 — MODO PÚBLICO: ?contratar=<token> pula TODO o fluxo de
             // login/app normal e mostra só a tela de preenchimento de dados

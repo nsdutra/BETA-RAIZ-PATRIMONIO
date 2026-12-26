@@ -1,6 +1,10 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.68.0 · 26/12/2026
+   Versão: 1.69.0 · 26/12/2026
+
+   v1.69.0 (26/12/2026, sessão 20261226-1916-lista-empresas, demanda b990d486; pedido do Nicola 26/12 19:16 com print) — escolha da empresa:
+        nome e selo na 1ª linha, plano e ramos na 2ª (.rz-esc-tx, .rz-esc-l1, .rz-esc-l2), ramos sempre na cor cheia; saem a busca e o
+        botão da Raiz IA desta tela. Versão anterior: 1.68.0
 
    v1.68.0 (26/12/2026, sessão 20261226-1421-largura-financeiro, demanda 40e5a34c; de acordo do Nicola 26/12 14:21) — o Financeiro e as
         janelas (fatura e demais) não rolam para o lado: a página fica na largura do celular e o zoom de pinça volta ao encaixe (amplia,
@@ -440,40 +444,6 @@
            validação de verdade, o parágrafo volta a ocupar espaço normal. */
         .raiz-indicador-inline:empty { height: 0; margin-top: 0; }
 
-        /* v1.202.0 — #btn-falar-bot-splash (botão de IA da tela de abertura)
-           migrado do mascote R.AI.Z próprio (verde-escuro, anel branco fino,
-           olhos piscando — v1.40.2/v1.40.3, CSS acima removida por não ter
-           mais uso) pra MESMA linguagem visual de IA já usada no cabeçalho
-           pós-login (.rz-hdr .rz-ia: círculo brass + sparkles + sombra —
-           REGRAS_EXPERIENCIA §15/16, brass é cor EXCLUSIVA de IA/Robô).
-           Regra própria (em vez de reaproveitar .rz-ia direto) porque aqui
-           o botão fica solto sobre a splash, position:absolute, sem o
-           .rz-hdr como pai — mesmos tokens, mesmo desenho. onclick continua
-           abrirBotWhatsapp() (não é o sheet do Raiz IA — pré-login não tem
-           sessão/empresa carregada; o convite aqui é o mesmo WhatsApp de
-           sempre). Pulso brass (::before) só decorativo, sem interferir no
-           toque (pointer-events não desativado pois fica atrás via z-index
-           de stacking do próprio botão, não some clique). */
-        #btn-falar-bot-splash{
-            position:absolute; top:14px; right:66px; z-index:10;
-            width:44px; height:44px; border-radius:50%;
-            background:var(--brass); color:#fff; border:0; padding:0; cursor:pointer;
-            display:flex; align-items:center; justify-content:center;
-            box-shadow:0 6px 18px rgba(21,42,36,.35), 0 2px 6px rgba(21,42,36,.2);
-            transition:transform .08s;
-        }
-        #btn-falar-bot-splash:active{ transform:scale(.92); }
-        #btn-falar-bot-splash svg{ width:20px; height:20px; position:relative; z-index:1; }
-        #btn-falar-bot-splash::before{
-            content:''; position:absolute; inset:0; border-radius:50%;
-            background:var(--brass); z-index:0;
-            animation:rz-splash-ia-pulse 2.6s ease-out infinite;
-        }
-        @keyframes rz-splash-ia-pulse{
-            0%   { transform:scale(1); opacity:.5; }
-            100% { transform:scale(1.9); opacity:0; }
-        }
-
         /* v1.203.0 — BUG REAL achado pelo Nicola em print: com a lista de
            "escolha a empresa" longa (9+ itens), a splash inteira rolava
            (era 1 coluna só, centralizada) e o botão de IA — position:
@@ -495,7 +465,7 @@
         .rz-splash-arte{position:absolute;top:0;left:0;width:100%;height:max(clamp(440px,64vh,640px),52vw);display:block;z-index:0;pointer-events:none}
         #splash-screen.splash-lista-ativa .rz-splash-arte{display:none}
         #splash-conteudo{position:relative;z-index:1}
-        #btn-falar-bot-splash,#btn-solicitar-acesso-socio,#splash-ia-tooltip{z-index:2}
+        #btn-solicitar-acesso-socio{z-index:2}
         #splash-screen:not(.splash-lista-ativa) #splash-conteudo{padding-top:calc(var(--rz-chao,360px) + 6px)}
         #splash-screen:not(.splash-lista-ativa) .rz-marca-v small{color:#d7c49a}
         #splash-screen:not(.splash-lista-ativa) .rz-marca-v b{margin-top:0;text-shadow:0 2px 18px rgba(10,25,20,.55)}
@@ -538,11 +508,6 @@
         .rz-esc-topo{margin:4px 2px 12px}
         .rz-esc-ola{font:700 var(--fs-heroi) var(--font-title);letter-spacing:-.02em;color:#fff;margin:0}
         .rz-esc-sub{color:#b9d0c3;font-size:var(--fs-corpo);margin:4px 0 0}
-        #area-selecao-empresa .rz-topo{margin-bottom:10px}
-        #area-selecao-empresa .rz-search{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#cfe0d6}
-        #area-selecao-empresa .rz-search.rz-search-in input{color:#fff}
-        #area-selecao-empresa .rz-search.rz-search-in input::placeholder{color:#b9d0c3}
-        #area-selecao-empresa .rz-search-x{background:rgba(255,255,255,.16);color:#fff}
         .rz-esc-grupo{color:#9fc3ae;font-size:var(--fs-min);font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin:10px 4px 6px}
         #lista-selecao-empresa .rz-card{margin-bottom:4px;color:var(--ink)}
         #lista-selecao-empresa .rz-row{width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;font:inherit;color:inherit}
@@ -558,14 +523,6 @@
         #splash-screen.splash-lista-ativa{padding-bottom:4px}
         #splash-screen.splash-lista-ativa #splash-conteudo{padding-top:0;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
         #splash-screen.splash-lista-ativa .rz-esc-topo{margin:0 2px 14px}
-        /* v1.361.0 (Nicola 10/10 23:23: "subir mais o Olá Nicola, ficando a busca ao lado do IA") — o "Olá" sobe para o
-           topo; a barra de busca e o botão da IA dividem a mesma linha (o botão entra na linha da busca, sem posição absoluta).
-           Sem barra (menos de 6 empresas), o botão fica na linha do "Olá". #splash-ia-tooltip não aparece nesta tela. */
-        #splash-screen.splash-lista-ativa #splash-ia-tooltip{display:none}
-        #splash-screen.splash-lista-ativa .rz-esc-linha{display:flex;align-items:center;gap:10px}
-        #splash-screen.splash-lista-ativa .rz-esc-linha > :first-child{flex:1;min-width:0}
-        #splash-screen.splash-lista-ativa .rz-esc-linha #btn-falar-bot-splash{position:relative;top:auto;right:auto;flex:none}
-        #area-selecao-empresa .rz-topo.rz-esc-linha{margin-bottom:6px}
         .rz-esc-rodape{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 4px 0}
         .rz-esc-versao{color:#9fc3ae;font-size:var(--fs-min)}
         .rz-esc-rodape button{background:none;border:0;color:#fff;font:600 var(--fs-corpo) var(--font-body, inherit);display:flex;align-items:center;gap:6px;cursor:pointer;padding:8px 4px}
@@ -673,12 +630,14 @@
         #lista-selecao-empresa .rz-card{background:none;border:0;box-shadow:none;padding:0;margin:0}
         #lista-selecao-empresa .rz-row{display:flex;align-items:center;gap:12px;min-height:66px;padding:10px 12px;margin-bottom:8px;border:0!important;border-radius:16px;background:#f7f1e4;color:var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.14);transition:transform .25s,box-shadow .25s}
         #lista-selecao-empresa .rz-row:active{transform:scale(.98)}
-        #lista-selecao-empresa .rz-row .rz-tx span{color:#7d776a}
+        #lista-selecao-empresa .rz-esc-tx{flex:1;min-width:0;display:block}
+        .rz-esc-l1,.rz-esc-l2{display:flex;align-items:center;justify-content:space-between;gap:10px}.rz-esc-l2{margin-top:5px;min-height:20px}
+        .rz-esc-l1 b{min-width:0;font-size:var(--fs-card);font-weight:600;line-height:1.3}.rz-esc-l1 .rz-st{flex:none}
+        .rz-esc-l2 small{min-width:0;font-size:var(--fs-sec);color:#6d675b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .rz-esc-logo{width:46px;height:46px;border-radius:12px;background:#fff;border:1px solid #e8e0cf;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:4px}
         .rz-esc-logo img{max-width:100%;max-height:100%;object-fit:contain}
         .rz-esc-frutos{display:flex;gap:3px;flex:none}
         .rz-esc-frutos i{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background-image:radial-gradient(circle at 34% 28%,rgba(255,255,255,.35),rgba(255,255,255,0) 60%);box-shadow:0 1px 2px rgba(0,0,0,.22)}
-        .rz-esc-frutos i.rz-breve{opacity:.35}
         .rz-esc-frutos svg{width:11px;height:11px;stroke-width:2.4}
         /* C2: ao escolher a empresa, a lista sai, o logo da empresa fica no centro e as raízes se desenham enquanto carrega */
         #rz-esc-abre{display:none;text-align:center;padding-top:22px}
@@ -1611,10 +1570,6 @@
         #ativos-lista .rz-row[data-grade]>.rz-rt>.rz-rt-v,#ativos-lista .rz-row[data-grade]>.rz-rt>.rz-rt-vazio{grid-row:1;align-self:start}
         #ativos-lista .rz-row[data-grade]>.rz-rt>.rz-rt-al{grid-row:3;align-self:start;margin-top:1px}
         #ativos-lista .rz-row[data-grade]>.rz-chev,#ativos-lista .rz-row[data-grade]>.rz-subs-toggle{grid-column:4;grid-row:1/span 3;align-self:center}
-        /* v1.442.0 (Nicola 20/10 11:06: "o botão de IA aparece solto no topo… deixe ele apenas ao lado da escolha da empresa") — o
-           botão da IA da splash só aparece na escolha de empresa (na linha da busca ou do "Olá"); some no login e no "Abrindo". */
-        #splash-screen:not(.splash-lista-ativa) #btn-falar-bot-splash,#splash-screen:not(.splash-lista-ativa) #splash-ia-tooltip,
-        #splash-screen.rz-esc-abrindo #btn-falar-bot-splash{display:none}
         .rz-entity .rz-ic{width:40px;height:40px;border-radius:11px}
         .rz-entity .rz-ic svg{width:20px;height:20px}
         .rz-entity .rz-tx b{font-size:var(--fs-titulo)}

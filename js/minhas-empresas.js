@@ -1,6 +1,9 @@
 // ============================================================================
 // minhas-empresas.js — Raiz Patrimônio · Minhas Empresas (todas as empresas da pessoa somadas, só consulta)
-// Versão: 1.0.0 · 25/12/2026
+// Versão: 1.0.1 · 26/12/2026
+//
+// v1.0.1 (26/12/2026, sessão 20261226-1916-lista-empresas, demanda b990d486; Nicola 26/12 19:16) — o card da entrada cabe numa linha e não
+// depende mais da busca de empresas, que saiu da tela. Versão anterior: 1.0.0.
 //
 // v1.0.0 (25/12/2026, sessão 20261225-0826-conglomerado, demanda b990d486; FICHA_CONGLOMERADO_RAIZ v2.3.0 e
 // PLANO_EXECUCAO_CONGLOMERADO_E1_RAIZ v1.1.0, de acordo do Nicola 25/12 23:03) — criação. Quem acessa mais de uma empresa ganha um card na
@@ -8,7 +11,7 @@
 // fn_minhas_empresas_agenda); aqui só se desenha. Nada é gravado: tocar em algo entra na empresa, na mesma tela.
 // Carregado pelo index.html em mostrarSelecaoEmpresa; se falhar, a escolha da empresa segue como sempre foi.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.0.1';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ic = (n) => `<svg data-lucide="${esc(n)}"></svg>`;
@@ -51,14 +54,14 @@ export function montar(pessoaRows) {
     linhas = Array.isArray(pessoaRows) ? pessoaRows : [];
     if (new Set(linhas.map(p => p.cliente_id)).size < MIN) return;
     master = linhas.some(p => p.perfil === 'master');
-    const antes = document.getElementById('esc-busca-wrap');
+    const antes = document.getElementById('aviso-erro-licencas-selecao');
     if (!antes) return;
     estilo();
     document.getElementById('me-entrada')?.remove();
     const d = document.createElement('div');
     d.id = 'me-entrada';
     d.innerHTML = `<div class="rz-esc-grupo">Todas juntas</div><button type="button" class="rz-row rz-link"><div class="rz-ic">${ic('layers')}</div>
-        <div class="rz-tx"><b>${master ? 'Empresas juntas' : 'Minhas Empresas'}</b><span>${master ? 'Escolher empresas ou ver as de um usuário' : `${plural(linhas.length, 'empresa somada', 'empresas somadas')} numa tela só`}</span></div>${ic('chevron-right')}</button>`;
+        <div class="rz-tx"><b>${master ? 'Empresas juntas' : 'Minhas Empresas'}</b><span>${master ? 'Escolha as empresas ou um usuário' : `${plural(linhas.length, 'empresa somada', 'empresas somadas')} numa tela só`}</span></div>${ic('chevron-right')}</button>`;
     d.querySelector('button').addEventListener('click', () => abrir());
     antes.before(d);
     rzIcones();
@@ -392,7 +395,7 @@ function estilo() {
     s.textContent = `
 #me-entrada{flex:none}
 #me-entrada .rz-row{display:flex;align-items:center;gap:12px;width:100%;min-height:66px;padding:10px 12px;margin-bottom:8px;border:0;border-radius:16px;background:#f7f1e4;color:#17211e;text-align:left;font:inherit;box-shadow:0 2px 0 rgba(0,0,0,.14);cursor:pointer}
-#me-entrada .rz-ic{background:var(--pine);color:#fff;width:46px;height:46px}#me-entrada .rz-tx span{color:#6d675b}#me-entrada>button>svg{width:18px;height:18px;flex:none}
+#me-entrada .rz-ic{background:var(--pine);color:#fff;width:40px;height:40px}#me-entrada .rz-tx span{color:#6d675b}#me-entrada>button>svg{width:18px;height:18px;flex:none}
 #me-tela{position:fixed;inset:0;z-index:60;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;font-size:var(--fs-corpo)}
 #me-tela .rz-hdr{flex:none}#me-tela .me-nm{background:none;color:inherit;text-align:left;min-height:44px}
 #me-tela .me-nm h1{display:flex;align-items:center;gap:4px}#me-tela .me-nm h1 span{overflow:hidden;text-overflow:ellipsis}#me-tela .me-nm h1 svg{width:16px;height:16px;flex:none}
