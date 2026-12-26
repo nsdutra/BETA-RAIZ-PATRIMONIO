@@ -1,7 +1,11 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.127.0 · 26/12/2026
+// Versão: 1.128.0 · 26/12/2026
+//
+// v1.128.0 (26/12/2026, sessão 20261226-1618-cartao-debito-automatico, demanda c4a1f190; de acordo do Nicola 26/12 16:18) — CARTÃO EM DÉBITO
+// AUTOMÁTICO (conta_controle.debito_automatico): a fatura mostra "Débito automático em DD/MM" no lugar de "Marcar como paga"; a importação
+// não pergunta se já foi paga (entra paga no vencimento quando ele já passou; senão a rotina diária paga no dia). Versão anterior: 1.127.0
 //
 // v1.127.0 (26/12/2026, sessão 20261226-1511-fatura-cancelamento, demanda 311c9136; de acordo do Nicola 26/12 15:11) — CANCELAMENTO NA FATURA:
 // todas as parcelas da mesma compra na mesma fatura e um crédito com o total delas (financeiroCancelamentosFatura). Na importação ficam de
@@ -19,16 +23,11 @@
 // v1.124.0 (22/12/2026, sessão 20261222-1615-aposentadoria-p2b3, demanda 99d623d6; PLANO_EXECUCAO_P2B3_PREVIDENCIA_FOLHA_RAIZ v1.2.0, de acordo
 // do Nicola 22/12 16:15) — a contribuição da empresa à previdência (recebimento) e o aporte no plano (saída) do holerite não entram na linha
 // do líquido: aparecem por conta própria em Recebimentos, em Saídas e no Financeiro da ficha (holerite.foraDoLiquido). Versão anterior: 1.123.0
-//
-// v1.123.0 (21/12/2026, sessão 20261221-0000-aposentadoria-p2b2, demanda 99d623d6; pedido do Nicola 20/12 23:58 "Nao deveria aqui tb ter a
-// visão líquida?", print do Financeiro da ficha da pessoa) — Financeiro da ficha (fcDesenharAtivo): os itens de um holerite (mesma
-// ocorrência de origem, com salário, 13º ou férias) viram UMA linha com o líquido, como em Recebimentos; tocar abre o holerite
-// (js/holerite.js). Gráfico, Previsto, Recebido, Vencido e Em aberto passam a contar o líquido. Versão anterior: 1.122.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.122.0 … v1.122.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.123.0 … v1.123.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.127.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.128.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -1656,6 +1655,8 @@ function financeiroRenderCabecalho(aba) {
                     ${cancelGrupos.map(g => `<span class="rz-hint" style="display:block">${escapeHtmlSaidas(financeiroTextoCancelamento(g))} (saldo zero)</span>`).join('')}
                     <button type="button" class="rz-btn rz-btn-2" style="width:100%;margin-top:10px" data-fat-cancel>Descartar ${cancelIds.length} ${cancelIds.length === 1 ? 'linha' : 'linhas'}</button>
                 </div>` : '';
+            // v1.128.0 (dem c4a1f190) — cartão em débito automático: a fatura fica paga sozinha no vencimento (sem "Marcar como paga")
+            const debAutoF = !!(financeiroContasInfo.cartoes || []).find(c => c.id === f.cartao_id)?.debito_automatico;
             const classificadas = itens.length - ac.length;
             const pct = itens.length ? Math.round(classificadas * 100 / itens.length) : 100;
             const quem = f.titular_tipo === 'pessoa' ? `Cartão de ${f.titular_nome}` : 'Empresa';
@@ -1669,13 +1670,14 @@ function financeiroRenderCabecalho(aba) {
                     <div style="display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:var(--fs-corpo,14px)"><span style="color:var(--muted)">Paga pela conta</span><b>${escapeHtmlSaidas(f.conta_pagadora_nome || '—')}</b></div>
                     <div style="height:8px;border-radius:999px;background:var(--tile);overflow:hidden;margin:10px 0 4px"><i style="display:block;height:100%;width:${pct}%;background:var(--sprout)"></i></div>
                     <span class="rz-hint">${classificadas} de ${itens.length} ${itens.length === 1 ? 'compra classificada' : 'compras classificadas'}</span>
+                    ${debAutoF && f.status !== 'paga' ? `<span class="rz-hint" style="display:block;margin-top:6px">Débito automático${f.data_vencimento ? ' em ' + formatarDataBR(f.data_vencimento) : ''}: a fatura fica paga sozinha no vencimento.</span>` : ''}
                     ${f.parcial ? '<span class="rz-hint" style="display:block;margin-top:6px">Você vê só as compras do seu cartão adicional. A fatura inteira é de quem tem o cartão principal.</span>' : ''}
                 </div>
                 ${cancelHtml}
                 ${financeiroCardPorCartaoFatura(f, filtroCartao)}
                 <div style="display:flex;gap:8px;margin:0 0 12px">
                     ${ac.length && podeClassificar ? `<button type="button" class="rz-btn rz-btn-2" style="flex:1" data-fat-selecionar>${selecionando ? 'Cancelar seleção' : 'Selecionar'}</button>` : ''}
-                    ${f.status !== 'paga' && !f.parcial ? `<button type="button" class="rz-btn rz-btn-2" style="flex:1" data-fat-baixar>Marcar como paga</button>` : ''}
+                    ${f.status !== 'paga' && !f.parcial && !debAutoF ? `<button type="button" class="rz-btn rz-btn-2" style="flex:1" data-fat-baixar>Marcar como paga</button>` : ''}
                 </div>
                 ${prevs.length ? `<div class="rz-group">Parecem despesas previstas · ${prevs.length}</div><div class="rz-card rz-list">${prevs.map(linhaPrevista).join('')}</div>` : ''}
                 ${ac.length ? `<div class="rz-group">A classificar · ${ac.length}</div><div class="rz-card rz-list">${ac.map(i => linha(i, true)).join('')}</div>` : ''}
@@ -2024,6 +2026,7 @@ function financeiroRenderCabecalho(aba) {
             }
             return out;
         }
+        const financeiroHojeIsoFatura = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; // v1.128.0 — dia local
         function financeiroAplicarCancelFatura(lido) {
             const fora = new Set(lido.foraCancel ? (lido.cancel || []).flatMap(g => g.idx) : []);
             lido.itens = (lido.todos || lido.itens || []).filter((_, k) => !fora.has(k));
@@ -2161,9 +2164,11 @@ function financeiroRenderCabecalho(aba) {
                 const nRep = (sim.repetidos || []).length;
                 const falt = sim.faltando || [];
                 const porCartao = financeiroComprasPorCartaoLidas(novos, el.querySelector('#fi-cartao').value); // v1.62.0
+                const debAutoImp = !!cartoes.find(c => c.id === el.querySelector('#fi-cartao').value)?.debito_automatico; // v1.128.0
                 box.innerHTML = `
                     ${sim.fatura_status === 'paga' && novos.length ? `<label class="rz-row rz-chk"><input type="checkbox" id="fi-conf-paga"><div class="rz-tx"><b>A fatura já está paga</b><span>Marque para acrescentar ${novos.length} ${novos.length === 1 ? 'compra nova' : 'compras novas'}; ela volta para "paga em parte" se o total mudar</span></div></label>` : ''}
-                    ${sim.fatura_status !== 'paga' && novos.length ? `<div class="rz-f"><label>Esta fatura já foi paga? <i>*</i></label><select id="fi-paga"><option value="">— escolha —</option><option value="nao">Ainda não — fica em aberto</option><option value="sim">Sim, já paguei</option></select>
+                    ${sim.fatura_status !== 'paga' && novos.length && debAutoImp ? `<p class="rz-hint" style="margin:0 0 10px">Cartão em débito automático: ${lido.dataVencimento && lido.dataVencimento <= financeiroHojeIsoFatura() ? `a fatura entra paga em ${formatarDataBR(lido.dataVencimento)}.` : `a fatura fica paga sozinha no vencimento${lido.dataVencimento ? ' (' + formatarDataBR(lido.dataVencimento) + ')' : ''}.`}</p>` : ''}
+                    ${sim.fatura_status !== 'paga' && novos.length && !debAutoImp ? `<div class="rz-f"><label>Esta fatura já foi paga? <i>*</i></label><select id="fi-paga"><option value="">— escolha —</option><option value="nao">Ainda não — fica em aberto</option><option value="sim">Sim, já paguei</option></select>
                         <span class="rz-hint">Se já foi paga, a fatura e todas as compras entram como pagas. Se não, ficam em aberto (vencidas ou a vencer pelo vencimento) até você marcar a fatura como paga.</span></div>
                         <div class="rz-f hidden" id="fi-paga-data-box"><label>Data do pagamento</label><input type="date" id="fi-paga-data" value="${(() => { const h = new Date().toISOString().slice(0, 10); const v = lido.dataVencimento || ''; return v && v <= h ? v : h; })()}"></div>` : ''}
                     ${porCartao}
@@ -2219,14 +2224,17 @@ function financeiroRenderCabecalho(aba) {
                     if (el.querySelector('#fi-conf-paga') && !confirmarPaga) { rzToast('Fatura paga: marque a confirmação.', { tipo: 'danger' }); return false; }
                     const selPaga = el.querySelector('#fi-paga');
                     if (selPaga && !selPaga.value) { rzToast('Diga se a fatura já foi paga.', { tipo: 'danger' }); selPaga.focus(); return false; }
-                    const jaPaga = selPaga?.value === 'sim';
+                    // v1.128.0 — débito automático: paga no vencimento quando ele já passou; senão a rotina paga no dia
+                    const debAutoSalvar = !!cartoes.find(c => c.id === el.querySelector('#fi-cartao').value)?.debito_automatico;
+                    const vencLido = lido.dataVencimento || '';
+                    const jaPaga = debAutoSalvar ? !!(vencLido && vencLido <= financeiroHojeIsoFatura()) : selPaga?.value === 'sim';
                     const excluir = [...el.querySelectorAll('[data-fi-excluir]:checked')].map(x => x.dataset.fiExcluir);
                     if (excluir.length && !await rzConfirmar({ titulo: `Excluir ${excluir.length} ${excluir.length === 1 ? 'compra' : 'compras'}?`, impacto: 'Saem da fatura de vez. Só voltam importando a fatura de novo.', destrutivo: true, rotuloConfirmar: 'Excluir e importar' })) return false;
                     const cartaoId = el.querySelector('#fi-cartao').value;
                     const { data, error } = await dbAuth.rpc('fn_fatura_importar', {
                         p_cliente_id: CLIENTE_ID_SUPABASE, p_cartao_id: cartaoId, p_competencia: el.querySelector('#fi-comp').value,
                         p_cabecalho: { data_vencimento: lido.dataVencimento, data_fechamento: lido.dataFechamento, valor_total: lido.valorTotal, confirmar_paga: confirmarPaga,
-                            ja_paga: jaPaga, data_pagamento: jaPaga ? (el.querySelector('#fi-paga-data')?.value || null) : null },
+                            ja_paga: jaPaga, data_pagamento: jaPaga ? (debAutoSalvar ? vencLido : (el.querySelector('#fi-paga-data')?.value || null)) : null },
                         p_itens: lido.itens.map(i => ({ data: i.data, descricao: i.descricao, valor: i.valor, parcela: i.parcela, final: i.final ?? null, virtual: !!i.virtual })), // final e cartão virtual de cada compra
                     });
                     if (error || !data?.ok) { rzToast(error?.message || data?.mensagem || 'Não consegui importar.', { tipo: 'danger' }); return false; }

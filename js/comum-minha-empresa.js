@@ -1,6 +1,9 @@
 // ============================================================================
 // comum-minha-empresa.js — Raiz Patrimônio · Administração compartilhada
-// Versão: 1.25.0 · 06/12/2026
+// Versão: 1.26.0 · 26/12/2026
+//
+// v1.26.0 (26/12/2026, sessão 20261226-1618-cartao-debito-automatico, demanda c4a1f190; de acordo do Nicola 26/12 16:18) — cadastro do cartão
+// de crédito principal ganha "Débito automático" (fn_cartao_debito_automatico_definir, gravado à parte depois da conta). Versão anterior: 1.25.0
 //
 // v1.25.0 (06/12/2026, sessão 20261206-1440-leitura-gerencial, demanda 885410f9; F70 v2 do PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.16.0) — no tema
 //   Investimentos de Rotinas e alertas, "Relatório do gestor": a lista dos FIIs em aberto com a leitura automática (liga/desliga por FII) e a
@@ -19,18 +22,11 @@
 // v1.22.0 (14/11/2026, sessão 20261114-1045-crm-f2b-2, demanda 09277cba; FICHA_CRM_AGENDA_OCUPACAO_RAIZ v1.2.0 E5 + PLANO_EXECUCAO_CRM
 // F2B_A_F4 v1.0.1, entrega 2) — Rotinas e alertas ganha a linha "Pedidos de reserva e reunião": prazo em horas (1 a 168, padrão 12)
 // que um pedido fica aguardando antes de expirar (clientes.pedido_validade_horas). Muda quem aprova pedidos (agenda.aprovar).
-// Versão anterior: 1.21.0
-//
-// v1.21.0 (19/10/2026, sessão 20261018-2344-temas, demanda 91a30125; FICHA_ROTINAS_E_ALERTAS_POR_TEMA_RAIZ v1.0.0, de acordo
-// do Nicola 18/10 23:44) — chip Rotinas vira "Rotinas e alertas": uma linha por TEMA (Fiscal, Contador, Cartões, Contratos,
-// Ativos, Itens de controle, Programas, Mercado), só os que o plano libera, lidos de fn_empresa_temas_listar. Cada tema tem o
-// seletor de Alertas (liga/desliga os avisos do tema para a empresa inteira — app, robô e convite diário) e, quando tem,
-// o de Rotina (as mesmas de antes). Alertas só o administrador muda; rotinas, administrador e operador (o banco confere).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.20.0 … v1.20.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.21.0 … v1.21.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.25.0'; // v-check (20/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.26.0'; // v-check (20/09/2026): lido por Dev › Versões — manter igual ao header
 import { perguntar } from './cofre-ui.js'; // v1.9.0 (F0.2b) — sem diálogo nativo
 import { rzMostrarBloqueio as rzBloqueio, podeUsar as podeUsarMod } from './comum-licenca.js'; // v1.10.0 — porta de licença (contas)
 export const COMUM_MINHA_EMPRESA_VERSAO = '1.0.0';
@@ -808,6 +804,7 @@ export async function abrirFichaConta({ dbAuth, clienteId, conta = null, fixarPe
                 </div>
                 <div class="rz-f"><label id="cc-pagadora-lb">Conta que paga a fatura</label><select id="cc-pagadora">${optsPag || '<option value="">Cadastre antes uma conta</option>'}</select>
                     <span class="rz-hint" id="cc-pagadora-hint">As compras entram no caixa desta conta no dia em que a fatura é paga.</span></div>
+                <label class="text-sm" id="cc-debauto-wrap" style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px"><input type="checkbox" id="cc-debauto" ${conta?.debito_automatico ? 'checked' : ''} style="margin-top:3px"><span><b>Débito automático</b><br><span class="rz-hint">A fatura fica paga sozinha no vencimento, pela conta que paga. Sem precisar marcar como paga.</span></span></label>
             </div>
             <label class="text-sm" id="cc-contabil-wrap" style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px"><input type="checkbox" id="cc-contabil" ${conta ? (conta.incorpora_contabil ? 'checked' : '') : 'checked'} style="margin-top:3px"><span><b>Entra na contabilidade da empresa</b><br><span class="text-xs" style="color:var(--muted)">Desmarque para conta pessoal que não vai para o contador.</span></span></label>
             <label class="text-sm" id="cc-conciliar-wrap" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="cc-conciliar" ${conta ? (conta.conciliar ? 'checked' : '') : 'checked'} style="margin-top:3px"><span><b>Conciliar extrato desta conta</b></span></label>
@@ -849,6 +846,12 @@ export async function abrirFichaConta({ dbAuth, clienteId, conta = null, fixarPe
                 const { data: px, error: ePx } = await dbAuth.rpc('fn_conta_pix_salvar', { p_conta_id: data.id, p_chave: pixNovo || null, p_tipo: null, p_favorecido: favNovo || null });
                 if (ePx || !px?.ok) { onToast?.(`${data.mensagem} Mas a chave Pix não foi salva: ${ePx?.message || px?.mensagem || 'tente de novo'}`, 'danger'); aoSalvar?.(); return; }
             }
+            // v1.26.0 (dem c4a1f190) — débito automático do cartão principal, gravado à parte depois da conta
+            const debAuto = cartao && !adicional ? !!el.querySelector('#cc-debauto')?.checked : false;
+            if (cartao && !adicional && debAuto !== !!conta?.debito_automatico) {
+                const { data: da, error: eDa } = await dbAuth.rpc('fn_cartao_debito_automatico_definir', { p_conta_id: data.id, p_ligado: debAuto });
+                if (eDa || !da?.ok) { onToast?.(`${data.mensagem} Mas o débito automático não foi salvo: ${eDa?.message || da?.mensagem || 'tente de novo'}`, 'danger'); aoSalvar?.(); return; }
+            }
             onToast?.(data.mensagem, 'success');
             aoSalvar?.();
         },
@@ -879,6 +882,7 @@ export async function abrirFichaConta({ dbAuth, clienteId, conta = null, fixarPe
         document.getElementById('cc-cartao').style.display = cartao ? 'block' : 'none';
         document.getElementById('cc-adic').style.display = adicional ? 'block' : 'none';
         document.getElementById('cc-dias').style.display = adicional ? 'none' : '';
+        { const dw = document.getElementById('cc-debauto-wrap'); if (dw) dw.style.display = adicional ? 'none' : 'flex'; } // v1.26.0 — débito automático só no principal
         document.getElementById('cc-conciliar-wrap').style.display = cartao ? 'none' : 'flex';
         const pixW = document.getElementById('cc-pix-wrap'); if (pixW) pixW.style.display = v === 'conta' ? '' : 'none'; // v1.23.0
         document.getElementById('cc-final-lb').textContent = adicional ? '4 últimos números do adicional' : cartao ? '4 últimos números do cartão' : '4 últimos números';
