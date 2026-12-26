@@ -1,6 +1,10 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.67.0 · 25/12/2026
+   Versão: 1.68.0 · 26/12/2026
+
+   v1.68.0 (26/12/2026, sessão 20261226-1421-largura-financeiro, demanda 40e5a34c; de acordo do Nicola 26/12 14:21) — o Financeiro e as
+        janelas (fatura e demais) não rolam para o lado: a página fica na largura do celular e o zoom de pinça volta ao encaixe (amplia,
+        mas não encolhe além da tela). Mesma regra de Relatórios. Versão anterior: 1.67.0
 
    v1.67.0 (25/12/2026, sessão 20261225-0830-valor-rebanho, demanda 12787b01; pedido do Nicola 25/12 08:21 com print) — botões no tom do ramo
         da lente (preenchido, contorno e texto), em todas as telas e janelas; sem lente, o verde de sempre. Versão anterior: 1.66.1
@@ -3012,3 +3016,8 @@ button.rz-fam-no{cursor:pointer}.rz-fam-no.rz-on{border-color:var(--ramo-acc);ba
 .rz-fam-no>svg{width:16px;height:16px;flex:none;color:var(--muted)}
 .rz-fam-rt{text-align:right;white-space:nowrap}
 .lucide-raiz-vaca,.lucide-raiz-boi,.lucide-raiz-novilha,.lucide-raiz-bezerra{transform:scale(1.22)}
+
+/* v1.68.0 (dem 40e5a34c) — Financeiro e janelas sem rolagem para o lado: nada passa da largura da tela e a pinça volta ao encaixe */
+:is(#tab-resumo,#tab-mensal,#tab-inadimplencia,#tab-saidas,#tab-conciliacao,#tab-pessoas,#tab-socios,#tab-recebimento-detalhe){overflow-x:clip}
+.rz-sheet{overflow-x:clip}
+.rz-sheet .rz-sh-b{overflow-x:hidden}

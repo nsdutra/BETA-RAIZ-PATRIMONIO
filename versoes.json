@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-26T17:03:10",
+  "gerado_em": "2026-12-26T17:22:23",
   "arquivos": {
-    "index.html": "1.499.94",
+    "index.html": "1.499.95",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.126.0",
@@ -46,7 +46,7 @@
     "js/agenda.js": "1.28.1",
     "js/cofre-membros.js": "1.4.0",
     "js/cockpit-metas.js": "1.0.0",
-    "raiz.css": "1.67.0",
+    "raiz.css": "1.68.0",
     "js/nucleo/bibliotecas.js": "1.1.0",
     "icones-raiz.js": "1.3.0",
     "js/nucleo/calendario.js": "1.1.0",
@@ -291,7 +291,7 @@
       "funcoes": 8
     },
     "raiz.css": {
-      "linhas": 3014,
+      "linhas": 3023,
       "funcoes": 0
     },
     "js/nucleo/bibliotecas.js": {
