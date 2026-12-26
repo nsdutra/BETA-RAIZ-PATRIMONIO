@@ -1,7 +1,11 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.125.0 · 25/12/2026
+// Versão: 1.126.0 · 26/12/2026
+//
+// v1.126.0 (26/12/2026, sessão 20261226-1358-fatura-pdf-senha, demanda 99a3f009; de acordo do Nicola 26/12 13:58)
+// — Importar fatura do cartão aceita PDF com senha: pede a senha e abre o arquivo no celular com o mesmo recurso do Cofre
+// (cofre-imagem.js); a senha não sai do aparelho. Antes dava "Não consegui ler as compras dessa fatura". Versão anterior: 1.125.0
 //
 // v1.125.0 (25/12/2026, sessão 20261225-2245-ajustes-contrato-funcionario, demanda 4caaaa07; Nicola 25/12 22:39)
 // — o Financeiro da ficha (rzFinCompetencias) serve ao contrato de trabalho: escopo.previstos traz o que ainda não virou lançamento,
@@ -19,16 +23,11 @@
 // v1.122.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
 // LETRAS: 16 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
 // Campo de formulário fica em 16. Versão anterior: 1.121.0
-//
-// v1.121.0 (20/12/2026, sessão 20261220-2320-aposentadoria-p2b1, demanda 99d623d6; PLANO_EXECUCAO_P2B_HOLERITE_RAIZ v1.0.0, de acordo
-// do Nicola 20/12 23:16) — HOLERITE. Recebimentos: o holerite do contrato CLT é UMA linha com o líquido (js/holerite.js), no lugar dos
-// itens soltos; Saídas: os descontos do holerite não aparecem soltos (H1). Conciliação: sugestão HL01 "Concilia o holerite"
-// (fn_holerite_conciliar), também no lote. Versão anterior: 1.120.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.120.0 … v1.120.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.121.0 … v1.121.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.125.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.126.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -1973,6 +1972,46 @@ function financeiroRenderCabecalho(aba) {
             });
         }
 
+        /** v1.126.0 (dem 99a3f009) — PDF com senha na fatura: reaproveita detectarPdfProtegido/destravarPdf do Cofre (js/cofre-imagem.js).
+         *  Devolve o arquivo para a leitura: o próprio, se não tem senha; uma cópia sem senha, se a senha confere; null se a pessoa desistir.
+         *  A senha fica só no celular: não é enviada, gravada nem registrada. */
+        async function financeiroAbrirPdfComSenha(file, alvo) {
+            let mod = null;
+            try { mod = await import('./cofre-imagem.js'); } catch { return file; }
+            if (!(await mod.detectarPdfProtegido(file))) return file;
+            return new Promise((resolve) => {
+                const pedir = (erro) => {
+                    alvo.innerHTML = `<div class="rz-card">
+                        <p class="rz-hint" style="margin:0 0 8px;${erro ? 'color:var(--danger)' : ''}">${erro ? 'Senha incorreta. Tente de novo.' : 'Este PDF tem senha. Digite a senha para a Raiz IA ler a fatura.'}</p>
+                        <div class="rz-f"><label>Senha do PDF</label><input type="password" id="fi-pdf-senha" autocomplete="off" placeholder="Senha do PDF"></div>
+                        <span class="rz-hint">A senha é usada só aqui no seu celular e não fica guardada.</span>
+                        <div style="display:flex;gap:8px;margin-top:10px">
+                            <button type="button" class="rz-btn rz-btn-2" style="flex:1" id="fi-pdf-cancelar">Cancelar</button>
+                            <button type="button" class="rz-btn rz-btn-1" style="flex:1" id="fi-pdf-abrir">Abrir e ler</button>
+                        </div></div>`;
+                    const inp = alvo.querySelector('#fi-pdf-senha');
+                    setTimeout(() => inp?.focus(), 50);
+                    const abrir = async () => {
+                        const senha = inp.value; if (!senha) { inp.focus(); return; }
+                        alvo.innerHTML = '<p class="rz-hint">Abrindo o PDF…</p>';
+                        try {
+                            const r = await mod.destravarPdf(file, senha);
+                            if (!r?.blob) throw new Error('Não consegui abrir o PDF.');
+                            alvo.innerHTML = '';
+                            resolve(new File([r.blob], file.name || 'fatura.pdf', { type: 'application/pdf' }));
+                        } catch (e) {
+                            if (String(e?.message) === 'senha_incorreta') { pedir(true); return; }
+                            rzToast(e?.message || 'Não consegui abrir o PDF.', { tipo: 'danger' }); resolve(null);
+                        }
+                    };
+                    alvo.querySelector('#fi-pdf-abrir').addEventListener('click', abrir);
+                    inp.addEventListener('keydown', (k) => { if (k.key === 'Enter') { k.preventDefault(); abrir(); } });
+                    alvo.querySelector('#fi-pdf-cancelar').addEventListener('click', () => resolve(null));
+                };
+                pedir(false);
+            });
+        }
+
         /** Lançar › Importar fatura do cartão: escolhe o cartão, lê o PDF/foto com IA, confere e importa. */
         // v1.62.0 — conferência da importação: compras novas por cartão, pelo final lido em cada uma. Final de adicional
         // cadastrado vai para ele; final que não é do principal nem de adicional fica no principal (aviso para cadastrar).
@@ -2024,8 +2063,11 @@ function financeiroRenderCabecalho(aba) {
                 if (opcoes.cartaoId && cartoes.some(c => c.id === opcoes.cartaoId)) el.querySelector('#fi-cartao').value = opcoes.cartaoId; // v1.45.0 (F18)
                 el.querySelector('#fi-escolher').addEventListener('click', () => el.querySelector('#fi-arquivo').click());
                 el.querySelector('#fi-arquivo').addEventListener('change', async (ev) => {
-                    const file = ev.target.files?.[0]; if (!file) return;
+                    const original = ev.target.files?.[0]; if (!original) return;
                     el.querySelector('#fi-escolher').style.display = 'none';
+                    // v1.126.0 — PDF com senha: pede a senha e abre no celular (mesmo recurso do Cofre); a senha não sai do aparelho
+                    const file = await financeiroAbrirPdfComSenha(original, el.querySelector('#fi-conf'));
+                    if (!file) { el.querySelector('#fi-conf').innerHTML = ''; el.querySelector('#fi-escolher').style.display = ''; ev.target.value = ''; return; }
                     const prog = window.rzProgressoLeitura({ alvo: el.querySelector('#fi-conf'), arquivo: file, passoIa: 1, tempoTipicoS: 40,
                         passos: ['Enviando a fatura', 'Raiz IA lendo as compras', 'Conferindo com o que já está no Raiz', 'Pronto'] });
                     try {
