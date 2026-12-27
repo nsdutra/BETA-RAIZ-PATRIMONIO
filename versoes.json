@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-26T22:25:21",
+  "gerado_em": "2026-12-27T21:03:33",
   "arquivos": {
-    "index.html": "1.499.100",
+    "index.html": "1.499.101",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.128.0",
@@ -31,7 +31,7 @@
     "js/resultados.js": "2.52.0",
     "js/indicadores.js": "1.3.1",
     "js/configuracao-inicial.js": "1.2.0",
-    "js/relatorios-executivos.js": "1.43.0",
+    "js/relatorios-executivos.js": "1.44.0",
     "js/raiz-eventos.js": "1.0.0",
     "js/raiz-device.js": "1.2.0",
     "js/raiz-ui.js": "1.14.0",
@@ -111,7 +111,8 @@
     "js/minhas-empresas.js": "1.0.1",
     "js/relatorios-pecuaria.js": "1.2.0",
     "tailwind-raiz.css": "1.0.2",
-    "tailwind-raiz.fonte.css": "1.1.0"
+    "tailwind-raiz.fonte.css": "1.1.0",
+    "js/viagem-alocar.js": "1.0.0"
   },
   "detalhes": {
     "index.html": {
@@ -231,7 +232,7 @@
       "funcoes": 26
     },
     "js/relatorios-executivos.js": {
-      "linhas": 4165,
+      "linhas": 4163,
       "funcoes": 134
     },
     "js/raiz-eventos.js": {
@@ -553,6 +554,10 @@
     "tailwind-raiz.fonte.css": {
       "linhas": 79,
       "funcoes": 0
+    },
+    "js/viagem-alocar.js": {
+      "linhas": 129,
+      "funcoes": 7
     }
   }
 }

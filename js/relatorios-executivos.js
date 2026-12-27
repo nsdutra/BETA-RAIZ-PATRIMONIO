@@ -1,6 +1,9 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.43.0 · 26/12/2026
+// Versão: 1.44.0 · 27/12/2026
+//
+// v1.44.0 (27/12/2026, sessão 20261227-1758-viagem-alocar, demanda fd83053a; de acordo do Nicola 27/12 17:30 e 17:58) — catálogo da Família
+// ganha "Gastos para alocar em viagem" (abre js/viagem-alocar.js). Versão anterior: 1.43.0
 //
 // v1.43.0 (26/12/2026, sessão 20261226-1430-ferias-funcionario, demanda 4caaaa07; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.3.0, seção 3.2, Nicola 25/12 14:05 e 26/12 14:25)
 // — Pecuária ganha "Férias dos funcionários" (páginas e dados em relatorios-pecuaria.js 1.2.0), de todos ou de um. Versão anterior: 1.42.0.
@@ -15,21 +18,15 @@
 // v1.40.0 (24/12/2026, sessão 20261224-1245-aposentadoria-p5-4, demanda 99d623d6; PLANO_EXECUCAO_P5_4_INFORME_EMPRESA_E_DEPENDENTES_RAIZ v1.0.0
 //   F4 e F5) — Informe para o IR de pessoa ganha o botão "Dependentes" (marca quem é dependente no ano, por fn_ir_dependentes_definir; o
 //   cônjuge marcado é a declaração conjunta) e busca o comparativo separadas × conjunta (fn_ir_comparativo) para a página Comparativo.
-//   Versão anterior: 1.39.0
-//
-// v1.39.0 (24/12/2026, sessão 20261224-1245-aposentadoria-p5-4, demanda 99d623d6; PLANO_EXECUCAO_P5_4_INFORME_EMPRESA_E_DEPENDENTES_RAIZ v1.0.0
-//   F1–F3, de acordo do Nicola 24/12 12:41) — Informe para o IR ganha a escolha "De quem" (cada pessoa com ficha ou "A empresa"); "A empresa"
-//   busca fn_relatorio_informe_empresa e monta pelo js/relatorio-informe-empresa.js (Informe fiscal da empresa, com os informes por
-//   beneficiário). Sem pessoa com ficha, abre direto o da empresa quando o cadastro tem CNPJ. Versão anterior: 1.38.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.38.0 … v1.38.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.39.0 … v1.39.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.43.0';
+export const VERSAO = '1.44.0';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -4131,6 +4128,7 @@ function catalogoItens() {
         { r: 'geral', g: 'M', codigo: 'relatorios.acompanhamento_mes', icone: 'calendar-check', titulo: 'Acompanhamento do mês', sub: 'Recebimentos e despesas', acao: () => abrirRelatorioAcompanhamentoMes() },
         { r: 'imoveis', g: 'M', codigo: 'relatorios.ficha_imovel', icone: 'building', titulo: 'Ficha financeira do imóvel', sub: 'O ano de cada imóvel', acao: ex('ficha_imovel') },
         { r: 'familia', g: 'M', codigo: 'ciclos.ver', icone: 'plane', titulo: 'Viagens', sub: 'Dias e custos de cada viagem', acao: ex('viagens') },
+        { r: 'familia', g: 'M', codigo: 'ciclos.ver', icone: 'plane', titulo: 'Gastos para alocar em viagem', sub: 'Despesas para pôr na viagem', acao: () => import('./viagem-alocar.js').then(m => m.abrirAlocarViagem()) }, // v1.44.0
         { r: 'familia', g: 'R', codigo: 'relatorios.analise_despesas', icone: 'piggy-bank', titulo: 'Despesas e onde economizar', sub: 'Gasto, assinaturas e dicas', acao: ex('despesas') },
         { r: 'pecuaria', g: 'M', codigo: 'relatorios.leite_producao', icone: 'milk', titulo: 'Produção de leite', sub: 'Por mês, grupo e vaca', acao: ex('leite_producao') }, // v1.41.0
         { r: 'pecuaria', g: 'M', codigo: 'relatorios.vida_vaca', icone: 'file-text', titulo: 'Vida da vaca', sub: 'Lactações, partos e crias', acao: ex('vida_vaca') },
