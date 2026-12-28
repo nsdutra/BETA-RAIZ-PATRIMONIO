@@ -1,7 +1,11 @@
 // ============================================================================
 // minutas.js — Raiz Patrimônio · Minutas de contrato (modelos, placeholders,
 //               geração da minuta preenchida, minutização de um contrato real)
-// Versão: 1.9.0 · 16/11/2026
+// Versão: 1.10.0 · 28/12/2026
+//
+// v1.10.0 (28/12/2026, sessão 20261228-1915-links-curtos, demanda 66aff76c; pedido do Nicola 28/12 19:08: "Altere tb a geração de links de 10 anos para 15 dias")
+// — o arquivo do modelo é gravado com link de 15 dias (era 10 anos); ver o modelo e gerar a minuta pedem um link novo na hora
+// (nucleo/visualizador-documento.js v1.1.0), então modelo antigo continua abrindo. Versão anterior: 1.9.0
 //
 // v1.9.0 (16/11/2026, sessão 20261116-2345-crm-minuta, demanda 09277cba; de acordo do Nicola 16/11 23:40) — campos da reserva
 // (temporada / short stay) para a minuta do bem: reserva_noites, reserva_entrada_hora, reserva_saida_hora, reserva_sinal_valor,
@@ -21,19 +25,15 @@
 // v1.6.0 (14/10/2026, sessão 20261014-2215-ajustes-9d, demanda a05ad2ee; teste do Nicola 14/10 22:12 — "no menu ativos achei
 // uns itens ainda grandinhos") — textos dentro de condição (sub/titulo com ? :) e dicionários de descrição também no limite
 // da D6 (ação 24, descrição 28). Nada de comportamento mudou.
-// Versão anterior: 1.5.0 · 14/10/2026
-//
-// v1.5.0 (14/10/2026, sessão 20261014-2145-onda9c-textos, demanda a05ad2ee; onda 9c do estudo PROTOTIPO_UX_DENSIDADE_RAMOS_RAIZ
-// v1.2.0, D6 seção 10) — textos no limite: ação até 24 caracteres, descrição até 28, aviso até 40 com o resultado e tela
-// vazia em 1 frase de até 40. A explicação longa fica na confirmação, quando existe. Nada de comportamento mudou.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.4.0 … v1.4.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.5.0 … v1.5.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
+import { VALIDADE_LINK_DOCUMENTO_S, abrirDocumentoContrato, linkDocumentoContrato } from './nucleo/visualizador-documento.js'; // v1.10.0
 import { emitirEscrita, aoEscrever } from './raiz-eventos.js'; // v1.1.0 — Fase 1 do wrapper de escrita
 
-export const VERSAO = '1.9.0'; // v-check: manter igual ao header
+export const VERSAO = '1.10.0'; // v-check: manter igual ao header
 
 /** Ponto de entrada do switchTab('tab-minutas'). */
 export function montarAbaMinutas() {
@@ -253,7 +253,7 @@ if (!window.__rzListenerEscritaMinutaLigado) {
                 const nomeArquivo = `${CLIENTE_ID_SUPABASE}/minutas-modelo/${nomeDescritivo}`;
                 const { error: errUpload } = await dbAuth.storage.from('contratos-documentos').upload(nomeArquivo, blob, { upsert: true });
                 if (errUpload) throw errUpload;
-                const { data: signedData, error: errSigned } = await dbAuth.storage.from('contratos-documentos').createSignedUrl(nomeArquivo, 315360000);
+                const { data: signedData, error: errSigned } = await dbAuth.storage.from('contratos-documentos').createSignedUrl(nomeArquivo, VALIDADE_LINK_DOCUMENTO_S);
                 if (errSigned) throw errSigned;
 
                 const dados = {
@@ -462,7 +462,7 @@ if (!window.__rzListenerEscritaMinutaLigado) {
                     const nomeArquivo = `${CLIENTE_ID_SUPABASE}/minutas-modelo/${nomeDescritivo}`;
                     const { error: errUpload } = await dbAuth.storage.from('contratos-documentos').upload(nomeArquivo, arquivoNovo, { upsert: true });
                     if (errUpload) throw errUpload;
-                    const { data: signedData, error: errSigned } = await dbAuth.storage.from('contratos-documentos').createSignedUrl(nomeArquivo, 315360000);
+                    const { data: signedData, error: errSigned } = await dbAuth.storage.from('contratos-documentos').createSignedUrl(nomeArquivo, VALIDADE_LINK_DOCUMENTO_S);
                     if (errSigned) throw errSigned;
                     dados.arquivoUrl = signedData.signedUrl;
                     dados.arquivoNome = nomeDescritivo;
@@ -580,7 +580,7 @@ if (!window.__rzListenerEscritaMinutaLigado) {
             const m = minutasContrato.find(x => x.id === id);
             if (!m || typeof abrirSheetAcoes !== 'function') return;
             const acoes = [];
-            if (m.arquivoUrl) acoes.push({ icone: 'eye', titulo: 'Ver arquivo do modelo', sub: m.arquivoNome || '', aoTocar: () => window.open(m.arquivoUrl, '_blank') });
+            if (m.arquivoUrl) acoes.push({ icone: 'eye', titulo: 'Ver arquivo do modelo', sub: m.arquivoNome || '', aoTocar: () => abrirDocumentoContrato(m.arquivoUrl) });
             acoes.push({ icone: 'pencil', titulo: 'Editar', codigo: 'minutas.editar', aoTocar: () => abrirFormMinutaSheet(m.id) });
             acoes.push({ icone: 'trash-2', titulo: 'Excluir', codigo: 'minutas.excluir', tipo: 'bad', aoTocar: () => excluirMinuta(m.id) });
             abrirSheetAcoes({ titulo: m.nome, sub: 'Minuta de contrato', acoes });
@@ -1266,7 +1266,7 @@ if (!window.__rzListenerEscritaMinutaLigado) {
 
             let arrayBufferModelo, resultadoPreenchimento;
             try {
-                const respostaModelo = await fetch(minuta.arquivoUrl);
+                const respostaModelo = await fetch(await linkDocumentoContrato(minuta.arquivoUrl));
                 if (!respostaModelo.ok) throw new Error('Não consegui baixar o arquivo do modelo (HTTP ' + respostaModelo.status + ').');
                 arrayBufferModelo = await respostaModelo.arrayBuffer();
 
@@ -1390,7 +1390,7 @@ if (!window.__rzListenerEscritaMinutaLigado) {
             if (aplicaveis.length === 0) { rzAvisar('Nenhuma minuta padrão disponível para este imóvel.', 'danger'); return; }
 
             if (aplicaveis.length === 1) {
-                window.open(aplicaveis[0].arquivoUrl, '_blank');
+                abrirDocumentoContrato(aplicaveis[0].arquivoUrl);
                 registrarLog('minutas.conferir_padrao', { imovelId, minutaId: aplicaveis[0].id });
                 return;
             }
@@ -1414,7 +1414,7 @@ if (!window.__rzListenerEscritaMinutaLigado) {
                     titulo: m.nome || 'Minuta',
                     sub: 'Vale para: ' + (ESCOPO_MINUTA_ROTULO[m.escopo] || m.escopo),
                     codigo: modo === 'gerar' ? 'minutas.gerar' : undefined,
-                    aoTocar: modo === 'gerar' ? () => gerarMinutaNoCofre(imovelId, m.id) : () => window.open(m.arquivoUrl, '_blank'),
+                    aoTocar: modo === 'gerar' ? () => gerarMinutaNoCofre(imovelId, m.id) : () => abrirDocumentoContrato(m.arquivoUrl),
                 })),
             });
             registrarLog('minutas.picker_aberto', { imovelId, qtdOpcoes: aplicaveis.length, modo });

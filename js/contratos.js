@@ -1,7 +1,11 @@
 // ============================================================================
 // contratos.js — Raiz Patrimônio · Contratos (lista · ficha · formulário ·
 //                 status/reajuste/detalhes · fiadores · documentos · histórico)
-// Versão: 1.94.0 · 25/12/2026
+// Versão: 1.95.0 · 28/12/2026
+//
+// v1.95.0 (28/12/2026, sessão 20261228-1915-links-curtos, demanda 66aff76c; pedido do Nicola 28/12 19:08: "Altere tb a geração de links de 10 anos para 15 dias")
+// — documento anexado pelo formulário é gravado com link de 15 dias (era 10 anos); tocar no documento pede um link novo na hora, então
+// o que já estava anexado continua abrindo. Versão anterior: 1.94.0.
 //
 // v1.94.0 (25/12/2026, sessão 20261225-1430-contrato-funcionario, demanda 4caaaa07; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.3.0, seção 3, de acordo do Nicola 25/12 14:05)
 // — contrato de trabalho do funcionário (modelo "funcionario"): ficha própria (js/contrato-funcionario.js), "Contrato de trabalho" em Novo
@@ -19,12 +23,8 @@
 //
 // v1.91.0 (20/12/2026, sessão 20261220-2350-clt-ficha, demanda 99d623d6; de acordo do Nicola 20/12 23:49) — CONTRATO DE TRABALHO, card Partes: subtítulo "Empregador"
 // (era "Locatário e garantias"), linha do empregador só com "Empregador" e sem a linha "Nenhum fiador". Versão anterior: 1.90.0
-//
-// v1.90.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
-// LETRAS: 12 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
-// Campo de formulário fica em 16. Versão anterior: 1.89.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.89.0 … v1.89.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.90.0 … v1.90.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { avaliarProntidaoContratoParaMinuta } from './minutas.js'; // v1.0.1
@@ -36,9 +36,9 @@ import { emitirEscrita, aoEscrever } from './raiz-eventos.js'; // v1.18.0 — Fa
 import { renderizarBlocoEndereco, lerBlocoEndereco } from './comum-endereco.js';
 import { formatarEnderecoParte } from './comum-partes.js';
 import { sincronizarAdministradoraContrato } from './nucleo/porta.js'; // v1.72.0 — M3 prestadores→partes
-import { abrirVisualizador, tipoVisualizavel } from './nucleo/visualizador-documento.js'; // v1.87.0
+import { VALIDADE_LINK_DOCUMENTO_S, abrirDocumentoContrato, abrirVisualizador, caminhoDocumentoContrato, tipoVisualizavel } from './nucleo/visualizador-documento.js'; // v1.87.0 · v1.95.0
 
-export const VERSAO = '1.94.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.95.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // Faixa do cabeçalho da ficha do contrato: o resumo que se procura primeiro (valor, o que está em aberto e até quando vai).
 // Fim em mês/ano curto ("fev/28"); a data inteira fica no card Condições.
@@ -3629,13 +3629,13 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
         let documentosCarregadosContrato = [];
 
         // Documentos vão para um bucket PRIVADO (diferente das fotos) — geramos
-        // um link assinado de validade longa (~10 anos) na hora do upload, para
-        // não precisar reconstruir o link toda vez que alguém for abrir.
+        // um link assinado de 15 dias na hora do upload. Ele fica no cadastro só
+        // como referência do caminho: quem abre gera um link novo (v1.95.0).
         export async function enviarDocumentoContratoStorage(file, tipo) {
             const nomeArquivo = `${CLIENTE_ID_SUPABASE}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${file.name}`;
             const { error } = await dbAuth.storage.from('contratos-documentos').upload(nomeArquivo, file);
             if (error) throw error;
-            const { data, error: errSigned } = await dbAuth.storage.from('contratos-documentos').createSignedUrl(nomeArquivo, 315360000);
+            const { data, error: errSigned } = await dbAuth.storage.from('contratos-documentos').createSignedUrl(nomeArquivo, VALIDADE_LINK_DOCUMENTO_S);
             if (errSigned) throw errSigned;
             return data.signedUrl;
         }
@@ -3721,7 +3721,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
 
                         <div class="flex items-center justify-between bg-white border rounded px-2 py-1">
 
-                            <a href="${linkAbrir}" target="_blank" class="text-slate-700 underline truncate flex-1">📎 ${nome}</a>
+                            <a href="${linkAbrir}" target="_blank"${caminhoDocumentoContrato(d.url) ? ` onclick="event.preventDefault(); abrirDocumentoSalvoContrato('${d.id}')"` : ''} class="text-slate-700 underline truncate flex-1">📎 ${nome}</a>
 
                             <button type="button" onclick="removerDocumentoContrato('${d.id}')" title="Remover" class="ml-2 text-red-600 font-bold text-[length:var(--fs-sec,12px)] flex-none"><svg data-lucide="x" style="width:14px;height:14px"></svg></button>
 
@@ -3736,6 +3736,11 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
             if (typeof lucide !== 'undefined') lucide.createIcons();
 
         }
+
+        window.abrirDocumentoSalvoContrato = (docId) => { // v1.95.0 — chamado pelo onclick da lista
+            const doc = documentosCarregadosContrato.find(d => d.id === docId);
+            if (doc) abrirDocumentoContrato(doc.url);
+        };
 
         export async function removerDocumentoContrato(docId) {
 

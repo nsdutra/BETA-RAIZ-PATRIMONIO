@@ -1,14 +1,49 @@
 // ============================================================================
 // nucleo/visualizador-documento.js — Raiz Patrimônio · Núcleo de plataforma
 //                                    ver o documento na tela (PDF e imagem)
-// Versão: 1.0.0 · 06/12/2026
+// Versão: 1.1.0 · 28/12/2026
+//
+// v1.1.0 (28/12/2026, sessão 20261228-1915-links-curtos, demanda 66aff76c; pedido do Nicola 28/12 19:08: "Altere tb a geração de links de 10 anos para 15 dias")
+// — o link dos documentos da área contratos-documentos vale 15 dias (era 10 anos) e quem abre gera um link novo na hora, pelo caminho
+// do arquivo: linkDocumentoContrato e abrirDocumentoContrato. Link de fora (Drive) abre como está. Versão anterior: 1.0.0
 //
 // v1.0.0 (06/12/2026, sessão 20261206-1525-leitura-gerencial-ajustes, demanda 885410f9; pedido do Nicola 06/12 15:20 "ao clicar no
 // anexo, eu queria que abrisse aquele padrão onde não precisasse baixar") — o visualizador que nasceu na Ficha do Documento do Cofre
 // (cofre-documentos.js v2.40.0) sai para o núcleo, sem depender do estado do Cofre: quem chama passa como gerar o link e o que fazer
 // no Baixar. Usado pelo Cofre e pelos anexos do contrato (contratos.js v1.87.0), que antes só tinham "Baixar".
 // ============================================================================
-export const VERSAO = '1.0.0'; // v-check: manter igual ao header
+export const VERSAO = '1.1.0'; // v-check: manter igual ao header
+
+// Documentos de contrato e modelos de minuta guardam o link no cadastro. O link vence; o caminho do arquivo, não.
+export const VALIDADE_LINK_DOCUMENTO_S = 15 * 24 * 60 * 60;
+const AREA_CONTRATOS = 'contratos-documentos';
+
+export function caminhoDocumentoContrato(url) {
+    const m = String(url || '').match(/\/object\/(?:sign|authenticated|public)\/contratos-documentos\/([^?#]+)/);
+    if (!m) return null;
+    try { return decodeURIComponent(m[1]); } catch (_e) { return m[1]; }
+}
+
+export async function linkDocumentoContrato(url, segundos = 600) {
+    const caminho = caminhoDocumentoContrato(url);
+    if (!caminho) return url;
+    const { data, error } = await dbAuth.storage.from(AREA_CONTRATOS).createSignedUrl(caminho, segundos);
+    if (error) throw error;
+    return data.signedUrl;
+}
+
+// A aba abre antes do pedido: aberta depois, o celular bloqueia.
+export async function abrirDocumentoContrato(url) {
+    const aba = window.open('', '_blank');
+    try {
+        const link = await linkDocumentoContrato(url);
+        if (aba) { aba.opener = null; aba.location.href = link; } else window.location.href = link;
+    } catch (e) {
+        aba?.close();
+        console.warn('[abrirDocumentoContrato]', e?.message || e);
+        if (typeof mostrarToast === 'function') mostrarToast('Não consegui abrir o documento.', 'danger');
+    }
+}
 
 // 'imagem' | 'pdf' | null (o resto não abre na tela)
 export function tipoVisualizavel(d) {
