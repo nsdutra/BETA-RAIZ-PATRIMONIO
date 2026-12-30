@@ -1,11 +1,14 @@
 // ============================================================================
 // raiz-ajuda.js — Raiz Patrimônio · Ajuda dentro da Raiz IA: assuntos, busca, resposta com atalho e vídeo, chamado
-// Versão: 1.1.0 · 30/12/2026
+// Versão: 1.2.0 · 30/12/2026
+//
+// v1.2.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; de acordo do Nicola 30/12 01:50) — atalhos das 20 respostas novas
+// (o que dá para controlar, uso geral e Família). A busca abre direto a resposta que é a própria pergunta ("o que posso controlar?"),
+// separa "controlar" de "contrato" e ignora "sistema" e "app". Versão anterior: 1.1.0 · 30/12/2026
 //
 // v1.1.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; de acordo do Nicola 30/12 01:32) — a busca não abre mais uma
 // resposta que só casa com parte da pergunta ("como lanço um CDB" abria a de despesa). Sem resposta que cubra a frase toda, a Raiz IA
 // (raiz-ia-registrar 1.7.0) escolhe entre as respostas prontas ou diz que nenhuma serve; ela nunca escreve passos. Atalhos de Investimentos.
-// Versão anterior: 1.0.0 · 30/12/2026
 //
 // v1.0.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_FAQ_RAIZ_IA_RAIZ v1.0.0, de acordo do Nicola
 // 29/12 23:00, e PROTOTIPO_FAQ_RAIZ_IA_RAIZ v1.6.0, 30/12 00:17) — criação. O texto vem do banco (fn_ajuda_listar): já filtrado por
@@ -14,7 +17,7 @@
 // Carregado só quando a pessoa abre a Ajuda, o Suporte ou manda uma frase para a Raiz IA. Os nomes soltos (abrirSheet, contratos…)
 // vivem no script clássico do index, como no navegacao-log.js.
 // Marcação dos textos: [icone|nome] = ícone do app + nome; "sol" = Raiz IA; "iniciais" = as iniciais da pessoa.
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 
 const ASSUNTOS = [['Patrimônio', 'boxes'], ['Contratos', 'file-signature'], ['Agenda', 'calendar-days'], ['Financeiro', 'wallet'],
     ['Raiz IA', 'sol'], ['Minha empresa e conta', 'building']];
@@ -50,18 +53,20 @@ function registrar(c, t, via) {
 
 // ---------------------------------------------------------------- busca
 const PARE = new Set(('como que qual quais para pra pelo pela com uma um dos das meu minha onde faco faz fazer quero posso preciso raiz por sem nao acho achar estou esta tem ver ' +
-    'de da do no na nos nas os as em ao aos ou me se eu ja la so te vc oq pq').split(' '));
+    'de da do no na nos nas os as em ao aos ou me se eu ja la so te vc oq pq sistema app aplicativo vejo').split(' '));
 // verbo sozinho não diz o assunto: "como lanço um CDB" não é "como lanço uma despesa"
 const VERBO = /^(lanc|cadas|regis|coloc|adici|inclu|inser|cria|crio|vejo|abro|abrir|mand|envi|impor|uso|usar|usa$|mud|troc|salv|edit|apag|exclu|acess|entr|funci|serve|ligo|ligar)/;
-const palavras = (t) => norm(t).split(/[^a-z0-9]+/).filter(w => w.length > 1 && !PARE.has(w)).map(w => w.length > 5 ? w.slice(0, 5) : w);
+const palavras = (t) => norm(t).split(/[^a-z0-9]+/).filter(w => w.length > 1 && !PARE.has(w)).map(w => w.length > 5 ? w.slice(0, w.startsWith('contr') ? 6 : 5) : w);
 const textoDe = (x) => norm([x.pergunta, ...(x.formas || [])].join(' '));
 const corpoDe = (x) => norm(limpo([x.resposta, ...(x.passos || []).map(s => s.t || s.o || s.h || s.d)].join(' ')));
 // palavra curta (IR, CDB, mês) só vale inteira; as outras, pelo começo
 const tem = (texto, w) => w.length > 3 ? texto.includes(w) : new RegExp(`(^|[^a-z0-9])${w}([^a-z0-9]|$)`).test(texto);
-const temAssunto = (t) => palavras(t).some(w => !VERBO.test(w));
+const temAssunto = (t) => { const p = palavras(t); return !p.length || p.some(w => !VERBO.test(w)); };
 // respostas que cobrem a frase INTEIRA, com o assunto no título ou nas formas de perguntar; a melhor primeiro
 function buscar(t) {
-    const p = palavras(t); if (!p.length) return [];
+    const p = palavras(t);
+    // só palavras comuns ("o que posso fazer no app"): vale a frase inteira
+    if (!p.length) { const f1 = (x) => norm(x).replace(/[^a-z0-9]+/g, ' ').trim(), k = f1(t); return k ? lista.filter(x => [x.pergunta, ...(x.formas || [])].some(f => f1(f) === k)) : []; }
     const chave = p.filter(w => !VERBO.test(w));
     return lista.map(x => {
         const a = textoDe(x), b = corpoDe(x), titulo = norm(x.pergunta);
@@ -69,12 +74,18 @@ function buscar(t) {
         return [cobre ? p.reduce((s, w) => s + (tem(titulo, w) ? 3 : tem(a, w) ? 2 : 1), 0) : 0, x];
     }).filter(y => y[0]).sort((a, b) => b[0] - a[0]).map(y => y[1]);
 }
+// a pergunta escrita é a própria resposta (título ou uma das formas), em qualquer ordem: abre essa, mesmo que outras também casem
+function igual(t, l) {
+    const chave = (x) => [...new Set(palavras(x))].sort().join(' '), k = chave(t);
+    const e = k ? l.filter(x => [x.pergunta, ...(x.formas || [])].some(f => chave(f) === k)) : [];
+    return e.length === 1 ? e : l;
+}
 // Só responde sozinha a pergunta de uso ("como mando o recibo?") em que TODAS as palavras casam com um assunto. Nome de pessoa, de bem
 // ou qualquer palavra de fora ("como está o aluguel da Maria?") segue o caminho de sempre da Raiz IA.
-const PERGUNTA = /^(como|onde|o que (e|sao|significa)|para que|pra que|por onde|quanto custa|esqueci|nao consigo entrar)\b(?! (esta|estao|anda|andam|foi|foram|vai|vao|ficou)\b)/;
+const PERGUNTA = /^(como|onde|o que o (raiz|app|sistema) faz|o que (e|sao|significa|(posso|da para) (controlar|cadastrar|acompanhar|fazer))|quais (os )?tipos|para que|pra que|por onde|quanto custa|esqueci|nao consigo entrar)\b(?! (esta|estao|anda|andam|foi|foram|vai|vao|ficou)\b)/;
 function certeira(t) {
     if (!PERGUNTA.test(norm(t).trim()) || !temAssunto(t)) return null;
-    const l = buscar(t); return l.length ? l : null;
+    const l = igual(t, buscar(t)); return l.length ? l : null;
 }
 // a Raiz IA escolhe entre as respostas prontas (só códigos voltam); fora do ar ou no limite do plano, fica sem sugestão
 async function escolhaDaIA(t) {
@@ -89,7 +100,7 @@ async function escolhaDaIA(t) {
 const achados = new Map(); // pergunta → respostas; 'lendo' enquanto a Raiz IA procura
 async function procurar(t) {
     t = t.slice(0, 500);
-    const l = buscar(t);
+    const l = igual(t, buscar(t));
     if (l.length === 1 && temAssunto(t)) return ir(l[0].codigo, 'busca');
     achados.set(t, l.length ? l : 'lendo'); pilha.push('?' + t); pintar();
     if (l.length) return;
@@ -250,6 +261,8 @@ const bens = (filtro) => (window.__cofreAtivos || []).filter(a => (a.status || '
 // os bens podem ainda estar chegando logo depois de abrir o app
 const comBens = (f) => { if (Array.isArray(window.__cofreAtivos)) return f(); rzAvisar('Carregando os seus bens…', 'info'); window.addEventListener('cofre:dados-carregados', () => setTimeout(f, 0), { once: true }); };
 const fichaDoBem = (chip) => (id) => { switchTab('tab-ativos'); window.abrirFichaAtivoNoChip?.(id, chip); };
+// de um ramo só: abre a ficha já na parte certa
+const doRamo = (titulo, ramo, chip) => () => comBens(() => escolher(titulo, bens(a => rzRamoDoAtivo(a) === ramo), fichaDoBem(chip)));
 const contasInv = () => bens(a => rzRamoDoAtivo(a) === 'investimentos');
 const ATALHOS = {
     config: () => abrirConfiguracaoInicial(),
@@ -261,7 +274,18 @@ const ATALHOS = {
     rotinas: () => { switchTab('tab-minha-empresa'); setTimeout(() => document.getElementById('cme-rotinas-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300); },
     bem_controles: () => comBens(() => escolher('Qual bem?', bens(() => true), fichaDoBem('controles'))),
     bem_contratos: () => comBens(() => escolher('Qual bem?', bens(a => a.tipo_ativo !== 'vida'), fichaDoBem('contratos'))),
-    imovel_contratos: () => comBens(() => escolher('Qual imóvel?', bens(a => rzRamoDoAtivo(a) === 'imoveis'), fichaDoBem('contratos'))),
+    bem_resumo: () => comBens(() => escolher('Qual bem?', bens(() => true), fichaDoBem('resumo'))),
+    bem_anexos: () => comBens(() => escolher('Qual bem?', bens(() => true), fichaDoBem('arquivos'))),
+    imovel_contratos: doRamo('Qual imóvel?', 'imoveis', 'contratos'),
+    imovel_controles: doRamo('Qual imóvel?', 'imoveis', 'controles'),
+    vida_controles: doRamo('De quem?', 'familia', 'controles'),
+    vida_anexos: doRamo('De quem?', 'familia', 'arquivos'),
+    outro_controles: doRamo('Qual bem?', 'outros', 'controles'),
+    agro_controles: doRamo('Qual bem?', 'agro', 'controles'),
+    pecuaria_controles: doRamo('Qual lote?', 'pecuaria', 'controles'),
+    buscar: () => window.rzHdrBusca?.(),
+    saidas: () => switchTab('tab-saidas'),
+    whatsapp: () => abrirBotWhatsapp(),
     contrato: () => escolher('Qual contrato?', (contratos || []).filter(c => c.imovelId && c.status === 'Ativo').map(c => ({ id: c.id, icone: 'file-text', ...rzIaRotuloContrato(c) }))
         .sort((a, b) => a.titulo.localeCompare(b.titulo)), (id) => window.abrirFichaContrato?.(id)),
     recebimentos: () => irParaAbaRodape('tab-mensal'),
