@@ -1,6 +1,10 @@
 // ============================================================================
 // minhas-empresas.js — Raiz Patrimônio · Minhas Empresas (todas as empresas da pessoa somadas, só consulta)
-// Versão: 1.1.0 · 30/12/2026
+// Versão: 1.2.0 · 30/12/2026
+//
+// v1.2.0 (30/12/2026, sessão 20261230-1330-trocar-empresa, demanda b990d486; Nicola 30/12 13:26) — Trocar, no menu das iniciais, abre aqui mesmo a lista das empresas da
+// pessoa, com Minhas Empresas no topo (trocarEmpresa); a jornada de entrada não muda e o master segue na tela de escolha. Minhas Empresas
+// abre por cima da empresa atual, sem recarregar. A troca fica no log da empresa em que se entrou (empresa.trocar). Versão anterior: 1.1.0.
 //
 // v1.1.0 (30/12/2026, sessão 20261230-0000-comunicacoes-empresas, demanda b990d486; FICHA_COMUNICACOES_MINHAS_EMPRESAS_RAIZ v1.1.0, de acordo
 // do Nicola 30/12 00:19) — tela Comunicações do robô, no menu das iniciais: de quais empresas e de quais alertas o robô avisa. Vale para o
@@ -16,7 +20,7 @@
 // Desde a 1.1.0 a única gravação é a escolha dos avisos do robô.
 // Carregado pelo index.html em mostrarSelecaoEmpresa; se falhar, a escolha da empresa segue como sempre foi.
 // ============================================================================
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ic = (n) => `<svg data-lucide="${esc(n)}"></svg>`;
@@ -33,12 +37,13 @@ const MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho'
 const PERFIL = { master: 'Master', admin: 'Administrador', operador: 'Operador', consulta: 'Consulta' };
 const CORES = ['--sprout', '--ramo-cor-imoveis', '--brass-deep', '--ramo-cor-familia', '--ramo-cor-investimentos', '--ramo-cor-pecuaria', '--ramo-cor-varejo', '--ramo-cor-outros', '--ramo-cor-agro', '--ramo-cor-comercial'];
 const ABAS = [['hoje', 'layout-dashboard', 'Hoje', 'tab-geral'], ['patrimonio', 'boxes', 'Patrimônio', 'tab-ativos'], ['ia', 'sparkles', 'Raiz IA', null], ['agenda', 'calendar-days', 'Agenda', 'tab-alertas'], ['financeiro', 'wallet', 'Financeiro', 'tab-resumo']];
-const VOLTA = 'raiz_me_volta';
+const VOLTA = 'raiz_me_volta', IR = 'raiz_ir', CHEGADA = 'raiz_ir_info';
 const MIN = 2, MAX = 10;
 
 let linhas = [], master = false, ramosCat = [];
 let est = null;            // { tela, aba, visao, ramo, filtro, ids, alvo, hub, termo, marcadas }
 let guarda = {}, usuarios = null;
+let dentro = false;      // aberto por cima de uma empresa já carregada: entrar em outra recarrega o app
 
 const nomeDe = (p) => p?.clientes?.nome_empresa || 'Empresa';
 const linhaDe = (id) => linhas.find(p => p.cliente_id === id);
@@ -79,6 +84,32 @@ function voltarDeUmaEmpresa() {
     try { v = JSON.parse(sessionStorage.getItem(VOLTA) || 'null'); sessionStorage.removeItem(VOLTA); } catch (_) { /* segue na lista */ }
     if (!v || new URLSearchParams(location.search).has('ir')) return;
     abrir(v);
+}
+
+// ---------------------------------------------------------------- trocar de empresa, já dentro de uma (menu das iniciais)
+export function trocarEmpresa(pessoaRows) {
+    linhas = pessoaRows.slice().sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), 'pt-BR'));
+    master = false; dentro = true;
+    estilo();
+    const atual = CLIENTE_ID_SUPABASE;
+    folha('Trocar', `Você está em ${nomeDe(linhaDe(atual))}`, `<div class="rz-card rz-list"><button type="button" class="rz-row rz-link" data-f="juntas"><div class="rz-ic">${ic('layers')}</div><div class="rz-tx"><b>Minhas Empresas</b><span>${plural(linhas.length, 'empresa somada', 'empresas somadas')} numa tela só</span></div>${ic('chevron-right')}</button></div>
+        ${listaEmpresas(linhas.map(p => p.cliente_id), atual)}`, (f) => {
+        fecharSheet();
+        if (f === 'juntas') { registrarLog('minhas_empresas.abrir', { origem: 'trocar' }); abrir(); }
+        else if (f !== atual) { try { sessionStorage.removeItem(VOLTA); } catch (_) { /* segue */ } recarregarEm(f, 'tab-geral', 'trocar'); }
+    });
+}
+// O app guarda muita coisa da empresa em memória: trocar recarrega, e o index entra direto na escolhida (raiz_ir), sem a lista.
+function recarregarEm(id, tab, origem, comIa) {
+    try { sessionStorage.setItem(IR, id); sessionStorage.setItem(CHEGADA, JSON.stringify({ origem, ia: !!comIa })); } catch (_) { /* sem armazenamento: cai na escolha da empresa */ }
+    location.replace(location.pathname + (tab === 'tab-geral' ? '' : '?ir=' + tab));
+}
+// Chamado pelo index ao entrar direto. O registro fica só na empresa de destino: a de origem não fica sabendo de qual outra se trata.
+export function chegou() {
+    let i = {};
+    try { i = JSON.parse(sessionStorage.getItem(CHEGADA) || '{}'); sessionStorage.removeItem(CHEGADA); } catch (_) { /* sem detalhe */ }
+    registrarLog('empresa.trocar', { origem: i.origem || 'trocar' });
+    if (i.ia) window.addEventListener('raiz:hoje-pronto', () => setTimeout(() => abrirSheetRaizIA(), 300), { once: true });
 }
 
 function abrir(v = {}) {
@@ -435,6 +466,7 @@ function entrar(id, aba, comIa) {
     const i = linhas.findIndex(p => p.cliente_id === id);
     if (i < 0) return;
     const tab = aba || ABAS.find(a => a[0] === est.aba)?.[3] || 'tab-geral';
+    if (dentro) { recarregarEm(id, tab, 'minhas_empresas', comIa); return; }
     try { sessionStorage.setItem(VOLTA, JSON.stringify({ aba: est.aba, visao: est.visao, ramo: est.ramo, ids: est.alvo ? null : est.ids, alvo: est.alvo })); } catch (_) { /* Trocar empresa volta para a lista */ }
     fechar();
     try { history.replaceState(null, '', location.pathname + (tab === 'tab-geral' ? '' : '?ir=' + tab)); } catch (_) { /* abre no Hoje */ }
@@ -449,11 +481,11 @@ function folha(tit, sub, corpo, aoClicar) {
     return s;
 }
 const naSoma = () => { const r = dado('resumo'); return r?.ok ? r.empresas.map(e => e.cliente_id) : est.ids || linhas.map(p => p.cliente_id); };
-const listaEmpresas = (ids) => `<div class="rz-card rz-list">${ids.map(linhaDe).filter(Boolean).map(p => `<button type="button" class="rz-row rz-link" data-f="${esc(p.cliente_id)}">${icEmpresa(nomeDe(p))}<div class="rz-tx"><b>${esc(nomeDe(p))}</b><span>${esc(PERFIL[p.perfil] || p.perfil || '')}</span></div>${seta()}</button>`).join('')}</div>`;
+const listaEmpresas = (ids, atual) => `<div class="rz-card rz-list">${ids.map(linhaDe).filter(Boolean).map(p => `<button type="button" class="rz-row rz-link" data-f="${esc(p.cliente_id)}"${p.cliente_id === atual ? ' aria-current="true"' : ''}>${icEmpresa(nomeDe(p))}<div class="rz-tx"><b>${esc(nomeDe(p))}</b><span>${esc(PERFIL[p.perfil] || p.perfil || '')}</span></div>${p.cliente_id === atual ? ic('check') : seta()}</button>`).join('')}</div>`;
 
 function folhaTrocar() {
     const fora = linhas.map(p => p.cliente_id).filter(id => !naSoma().includes(id));
-    folha('Trocar', 'Abrir uma empresa só', listaEmpresas([...naSoma(), ...fora]) + `<button type="button" class="rz-btn rz-btn-2 me-cheio" data-f="lista">Ver a lista de empresas</button>`, (f) => { fecharSheet(); if (f === 'lista') fechar(); else entrar(f); });
+    folha('Trocar', 'Abrir uma empresa só', listaEmpresas([...naSoma(), ...fora]) + `<button type="button" class="rz-btn rz-btn-2 me-cheio" data-f="lista">Ver a lista de empresas</button>`, (f) => { fecharSheet(); if (f === 'lista') { if (dentro) location.replace(location.pathname); else fechar(); } else entrar(f); });
 }
 function folhaIa() {
     folha('Raiz IA', 'Escolha a empresa', `<p class="rz-desc">Para perguntar, lançar ou cadastrar, a Raiz IA trabalha numa empresa por vez.</p>${listaEmpresas(naSoma())}`, (f) => { fecharSheet(); entrar(f, 'tab-geral', true); });

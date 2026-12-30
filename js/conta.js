@@ -2,7 +2,10 @@
 // conta.js — Raiz Patrimônio · Conta e preferências: menu da conta, seção Sobre,
 //            licença, preferências de comunicação e de alerta, atalhos de
 //            configuração (Cofre, configuração inicial, cadastro do contador)
-// Versão: 1.9.1 · 30/12/2026
+// Versão: 1.10.0 · 30/12/2026
+//
+// v1.10.0 (30/12/2026, sessão 20261230-1330-trocar-empresa, demanda b990d486; Nicola 30/12 13:26) — Trocar abre a lista das empresas da pessoa ali mesmo
+// (js/minhas-empresas.js); o master segue na tela de escolha. Versão anterior: 1.9.1.
 //
 // v1.9.1 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
 // — "Sobre o app" troca o "i" por ícone próprio. Versão anterior: 1.9.0.
@@ -17,17 +20,11 @@
 //   21:31: "os cadastros que não têm vínculo com ativos podem ficar naquele menu de configuração") — Cadastros e regras ganha
 //   "Comercial" (código comercial.itens): abre o Patrimônio na lente Comercial, no chip Itens (window.rzAbrirItensComercial,
 //   cofre-ativos.js 1.164.0). Sem o plano Comercial, a linha vem com cadeado e leva à oferta, como as outras do menu.
-// Versão anterior: 1.6.0 · 16/11/2026
-//
-// v1.6.0 (16/11/2026, sessão 20261116-2244-comunicacoes-proativas, demanda c87d0460; FICHA_ROBO_ENVIO_COMUNICACOES_RAIZ v1.2.0, D3
-//   do Nicola 16/11 22:44: "a pessoa só desliga dentro do app da sua empresa") — Minhas notificações ganha, no topo, a chave
-//   "Mensagens do robô no WhatsApp" (pessoas.comunicacoes_proativas da própria pessoa nesta empresa), gravada por
-//   fn_minhas_comunicacoes_proativas_definir. Desligada, o robô não manda nada por conta própria; continua respondendo.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.5.0 … v1.5.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.6.0 … v1.6.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.9.1';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.10.0';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.71.0 — LGPD: tela de preferências de comunicação, 1 toggle por
 // mensagem que permite opt-out (permite_opt_out=true) — substitui o
@@ -242,7 +239,11 @@ export function abrirMenuConta() {
     const alvo = h.querySelector('.rz-mc-av');
     if (av && alvo) av.childNodes.forEach(n => alvo.appendChild(n.cloneNode(true)));
     if (alvo && !alvo.childNodes.length) alvo.textContent = nome.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
-    h.querySelector('.rz-mc-trocar')?.addEventListener('click', () => { fecharSheet(); rzTrocarEmpresa(); });
+    h.querySelector('.rz-mc-trocar')?.addEventListener('click', () => {
+        fecharSheet();
+        if (pessoaRowsSelecaoEmpresa.some(p => p.perfil === 'master')) { rzTrocarEmpresa(); return; }
+        import('./minhas-empresas.js').then(m => m.trocarEmpresa(pessoaRowsSelecaoEmpresa)).catch(e => { console.warn('[conta] trocar:', e?.message); rzTrocarEmpresa(); });
+    });
     if (typeof rzIcones === 'function') rzIcones();
 }
 
