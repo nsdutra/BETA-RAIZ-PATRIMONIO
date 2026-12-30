@@ -1,10 +1,15 @@
 // ============================================================================
-// raiz-ajuda.js — Raiz Patrimônio · Ajuda dentro da Raiz IA: assuntos, busca, resposta com atalho e vídeo, chamado
-// Versão: 1.2.0 · 30/12/2026
+// raiz-ajuda.js — Raiz Patrimônio · dúvidas na barra da Raiz IA: resposta com atalho, vídeo e valores do plano, e contato com a equipe
+// Versão: 1.3.0 · 30/12/2026
+//
+// v1.3.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; de acordo do Nicola 30/12 03:02) — BARRA ÚNICA: a dúvida é
+// escrita na mesma barra das ações; saem a tela de assuntos e a segunda busca. "Falar com a equipe" vira porta própria. Frase que serve para
+// fazer e para aprender ("recibo do apto 81") oferece as duas saídas. Bloco vivo nos passos ({v: precos | limites | uso | ramos}): plano,
+// preço e limite vêm do cadastro na hora, nunca escritos no texto. Versão anterior: 1.2.0 · 30/12/2026
 //
 // v1.2.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; de acordo do Nicola 30/12 01:50) — atalhos das 20 respostas novas
 // (o que dá para controlar, uso geral e Família). A busca abre direto a resposta que é a própria pergunta ("o que posso controlar?"),
-// separa "controlar" de "contrato" e ignora "sistema" e "app". Versão anterior: 1.1.0 · 30/12/2026
+// separa "controlar" de "contrato" e ignora "sistema" e "app".
 //
 // v1.1.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; de acordo do Nicola 30/12 01:32) — a busca não abre mais uma
 // resposta que só casa com parte da pergunta ("como lanço um CDB" abria a de despesa). Sem resposta que cubra a frase toda, a Raiz IA
@@ -14,16 +19,14 @@
 // 29/12 23:00, e PROTOTIPO_FAQ_RAIZ_IA_RAIZ v1.6.0, 30/12 00:17) — criação. O texto vem do banco (fn_ajuda_listar): já filtrado por
 // ramo, plano e perfil. Os seis assuntos têm o nome dos menus do app; o ramo divide o assunto, nunca cria outro.
 // ============================================================================
-// Carregado só quando a pessoa abre a Ajuda, o Suporte ou manda uma frase para a Raiz IA. Os nomes soltos (abrirSheet, contratos…)
+// Carregado só quando a pessoa manda uma frase para a Raiz IA ou pede para falar com a equipe. Os nomes soltos (abrirSheet, contratos…)
 // vivem no script clássico do index, como no navegacao-log.js.
 // Marcação dos textos: [icone|nome] = ícone do app + nome; "sol" = Raiz IA; "iniciais" = as iniciais da pessoa.
-export const VERSAO = '1.2.0';
+export const VERSAO = '1.3.0';
 
-const ASSUNTOS = [['Patrimônio', 'boxes'], ['Contratos', 'file-signature'], ['Agenda', 'calendar-days'], ['Financeiro', 'wallet'],
-    ['Raiz IA', 'sol'], ['Minha empresa e conta', 'building']];
 const VIDEO_OK = /^https:\/\/app\.raizpatrimonio\.com\.br\/ajuda-[a-z0-9-]+\.mp4$/;
 
-let lista = null, listaDe = null, pilha = [], aberto = '', sub = '';
+let lista = null, listaDe = null, pilha = [], duvida = '';
 
 const esc = (t) => rzEsc(t);
 const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -52,7 +55,7 @@ function registrar(c, t, via) {
 }
 
 // ---------------------------------------------------------------- busca
-const PARE = new Set(('como que qual quais para pra pelo pela com uma um dos das meu minha onde faco faz fazer quero posso preciso raiz por sem nao acho achar estou esta tem ver ' +
+const PARE = new Set(('como que qual quais para pra pelo pela com uma um dos das meu minha onde faco faz fazer quero posso preciso raiz por sem nao acho achar estou esta tem ver sao consigo ' +
     'de da do no na nos nas os as em ao aos ou me se eu ja la so te vc oq pq sistema app aplicativo vejo').split(' '));
 // verbo sozinho não diz o assunto: "como lanço um CDB" não é "como lanço uma despesa"
 const VERBO = /^(lanc|cadas|regis|coloc|adici|inclu|inser|cria|crio|vejo|abro|abrir|mand|envi|impor|uso|usar|usa$|mud|troc|salv|edit|apag|exclu|acess|entr|funci|serve|ligo|ligar)/;
@@ -62,17 +65,18 @@ const corpoDe = (x) => norm(limpo([x.resposta, ...(x.passos || []).map(s => s.t 
 // palavra curta (IR, CDB, mês) só vale inteira; as outras, pelo começo
 const tem = (texto, w) => w.length > 3 ? texto.includes(w) : new RegExp(`(^|[^a-z0-9])${w}([^a-z0-9]|$)`).test(texto);
 const temAssunto = (t) => { const p = palavras(t); return !p.length || p.some(w => !VERBO.test(w)); };
+const frase = (t) => norm(t).replace(/[^a-z0-9]+/g, ' ').trim();
 // respostas que cobrem a frase INTEIRA, com o assunto no título ou nas formas de perguntar; a melhor primeiro
 function buscar(t) {
-    const p = palavras(t);
-    // só palavras comuns ("o que posso fazer no app"): vale a frase inteira
-    if (!p.length) { const f1 = (x) => norm(x).replace(/[^a-z0-9]+/g, ' ').trim(), k = f1(t); return k ? lista.filter(x => [x.pergunta, ...(x.formas || [])].some(f => f1(f) === k)) : []; }
-    const chave = p.filter(w => !VERBO.test(w));
-    return lista.map(x => {
-        const a = textoDe(x), b = corpoDe(x), titulo = norm(x.pergunta);
-        const cobre = p.every(w => tem(a, w) || tem(b, w)) && (chave.length ? chave : p).some(w => tem(a, w));
-        return [cobre ? p.reduce((s, w) => s + (tem(titulo, w) ? 3 : tem(a, w) ? 2 : 1), 0) : 0, x];
-    }).filter(y => y[0]).sort((a, b) => b[0] - a[0]).map(y => y[1]);
+    // a frase inteira é o título ou uma das formas: é essa (vale também para frase só de palavras comuns, "o que posso fazer")
+    const k = frase(t), e = k ? lista.filter(x => [x.pergunta, ...(x.formas || [])].some(f => frase(f) === k)) : [];
+    if (e.length || !palavras(t).length) return e;
+    return lista.map(x => [pontos(t, x), x]).filter(y => y[0]).sort((a, b) => b[0] - a[0]).map(y => y[1]);
+}
+function pontos(t, x) {
+    const p = palavras(t), chave = p.filter(w => !VERBO.test(w)), a = textoDe(x), b = corpoDe(x), titulo = norm(x.pergunta);
+    const cobre = p.every(w => tem(a, w) || tem(b, w)) && (chave.length ? chave : p).some(w => tem(a, w));
+    return cobre ? p.reduce((s, w) => s + (tem(titulo, w) ? 3 : tem(a, w) ? 2 : 1), 0) : 0;
 }
 // a pergunta escrita é a própria resposta (título ou uma das formas), em qualquer ordem: abre essa, mesmo que outras também casem
 function igual(t, l) {
@@ -82,91 +86,45 @@ function igual(t, l) {
 }
 // Só responde sozinha a pergunta de uso ("como mando o recibo?") em que TODAS as palavras casam com um assunto. Nome de pessoa, de bem
 // ou qualquer palavra de fora ("como está o aluguel da Maria?") segue o caminho de sempre da Raiz IA.
-const PERGUNTA = /^(como|onde|o que o (raiz|app|sistema) faz|o que (e|sao|significa|(posso|da para) (controlar|cadastrar|acompanhar|fazer))|quais (os )?tipos|para que|pra que|por onde|quanto custa|esqueci|nao consigo entrar)\b(?! (esta|estao|anda|andam|foi|foram|vai|vao|ficou)\b)/;
+const PERGUNTA = /^(como|onde|o que o (raiz|app|sistema) faz|o que (e|sao|significa|(posso|da para) (controlar|cadastrar|acompanhar|fazer))|quais (sao )?(os )?(tipos|planos|limites|ramos|precos|relatorios)|qual (e )?(o )?(preco|limite)|(posso|da para|consigo|tem como) [a-z]+r|quant[oa]s [a-z ]+ posso|para que|pra que|por onde|quanto custa|esqueci|nao consigo entrar)\b(?! (esta|estao|anda|andam|foi|foram|vai|vao|ficou)\b)/;
 function certeira(t) {
-    if (!PERGUNTA.test(norm(t).trim()) || !temAssunto(t)) return null;
-    const l = igual(t, buscar(t)); return l.length ? l : null;
-}
-// a Raiz IA escolhe entre as respostas prontas (só códigos voltam); fora do ar ou no limite do plano, fica sem sugestão
-async function escolhaDaIA(t) {
-    if (!podeUsar('ia.usar').ok) return [];
-    try {
-        const { data, error } = await dbAuth.functions.invoke('raiz-ia-registrar', { body: { cliente_id: CLIENTE_ID_SUPABASE, texto: t, modo: 'ajuda' } });
-        if (error) throw error;
-        if (data?.aviso_limite) rzAvisar(data.aviso_limite, 'aviso');
-        return (data?.codigos || []).map(achar1).filter(Boolean);
-    } catch (e) { console.warn('[ajuda] escolha:', e?.message || e); return []; }
-}
-const achados = new Map(); // pergunta → respostas; 'lendo' enquanto a Raiz IA procura
-async function procurar(t) {
-    t = t.slice(0, 500);
+    if (!PERGUNTA.test(norm(t).trim())) return null;
     const l = igual(t, buscar(t));
-    if (l.length === 1 && temAssunto(t)) return ir(l[0].codigo, 'busca');
-    achados.set(t, l.length ? l : 'lendo'); pilha.push('?' + t); pintar();
-    if (l.length) return;
-    const da = await escolhaDaIA(t); achados.set(t, da);
-    if (pilha[pilha.length - 1] !== '?' + t || !document.querySelector('.rz-veil.rz-on .rz-ajuda')) return; // já saiu daqui
-    if (da.length === 1) { pilha.pop(); return ir(da[0].codigo, 'ia'); }
-    pintar();
+    if (l.length !== 1 && !temAssunto(t)) return null;
+    if (l.length > 1 && pontos(t, l[0]) > pontos(t, l[1])) return [l[0]]; // uma é claramente a melhor
+    return l.length && l.length <= 3 ? l : null; // muitas: a Raiz IA escolhe
 }
+const achados = new Map(); // pergunta → respostas que servem
 
 // ---------------------------------------------------------------- telas
 function cabecalho(titulo, linha) {
-    const h = rzSheetCabecalho(titulo, linha);
-    return pilha.length > 1 ? h.replace('<div class="rz-sh-h">', `<div class="rz-sh-h"><button type="button" class="rz-x" data-aj="voltar" aria-label="Voltar">${ic('chevron-left')}</button>`) : h;
+    return rzSheetCabecalho(titulo, linha).replace('<div class="rz-sh-h">', `<div class="rz-sh-h"><button type="button" class="rz-x" data-aj="voltar" aria-label="Voltar">${ic('chevron-left')}</button>`);
 }
-const campo = () => '<form class="rz-ia-campo rz-aj-busca" data-aj-form><input type="search" id="rz-aj-q" class="rz-raw" enterkeyhint="search" placeholder="Buscar na ajuda" aria-label="Buscar na ajuda" autocomplete="off">' +
-    (window.RaizDevice?.voz?.disponivel?.() ? `<button type="button" class="rz-ia-mic" data-aj="falar" aria-label="Falar">${ic('mic')}</button>` : '') +
-    `<button class="rz-ia-enviar" aria-label="Buscar">${ic('arrow-up')}</button></form>`;
 const linha = (x) => `<button type="button" class="rz-aj-l" data-aj-ir="${esc(x.codigo)}"><span>${esc(x.pergunta)}</span>${ic('chevron-right')}</button>`;
 
-function blocoAssunto([nome, icone]) {
-    const l = lista.filter(x => x.assunto === nome); if (!l.length) return '';
-    const on = aberto === nome;
-    let dentro = '';
-    if (on) {
-        const ramos = [...new Set(l.map(x => x.ramo).filter(Boolean))];
-        const ordem = (c) => (typeof RZ_RAMOS !== 'undefined' ? RZ_RAMOS.findIndex(r => r.codigo === c) : 0);
-        ramos.sort((a, b) => ordem(a) - ordem(b));
-        const umRamo = Array.isArray(RZ_RAMOS_LICENCIADOS) && RZ_RAMOS_LICENCIADOS.length === 1;
-        dentro = l.filter(x => !x.ramo).map(linha).join('') + ramos.map(r => {
-            const q = l.filter(x => x.ramo === r).map(linha).join('');
-            if (umRamo) return q;
-            const rot = `${ic(rzRamoInfo(r)?.icone || 'layers')}<span>${esc(rzNomeRamo(r))}</span>`;
-            if (ramos.length === 1) return `<p class="rz-aj-rm">${rot}</p>${q}`;
-            const so = sub === r;
-            return `<button type="button" class="rz-aj-l rz-aj-rm" data-aj-sub="${esc(r)}" aria-expanded="${so}">${rot}${ic('chevron-down')}</button>${so ? `<div class="rz-aj-den2">${q}</div>` : ''}`;
-        }).join('');
-    }
-    return `<button type="button" class="rz-aj-a" data-aj-as="${esc(nome)}" aria-expanded="${on}"><i class="${icone === 'sol' ? 'rz-aj-sol' : 'rz-aj-ic'}">${ic(icone === 'sol' ? 'sparkles' : icone)}</i><b>${esc(nome)}</b>${ic('chevron-down')}</button>` +
-        (on ? `<div class="rz-aj-den">${dentro}</div>` : '');
-}
-
-const CONTATO = () => `<h4 class="rz-aj-h">Fale com a gente</h4><div class="rz-aj-lista">
+const CONTATO = () => `<div class="rz-aj-lista">
     <a class="rz-aj-a" href="https://wa.me/5511947461828" target="_blank" rel="noopener"><i class="rz-aj-ic">${ic('message-circle')}</i><b>WhatsApp<small>Equipe da Raiz</small></b>${ic('chevron-right')}</a>
     <a class="rz-aj-a" href="mailto:contato@raizpatrimonio.com.br" target="_blank" rel="noopener"><i class="rz-aj-ic">${ic('mail')}</i><b>E-mail<small>contato@raizpatrimonio.com.br</small></b>${ic('chevron-right')}</a>
     <button type="button" class="rz-aj-a" data-aj-ir="chamado"><i class="rz-aj-ic">${ic('life-buoy')}</i><b>Contar um problema ou sugestão</b>${ic('chevron-right')}</button></div>
     <p class="rz-aj-pe">Raiz Patrimônio · ${esc(APP_VERSAO)}</p>`;
 
-function telaInicio() {
-    return [cabecalho('Ajuda e como usar', 'Escolha um assunto ou busque'), campo() + `<div class="rz-aj-lista">${ASSUNTOS.map(blocoAssunto).join('')}</div>` + CONTATO()];
-}
+const telaContato = () => [cabecalho('Falar com a equipe', 'A equipe da Raiz responde'), CONTATO()];
 function telaBusca(t) {
     const l = achados.get(t) || [];
-    if (l === 'lendo') return [cabecalho('Procurando', `“${t.slice(0, 80)}”`), '<p class="rz-aj-p rz-aj-lendo"><span class="rz-roda" aria-hidden="true"></span> A Raiz IA está procurando a resposta…</p>'];
-    return [cabecalho(l.length ? 'Encontrei na Ajuda' : 'Não achei na Ajuda', `“${t.slice(0, 80)}”`), l.length ? `<div class="rz-aj-lista rz-aj-solta">${l.slice(0, 5).map(linha).join('')}</div>`
-        : `<p class="rz-aj-p">Ainda não tenho essa resposta. Posso registrar a sua dúvida para a equipe da Raiz.</p><button type="button" class="rz-btn rz-btn-1 rz-wide" data-aj-ir="chamado">Mandar para a equipe</button>`];
+    return [cabecalho('Qual destas ajuda?', `“${t.slice(0, 80)}”`), `<div class="rz-aj-lista rz-aj-solta">${l.slice(0, 3).map(linha).join('')}</div>`];
 }
 function passosHtml(x) {
     let h = '', n = 0, tipo = '';
+    const um = (x.passos || []).filter(p => p.t).length === 1; // passo único não leva número
     const fecha = () => { if (tipo) h += `</${tipo}>`; tipo = ''; };
     const atalho = (p) => p.a ? ` <button type="button" class="rz-aj-at" data-aj-at="${esc(p.a.k)}">${esc(p.a.r)}${ic('chevron-right')}</button>` : '';
     for (const p of x.passos || []) {
         if (p.d) continue;
+        if (p.v) { fecha(); h += `<div class="rz-card rz-list" style="margin-bottom:12px" data-aj-vivo="${esc(p.v)}">${rzSkeletonSeguro('linhas', 3)}</div>`; continue; }
         if (p.h) { fecha(); h += `<h4 class="rz-aj-h">${esc(p.h)}${atalho(p)}</h4>`; n = 0; continue; }
-        const alvo = p.o ? 'ul' : 'ol';
+        const solto = p.o || um, alvo = solto ? 'ul' : 'ol';
         if (tipo !== alvo) { fecha(); h += `<${alvo} class="rz-aj-ps">`; tipo = alvo; }
-        h += `<li><i>${p.o ? '' : ++n}</i><div>${rico(p.o || p.t)}${atalho(p)}</div></li>`;
+        h += `<li><i>${solto ? '' : ++n}</i><div>${rico(p.o || p.t)}${atalho(p)}</div></li>`;
     }
     fecha();
     return h;
@@ -179,7 +137,7 @@ function telaResposta(x) {
         (veja.length ? `<div class="rz-aj-vj"><span>Veja também</span>${veja.map(v => `<button type="button" data-aj-ir="${esc(v.codigo)}">${esc(v.pergunta)}</button>`).join('')}</div>` : '') +
         '<p class="rz-aj-aj">Isso ajudou? <button type="button" data-aj="sim">Sim</button><button type="button" data-aj="nao">Não</button></p>'];
 }
-const contexto = () => { const v = pilha.slice(0, -1).reverse().find(p => p.startsWith('faq.') || p.startsWith('?')); return v ? { x: achar1(v), t: v[0] === '?' ? v.slice(1) : '' } : {}; };
+const contexto = () => { const v = pilha.slice(0, -1).reverse().find(p => p.startsWith('faq.') || p.startsWith('?')); return v ? { x: achar1(v), t: v[0] === '?' ? v.slice(1) : '' } : { t: duvida }; };
 function telaChamado() {
     const { x, t } = contexto();
     const assunto = x ? x.pergunta : t || 'Problema ou sugestão';
@@ -193,11 +151,11 @@ function pintar(manter) {
     const v = pilha[pilha.length - 1];
     const antes = manter ? document.querySelector('.rz-ajuda .rz-sh-b')?.scrollTop : 0;
     const x = v.startsWith('faq.') ? achar1(v) : null;
-    const [cab, corpo] = v === 'chamado' ? telaChamado() : v[0] === '?' ? telaBusca(v.slice(1)) : x ? telaResposta(x) : telaInicio();
+    const [cab, corpo] = v === 'chamado' ? telaChamado() : v[0] === '?' ? telaBusca(v.slice(1)) : x ? telaResposta(x) : telaContato();
     const sheet = abrirSheet(cab + `<div class="rz-sh-b">${corpo}</div>`, { classe: 'rz-cheio rz-ajuda' });
     if (antes) sheet.querySelector('.rz-sh-b').scrollTop = antes;
     sheet.onclick = tocar;
-    sheet.querySelector('[data-aj-form]')?.addEventListener('submit', (ev) => { ev.preventDefault(); const t = sheet.querySelector('#rz-aj-q').value.trim(); if (t.length > 1) procurar(t); });
+    sheet.querySelectorAll('[data-aj-vivo]').forEach(encherVivo);
 }
 function ir(v, via = 'lista') {
     if (v.startsWith('faq.') && !achar1(v)) return;
@@ -208,19 +166,15 @@ function ir(v, via = 'lista') {
 async function tocar(ev) {
     const b = ev.target.closest('button'); if (!b || !b.closest('.rz-ajuda')) return;
     const d = b.dataset, atual = pilha[pilha.length - 1];
-    if (d.ajAs) { aberto = aberto === d.ajAs ? '' : d.ajAs; sub = ''; pintar(true); return focar(`[data-aj-as="${d.ajAs}"]`); }
-    if (d.ajSub) { sub = sub === d.ajSub ? '' : d.ajSub; pintar(true); return focar(`[data-aj-sub="${d.ajSub}"]`); }
     if (d.ajIr) return ir(d.ajIr, atual.startsWith('faq.') ? 'veja' : 'lista');
     if (d.ajAt) { registrar('ajuda.atalho', atual, 'atalho'); return executar(d.ajAt); }
-    if (d.aj === 'voltar') { pilha.pop(); return pintar(); }
+    if (d.aj === 'voltar') { pilha.pop(); return pilha.length ? pintar() : abrirSheetRaizIA(); }
     if (d.aj === 'sim') { registrar('ajuda.atalho', atual, 'ajudou'); b.closest('.rz-aj-aj').textContent = 'Obrigado!'; return; }
     if (d.aj === 'nao') { registrar('ajuda.atalho', atual, 'nao_ajudou'); return ir('chamado'); }
     if (d.aj === 'video') return tocarVideo(b, achar1(atual));
     if (d.aj === 'video-x') { const c = b.closest('.rz-aj-tv'); document.querySelector('.rz-aj-vd').hidden = false; c.remove(); return; }
-    if (d.aj === 'falar') return falar(b);
     if (d.aj === 'enviar') return enviar(b);
 }
-const focar = (s) => document.querySelector('.rz-ajuda ' + s)?.focus({ preventScroll: true });
 
 // o vídeo só é baixado aqui, depois do toque
 function tocarVideo(b, x) {
@@ -230,17 +184,6 @@ function tocarVideo(b, x) {
     b.hidden = true; b.closest('p').after(c); rzIcones();
     const v = c.querySelector('video'); v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
     registrar('ajuda.atalho', x.codigo, 'video');
-}
-let escuta = null;
-function falar(b) {
-    if (escuta) { escuta.parar(); return; }
-    const q = document.querySelector('#rz-aj-q'); b.classList.add('rz-ouvindo'); q.placeholder = 'Ouvindo…';
-    escuta = window.RaizDevice.voz.ouvir({
-        aoTexto: (t) => { q.value = t; },
-        aoFim: (t, erro) => { escuta = null; b.classList.remove('rz-ouvindo'); q.placeholder = 'Buscar na ajuda';
-            if (t && t.trim().length > 1 && q.isConnected) procurar(t.trim()); else if (erro && erro !== 'no-speech' && erro !== 'aborted') rzAvisar('Não consegui ouvir. Tente de novo ou escreva.', 'aviso'); },
-    });
-    if (!escuta.ok) { escuta = null; b.classList.remove('rz-ouvindo'); q.placeholder = 'Buscar na ajuda'; rzAvisar('Este aparelho não reconhece voz aqui. Escreva a pergunta.', 'aviso'); }
 }
 async function enviar(b) {
     const texto = document.querySelector('#rz-aj-tx').value.trim();
@@ -253,6 +196,55 @@ async function enviar(b) {
             `${x ? x.pergunta + ' ' : t ? t + ': ' : ''}${texto}\n\n${x ? `Resposta lida: ${x.codigo} (versão ${x.versao}). ` : ''}Tela: ${tela}. App: ${APP_VERSAO}.`);
         fecharSheet(); rzAvisar('Enviado. A equipe da Raiz vai ler.', 'sucesso');
     } catch (e) { b.disabled = false; console.warn('[ajuda] chamado:', e?.message || e); rzAvisar('Não deu para enviar agora. O texto continua aqui.', 'erro'); }
+}
+
+// ---------------------------------------------------------------- bloco vivo: plano, preço, limite e uso lidos na hora
+const ESCADA = ['essencial', 'essencial_ampliado', 'patrimonio', 'patrimonio_ampliado', 'plus', 'plus_ampliado', 'Premium', 'premium_ampliado'];
+const COTAS = [['cofre.ativos.criar', 'ativos'], ['contratos.criar', 'contratos'], ['cofre.controles.criar', 'itens de controle'], ['pessoas.criar', 'pessoas'],
+    ['ia.usar', 'usos da Raiz IA por mês'], ['storage.usar', 'no Cofre']];
+const reais = (n) => Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: Number(n) % 1 ? 2 : 0 });
+const cota = (c, n) => c === 'storage.usar' ? `${(Number(n) / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB` : Number(n).toLocaleString('pt-BR');
+const linhaV = (a, b, c = '') => `<div class="rz-row"><div class="rz-tx"><b>${esc(a)}</b>${b ? `<span style="white-space:normal">${esc(b)}</span>` : ''}</div>${c ? `<div class="rz-rt"><b>${esc(c)}</b></div>` : ''}</div>`;
+const ler = async (p) => { const { data, error } = await p; if (error) throw error; return data; };
+const SEM_PRECO = '<p class="rz-aj-d">Quem administra a empresa vê os preços em Licença e plano.</p>';
+const VIVO = {
+    async precos() {
+        if (!podeUsar('licenca.contratar').ok) return SEM_PRECO;
+        const o = await ler(dbAuth.rpc('fn_ofertas_renovacao', { p_cliente_id: CLIENTE_ID_SUPABASE })) || [];
+        const cods = ESCADA.filter(c => o.some(x => x.plano_codigo === c));
+        if (!cods.length) throw new Error('sem ofertas');
+        return cods.map(c => {
+            const de = (p) => o.find(x => x.plano_codigo === c && x.periodo === p), m = de('mensal'), t = de('trimestral'), a = de('anual');
+            const [v, un, resto] = m ? [m.preco, '/mês', [t && `trimestre ${reais(t.preco)}`, a && `ano ${reais(a.preco)}`]] : t ? [t.preco, '/trimestre', [a && `ano ${reais(a.preco)}`]] : [a.preco, '/ano', []];
+            const atual = o.find(x => x.plano_codigo === c);
+            return linhaV(atual.plano_nome + (atual.eh_renovacao ? ' · seu plano' : ''), resto.filter(Boolean).join(' · '), reais(v) + un);
+        }).join('') + '<p class="rz-aj-d">Ramo a mais soma à parte.</p>';
+    },
+    async limites() {
+        const [pf, pl] = await Promise.all([ler(dbAuth.from('plano_funcionalidade').select('plano_codigo, funcionalidade_codigo, limite').in('plano_codigo', ESCADA).in('funcionalidade_codigo', COTAS.map(c => c[0]))),
+            ler(dbAuth.from('planos').select('codigo, descricao').in('codigo', ESCADA).eq('ativo', true))]);
+        const h = ESCADA.filter(c => pl.some(p => p.codigo === c)).map(c => linhaV(pl.find(p => p.codigo === c).descricao, COTAS.map(([f, n]) => {
+            const x = pf.find(y => y.plano_codigo === c && y.funcionalidade_codigo === f); return x && x.limite != null ? `${cota(f, x.limite)} ${n}` : ''; }).filter(Boolean).join(' · '))).join('');
+        if (!h) throw new Error('sem limites');
+        return h;
+    },
+    async uso() {
+        const r = await Promise.all(COTAS.map(([f]) => ler(dbAuth.rpc('fn_verificar_limite', { p_cliente_id: CLIENTE_ID_SUPABASE, p_modulo: 'imoveis', p_funcionalidade: f }))));
+        const h = COTAS.map(([f, n], i) => { const u = Array.isArray(r[i]) ? r[i][0] : r[i]; if (!u || u.limite == null) return '';
+            const nome = f === 'storage.usar' ? 'Espaço no Cofre' : n.charAt(0).toUpperCase() + n.slice(1); return linhaV(nome, '', `${cota(f, u.usado || 0)} de ${cota(f, u.limite)}`); }).join('');
+        return h || '<p class="rz-aj-d">O seu plano não tem limite configurado.</p>';
+    },
+    async ramos() {
+        if (!podeUsar('licenca.contratar').ok) return SEM_PRECO;
+        const r = await ler(dbAuth.rpc('fn_ramos_ofertas', { p_cliente_id: CLIENTE_ID_SUPABASE }));
+        if (!r?.ok || !r.ramos?.length) throw new Error(r?.mensagem || 'sem ramos');
+        return r.ramos.map(x => linhaV(x.nome, x.descricao, x.contratado ? 'Você já tem' : x.em_breve || x.preco == null ? 'Em breve' : reais(x.preco) + '/mês')).join('');
+    },
+};
+async function encherVivo(el) {
+    const k = el.dataset.ajVivo;
+    try { if (!VIVO[k]) throw new Error('bloco desconhecido'); el.innerHTML = await VIVO[k](); }
+    catch (e) { console.warn('[ajuda] vivo', k, e?.message || e); el.innerHTML = '<p class="rz-aj-d">Não consegui ler os valores agora. Eles estão em Licença e plano, no menu das suas iniciais.</p>'; }
 }
 
 // ---------------------------------------------------------------- atalhos: abrem a tela que já existe; nada é gravado aqui
@@ -286,6 +278,18 @@ const ATALHOS = {
     buscar: () => window.rzHdrBusca?.(),
     saidas: () => switchTab('tab-saidas'),
     whatsapp: () => abrirBotWhatsapp(),
+    outro_resumo: doRamo('Qual bem?', 'outros', 'resumo'),
+    pecuaria_resumo: doRamo('Qual lote?', 'pecuaria', 'resumo'),
+    empresa: () => switchTab('tab-minha-empresa'),
+    partes: () => switchTab('tab-partes'),
+    minutas: () => switchTab('tab-minutas'),
+    vitrine: () => switchTab('tab-vitrine'),
+    fiscal: () => switchTab('tab-fiscal'),
+    conciliacao: () => switchTab('tab-conciliacao'),
+    regras: () => switchTab('tab-regras-conciliacao'),
+    pessoas_fin: () => switchTab('tab-socios'),
+    comercial: () => { if (rzRamoAtual() !== 'comercial') escolherGeralRamo('comercial'); switchTab('tab-ativos'); setTimeout(() => window.rzAbrirItensComercial?.(), 60); },
+    equipe: () => setTimeout(contato, 60),
     contrato: () => escolher('Qual contrato?', (contratos || []).filter(c => c.imovelId && c.status === 'Ativo').map(c => ({ id: c.id, icone: 'file-text', ...rzIaRotuloContrato(c) }))
         .sort((a, b) => a.titulo.localeCompare(b.titulo)), (id) => window.abrirFichaContrato?.(id)),
     recebimentos: () => irParaAbaRodape('tab-mensal'),
@@ -319,23 +323,16 @@ function escolher(titulo, itens, fazer) {
 }
 
 // ---------------------------------------------------------------- portas usadas pelo index
-/** Abre a Ajuda (linha "Ajuda e como usar" da Raiz IA). */
-export async function abrir() {
-    pilha = ['inicio']; aberto = ''; sub = '';
-    if (!lista || listaDe !== CLIENTE_ID_SUPABASE) abrirSheet(rzSheetCabecalho('Ajuda e como usar', 'Escolha um assunto ou busque') + `<div class="rz-sh-b">${rzSkeletonSeguro('linhas', 5)}</div>`, { classe: 'rz-cheio rz-ajuda' });
-    try { await carregar(); } catch (e) { console.warn('[ajuda]', e?.message || e); lista = []; listaDe = null; }
-    if (listaDe) { pintar(); registrar('ajuda.abrir', 'faq.inicio', 'ajuda'); return; }
-    // sem o texto, os contatos continuam valendo
-    abrirSheet(rzSheetCabecalho('Ajuda e como usar', 'Não consegui carregar as respostas agora') + `<div class="rz-sh-b">${CONTATO()}</div>`, { classe: 'rz-cheio rz-ajuda' }).onclick = tocar;
-}
+/** "Falar com a equipe": WhatsApp, e-mail e contar um problema. */
+export function contato() { duvida = ''; pilha = ['contato']; pintar(); return true; }
 
 /** Frase escrita ou falada na Raiz IA: se for pergunta de uso com resposta na Ajuda, abre aqui e devolve true (não gasta IA). */
 export async function responder(texto) {
     if (!PERGUNTA.test(norm(texto).trim())) return false;
     try { await carregar(); } catch (e) { console.warn('[ajuda]', e?.message || e); lista = null; return false; }
     const l = certeira(texto); if (!l) return false;
-    pilha = ['inicio']; aberto = ''; sub = '';
-    ir(l[0].codigo, 'pergunta');
+    pilha = [];
+    if (l.length === 1) ir(l[0].codigo, 'pergunta'); else { achados.set(texto, l); pilha.push('?' + texto); pintar(); }
     return true;
 }
 
@@ -344,9 +341,33 @@ export async function mostrar(r, texto) {
     try { await carregar(); } catch (e) { console.warn('[ajuda]', e?.message || e); lista = null; return false; }
     const l = (r.ajuda || []).map(achar1).filter(Boolean); if (!l.length) return false;
     if (r.aviso_limite) rzAvisar(r.aviso_limite, 'aviso');
-    pilha = ['inicio']; aberto = ''; sub = '';
+    pilha = [];
     if (l.length === 1) { ir(l[0].codigo, 'ia'); return true; }
     achados.set(texto, l); pilha.push('?' + texto); pintar();
+    return true;
+}
+
+// ação reconhecida → a resposta que ensina a fazer
+const COMO = { recibo: 'faq.a_12', cobrar: 'faq.a_11', dar_baixa: 'faq.a_10', extrato: 'faq.a_15', fatura_cartao: 'faq.a_16', relatorio: 'faq.a_39', cofre_upload: 'faq.a_38', comprovante: 'faq.a_10' };
+const SO_ASSUNTO = /^((o|a|os|as|um|uma) )?(recibo|cobranca|baixa|extrato|fatura|relatorio|documento|comprovante|boleto)s?\b/;
+// dúvida sem resposta pronta: não inventa; busca nos dados ou manda para a equipe
+function semResposta(texto) {
+    abrirSheetAcoes({ titulo: 'Ainda não tenho essa resposta', sub: `“${texto.slice(0, 60)}”`, acoes: [
+        { icone: 'life-buoy', titulo: 'Perguntar à equipe', sub: 'Vai com a sua pergunta', aoTocar: () => setTimeout(() => { duvida = texto; pilha = ['chamado']; pintar(); }, 60) },
+        { icone: 'search', titulo: 'Buscar nos meus dados', sub: 'Bens, contratos e pessoas', aoTocar: () => rzIaBuscar(texto) },
+        { icone: 'sparkles', titulo: 'O que posso perguntar', aoTocar: () => setTimeout(() => { pilha = []; ir('faq.a_26', 'pergunta'); }, 60) },
+    ] });
+}
+/** "recibo do apto 81" não diz se é para fazer ou para aprender: oferece as duas saídas. true = perguntou aqui. */
+export async function escolha(ac, texto) {
+    if ((!ac || ac.intencao === 'pergunta') && PERGUNTA.test(norm(texto).trim())) { semResposta(texto); return true; }
+    if (!COMO[ac?.intencao] || !SO_ASSUNTO.test(norm(texto).trim())) return false;
+    try { await carregar(); } catch (_) { return false; }
+    const x = achar1(COMO[ac.intencao]); if (!x) return false;
+    abrirSheetAcoes({ titulo: 'O que você quer?', sub: `“${texto.slice(0, 60)}”`, acoes: [
+        { icone: 'zap', titulo: 'Fazer agora', sub: 'Abre preenchido para conferir', aoTocar: () => { rzIaVoltarAoFechar(); rzIaExecutar(ac, texto); } },
+        { icone: 'circle-help', titulo: 'Ver como se faz', sub: x.pergunta, aoTocar: () => setTimeout(() => { pilha = []; ir(x.codigo, 'pergunta'); }, 60) },
+    ] });
     return true;
 }
 
@@ -357,7 +378,7 @@ export function semIA(texto, motivo) {
         { icone: 'wrench', titulo: 'Ocorrência', sub: 'Aconteceu com um bem', aoTocar: () => rzNovaOcorrencia({ descricao: texto }) },
         { icone: 'wallet', titulo: 'Lançamento', sub: 'Pagamento ou recebimento', aoTocar: () => rzEscolherLancamento({ descricao: texto }) },
         { icone: 'search', titulo: 'Buscar no Raiz', sub: 'Bens, contratos e pessoas', aoTocar: () => rzIaBuscar(texto) },
-        { icone: 'circle-help', titulo: 'Ajuda e como usar', aoTocar: () => abrir() },
+        { icone: 'life-buoy', titulo: 'Falar com a equipe', sub: 'WhatsApp, e-mail ou chamado', aoTocar: () => setTimeout(contato, 60) },
         ...(b.ok ? [] : [{ icone: 'badge-check', titulo: 'Por que está bloqueada', aoTocar: () => rzMostrarBloqueio('ia.usar') }]),
     ] });
     return true;
