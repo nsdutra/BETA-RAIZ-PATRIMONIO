@@ -6,16 +6,16 @@
    (base derivada do RUMO v7.4.2 — histórico de versões anteriores
    preservado abaixo para referência técnica)
 
-   VERSÃO: Beta v1.499.108
-   LINHAS: 15144
-   DATA: 30/12/2026 (sessão 20261228-1233)
+   VERSÃO: Beta v1.499.109
+   LINHAS: 15130
+   DATA: 30/12/2026 (sessão 20261230-0145)
+   NOVIDADES (Beta v1.499.109) Visão geral não trava mais no cache do aparelho; Sair esvazia o cache com outras abas abertas.
    NOVIDADES (Beta v1.499.108) Ajuda com IA.
    NOVIDADES (Beta v1.499.107) Mês.
    NOVIDADES (Beta v1.499.106) Gado.
    NOVIDADES (Beta v1.499.105) Ajuda na Raiz IA.
-   NOVIDADES (Beta v1.499.104) Avisos.
    ------------------------------------------------------------------
-   Versões anteriores (v1.499.103 … v1.499.103): CHANGELOG_APP.md, na raiz do
+   Versões anteriores (v1.499.104 … v1.499.104): CHANGELOG_APP.md, na raiz do
    repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
    das 5 versões mais recentes deste cabeçalho.
 
@@ -2720,7 +2720,7 @@
     <script>
 
         // Fonte ÚNICA da versão exibida no app (splash + Sobre); window.onload aplica nos dois.
-        const APP_VERSAO = "Beta v1.499.108"; // = cabeçalho
+        const APP_VERSAO = "Beta v1.499.109"; // = cabeçalho
 
         // ====================================================================
         // v1.105.0 — HELPERS DE SUPERFÍCIE DA GRAMÁTICA ÚNICA
@@ -3347,18 +3347,23 @@
             if (!rzIdbPromessa) rzIdbPromessa = new Promise((res, rej) => {
                 const r = indexedDB.open(RZ_IDB_NOME, 1);
                 r.onupgradeneeded = () => r.result.createObjectStore(RZ_IDB_LOJA);
-                r.onsuccess = () => res(r.result);
-                r.onerror = () => rej(r.error);
+                r.onsuccess = () => { // conexão aberta prende as outras abas: solta quando uma delas pede
+                    r.result.onversionchange = () => { r.result.close(); rzIdbPromessa = null; };
+                    res(r.result);
+                };
+                r.onerror = () => { rzIdbPromessa = null; rej(r.error); };
             });
             return rzIdbPromessa;
         }
-        function rzIdbGet(k) {
-            return rzIdb().then(db => new Promise(res => {
+        // Com prazo: a abertura do banco pode ficar presa por outra aba, sem erro; sem o prazo a tela nunca vai à rede (dem 912b1e96)
+        function rzIdbGet(k, ms = 800) {
+            return Promise.race([new Promise(r => setTimeout(r, ms, null)), rzIdb().then(db => new Promise(res => {
                 const q = db.transaction(RZ_IDB_LOJA, 'readonly').objectStore(RZ_IDB_LOJA).get(k);
                 q.onsuccess = () => res(q.result || null); q.onerror = () => res(null);
-            })).catch(() => null);
+            })).catch(() => null)]);
         }
         function rzIdbPut(k, v) {
+            if (!k.startsWith(rzDonoCache() + '|')) return Promise.resolve(false); // resposta que chegou depois do Sair
             return rzIdb().then(db => new Promise(res => {
                 const tx = db.transaction(RZ_IDB_LOJA, 'readwrite');
                 tx.objectStore(RZ_IDB_LOJA).put(v, k);
@@ -3374,10 +3379,13 @@
                 cur.onsuccess = () => { const c = cur.result; if (!c) return; if (!c.value || Date.now() - c.value.t > RZ_IDB_VALIDADE) c.delete(); c.continue(); };
             }).catch(() => {});
         }
+        // Esvazia em vez de deleteDatabase, que espera todas as abas fecharem e prende a próxima abertura
         function rzIdbApagarTudo() {
-            const apagar = () => { try { indexedDB.deleteDatabase(RZ_IDB_NOME); } catch (_) { /* sem IndexedDB */ } };
-            const pr = rzIdbPromessa; rzIdbPromessa = null;
-            if (pr) pr.then(db => { db.close(); apagar(); }).catch(apagar); else apagar();
+            return rzIdb().then(db => new Promise(res => {
+                const tx = db.transaction(RZ_IDB_LOJA, 'readwrite');
+                tx.objectStore(RZ_IDB_LOJA).clear();
+                tx.oncomplete = tx.onabort = res;
+            })).catch(() => {});
         }
         function rzDonoCache() { try { return localStorage.getItem('raiz_dono') || null; } catch (_) { return null; } }
         function rzDefinirDono(uid) {
@@ -3460,7 +3468,7 @@
                 return resp;
             } catch (err) {
                 RZ_LEITURAS_RECENTES.delete(chave); entregar(null);
-                const c = await rzIdbGet(chave);
+                const c = await rzIdbGet(chave, 4000);
                 if (!c || Date.now() - c.t > RZ_IDB_VALIDADE) throw err;
                 if (!rzCacheMaisAntigo || c.t < rzCacheMaisAntigo) { rzCacheMaisAntigo = c.t; if (typeof rzAtualizarFaixaSemRede === 'function') rzAtualizarFaixaSemRede(); }
                 const h = { 'content-type': c.ct }; if (c.cr) h['content-range'] = c.cr;
@@ -3526,8 +3534,8 @@
                 apagar.forEach(k => localStorage.removeItem(k));
                 localStorage.removeItem('raiz_dono'); // v1.302.0
             } catch (_) { /* sem acesso ao armazenamento */ }
-            if (typeof rzIdbApagarTudo === 'function') rzIdbApagarTudo(); // v1.302.0 — respostas guardadas para abrir sem rede
             window.RaizDevice?.recebidos?.limpar(); // arquivo do Compartilhar ainda não enviado (dem c415e8fd)
+            return rzIdbApagarTudo();
         }
         function rzCacheLimparFormatoAntigo() {
             try {
@@ -5724,8 +5732,9 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
         // item do Menu Conta. Volta redesenhada em ccd04ad4 (multi-empresa).
 
         async function fazerLogoutSupabase() {
-            registrarLog('logout', { nome: socioLogado });
-            rzCacheLimparTudo(); // v1.301.0 (LGPD) — nada da carteira fica no aparelho depois do Sair
+            const ate = p => Promise.race([p, new Promise(r => setTimeout(r, 1500))]);
+            await ate(registrarLog('logout', { nome: socioLogado })); // antes do signOut: depois dele o banco recusa
+            await ate(rzCacheLimparTudo()); // LGPD: nada da carteira fica no aparelho
             await dbAuth.auth.signOut();
             location.reload();
         }
@@ -5749,7 +5758,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
                 registrarLog('login', { ...detalhe, tempos: { ...rzTempos, guardado: rzRapidoServidos, casca: nav ? Math.round(nav.domContentLoadedEventEnd) : null,
                     sw: !!navigator.serviceWorker?.controller, rede: navigator.connection?.effectiveType || null } });
             };
-            setTimeout(() => rzTemposSoltar?.(), 20000);
+            setTimeout(() => { rzTempo('limite'); rzTemposSoltar?.(); }, 20000); // 'limite' sem 'hoje' = sinal no Gestão
             window.addEventListener('pagehide', () => rzTemposSoltar?.(), { once: true });
             if ('hoje' in rzTempos && (!rzRapidoServidos || 'rede' in rzTempos)) rzTemposSoltar();
         }
@@ -9531,6 +9540,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             if (pode && pode.ok === false) {
                 ['hoje-heroi-mount', 'hoje-resultados-mount'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
                 antigos();
+                rzTempos.hoje = 0; // sem acesso a Resultados não é falha de carga
                 return;
             }
             carregarResultados()
@@ -9539,32 +9549,8 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
                 .catch(err => { console.warn('[hoje] Falha ao carregar Resultados:', err.message); antigos(); });
         }
 
-        // v1.95.0 (pedido explícito, 01/09/2026: "as funções de
-        // carregamento destes alertas estão unificadas? quais
-        // oportunidades de centralizar as funções agora que estamos
-        // unificando?") — SIM, havia oportunidade real, e esta versão
-        // aproveita: carregarKpisVisaoGeral() + carregarPontosAtencaoFundidos()
-        // (2 funções, a 2ª com 3 buscas em SEQUÊNCIA — await uma de
-        // cada vez dentro do mesmo bloco) viraram 1 função só, com as 4
-        // buscas disparadas TODAS JUNTAS via Promise.allSettled — não
-        // Promise.all, de propósito: 1 busca falhar não pode cancelar
-        // as outras 3 (cada card continua independente na hora de
-        // falhar, só não na hora de CARREGAR, que agora é junto).
-        // Efeito prático: os cards do hero e os pontos de atenção
-        // assíncronos aparecem todos no mesmo instante, não mais um de
-        // cada vez conforme cada busca resolve sozinha — é a causa raiz
-        // do "cada componente carregando num tempo diferente" que você
-        // reparou.
-        //
-        // Herda dos comentários anteriores (histórico, não repetir):
-        // controles do Cofre = mesma query de listarOcorrenciasAbertasComItem()
-        // (js/cofre-api.js), chamada aqui pelo dbAuth do próprio
-        // index.html — mesmo banco/RLS, não é conexão nova (ver
-        // ativos-boot.js pra contexto da 2ª conexão já aceita).
-        // fn_leitura_tributaria_sinais/fn_resumo_resultados — RPCs já
-        // existiam desde v1.85.0, só ganharam tela nesta sequência de
-        // versões. Documentos em triagem — mesma classificação que a
-        // Home antiga do Cofre usava (ver ativos-markup.js).
+        // As buscas da Visão Geral saem juntas, com Promise.allSettled e não Promise.all: uma que falha não pode derrubar os
+        // outros cards.
         function formatarValorCompacto(valor) {
             const n = Number(valor) || 0;
             if (n >= 1000000) return 'R$ ' + (n / 1000000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mi';
