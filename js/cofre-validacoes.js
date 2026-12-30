@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-validacoes.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 2.17.0 · 24/12/2026
+// Versão: 2.18.0 · 30/12/2026
+//
+// v2.18.0 (30/12/2026, sessão 20261230-1340-maquinas, demanda f52d9910; de acordo do Nicola 30/12 13:37)
+// — categoria Máquinas e equipamentos (nome e ícone) e ícone dos 11 tipos novos. Versão anterior: 2.17.0.
 //
 // v2.17.0 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola
 // 24/12 16:29) — rosto de vaca, boi, novilha e bezerra (desenhos do Raiz em
@@ -16,15 +19,11 @@
 //
 // v2.14.0 (20/10/2026, sessão 20261020-1317-icone-pessoa, demanda 9404081c — pedido do Nicola 20/10 13:17: "altere o ícone
 // de idoso pro de pessoas novamente") — o ícone de idoso sai: pessoa tem o mesmo ícone em qualquer idade.
-// Versão anterior: 2.13.0 · 19/10/2026
-//
-// v2.13.0 (19/10/2026, sessão 20261019-1220-carga-silva-icones2, demanda 9404081c, item 38) — o ícone de criança sai
-// (Nicola 19/10 12:16: "pode deixar o de pessoa mesmo"); fica pessoa para todos e idoso a partir de 65.
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.12.0 … v2.12.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.13.0 … v2.13.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.17.0'; // v-check (18/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '2.18.0'; // v-check (18/09/2026): lido por Dev › Versões — manter igual ao header
 export function escapeHtml(s) {
     return (s ?? '').toString().replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -94,7 +93,7 @@ export function rotuloTipoAtivo(t) {
         veiculo: 'Veículo', veiculo_blindado: 'Veículo blindado', imovel: 'Imóvel', terreno: 'Terreno', vida_protecao: 'Vida / proteção pessoal', obra_arte: 'Obra de arte', outro: 'Outro', aeronave: 'Aeronave', embarcacao: 'Embarcação', colecao_bem_valor: 'Coleção / bem de valor',
         // v1.4.0 (E4.2 fatia B — ponte de compatibilidade) — categorias macro novas
         imovel_predial: 'Imóvel', imovel_territorial: 'Terreno', vida: 'Vida / proteção pessoal', bem_valor: 'Obra de arte / bem de valor',
-        agro: 'Agro', pecuaria: 'Pecuária', // v2.8.0
+        agro: 'Agro', pecuaria: 'Pecuária', maquina: 'Máquinas e equipamentos', // v2.8.0 · v2.18.0
     }[t] || t;
 }
 
@@ -102,7 +101,7 @@ export function iconeAtivo(t) {
     return {
         veiculo: 'car', veiculo_blindado: 'shield', imovel: 'home', terreno: 'map', vida_protecao: 'heart-pulse', obra_arte: 'image', outro: 'package', aeronave: 'plane', embarcacao: 'sailboat', colecao_bem_valor: 'gem',
         // v1.4.0 (E4.2 fatia B — ponte de compatibilidade)
-        imovel_predial: 'home', imovel_territorial: 'map', vida: 'heart-pulse', bem_valor: 'gem', agro: 'sprout', pecuaria: 'fence', // v2.8.0
+        imovel_predial: 'home', imovel_territorial: 'map', vida: 'heart-pulse', bem_valor: 'gem', agro: 'sprout', pecuaria: 'fence', maquina: 'tractor', // v2.8.0 · v2.18.0
     }[t] || 'package';
 }
 
@@ -296,6 +295,8 @@ const ICONE_POR_TIPO = {
     galpao: 'warehouse', vaga: 'square-parking', terreno: 'map', lote: 'map-pin',
     fazenda: 'map', sitio: 'trees', chacara: 'trees', terreno_rural: 'map', gleba: 'land-plot', talhao: 'sprout', lavoura: 'sprout',
     trator: 'tractor', colheitadeira: 'tractor', colhedora_cafe: 'tractor', plantadeira: 'tractor', pulverizador: 'spray-can',
+    ordenhadeira: 'milk', tanque_resfriamento: 'thermometer-snowflake', ensiladeira: 'tractor', vagao_misturador: 'truck', carreta_agricola: 'truck',
+    pa_carregadeira: 'tractor', balanca_gado: 'scale', tronco_contencao: 'fence', triturador: 'cog', gerador: 'zap', bomba_irrigacao: 'droplets',
     implemento: 'wrench', terreiro: 'sun', secador: 'flame', armazem: 'warehouse',
     lote_bovino: 'raiz-vaca', lote_suino: 'piggy-bank', equinos: 'fence', ovinos_caprinos: 'fence', pasto: 'fence', piquete: 'fence',
     curral: 'fence', galpao_rural: 'warehouse',

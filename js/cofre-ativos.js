@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.198.1 · 30/12/2026
+// Versão: 1.199.0 · 30/12/2026
+//
+// v1.199.0 (30/12/2026, sessão 20261230-1340-maquinas, demanda f52d9910; de acordo do Nicola 30/12 13:37)
+// — categoria Máquinas e equipamentos no cadastro; máquina e rebanho dentro da fazenda guardam o valor, que soma no total; a lista de tipos da
+// fazenda vem separada por grupo e o botão diz o que cabe ali. Versão anterior: 1.198.1.
 //
 // v1.198.1 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
 // — o "i" também abre na página do Cofre avulso. Versão anterior: 1.198.0.
@@ -13,15 +17,11 @@
 //
 // v1.197.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; Nicola 30/12 11:36: "olha o tamanho da letra deste card do valor")
 // — o gráfico do Valor do bem desenha na largura real do cartão: letra e pontos do mesmo tamanho no celular e no computador. Versão anterior: 1.196.0.
-//
-// v1.196.0 (30/12/2026, sessão 20261230-0035-patrimonio-computador, demanda e32bdcaf; Nicola 30/12 00:29)
-// — Patrimônio no computador igual ao celular na Pecuária: quantidade de animais no ramo, na fazenda e no lote, e o valor da fazenda soma o
-// rebanho. No card "Valor do bem", o valor do rebanho vira linha, sem botão. Versão anterior: 1.195.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.194.0 … v1.195.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.196.0 … v1.196.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.198.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.199.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -165,7 +165,7 @@ async function garantirEmpreendimentos() {
 // LISTA (tela Ativos)
 // ============================================================================
 // F2.4 — as 8 categorias do formulário de ativo (fonte única: seletor #at-tipo e chips de convite).
-const CATEGORIAS_ATIVO = ['imovel_predial', 'imovel_territorial', 'agro', 'pecuaria', 'veiculo', 'embarcacao', 'aeronave', 'vida', 'bem_valor', 'outro']; // v1.115.0: agro e pecuaria
+const CATEGORIAS_ATIVO = ['imovel_predial', 'imovel_territorial', 'agro', 'pecuaria', 'maquina', 'veiculo', 'embarcacao', 'aeronave', 'vida', 'bem_valor', 'outro']; // v1.115.0: agro e pecuaria; v1.199.0: maquina
 // Valores antigos de tipo_ativo → categoria atual (mesma ponte de rotuloTipoAtivo).
 const CATEGORIA_POR_TIPO = { imovel: 'imovel_predial', terreno: 'imovel_territorial', veiculo_blindado: 'veiculo', vida_protecao: 'vida', obra_arte: 'bem_valor', colecao_bem_valor: 'bem_valor' };
 // Rótulo curto do chip de convite (sem "Outro": convite genérico não convida a nada).
@@ -237,7 +237,11 @@ function atualizarSelectTipoDetalhe(categoria, prefixoId, valorAtualId = null) {
         const tipos = tiposSubativoPermitidos();
         wrap.classList.remove('hidden');
         const rot = wrap.querySelector('label'); if (rot) rot.textContent = 'Tipo';
-        sel.innerHTML = tipos.map(t => `<option value="${t.id}" data-categoria="${t.categoria}">${escapeHtml(t.nome)}</option>`).join('');
+        // v1.199.0 — separados pelo segmento do catálogo (Áreas, Rebanhos, Máquinas e equipamentos…) quando há mais de um
+        const grupos = new Map();
+        tipos.forEach(t => { const g = tipoDoCatalogo(t.id)?.segmento || 'Outros'; if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(t); });
+        const opcao = (t) => `<option value="${t.id}" data-categoria="${t.categoria}">${escapeHtml(t.nome)}</option>`;
+        sel.innerHTML = grupos.size > 1 ? [...grupos].map(([g, l]) => `<optgroup label="${escapeHtml(g)}">${l.map(opcao).join('')}</optgroup>`).join('') : tipos.map(opcao).join('');
         if (atual && tipos.some(t => t.id === atual)) sel.value = atual;
         const selCat = document.getElementById('at-tipo');
         const cat = sel.selectedOptions[0]?.dataset.categoria;
@@ -264,6 +268,12 @@ function podeSerSubativoDe(tipoId, ramoPrincipal, tipoPrincipalId) {
     const alvo = new Set([ramoPrincipal, ...ramosDoTipo(tipoDoCatalogo(tipoPrincipalId))].filter(Boolean).map(grupoRamo));
     return ramosDoTipo(t).some(r => alvo.has(grupoRamo(r)));
 }
+// v1.199.0 — fazenda, sítio e afins recebem áreas, máquinas e rebanhos: o nome na tela diz os três
+const ehRural = (a) => grupoRamo(a?.ramo) === 'agro';
+const nomeDoSub = (a, e) => a.tipo_ativo === 'maquina' ? 'Máquina' : (ehRural(a) && ehLoteDeAnimais(a)) ? 'Lote' : (e.singular || 'Subativo');
+const ehLoteDeAnimais = (a) => a.tipo_ativo === 'pecuaria' && (tipoDoCatalogo(a.tipo_detalhe_id)?.modo_membro || 'nenhum') !== 'nenhum';
+// máquina e rebanho têm valor próprio, fora do preço da terra: dentro da fazenda o valor fica e soma (mesma regra de fn_trg_ativo_principal)
+const temValorProprio = (a) => a.tipo_ativo === 'maquina' || ehLoteDeAnimais(a);
 function tiposSubativoPermitidos() {
     const ramo = subativoDe?.ramo;
     const tipoPrincipal = subativoDe ? (estado.ativos.find(x => x.id === subativoDe.id) || {}).tipo_detalhe_id : null;
@@ -310,9 +320,9 @@ function renderizarCampoFinalidadeUso(prefixo, v = {}) {
 }
 
 // Universal — qualquer tipo de ativo.
-function renderizarBlocoEmpreendimentoValor(prefixo, v = {}, empreendimentos = [], { comFinalidade = false, valorDasAplicacoes = false } = {}) {
+function renderizarBlocoEmpreendimentoValor(prefixo, v = {}, empreendimentos = [], { comFinalidade = false, valorDasAplicacoes = false, semEmpreendimento = false } = {}) {
     return `
-        <div class="rz-f">
+        <div class="rz-f${semEmpreendimento ? ' hidden' : ''}">
             <label>Empreendimento</label>
             <select id="${prefixo}empreendimento-id" onchange="window.__ativoMudarEmpreendimento('${prefixo}')">
                 <option value="">— nenhum —</option>
@@ -835,14 +845,17 @@ export function exemplosNovoAtivo() {
         [..._catalogoAtivoTiposLista()].filter(t => t.ramo && rzRamoLiberado(t.ramo))
             .sort((x, y) => ((rzRamoInfo(x.ramo)?.ordem ?? 999) - (rzRamoInfo(y.ramo)?.ordem ?? 999)) || ((x.ordem ?? 999) - (y.ordem ?? 999)))
             .forEach(t => { if (t.segmento && !segs.includes(t.segmento)) segs.push(t.segmento); });
+        if (rzRamoLiberado('agro') || rzRamoLiberado('pecuaria')) return comMaquinas(segs); // v1.199.0
         if (segs.length) return segs.slice(0, 3).join(', ') + (segs.length > 3 ? '…' : '');
     }
     if (r === 'tudo' || !_catalogoAtivoTiposLista().length) return 'Imóvel, veículo, arte…';
     const segs = [];
     _catalogoAtivoTiposLista().filter(t => t.ramo === r).sort((x, y) => (x.ordem ?? 999) - (y.ordem ?? 999))
         .forEach(t => { if (t.segmento && !segs.includes(t.segmento)) segs.push(t.segmento); });
+    if (grupoRamo(r) === 'agro') return comMaquinas(segs); // v1.199.0
     return segs.length ? segs.slice(0, 3).join(', ') + (segs.length > 3 ? '…' : '') : 'Imóvel, veículo, arte…';
 }
+const comMaquinas = (segs) => ['Máquinas', ...segs.filter(s => !/^máquinas/i.test(s)).slice(0, 2)].join(', ') + '…';
 if (typeof window !== 'undefined') { window.rzRotuloNovoAtivo = rotuloNovoAtivo; window.rzExemplosNovoAtivo = exemplosNovoAtivo; }
 
 export function renderAtivosLista(filtroTipo = '', filtroTexto = '') {
@@ -1354,7 +1367,7 @@ function garantirAnimais() {
 }
 const animaisDe = (lista) => (lista || []).reduce((t, a) => t + (animaisLote.n.get(a.id) || 0) + (a.ativo_principal_id ? 0 : filhosDe(a).reduce((s, f) => s + (animaisLote.n.get(f.id) || 0), 0)), 0);
 // valor do bem com o dos lotes de animais dentro dele: a terra e o rebanho são patrimônios distintos, então somam
-const valorComRebanho = (a) => Number(a.valor_referencia || 0) + (a.ativo_principal_id ? 0 : filhosDe(a).reduce((s, f) => s + (f.tipo_ativo === 'pecuaria' ? Number(f.valor_referencia || 0) : 0), 0));
+const valorComRebanho = (a) => Number(a.valor_referencia || 0) + (a.ativo_principal_id ? 0 : filhosDe(a).reduce((s, f) => s + (f.tipo_ativo === 'pecuaria' || f.tipo_ativo === 'maquina' ? Number(f.valor_referencia || 0) : 0), 0)); // v1.199.0: e o das máquinas
 const animaisTxt = (n) => `${Number(n).toLocaleString('pt-BR')} ${n === 1 ? 'animal' : 'animais'}`;
 function contarItens(lista) {
     let ativos = 0, vidas = 0;
@@ -1779,10 +1792,11 @@ function linhaPat(a, { filhos = null, aberto = false, chave = '' } = {}) {
         const st = inv || (ramo === 'obras' && sit.livre) ? '' : sit.txt ? (livre ? '<em class="rz-pat-livre">livre</em>' : escapeHtml(sit.txt.toLowerCase())) : '';
         const id = identificadorDocumentoAtivo(a);
         sub = [{ h: st }, alug ? (con.locatario || 'locatário não informado') : (d.modelo || (tipo?.nome || '').toLowerCase()), !resumo && id && !String(a.nome_exibicao).includes(id) ? id : ''];
-        const v = filhos && ramo === 'pecuaria' ? valorComRebanho(a) || null : a.valor_referencia;
+        const v = filhos ? valorComRebanho(a) || a.valor_referencia : a.valor_referencia; // v1.199.0
         dir = v != null ? `<span title="${escapeHtml(Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))}">${escapeHtml(valorCompactoLinha(v))}</span>` : `<i class="rz-pat-sv">${inv ? 'sem saldo' : 'sem valor'}</i>`;
         if (alug && con.valor != null) dir2 = `${Number(con.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}/mês`;
-        if (filhos) { const info = rzRamoInfo(a.ramo); sub.push(`${filhos.length} ${(filhos.length === 1 ? info?.nome_subativo_singular : info?.nome_subativo_plural)?.toLowerCase() || (filhos.length === 1 ? 'subativo' : 'subativos')}`); }
+        if (filhos && filhos.some(f => f.tipo_ativo === 'maquina')) sub.push(`${filhos.length} ${filhos.length === 1 ? 'máquina' : 'itens'}`);
+        else if (filhos) { const info = rzRamoInfo(a.ramo); sub.push(`${filhos.length} ${(filhos.length === 1 ? info?.nome_subativo_singular : info?.nome_subativo_plural)?.toLowerCase() || (filhos.length === 1 ? 'subativo' : 'subativos')}`); }
         const nAn = ramo === 'pecuaria' ? animaisDe([a]) : 0; // v1.193.0 — a quantidade embaixo do nome, no lugar do tipo
         if (nAn) sub = [animaisTxt(nAn), filhos ? sub[sub.length - 1] : sub[0]];
     }
@@ -1880,7 +1894,7 @@ function ativoCardHtmlBase(a) {
     // v1.133.0 (demanda ce8b1820) — compacto, como a faixa do ramo e o total do grupo; o exato vai no title
     // v1.196.0 — Pecuária: a quantidade de animais embaixo da situação, e a fazenda com o valor do rebanho (como no celular). <small>, e
     // não <span>: na grade do computador os <span> são o locatário e o alerta. Linha 4 da grade, abaixo de tudo.
-    const pec = ramoDoAtivoLista(a) === 'pecuaria', nAn = pec ? animaisDe([a]) : 0, valorRef = pec ? valorComRebanho(a) || a.valor_referencia : a.valor_referencia;
+    const pec = ramoDoAtivoLista(a) === 'pecuaria', nAn = pec ? animaisDe([a]) : 0, valorRef = valorComRebanho(a) || a.valor_referencia;
     const linhaAnimais = nAn ? `<small style="display:block;grid-column:2;grid-row:4;font-size:var(--fs-sec);color:var(--muted)">${escapeHtml(animaisTxt(nAn))}</small>` : '';
     const valorFmt = valorRef != null ? { curto: valorCompactoLinha(valorRef), exato: fmtMoeda(valorRef) }
         : (a.tipo_ativo !== 'vida' ? { curto: 'Sem valor', vazio: true } : null);
@@ -2313,7 +2327,7 @@ export async function salvarAtivo() {
             novoAtivo = await api.criarImovelEAtivo(estado.clienteId, nome, tipo, imovelDados, tipoDetalheId, payload.dados_especificos);
         } else {
             Object.assign(payload, empvalLido);
-            if (principal) { payload.valor_referencia = null; payload.valor_referencia_em = null; }
+            if (principal && tipo !== 'maquina') { payload.valor_referencia = null; payload.valor_referencia_em = null; }
             novoAtivo = await api.criarAtivo(payload);
         }
         // Divisão societária gravada logo em seguida, já com o id do
@@ -2788,7 +2802,9 @@ async function montarSubativosAtivo(a) {
     try { e = await carregarEstruturaAtivo(a); } catch (err) { card.classList.add('hidden'); throw err; }
     if (ativoAtualId !== a.id) return;
     const r = typeof window.renderStatus === 'function' ? window.renderStatus : (c, t) => `<span class="rz-st rz-neu">${escapeHtml(t || c)}</span>`;
-    const sing = e.singular || 'Subativo', plur = e.plural || 'Subativos';
+    const rural = !e.principal && ehRural(a); // v1.199.0
+    const sing = e.principal ? nomeDoSub(a, e) : (e.singular || 'Subativo'), plur = rural ? 'Áreas, máquinas e rebanhos' : (e.plural || 'Subativos');
+    const rotAdd = rural ? 'área, máquina ou rebanho' : sing.toLowerCase();
     // subativo: contexto no cabeçalho e o caminho de volta ao principal
     if (e.principal) {
         const ctx = document.querySelector('#fa-cabecalho .rz-tx span');
@@ -2806,10 +2822,11 @@ async function montarSubativosAtivo(a) {
                 <div class="rz-tx"><b>${escapeHtml(x.nome)}</b><span>${escapeHtml(x.tipo || '')}</span></div><div class="rz-rt">${r(st.sem, st.rotulo)}</div>
                 <button type="button" class="rz-more" data-sub-menu="${x.id}" aria-label="Ações de ${escapeHtml(x.nome)}"><i data-lucide="ellipsis-vertical"></i></button></div>`; // v1.108.0 (3c) — ⋮ como nas outras linhas
         }).join('');
-        const vazio = `<p class="rz-desc" style="margin:4px 0 8px">${femSubativo(sing) ? 'Nenhuma' : 'Nenhum'} ${escapeHtml(sing.toLowerCase())} ainda. Cada ${femSubativo(sing) ? 'uma' : 'um'} tem uso, contratos e itens próprios, e este ativo mostra o resumo.</p>`;
+        const vazio = rural ? '<p class="rz-desc" style="margin:4px 0 8px">Nada cadastrado aqui dentro ainda. Cada área, máquina ou rebanho tem uso, contratos e itens próprios.</p>'
+            : `<p class="rz-desc" style="margin:4px 0 8px">${femSubativo(sing) ? 'Nenhuma' : 'Nenhum'} ${escapeHtml(sing.toLowerCase())} ainda. Cada ${femSubativo(sing) ? 'uma' : 'um'} tem uso, contratos e itens próprios, e este ativo mostra o resumo.</p>`;
         card.innerHTML = `<div class="rz-card-h"><h3>${escapeHtml(plur)}</h3><span class="rz-sub">${subs.length ? `${emUso} de ${subs.length} em uso` : ''}</span>${e.pode_criar ? `<button type="button" class="rz-more" data-sub-card-menu aria-label="Ações de ${escapeHtml(plur.toLowerCase())}"><i data-lucide="ellipsis-vertical"></i></button>` : ''}</div>
             ${subs.length ? `<div class="rz-list">${linhas}</div>` : vazio}
-            ${e.pode_criar ? `<button type="button" class="rz-add" data-sub-novo="1"><i data-lucide="plus"></i>Adicionar ${escapeHtml(sing.toLowerCase())}</button>` : ''}`; // v1.108.0 (3c) — mesmo "+ Adicionar" dos outros cards
+            ${e.pode_criar ? `<button type="button" class="rz-add" data-sub-novo="1"><i data-lucide="plus"></i>Adicionar ${escapeHtml(rotAdd)}</button>` : ''}`; // v1.108.0 (3c) — mesmo "+ Adicionar" dos outros cards
         card.classList.remove('hidden');
     } else {
         card.classList.add('hidden'); card.innerHTML = '';
@@ -2831,7 +2848,7 @@ async function montarSubativosAtivo(a) {
     card.querySelectorAll('[data-sub-menu]').forEach(b => b.addEventListener('click', (ev) => {
         ev.stopPropagation();
         const sub = estado.ativos.find(x => x.id === b.dataset.subMenu); if (!sub) return;
-        sheetOuAviso({ titulo: sub.nome_exibicao, sub: `${e.singular || 'Subativo'} de ${a.nome_exibicao}`, acoes: [
+        sheetOuAviso({ titulo: sub.nome_exibicao, sub: `${nomeDoSub(sub, e)} de ${a.nome_exibicao}`, acoes: [
             { icone: 'arrow-up-right', titulo: 'Abrir', aoTocar: () => abrirFichaAtivo(sub.id) },
             { icone: 'unlink', titulo: `Tirar de ${a.nome_exibicao}`, codigo: 'cofre.editar', sub: 'Vira um ativo solto na lista',
               aoTocar: () => abrirTirarDoPrincipal(sub, { principal: { id: a.id, nome: a.nome_exibicao } }, () => { estruturaAtual = null; montarSubativosAtivo(a); }) },
@@ -2840,7 +2857,7 @@ async function montarSubativosAtivo(a) {
     refrescarIcones();
 }
 function abrirNovoSubativo(a, e) {
-    abrirFormAtivo({ principal: { id: a.id, nome: a.nome_exibicao, singular: e.singular || 'Subativo', ramo: a.ramo } });
+    abrirFormAtivo({ principal: { id: a.id, nome: a.nome_exibicao, singular: ehRural(a) ? 'Item' : (e.singular || 'Subativo'), ramo: a.ramo } });
 }
 // Vincular um ativo já cadastrado (solto) como unidade, área ou integrante deste principal
 async function abrirVincularSubativo(a, e) {
@@ -2850,18 +2867,18 @@ async function abrirVincularSubativo(a, e) {
     const candidatos = estado.ativos.filter(x => x.id !== a.id && !x.ativo_principal_id && !temSubs.has(x.id)
         && (x.status || 'ativo') === 'ativo' && podeSerSubativoDe(x.tipo_detalhe_id, a.ramo, a.tipo_detalhe_id)) // v1.107.0 — só do ramo do principal
         .sort((x, y) => String(x.nome_exibicao).localeCompare(String(y.nome_exibicao), 'pt-BR'));
-    const sing = (e.singular || 'subativo').toLowerCase();
+    const sing = ehRural(a) ? 'área, máquina ou rebanho' : (e.singular || 'subativo').toLowerCase();
     if (!candidatos.length) { mostrarToast(`Nenhum ativo livre. Use "Adicionar ${sing}".`, 'erro'); return; }
     window.abrirSheetForm({
         titulo: 'Vincular ativo existente', sub: a.nome_exibicao, rotuloSalvar: 'Vincular',
-        corpo: `<p class="rz-desc" style="margin:0 0 8px">O ativo passa a aparecer dentro de ${escapeHtml(a.nome_exibicao)}, com uso, contratos e itens que já tem. O valor de referência dele deixa de contar: o valor do principal é o total.</p>
+        corpo: `<p class="rz-desc" style="margin:0 0 8px">O ativo passa a aparecer dentro de ${escapeHtml(a.nome_exibicao)}, com uso, contratos e itens que já tem. ${ehRural(a) ? 'Máquina e rebanho mantêm o valor, que soma no total. Área, pasto e instalação ficam sem valor próprio: já estão no da propriedade.' : 'O valor de referência dele deixa de contar: o valor do principal é o total.'}</p>
             <div class="rz-f" style="margin-bottom:0"><label for="fa-sub-vinc">Ativo</label><select id="fa-sub-vinc">${candidatos.map(x => `<option value="${x.id}">${escapeHtml(x.nome_exibicao)} · ${escapeHtml(tipoDoCatalogo(x.tipo_detalhe_id)?.nome || rotuloTipoAtivo(x.tipo_ativo))}</option>`).join('')}</select></div>`,
         aoSalvar: async () => {
             const id = document.getElementById('fa-sub-vinc')?.value; if (!id) return false;
             const { error } = await api.dbAuth.rpc('fn_ativo_principal_definir', { p_ativo_id: id, p_principal_id: a.id, p_canal: 'app' });
             if (error) { mostrarToast(error.message || 'Não foi possível vincular.', 'erro'); return false; }
             mostrarToast(`Vinculado a ${a.nome_exibicao}.`, 'sucesso');
-            const x = estado.ativos.find(y => y.id === id); if (x) { x.ativo_principal_id = a.id; x.valor_referencia = null; }
+            const x = estado.ativos.find(y => y.id === id); if (x) { x.ativo_principal_id = a.id; if (!temValorProprio(x)) x.valor_referencia = null; }
             window.dispatchEvent(new CustomEvent('cofre:recarregar-ativos'));
             recarregarFuncionalidadesLiberadas().catch(() => {});
             estruturaAtual = null; await montarSubativosAtivo(a);
@@ -2892,13 +2909,13 @@ function abrirTirarDoPrincipal(a, e, depois = null) {
 function acoesSubativos(a, e) {
     if (!e) return null;
     const sing = (e.singular || 'Subativo').toLowerCase();
-    if (e.principal) return { titulo: e.singular || 'Subativo', acoes: [
+    if (e.principal) return { titulo: nomeDoSub(a, e), acoes: [
         { icone: 'corner-left-up', titulo: `Abrir ${e.principal.nome}`, sub: 'O ativo principal', aoTocar: () => abrirFichaAtivo(e.principal.id) },
         { icone: 'unlink', titulo: `Tirar de ${e.principal.nome}`, codigo: 'cofre.editar', sub: 'Vira um ativo solto na lista', aoTocar: () => abrirTirarDoPrincipal(a, e) },
     ] };
     if (!e.aceita) return null;
-    return { titulo: e.plural || 'Subativos', acoes: [
-        { icone: 'plus', titulo: `Adicionar ${sing}`, codigo: 'cofre.subativos.criar', sub: 'Cadastro novo', aoTocar: () => abrirNovoSubativo(a, e) },
+    return { titulo: ehRural(a) ? 'Áreas, máquinas e rebanhos' : (e.plural || 'Subativos'), acoes: [
+        { icone: 'plus', titulo: `Adicionar ${ehRural(a) ? 'área, máquina ou rebanho' : sing}`, codigo: 'cofre.subativos.criar', sub: 'Cadastro novo', aoTocar: () => abrirNovoSubativo(a, e) },
         { icone: 'link', titulo: 'Vincular ativo existente', codigo: 'cofre.subativos.criar', sub: 'Um ativo já cadastrado', aoTocar: () => abrirVincularSubativo(a, e) },
     ] };
 }
@@ -5193,7 +5210,7 @@ export async function alternarEditarAtivo() {
     const ctxEdicao = a.ativo_principal_id ? 'subativo' : 'ativo';
     const blocosEdicao = blocosDoFormulario(a.tipo_ativo, a.tipo_detalhe_id, ctxEdicao);
     const mostraEmpVal = !blocosEdicao || blocosEdicao.has('empreendimento') || blocosEdicao.has('valor_referencia');
-    const blocoEmpreendimentoValor = !mostraEmpVal ? '' : `<div class="rz-campos-imovel grid grid-cols-1 sm:grid-cols-2 gap-3">${renderizarBlocoEmpreendimentoValor('fa-editar-empval-', a, _empreendimentosCache || [], { comFinalidade: !ehCategoriaImovel(a.tipo_ativo), valorDasAplicacoes: ehContaInvestimento(a) })}</div>`;
+    const blocoEmpreendimentoValor = !mostraEmpVal ? '' : `<div class="rz-campos-imovel grid grid-cols-1 sm:grid-cols-2 gap-3">${renderizarBlocoEmpreendimentoValor('fa-editar-empval-', a, _empreendimentosCache || [], { comFinalidade: !ehCategoriaImovel(a.tipo_ativo), valorDasAplicacoes: ehContaInvestimento(a), semEmpreendimento: !!blocosEdicao && !blocosEdicao.has('empreendimento') })}</div>`;
     // v1.117.0 (L4-B) — o catálogo decide os blocos também na edição (imóvel rural sem rua e número, sem "dados do imóvel")
     const edTemEnd = !blocosEdicao || blocosEdicao.has('endereco');
     const edTemImovel = !blocosEdicao || blocosEdicao.has('dados_imovel');
