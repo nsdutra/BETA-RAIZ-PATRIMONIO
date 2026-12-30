@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.196.0 · 30/12/2026
+// Versão: 1.197.0 · 30/12/2026
+//
+// v1.197.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; Nicola 30/12 11:36: "olha o tamanho da letra deste card do valor")
+// — o gráfico do Valor do bem desenha na largura real do cartão: letra e pontos do mesmo tamanho no celular e no computador. Versão anterior: 1.196.0.
 //
 // v1.196.0 (30/12/2026, sessão 20261230-0035-patrimonio-computador, demanda e32bdcaf; Nicola 30/12 00:29)
 // — Patrimônio no computador igual ao celular na Pecuária: quantidade de animais no ramo, na fazenda e no lote, e o valor da fazenda soma o
@@ -16,15 +19,11 @@
 // v1.193.0 (25/12/2026, sessão 20261225-0830-valor-rebanho, demanda 12787b01; de acordo do Nicola 25/12 08:17 e 08:21) — Pecuária no Patrimônio
 // igual a Imóveis: quantidade de animais embaixo do nome, valor à direita (a fazenda soma o rebanho). No lote, o card "Valor do bem"
 // abre o valor do rebanho (js/pecuaria-valor.js). Versão anterior: 1.192.0.
-//
-// v1.192.0 (24/12/2026, sessão 20261224-2300-eventos-rebanho, demanda e32bdcaf; de acordo do Nicola 24/12 22:51) — Patrimônio mostra a quantidade de animais, como a
-// Família mostra as vidas: na seção do ramo, na fazenda, no lote e no card do topo; quando houver valor, os dois aparecem e o do lote entra na soma. A contagem de
-// ativos e a cota do plano não mudam. Versão anterior: 1.191.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.191.0 … v1.191.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.192.0 … v1.192.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.196.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.197.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -544,8 +543,9 @@ function vbPontos(linhas, modo) {
     }
     return pts.map(x => ({ valor: Number(x.valor), rot: vbMesAno(x.data_base), linha: x }));
 }
-function vbLinhaSvg(pts, compra, cor) {
-    const W = 300, H = 112, n = pts.length;
+// W: largura real do lugar, para a letra e o ponto não esticarem no computador
+function vbLinhaSvg(pts, compra, cor, W = 300) {
+    const H = W > 480 ? 132 : 112, n = pts.length;
     const vs = pts.map(p => p.valor).concat(compra ? [Number(compra.valor)] : []);
     let mn = Math.min(...vs), mx = Math.max(...vs);
     if (mx === mn) { mn -= Math.abs(mn) * 0.05 || 1; mx += Math.abs(mx) * 0.05 || 1; } else { const f = (mx - mn) * 0.12; mn -= f; mx += f; }
@@ -609,7 +609,8 @@ async function montarValorDoBem(a) {
     const desenhar = (m) => {
         const alvo = card.querySelector('[data-vb-grafico]'); if (!alvo) return;
         const pts = m === '12m' ? vbPontos(linhas, '12m') : ptsCompra;
-        alvo.innerHTML = pts.length ? vbLinhaSvg(pts, compra, corLinha) : '<p class="rz-vb-sub">Sem valores nos últimos 12 meses.</p>';
+        const w = Math.round(alvo.clientWidth) || 300; alvo.dataset.w = w;
+        alvo.innerHTML = pts.length ? vbLinhaSvg(pts, compra, corLinha, w) : '<p class="rz-vb-sub">Sem valores nos últimos 12 meses.</p>';
         alvo.querySelectorAll('.rz-vb-pt').forEach(g => g.addEventListener('click', () => {
             const p = pts[Number(g.getAttribute('data-i'))]; if (!p) return;
             if (p.col) return vbDetalheColuna(a, p.col, rot);
@@ -618,8 +619,10 @@ async function montarValorDoBem(a) {
     };
     if (comLinha) {
         desenhar(modo);
+        const alvo = card.querySelector('[data-vb-grafico]');
+        if (typeof ResizeObserver === 'function') new ResizeObserver(() => { const w = Math.round(alvo.clientWidth); if (w > 0 && w !== Number(alvo.dataset.w)) desenhar(modo); }).observe(alvo);
         card.querySelectorAll('[data-vb-modo]').forEach(b => b.addEventListener('click', () => {
-            const m = b.getAttribute('data-vb-modo');
+            const m = modo = b.getAttribute('data-vb-modo');
             vbModoPorAtivo.set(a.id, m);
             card.querySelectorAll('[data-vb-modo]').forEach(x => x.classList.toggle('rz-on', x === b));
             desenhar(m);

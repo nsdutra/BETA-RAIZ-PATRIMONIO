@@ -1,6 +1,10 @@
 // ============================================================================
 // raiz-ajuda.js — Raiz Patrimônio · dúvidas na barra da Raiz IA: resposta com atalho, vídeo e valores do plano, e contato com a equipe
-// Versão: 1.3.0 · 30/12/2026
+// Versão: 1.4.0 · 30/12/2026
+//
+// v1.4.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; Nicola 30/12 11:36) — preço do Raiz mostra o plano de hoje com o
+// que está perto do limite (80%), o próximo passo (limites que aumentam e funções que libera) e, no maior plano, os ramos que dá para somar.
+// O uso marca o que está perto ou no limite. Versão anterior: 1.3.0 · 30/12/2026
 //
 // v1.3.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; de acordo do Nicola 30/12 03:02) — BARRA ÚNICA: a dúvida é
 // escrita na mesma barra das ações; saem a tela de assuntos e a segunda busca. "Falar com a equipe" vira porta própria. Frase que serve para
@@ -22,7 +26,7 @@
 // Carregado só quando a pessoa manda uma frase para a Raiz IA ou pede para falar com a equipe. Os nomes soltos (abrirSheet, contratos…)
 // vivem no script clássico do index, como no navegacao-log.js.
 // Marcação dos textos: [icone|nome] = ícone do app + nome; "sol" = Raiz IA; "iniciais" = as iniciais da pessoa.
-export const VERSAO = '1.3.0';
+export const VERSAO = '1.4.0';
 
 const VIDEO_OK = /^https:\/\/app\.raizpatrimonio\.com\.br\/ajuda-[a-z0-9-]+\.mp4$/;
 
@@ -204,21 +208,62 @@ const COTAS = [['cofre.ativos.criar', 'ativos'], ['contratos.criar', 'contratos'
     ['ia.usar', 'usos da Raiz IA por mês'], ['storage.usar', 'no Cofre']];
 const reais = (n) => Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: Number(n) % 1 ? 2 : 0 });
 const cota = (c, n) => c === 'storage.usar' ? `${(Number(n) / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB` : Number(n).toLocaleString('pt-BR');
-const linhaV = (a, b, c = '') => `<div class="rz-row"><div class="rz-tx"><b>${esc(a)}</b>${b ? `<span style="white-space:normal">${esc(b)}</span>` : ''}</div>${c ? `<div class="rz-rt"><b>${esc(c)}</b></div>` : ''}</div>`;
+const linhaV = (a, b, c = '') => `<div class="rz-row"><div class="rz-tx"><b>${esc(a)}</b>${b ? `<span style="white-space:pre-line">${esc(b)}</span>` : ''}</div>${c ? `<div class="rz-rt"><b>${esc(c)}</b></div>` : ''}</div>`;
 const ler = async (p) => { const { data, error } = await p; if (error) throw error; return data; };
 const SEM_PRECO = '<p class="rz-aj-d">Quem administra a empresa vê os preços em Licença e plano.</p>';
+const PERTO = 0.8; // 80% do limite
+const grupoV = (t) => `<h4 class="rz-aj-h" style="margin:12px 0 2px">${esc(t)}</h4>`;
+/** Uso de cada cota da empresa: [{ f, nome, usado, limite, pct, texto }]. Cota sem limite fica fora. */
+async function lerUso() {
+    const r = await Promise.all(COTAS.map(([f]) => ler(dbAuth.rpc('fn_verificar_limite', { p_cliente_id: CLIENTE_ID_SUPABASE, p_modulo: 'imoveis', p_funcionalidade: f }))));
+    return COTAS.map(([f, n], i) => { const u = Array.isArray(r[i]) ? r[i][0] : r[i]; if (!u || !u.limite) return null;
+        const usado = Number(u.usado || 0); return { f, nome: f === 'storage.usar' ? 'espaço no Cofre' : n, usado, limite: u.limite, pct: usado / u.limite, texto: `${cota(f, usado)} de ${cota(f, u.limite)}` }; }).filter(Boolean);
+}
+// funções que valem ser citadas ao subir de plano; o nome vem do cadastro
+const DESTAQUES = ['conciliacao.ver', 'minutas.gerar', 'vitrine.gerar', 'repasses.ver', 'relatorios.informe_ir', 'familia.saude.ver', 'familia.funcionarios', 'holerite.reembolso',
+    'relatorios.contador', 'fiscal.documentos', 'relatorios.retiradas_extraordinarias', 'cartao.importar', 'relatorios.fluxo_caixa', 'relatorios.executivo', 'relatorios.gerencial', 'resultados.metas', 'relatorios.analise_despesas', 'financeiro.contas.ver'];
+/** O que muda do plano "de" para o "para": limites (com o de hoje) e funções que passam a existir, só dos ramos da empresa. */
+async function ganhos(de, para, usos) {
+    const [pf, fs] = await Promise.all([
+        ler(dbAuth.from('plano_funcionalidade').select('plano_codigo, funcionalidade_codigo, limite').in('plano_codigo', [de, para]).in('funcionalidade_codigo', [...DESTAQUES, ...COTAS.map(c => c[0])])),
+        ler(dbAuth.from('funcionalidades').select('codigo, nome_comercial, ramo_exigido').in('codigo', DESTAQUES))]);
+    const no = (p, f) => pf.find(x => x.plano_codigo === p && x.funcionalidade_codigo === f);
+    // ramo contratado pode somar limite: parte do que vale hoje e aplica a diferença entre os planos
+    const limites = COTAS.map(([f, n]) => { const a = no(de, f)?.limite, b = no(para, f)?.limite, hoje = usos.find(u => u.f === f)?.limite;
+        return a == null || b == null || a === b || !hoje ? '' : `${cota(f, hoje + b - a)} ${n} (hoje ${cota(f, hoje)})`; }).filter(Boolean).join(' · ');
+    const nomes = DESTAQUES.filter(f => no(para, f) && !no(de, f)).map(f => fs.find(x => x.codigo === f)).filter(x => x && (!x.ramo_exigido || x.ramo_exigido.some(r => rzRamoLiberado(r)))).map(x => x.nome_comercial);
+    return { limites, funcoes: nomes.slice(0, 6).join(', ') + (nomes.length > 6 ? ' e mais' : '') };
+}
 const VIVO = {
+    // o plano de hoje com o que está perto do limite, o próximo passo (o que aumenta e o que libera) e os outros
     async precos() {
-        if (!podeUsar('licenca.contratar').ok) return SEM_PRECO;
+        const usos = (await lerUso()).sort((a, b) => b.pct - a.pct), cheios = usos.filter(u => u.pct >= PERTO), maior = usos[0];
+        const frase = cheios.length ? cheios.map(u => `${u.pct >= 1 ? 'No limite' : 'Perto do limite'}: ${u.nome} (${u.texto})`).join('\n')
+            : maior && maior.usado ? `Nenhum limite perto. O mais usado: ${maior.nome} (${maior.texto})` : '';
+        if (!podeUsar('licenca.contratar').ok) return (frase ? linhaV('Seu plano hoje', frase) : '') + SEM_PRECO;
         const o = await ler(dbAuth.rpc('fn_ofertas_renovacao', { p_cliente_id: CLIENTE_ID_SUPABASE })) || [];
         const cods = ESCADA.filter(c => o.some(x => x.plano_codigo === c));
         if (!cods.length) throw new Error('sem ofertas');
-        return cods.map(c => {
+        const linhaP = (c, sub) => {
             const de = (p) => o.find(x => x.plano_codigo === c && x.periodo === p), m = de('mensal'), t = de('trimestral'), a = de('anual');
             const [v, un, resto] = m ? [m.preco, '/mês', [t && `trimestre ${reais(t.preco)}`, a && `ano ${reais(a.preco)}`]] : t ? [t.preco, '/trimestre', [a && `ano ${reais(a.preco)}`]] : [a.preco, '/ano', []];
-            const atual = o.find(x => x.plano_codigo === c);
-            return linhaV(atual.plano_nome + (atual.eh_renovacao ? ' · seu plano' : ''), resto.filter(Boolean).join(' · '), reais(v) + un);
-        }).join('') + '<p class="rz-aj-d">Ramo a mais soma à parte.</p>';
+            return linhaV(o.find(x => x.plano_codigo === c).plano_nome, [resto.filter(Boolean).join(' · '), ...sub].filter(Boolean).join('\n'), reais(v) + un);
+        };
+        const linhaG = (c, g) => linhaP(c, []) + (g.limites ? linhaV('Como ficam os limites', g.limites) : '') + (g.funcoes ? linhaV('O que libera', g.funcoes) : '');
+        const atual = o[0].plano_atual, i = ESCADA.indexOf(atual), acima = cods.filter(c => ESCADA.indexOf(c) > i), prox = acima[0], usados = [atual];
+        let h = grupoV('Seu plano hoje') + (cods.includes(atual) ? linhaP(atual, [frase]) : linhaV('Plano atual', frase));
+        if (prox) {
+            const g = await ganhos(atual, prox, usos);
+            h += grupoV('Próximo passo') + linhaG(prox, g); usados.push(prox);
+            // o Ampliado só aumenta o espaço: mostra também o primeiro que traz função nova
+            if (!g.funcoes) for (const c of acima.slice(1)) { const f = await ganhos(atual, c, usos); if (f.funcoes) { h += grupoV('Para liberar funções') + linhaG(c, f); usados.push(c); break; } }
+        } else {
+            let mais = [];
+            try { mais = ((await ler(dbAuth.rpc('fn_ramos_ofertas', { p_cliente_id: CLIENTE_ID_SUPABASE })))?.ramos || []).filter(x => !x.contratado && !x.em_breve && x.preco != null); } catch (_) { /* sem os ramos, fica o plano */ }
+            h += grupoV('Próximo passo') + linhaV('Você já está no maior plano', mais.length ? 'Dá para somar ramos:' : 'Precisa de mais espaço? Fale com a equipe.') + mais.map(x => linhaV(x.nome, x.descricao, reais(x.preco) + '/mês')).join('');
+        }
+        const outros = cods.filter(c => !usados.includes(c));
+        return h + (outros.length ? grupoV('Outros planos') + outros.map(c => linhaP(c, [])).join('') : '') + '<p class="rz-aj-d">Ramo a mais soma à parte.</p>';
     },
     async limites() {
         const [pf, pl] = await Promise.all([ler(dbAuth.from('plano_funcionalidade').select('plano_codigo, funcionalidade_codigo, limite').in('plano_codigo', ESCADA).in('funcionalidade_codigo', COTAS.map(c => c[0]))),
@@ -229,9 +274,7 @@ const VIVO = {
         return h;
     },
     async uso() {
-        const r = await Promise.all(COTAS.map(([f]) => ler(dbAuth.rpc('fn_verificar_limite', { p_cliente_id: CLIENTE_ID_SUPABASE, p_modulo: 'imoveis', p_funcionalidade: f }))));
-        const h = COTAS.map(([f, n], i) => { const u = Array.isArray(r[i]) ? r[i][0] : r[i]; if (!u || u.limite == null) return '';
-            const nome = f === 'storage.usar' ? 'Espaço no Cofre' : n.charAt(0).toUpperCase() + n.slice(1); return linhaV(nome, '', `${cota(f, u.usado || 0)} de ${cota(f, u.limite)}`); }).join('');
+        const h = (await lerUso()).map(u => linhaV(u.nome.charAt(0).toUpperCase() + u.nome.slice(1), u.pct >= 1 ? 'No limite' : u.pct >= PERTO ? 'Perto do limite' : '', u.texto)).join('');
         return h || '<p class="rz-aj-d">O seu plano não tem limite configurado.</p>';
     },
     async ramos() {

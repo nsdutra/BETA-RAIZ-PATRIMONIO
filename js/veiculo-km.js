@@ -1,6 +1,9 @@
 // ============================================================================
 // veiculo-km.js — Raiz Patrimônio · Quilometragem do veículo (card no Resumo da ficha)
-// Versão: 1.0.0 · 19/12/2026
+// Versão: 1.0.1 · 30/12/2026
+//
+// v1.0.1 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; Nicola 30/12 11:36, print da ficha do carro) — o gráfico usa a
+// largura do cartão: no computador a linha ficava no meio, longe das datas de baixo. Versão anterior: 1.0.0.
 //
 // v1.0.0 (19/12/2026, sessão 20261219-2110-veiculo-km, demanda e6e83aa1; de acordo do Nicola 19/12 15:08 "Pode", lembrete a cada
 // 6 meses em 15:17) — criação. O km vira medição, como a pesagem: cada leitura é uma ocorrência concluída do item "Quilometragem"
@@ -9,7 +12,7 @@
 // leituras e o "Registrar km" (fn_veiculo_km_registrar 1.1.0, que aceita data passada entre as leituras vizinhas). As contas vêm
 // prontas da fn_veiculo_km_resumo; o módulo só desenha.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.0.1';
 
 import * as api from './cofre-api.js';
 
@@ -47,6 +50,7 @@ export async function montarCardKm(a) {
 
 function desenhar(card, a, r) {
     card.innerHTML = htmlCard(r);
+    pintarGrafico(card.querySelector('[data-km-graf]'), r.leituras || []);
     card.querySelector('[data-km-lista]')?.addEventListener('click', () => { abertoLista = !abertoLista; desenhar(card, a, r); });
     card.querySelectorAll('[data-km-registrar]').forEach(b => b.addEventListener('click', () => abrirRegistrar(a, r)));
     icones();
@@ -77,16 +81,15 @@ function htmlCard(r) {
         return `<div class="rz-row"><div class="rz-ic"><i data-lucide="gauge"></i></div><div class="rz-tx"><b>${num(p.km)} km</b><span>${dataBR(p.data)}${rodou}</span></div></div>`; }).join('')}</div>` : '';
     return `<div class="rz-card-h"><h3>Quilometragem</h3><span class="rz-sub">${esc(sub)}</span></div>
         ${kpis.length ? `<div class="rz-kpis">${kpis.map(([t, v]) => `<div class="rz-kpi"><small>${esc(t)}</small><b>${esc(v)}</b></div>`).join('')}</div>` : `<p class="rz-desc" style="margin:4px 0 8px">Com mais uma leitura o Raiz calcula quanto o carro roda por mês e por ano.</p>`}
-        ${base}${grafico(r.leituras || [])}${revHtml}
+        ${base}<div data-km-graf></div>${revHtml}
         <button type="button" class="rz-link" data-km-lista style="margin:6px 0">${abertoLista ? 'Fechar leituras' : `Ver leituras (${r.n})`}</button>
         ${lista}
         <button type="button" class="rz-add" data-km-registrar><i data-lucide="plus"></i>Registrar km</button>`;
 }
 
 // gráfico simples das leituras: eixo do tempo de verdade (datas espaçadas pelo calendário), pontos e linha
-function grafico(pts) {
-    if (pts.length < 2) return '';
-    const W = 300, H = 90, P = 8;
+function grafico(pts, W) {
+    const H = 90, P = 8;
     const t = pts.map(p => new Date(p.data + 'T12:00:00Z').getTime()), k = pts.map(p => p.km);
     const t0 = Math.min(...t), t1 = Math.max(...t), k0 = Math.min(...k), k1 = Math.max(...k);
     const x = (v) => P + ((v - t0) / Math.max(1, t1 - t0)) * (W - 2 * P);
@@ -96,6 +99,13 @@ function grafico(pts) {
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Leituras de km ao longo do tempo" style="display:block;margin:2px 0 4px">
         <path d="${linha}" fill="none" stroke="var(--pine)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>${bolas}</svg>
         <div class="rz-desc" style="display:flex;justify-content:space-between;margin:0 0 8px"><span>${dataBR(pts[0].data)}</span><span>${dataBR(pts[pts.length - 1].data)}</span></div>`;
+}
+
+// desenha na largura real do cartão e refaz quando ela muda: a linha ocupa o espaço das datas embaixo
+function pintarGrafico(alvo, pts) {
+    if (!alvo || pts.length < 2) return;
+    const pintar = () => { const w = Math.round(alvo.clientWidth) || (alvo.dataset.w ? 0 : 300); if (w && w !== Number(alvo.dataset.w)) { alvo.dataset.w = w; alvo.innerHTML = grafico(pts, w); } };
+    pintar(); if (typeof ResizeObserver === 'function') new ResizeObserver(pintar).observe(alvo);
 }
 
 function abrirRegistrar(a, r) {
