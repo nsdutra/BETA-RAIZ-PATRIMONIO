@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.197.0 · 30/12/2026
+// Versão: 1.197.1 · 30/12/2026
+//
+// v1.197.1 (30/12/2026, sessão 20261230-1145-compra-cep, demanda 17d64aa4; PLANO_EXECUCAO_COMPRA_E_CEP_RAIZ v1.0.0, de acordo do Nicola 30/12 11:50) — valor e data da
+// compra aparecem uma vez só no cadastro e na edição do bem (o par repetido saiu do catálogo); a ajuda diz que vale para o IR. Versão anterior: 1.197.0.
 //
 // v1.197.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; Nicola 30/12 11:36: "olha o tamanho da letra deste card do valor")
 // — o gráfico do Valor do bem desenha na largura real do cartão: letra e pontos do mesmo tamanho no celular e no computador. Versão anterior: 1.196.0.
@@ -15,15 +18,11 @@
 // v1.194.0 (25/12/2026, sessão 20261225-1430-contrato-funcionario, demanda 4caaaa07; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.3.0, seção 3, de acordo do Nicola 25/12 14:05)
 // — o funcionário mora no contrato: sai o card "Funcionários" da ficha da fazenda, e o contrato de trabalho não aparece nos contratos do bem
 // nem em "Adicionar uso". Versão anterior: 1.193.0.
-//
-// v1.193.0 (25/12/2026, sessão 20261225-0830-valor-rebanho, demanda 12787b01; de acordo do Nicola 25/12 08:17 e 08:21) — Pecuária no Patrimônio
-// igual a Imóveis: quantidade de animais embaixo do nome, valor à direita (a fazenda soma o rebanho). No lote, o card "Valor do bem"
-// abre o valor do rebanho (js/pecuaria-valor.js). Versão anterior: 1.192.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.192.0 … v1.192.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.193.0 … v1.193.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.197.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.197.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -382,7 +381,7 @@ function renderizarCamposCompra(prefixo, v = {}) {
         <div class="rz-f">
             <label for="${prefixo}compra-data">Data da compra</label>
             <input type="date" id="${prefixo}compra-data">
-            <span class="rz-hint">Opcional. Fica no histórico de valor do bem.</span>
+            <span class="rz-hint">Opcional. Vale para o valor do bem e o IR.</span>
         </div>`;
 }
 

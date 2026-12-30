@@ -1,7 +1,10 @@
 // ============================================================================
 // vitrine.js — Raiz Patrimônio · Compartilhar imóveis (links públicos de imóveis, lightbox)
 //               e contratação pública (formulário do interessado via link)
-// Versão: 1.9.0 · 20/12/2026
+// Versão: 1.10.0 · 30/12/2026
+//
+// v1.10.0 (30/12/2026, sessão 20261230-1145-compra-cep, demanda 6affad0a; PLANO_EXECUCAO_COMPRA_E_CEP_RAIZ v1.0.0, de acordo do Nicola 30/12 11:50) — o formulário público
+// de contratação ganha a busca do CEP nas duas vias (ligarEndereco, comum-endereco.js). Versão anterior: 1.9.0
 //
 // v1.9.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
 // LETRAS: 2 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
@@ -21,18 +24,14 @@
 // calendário público (rzCalendario modo 'publico': só livre/indisponível, 90 dias, lido de fn_vitrine_publica_obter) e
 // "Pedir reserva": toca a entrada e a saída, confere mínimo e dia indisponível no meio, mostra a estimativa e abre o
 // WhatsApp do robô com o imóvel e o período. Nada de nome nem valor de terceiros. Versão anterior: 1.6.0
-//
-// v1.6.0 (14/10/2026, sessão 20261014-2145-onda9c-textos, demanda a05ad2ee; onda 9c do estudo PROTOTIPO_UX_DENSIDADE_RAMOS_RAIZ
-// v1.2.0, D6 seção 10) — textos no limite: ação até 24 caracteres, descrição até 28, aviso até 40 com o resultado e tela
-// vazia em 1 frase de até 40. A explicação longa fica na confirmação, quando existe. Nada de comportamento mudou.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.5.2 … v1.5.2): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.6.0 … v1.6.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { encontrarMinutaParaImovel } from './minutas.js'; // retorno usado de forma síncrona — import, não ponte
 import { rzCalendario } from './nucleo/calendario.js'; // v1.7.0 — calendário único, modo público
 
-export const VERSAO = '1.9.0'; // v-check: manter igual ao header
+export const VERSAO = '1.10.0'; // v-check: manter igual ao header
 
 /** Ponto de entrada do switchTab('tab-vitrine'). */
 export async function montarAbaVitrine() {
@@ -435,6 +434,9 @@ export async function montarAbaVitrine() {
                 document.getElementById('contratacao-publica-imovel-resumo').textContent = resumoImovel;
                 document.getElementById('contratacao-publica-carregando').classList.add('hidden');
                 document.getElementById('contratacao-publica-form-wrapper').classList.remove('hidden');
+                import('./comum-endereco.js').then(m => m.ligarEndereco('cp-end', { cep: 'cp-endereco-cep', rua: 'cp-endereco-rua', num: 'cp-endereco-num',
+                    bairro: 'cp-endereco-bairro', cidade: 'cp-endereco-cidade', uf: 'cp-endereco-uf' }))
+                    .catch(e => console.warn('[vitrine] busca de CEP indisponível:', e?.message || e));
 
             } catch (err) {
                 console.error('Erro ao carregar processo de contratação:', err);

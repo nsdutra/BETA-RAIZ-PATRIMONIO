@@ -1,19 +1,19 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-30T14:46:14",
+  "gerado_em": "2026-12-30T14:55:29",
   "arquivos": {
-    "index.html": "1.499.112",
+    "index.html": "1.499.113",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.128.0",
     "js/fechamento.js": "1.16.0",
     "js/contratos.js": "1.95.0",
     "js/minutas.js": "1.10.0",
-    "js/vitrine.js": "1.9.0",
+    "js/vitrine.js": "1.10.0",
     "js/imoveis.js": "1.12.0",
     "js/cofre-api.js": "1.61.0",
     "js/cofre-app.js": "1.53.0",
-    "js/cofre-ativos.js": "1.197.0",
+    "js/cofre-ativos.js": "1.197.1",
     "js/cofre-controles.js": "1.111.0",
     "js/cofre-documentos.js": "2.49.0",
     "js/cofre-imagem.js": "1.2.0",
@@ -23,10 +23,10 @@
     "js/cofre-validacoes.js": "2.17.0",
     "js/comum-licenca.js": "1.17.1",
     "js/comum-renovacao.js": "1.6.1",
-    "js/comum-minha-empresa.js": "1.26.1",
+    "js/comum-minha-empresa.js": "1.27.0",
     "js/comum-pessoas.js": "1.220.0",
     "js/comum-sobre.js": "1.7.0",
-    "js/comum-endereco.js": "1.2.1",
+    "js/comum-endereco.js": "1.3.0",
     "js/comum-partes.js": "1.0.0",
     "js/resultados.js": "2.52.0",
     "js/indicadores.js": "1.3.1",
@@ -62,7 +62,7 @@
     "js/comum-ramos-oferta.js": "1.3.1",
     "js/conciliacao-pilhas.js": "1.2.0",
     "js/financeiro-resumo.js": "1.2.0",
-    "js/comercial-pedidos.js": "1.3.0",
+    "js/comercial-pedidos.js": "1.4.0",
     "js/nucleo/lente.js": "1.1.1",
     "js/cartao-descobrir.js": "1.1.0",
     "js/cofre-seguro-renovacao.js": "1.0.0",
@@ -118,7 +118,7 @@
   },
   "detalhes": {
     "index.html": {
-      "linhas": 15131,
+      "linhas": 15130,
       "funcoes": 83
     },
     "sw.js": {
@@ -146,7 +146,7 @@
       "funcoes": 46
     },
     "js/vitrine.js": {
-      "linhas": 942,
+      "linhas": 944,
       "funcoes": 43
     },
     "js/imoveis.js": {
@@ -162,7 +162,7 @@
       "funcoes": 13
     },
     "js/cofre-ativos.js": {
-      "linhas": 5778,
+      "linhas": 5777,
       "funcoes": 231
     },
     "js/cofre-controles.js": {
@@ -202,7 +202,7 @@
       "funcoes": 16
     },
     "js/comum-minha-empresa.js": {
-      "linhas": 1140,
+      "linhas": 1139,
       "funcoes": 25
     },
     "js/comum-pessoas.js": {
@@ -214,8 +214,8 @@
       "funcoes": 6
     },
     "js/comum-endereco.js": {
-      "linhas": 237,
-      "funcoes": 6
+      "linhas": 426,
+      "funcoes": 19
     },
     "js/comum-partes.js": {
       "linhas": 165,
@@ -358,7 +358,7 @@
       "funcoes": 1
     },
     "js/comercial-pedidos.js": {
-      "linhas": 351,
+      "linhas": 357,
       "funcoes": 8
     },
     "js/nucleo/lente.js": {

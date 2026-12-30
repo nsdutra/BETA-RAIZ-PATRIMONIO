@@ -1,6 +1,10 @@
 // ============================================================================
 // comum-endereco.js — Raiz Patrimônio · Componente de endereço
-// Versão: 1.2.1 · 25/11/2026
+// Versão: 1.3.0 · 30/12/2026
+//
+// v1.3.0 (30/12/2026, sessão 20261230-1145-compra-cep, demanda 6affad0a; PLANO_EXECUCAO_COMPRA_E_CEP_RAIZ v1.0.0, de acordo do Nicola 30/12 11:50) — CEP nas duas vias:
+// com rua, cidade e UF preenchidas e o CEP vazio, procura o CEP; com vários, usa número e bairro ou mostra a lista. O botão Buscar
+// serve aos dois sentidos. ligarEndereco() dá a mesma busca a telas com campos próprios. Versão anterior: 1.2.1
 //
 // v1.2.1 (25/11/2026, sessão 20261125-0918-cadastro-locatario, pedido do Nicola) — a linha do CEP passa de 180 para 340 px:
 // com o botão Buscar ao lado, o campo cortava o número (ativo, partes e endereço do locatário). Versão anterior: 1.2.0
@@ -36,7 +40,7 @@
 // IDs dos campos: `${prefixo}-cep`, `${prefixo}-rua`, etc.
 // ============================================================================
 
-export const VERSAO = '1.2.1'; // v-check: lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.3.0'; // v-check: lido por Dev › Versões — manter igual ao header
 
 const UF_OPCOES = ['', 'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG',
     'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
@@ -46,6 +50,9 @@ function escapeHtml(s) {
 }
 
 function val(v) { return escapeHtml(v ?? ''); }
+
+const DICA_CEP = 'Não sabe o CEP? Preencha rua, cidade e UF.';
+const MUDOU = (prefixo) => `window.rzEnderecoMudou && window.rzEnderecoMudou('${prefixo}')`;
 
 // ============================================================================
 // RENDER — bloco de endereço, gramática .rz-f (mesmo catálogo do resto do
@@ -66,21 +73,21 @@ export function renderizarBlocoEndereco(prefixo, valores = {}, opcoes = {}) {
             <label>CEP</label>
             <div style="display:flex;gap:8px">
                 <input type="text" id="${prefixo}-cep" inputmode="numeric" maxlength="9" placeholder="00000-000" value="${val(v.cep)}" style="flex:1"
-                    oninput="window.rzCepDigitado && window.rzCepDigitado('${prefixo}')">
+                    onfocus="${MUDOU(prefixo)}" oninput="window.rzCepDigitado && window.rzCepDigitado('${prefixo}')">
                 <button type="button" id="${prefixo}-btn-cep" onclick="window.rzConsultarCepBloco && window.rzConsultarCepBloco('${prefixo}')"
                     class="rz-btn" style="background:var(--tile);color:var(--pine);border:0;padding:0 14px">Buscar</button>
             </div>
-            <span class="rz-hint" id="${prefixo}-cep-status"></span>
+            <span class="rz-hint" id="${prefixo}-cep-status">${v.cep ? '' : DICA_CEP}</span>
         </div>
-        <div class="rz-f"><label>Rua</label><input type="text" id="${prefixo}-rua" value="${val(v.endereco_rua)}"></div>
+        <div class="rz-f"><label>Rua</label><input type="text" id="${prefixo}-rua" value="${val(v.endereco_rua)}" onchange="${MUDOU(prefixo)}"></div>
         <div style="display:flex;gap:8px">
-            <div class="rz-f" style="max-width:110px"><label>Número</label><input type="text" id="${prefixo}-num" value="${val(v.endereco_num)}"></div>
+            <div class="rz-f" style="max-width:110px"><label>Número</label><input type="text" id="${prefixo}-num" value="${val(v.endereco_num)}" onchange="${MUDOU(prefixo)}"></div>
             <div class="rz-f" style="flex:1"><label>Complemento</label><input type="text" id="${prefixo}-comp" value="${val(v.endereco_comp)}"></div>
         </div>
-        <div class="rz-f"><label>Bairro</label><input type="text" id="${prefixo}-bairro" value="${val(v.endereco_bairro)}"></div>
+        <div class="rz-f"><label>Bairro</label><input type="text" id="${prefixo}-bairro" value="${val(v.endereco_bairro)}" onchange="${MUDOU(prefixo)}"></div>
         <div style="display:flex;gap:8px">
-            <div class="rz-f" style="flex:1"><label>Cidade</label><input type="text" id="${prefixo}-cidade" value="${val(v.endereco_cidade)}"></div>
-            <div class="rz-f" style="max-width:90px"><label>UF</label><select id="${prefixo}-uf">${opcoesUF}</select></div>
+            <div class="rz-f" style="flex:1"><label>Cidade</label><input type="text" id="${prefixo}-cidade" value="${val(v.endereco_cidade)}" onchange="${MUDOU(prefixo)}"></div>
+            <div class="rz-f" style="max-width:90px"><label>UF</label><select id="${prefixo}-uf" onchange="${MUDOU(prefixo)}">${opcoesUF}</select></div>
         </div>
         <div class="rz-f">
             <label for="${prefixo}-ibge">Código do município (IBGE)</label>
@@ -125,7 +132,7 @@ export function lerBlocoEndereco(prefixo) {
 // CONSULTAR CEP — ViaCEP, direto do navegador. Nunca lança: quem chama
 // sempre recebe um objeto ({ok:true,...} ou {ok:false}), nunca uma exceção
 // — é assim que "falha de rede não pode travar o formulário" vira código,
-// não só intenção. Nenhum dado do cliente é enviado, só o CEP.
+// não só intenção. Só o CEP é enviado.
 // ============================================================================
 export async function consultarCep(cep) {
     const limpo = (cep || '').replace(/\D/g, '');
@@ -153,42 +160,224 @@ export async function consultarCep(cep) {
     }
 }
 
-// Bridge pro onclick inline do botão "Buscar" — preenche o próprio bloco.
-// Só existe pra fechar o ciclo do componente sozinho; quem monta um form
-// pode ignorar e chamar consultarCep() direto, se preferir orquestrar.
-window.rzConsultarCepBloco = async function (prefixo) {
-    const elStatus = document.getElementById(`${prefixo}-cep-status`);
-    const elBtn = document.getElementById(`${prefixo}-btn-cep`);
-    const cepInput = document.getElementById(`${prefixo}-cep`)?.value;
-    if (elBtn) elBtn.disabled = true;
-    if (elStatus) elStatus.textContent = 'Buscando...';
-
-    const r = await consultarCep(cepInput);
-
-    if (elBtn) elBtn.disabled = false;
-    if (!r.ok) {
-        if (elStatus) elStatus.textContent = r.motivo === 'cep_invalido' ? 'CEP incompleto — preencha manualmente.' : 'Não encontrado — preencha manualmente.';
-        return;
-    }
-    const set = (id, valor) => { const el = document.getElementById(`${prefixo}-${id}`); if (el && valor) el.value = valor; };
-    set('rua', r.endereco_rua);
-    set('bairro', r.endereco_bairro);
-    set('cidade', r.endereco_cidade);
-    set('uf', r.uf);
-    // v1.1.0 — o IBGE sempre acompanha o CEP (é o município da nota fiscal)
-    const elIbge = document.getElementById(`${prefixo}-ibge`);
-    if (elIbge) elIbge.value = r.codigo_ibge_municipio || '';
-    if (elStatus) elStatus.textContent = r.codigo_ibge_municipio ? `Município: ${r.endereco_cidade || ''}${r.uf ? '/' + r.uf : ''} · IBGE ${r.codigo_ibge_municipio}` : '';
+// ============================================================================
+// PROCURAR CEP — o caminho inverso: UF + cidade + rua. Só esses três saem do aparelho; número e bairro
+// escolhem aqui, entre os CEPs devolvidos. Nunca lança.
+// ============================================================================
+const semAcento = (t) => (t || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const TIPOS_RUA = {
+    r: 'Rua', rua: 'Rua', av: 'Avenida', aven: 'Avenida', avenida: 'Avenida', al: 'Alameda', alameda: 'Alameda', tv: 'Travessa', trav: 'Travessa',
+    travessa: 'Travessa', pc: 'Praça', pca: 'Praça', praca: 'Praça', rod: 'Rodovia', rodovia: 'Rodovia', est: 'Estrada', estr: 'Estrada',
+    estrada: 'Estrada', lgo: 'Largo', largo: 'Largo', vl: 'Vila', vila: 'Vila', vd: 'Viaduto', viaduto: 'Viaduto',
 };
 
-// v1.1.0 — busca sozinha quando o CEP completa 8 dígitos (1 vez por CEP)
-window.rzCepDigitado = function (prefixo) {
-    const el = document.getElementById(`${prefixo}-cep`);
-    const dig = (el?.value || '').replace(/\D/g, '');
+// "Av. Paulista, 1578" → { tipo: 'Avenida', nome: 'Paulista', completo: 'Avenida Paulista' }
+function partirRua(texto) {
+    const limpa = (texto || '').split(',')[0].replace(/\s+/g, ' ').trim();
+    const m = limpa.match(/^(\S+?)\.?\s+(.+)$/);
+    const tipo = m ? TIPOS_RUA[semAcento(m[1])] : null;
+    return tipo ? { tipo, nome: m[2].trim(), completo: `${tipo} ${m[2].trim()}` } : { tipo: null, nome: limpa, completo: limpa };
+}
+
+// Faixa dos Correios no complemento: "de 612 a 1510 - lado par", "até 999/1000", "de 1867 ao fim - lado ímpar", "lado par".
+// true = o número cabe; false = não cabe; null = o complemento não fala de número.
+export function numeroNaFaixa(complemento, numero) {
+    const n = parseInt(String(numero || '').replace(/\D/g, ''), 10);
+    const c = semAcento((complemento || '').replace(/(\d)\/(\d)/g, '$1x$2'));
+    if (!n || !c) return null;
+    const lado = /lado impar/.test(c) ? 1 : (/lado par/.test(c) ? 0 : null);
+    // "2134/2135": o primeiro vale para um lado da rua e o segundo para o outro
+    const limite = (t) => { const v = t.split('x').map(Number); return v.length === 1 ? v[0] : (v.find(x => x % 2 === n % 2) ?? v[0]); };
+    const de = c.match(/\bde (\d+(?:x\d+)?)/), a = c.match(/\b(?:a|ate) (\d+(?:x\d+)?)/);
+    if (lado === null && !de && !a) return /^\d+$/.test(c) ? Number(c) === n : null;
+    if (lado !== null && n % 2 !== lado) return false;
+    if (de && n < limite(de[1])) return false;
+    if (a && n > limite(a[1])) return false;
+    return true;
+}
+
+const cacheRua = new Map(); // a mesma rua é consultada uma vez só: o ViaCEP bloqueia uso repetido
+async function consultarRua(uf, cidade, rua) {
+    const chave = [uf, semAcento(cidade), semAcento(rua)].join('|');
+    if (!cacheRua.has(chave)) {
+        const p = (async () => {
+            const resp = await fetch(`https://viacep.com.br/ws/${encodeURIComponent(uf)}/${encodeURIComponent(cidade)}/${encodeURIComponent(rua)}/json/`);
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            const dados = await resp.json();
+            return Array.isArray(dados) ? dados : [];
+        })();
+        cacheRua.set(chave, p);
+        p.catch(() => cacheRua.delete(chave)); // falha não fica guardada
+    }
+    return cacheRua.get(chave);
+}
+
+// { ok:true, certo:{...}|null, opcoes:[...] } — `certo` só quando sobra um CEP e a rua é exatamente a digitada.
+export async function procurarCep({ uf, cidade, rua, num, bairro } = {}) {
+    const r = partirRua(rua), cid = (cidade || '').trim();
+    if (!/^[A-Z]{2}$/.test(uf || '') || cid.length < 3 || r.nome.length < 3) return { ok: false, motivo: 'incompleto' };
+    try {
+        const daCidade = (l) => l.filter(x => x.cep && semAcento(x.localidade) === semAcento(cid));
+        let lista = daCidade(await consultarRua(uf, cid, r.completo));
+        if (!lista.length && r.tipo) lista = daCidade(await consultarRua(uf, cid, r.nome));
+        if (!lista.length) return { ok: false, motivo: 'nao_encontrado' };
+
+        const exatas = lista.filter(x => semAcento(x.logradouro) === semAcento(r.completo)
+            || (!r.tipo && semAcento(partirRua(x.logradouro).nome) === semAcento(r.nome)));
+        let cand = exatas.length ? exatas : lista;
+        const filtrar = (f) => { const l = cand.filter(f); if (l.length) cand = l; };
+        if (bairro) filtrar(x => semAcento(x.bairro) === semAcento(bairro));
+        if (parseInt(String(num || '').replace(/\D/g, ''), 10)) {
+            const cabe = cand.filter(x => numeroNaFaixa(x.complemento, num) === true);
+            const semFaixa = cand.filter(x => numeroNaFaixa(x.complemento, num) === null);
+            cand = cabe.length ? cabe : (semFaixa.length ? semFaixa : cand);
+            // nenhuma faixa aceita o número: a lista fica para a pessoa, nada é escolhido
+            if (!cabe.length && !semFaixa.length) return { ok: true, certo: null, opcoes: cand.map(paraEndereco) };
+        }
+        const opcoes = [...new Map(cand.map(x => [x.cep, x])).values()].map(paraEndereco);
+        return { ok: true, certo: opcoes.length === 1 && exatas.length ? opcoes[0] : null, opcoes };
+    } catch (err) {
+        console.warn('[comum-endereco] procurarCep falhou:', err?.message || err);
+        return { ok: false, motivo: 'excecao' };
+    }
+}
+
+function paraEndereco(x) {
+    return { cep: x.cep, endereco_rua: x.logradouro || null, endereco_bairro: x.bairro || null, endereco_cidade: x.localidade || null,
+        uf: x.uf || null, codigo_ibge_municipio: x.ibge || null, faixa: x.complemento || '' };
+}
+
+// ============================================================================
+// TELA — o bloco padrão usa `${prefixo}-<campo>`. Tela com campos próprios registra os ids em ligarEndereco():
+// { cep, rua, num, bairro, cidade, uf, ibge, status }; ruaComNumero = "Rua X, 100" num campo só; cidadeComUf = "Cidade/UF".
+// ============================================================================
+const TELAS = new Map();
+const VEZ = new Map(); // só a última consulta de cada tela escreve
+
+const idDe = (chave, campo) => { const t = TELAS.get(chave); return t ? t.ids[campo] : `${chave}-${campo === 'status' ? 'cep-status' : campo}`; };
+const elDe = (chave, campo) => { const id = idDe(chave, campo); return id ? document.getElementById(id) : null; };
+const soDigitos = (t) => (t || '').replace(/\D/g, '');
+
+function lerTela(chave) {
+    const t = TELAS.get(chave) || {}, g = (c) => (elDe(chave, c)?.value || '').trim();
+    const v = { cep: soDigitos(g('cep')), rua: g('rua'), num: g('num'), bairro: g('bairro'), cidade: g('cidade'), uf: g('uf').toUpperCase() };
+    if (t.ruaComNumero) { const [r, ...resto] = v.rua.split(','); v.rua = r.trim(); v.num = resto.join(',').trim(); }
+    if (t.cidadeComUf) { const [c, u] = v.cidade.split('/'); v.cidade = (c || '').trim(); v.uf = (u || '').trim().toUpperCase(); }
+    return v;
+}
+
+function escreverTela(chave, r, { soVazios = false } = {}) {
+    const t = TELAS.get(chave) || {}, atual = lerTela(chave);
+    const set = (campo, valor) => { const el = elDe(chave, campo); if (el && valor && !(soVazios && el.value.trim())) el.value = valor; };
+    if (!soVazios) {
+        set('rua', r.endereco_rua && t.ruaComNumero && atual.num ? `${r.endereco_rua}, ${atual.num}` : r.endereco_rua);
+        if (t.cidadeComUf) set('cidade', [r.endereco_cidade, r.uf].filter(Boolean).join('/'));
+        else { set('cidade', r.endereco_cidade); set('uf', r.uf); }
+    }
+    set('bairro', r.endereco_bairro);
+    // o IBGE sempre acompanha o CEP (é o município da nota fiscal)
+    const elIbge = elDe(chave, 'ibge');
+    if (elIbge) elIbge.value = r.codigo_ibge_municipio || '';
+}
+
+function avisar(chave, texto) { const el = elDe(chave, 'status'); if (el) el.textContent = texto || ''; }
+function tirarLista(chave) { document.getElementById(`${chave}-cep-lista`)?.remove(); }
+
+function escolherCep(chave, op) {
+    const el = elDe(chave, 'cep'); if (!el) return;
+    const dig = soDigitos(op.cep);
+    el.value = op.cep;
+    el.dataset.rzCepBuscado = dig; // o CEP que veio do endereço não dispara a busca de volta
+    el.dataset.rzCepAuto = dig;
+    el.dispatchEvent(new Event('input', { bubbles: true })); // máscara e validação da própria tela
+    escreverTela(chave, op, { soVazios: true });
+}
+
+function mostrarLista(chave, opcoes) {
+    tirarLista(chave);
+    const alvo = elDe(chave, 'status') || elDe(chave, 'cep'); if (!alvo) return;
+    const sel = document.createElement('select');
+    sel.id = `${chave}-cep-lista`;
+    sel.className = elDe(chave, 'cep')?.className || '';
+    sel.style.marginTop = '6px';
+    sel.setAttribute('aria-label', 'Escolha o CEP');
+    sel.innerHTML = '<option value="">Escolha o CEP</option>' + opcoes.map((o, i) =>
+        `<option value="${i}">${escapeHtml([o.cep, o.endereco_rua, o.endereco_bairro, o.faixa].filter(Boolean).join(' · '))}</option>`).join('');
+    sel.addEventListener('change', () => {
+        const op = opcoes[Number(sel.value)]; if (sel.value === '' || !op) return;
+        escolherCep(chave, op); avisar(chave, 'CEP escolhido.'); tirarLista(chave);
+    });
+    alvo.insertAdjacentElement('afterend', sel);
+}
+
+async function cepPeloEndereco(chave, pedido) {
+    const v = lerTela(chave), el = elDe(chave, 'cep'); if (!el) return;
+    // CEP digitado pela pessoa nunca muda; o que o app achou é revisto quando o endereço muda
+    const auto = !!v.cep && el.dataset.rzCepAuto === v.cep;
+    if (v.cep && !auto) return;
+    const vez = (VEZ.get(chave) || 0) + 1; VEZ.set(chave, vez);
+    const antes = el.value;
+    if (pedido) avisar(chave, 'Buscando...');
+    const r = await procurarCep(v);
+    if (VEZ.get(chave) !== vez || el.value !== antes) return;
+    if (!r.ok && r.motivo === 'incompleto') { if (pedido) avisar(chave, 'Preencha rua, cidade e UF para achar o CEP.'); return; }
+    tirarLista(chave);
+    if (r.ok && r.certo) { escolherCep(chave, r.certo); avisar(chave, 'CEP encontrado pelo endereço.'); return; }
+    if (auto) { el.value = ''; delete el.dataset.rzCepAuto; }
+    if (!r.ok) { avisar(chave, r.motivo === 'nao_encontrado' ? 'CEP não encontrado. Confira a rua ou digite o CEP.' : 'Busca fora do ar. Digite o CEP.'); return; }
+    avisar(chave, r.opcoes.length === 1 ? 'Confira a rua e escolha o CEP.' : (v.num ? 'Há mais de um CEP. Escolha o certo.' : 'Informe o número ou escolha o CEP.'));
+    mostrarLista(chave, r.opcoes);
+}
+
+// Botão "Buscar": com CEP, traz o endereço; sem CEP, procura pelo endereço.
+window.rzConsultarCepBloco = async function (chave) {
+    const el = elDe(chave, 'cep'), elBtn = document.getElementById(`${chave}-btn-cep`);
+    if (!el) return;
+    if (elBtn) elBtn.disabled = true;
+    try {
+        if (!soDigitos(el.value)) { await cepPeloEndereco(chave, true); return; }
+        const vez = (VEZ.get(chave) || 0) + 1; VEZ.set(chave, vez);
+        tirarLista(chave);
+        avisar(chave, 'Buscando...');
+        const r = await consultarCep(el.value);
+        if (VEZ.get(chave) !== vez) return;
+        if (!r.ok) { avisar(chave, r.motivo === 'cep_invalido' ? 'CEP incompleto. Complete ou preencha o endereço.' : 'Não encontrado. Preencha o endereço.'); return; }
+        escreverTela(chave, r);
+        avisar(chave, r.codigo_ibge_municipio ? `Município: ${r.endereco_cidade || ''}${r.uf ? '/' + r.uf : ''} · IBGE ${r.codigo_ibge_municipio}` : '');
+    } finally { if (elBtn) elBtn.disabled = false; }
+};
+
+// Busca sozinha quando o CEP completa 8 dígitos (1 vez por CEP)
+window.rzCepDigitado = function (chave) {
+    const el = elDe(chave, 'cep');
+    const dig = soDigitos(el?.value);
     if (dig.length !== 8 || el.dataset.rzCepBuscado === dig) return;
     el.dataset.rzCepBuscado = dig;
-    window.rzConsultarCepBloco(prefixo);
+    window.rzConsultarCepBloco(chave);
 };
+
+// Rua, número, bairro, cidade ou UF mudou (ou o CEP vazio ganhou foco): procura o CEP se já dá
+window.rzEnderecoMudou = function (chave) { cepPeloEndereco(chave, false); };
+
+export function ligarEndereco(chave, ids, opcoes = {}) {
+    const cep = document.getElementById(ids.cep); if (!cep) return;
+    const campos = { ...ids };
+    if (!campos.status) {
+        campos.status = `${chave}-cep-status`;
+        if (!document.getElementById(campos.status)) {
+            const st = document.createElement('span');
+            st.id = campos.status; st.className = 'rz-hint'; st.style.display = 'block';
+            if (!cep.value.trim()) st.textContent = opcoes.dica || DICA_CEP;
+            cep.parentElement.appendChild(st);
+        }
+    }
+    TELAS.set(chave, { ids: campos, ruaComNumero: !!opcoes.ruaComNumero, cidadeComUf: !!opcoes.cidadeComUf });
+    if (cep.dataset.rzEndLigado) return;
+    cep.dataset.rzEndLigado = '1';
+    cep.addEventListener('input', () => window.rzCepDigitado(chave));
+    cep.addEventListener('focus', () => window.rzEnderecoMudou(chave));
+    ['rua', 'num', 'bairro', 'cidade', 'uf'].forEach(c => { if (ids[c]) document.getElementById(ids[c])?.addEventListener('change', () => window.rzEnderecoMudou(chave)); });
+}
 
 // ============================================================================
 // COPIAR DE OUTRO ATIVO — COPIA os campos pro bloco de destino, não vincula

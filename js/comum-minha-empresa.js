@@ -1,6 +1,9 @@
 // ============================================================================
 // comum-minha-empresa.js — Raiz Patrimônio · Administração compartilhada
-// Versão: 1.26.1 · 26/12/2026
+// Versão: 1.27.0 · 30/12/2026
+//
+// v1.27.0 (30/12/2026, sessão 20261230-1145-compra-cep, demanda 6affad0a; PLANO_EXECUCAO_COMPRA_E_CEP_RAIZ v1.0.0, de acordo do Nicola 30/12 11:50) — o endereço da sede
+// ganha a busca do CEP nas duas vias (ligarEndereco, comum-endereco.js). Versão anterior: 1.26.1
 //
 // v1.26.1 (26/12/2026, sessão 20261226-1924-item-cartao-editar, demanda ed6f3d60; Nicola 26/12 19:24) — abrirFichaConta aceita `aviso` (linha
 // curta no topo; o item de controle do cartão usa). Versão anterior: 1.26.0
@@ -15,17 +18,11 @@
 // v1.24.0 (29/11/2026, sessão 20261129-2204-cobrar-padrao-contas, demanda a32cff71; de acordo do Nicola 22:04) — Minha empresa › Contas
 // ganha "+ Nova conta" direto (titular empresa ou uma pessoa, com Chave Pix). O texto de ajuda deixa de mandar para o ativo da pessoa
 // › Controles, caminho que não existe em empresa sem o ramo Família. Versão anterior: 1.23.0.
-//
-// v1.23.0 (29/11/2026, sessão 20261129-1702-aviso-cobranca, demanda a32cff71; FICHA_AVISO_COBRANCA_PIX_RAIZ v1.1.0, de acordo do Nicola
-// 29/11 15:37 e 17:02) — a ficha da conta ganha "Chave Pix" (só no tipo Conta) e o favorecido; grava por fn_conta_pix_salvar, que
-// normaliza CPF, CNPJ, e-mail, telefone e chave aleatória. A chave da conta é a que o Aviso de cobrança mostra ao inquilino, na ordem
-// imóvel × proprietário > administradora > pessoa > empresa. A linha da conta mostra "Pix". Conta de parte externa aparece com o nome
-// dela. Versão anterior: 1.22.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.22.0 … v1.22.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.23.0 … v1.23.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.26.1'; // v-check (20/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.27.0'; // v-check (20/09/2026): lido por Dev › Versões — manter igual ao header
 import { perguntar } from './cofre-ui.js'; // v1.9.0 (F0.2b) — sem diálogo nativo
 import { rzMostrarBloqueio as rzBloqueio, podeUsar as podeUsarMod } from './comum-licenca.js'; // v1.10.0 — porta de licença (contas)
 export const COMUM_MINHA_EMPRESA_VERSAO = '1.0.0';
@@ -277,7 +274,7 @@ export async function montarAbaMinhaEmpresa(mountEl, ctx) {
 
 
         <div class="rz-card"><div class="rz-card-h"><h3>Endereço da sede</h3></div>
-            <div class="rz-f" style="max-width:180px"><label>CEP</label><input type="text" id="cme-cep" inputmode="numeric" maxlength="9" placeholder="00000-000" value="${val(dados.cep)}"></div>
+            <div class="rz-f" style="max-width:340px"><label>CEP</label><input type="text" id="cme-cep" inputmode="numeric" maxlength="9" placeholder="00000-000" value="${val(dados.cep)}"></div>
             <div class="rz-f2" style="grid-template-columns:2fr 1fr">
                 <div class="rz-f"><label>Endereço</label><input type="text" id="cme-endereco" placeholder="Rua e número" value="${val(dados.endereco)}"></div>
                 <div class="rz-f"><label>Complemento</label><input type="text" id="cme-complemento" value="${val(dados.complemento)}"></div>
@@ -413,6 +410,8 @@ export async function montarAbaMinhaEmpresa(mountEl, ctx) {
             }
         });
     };
+    import('./comum-endereco.js').then(m => m.ligarEndereco('cme-end', { cep: 'cme-cep', rua: 'cme-endereco', bairro: 'cme-bairro', cidade: 'cme-cidade',
+        uf: 'cme-uf', ibge: 'cme-ibge' }, { ruaComNumero: true })).catch(e => console.warn('[comum-minha-empresa] busca de CEP indisponível:', e?.message || e));
     mountEl.querySelector('#cme-chips').addEventListener('click', (ev) => { const c = ev.target.closest('[data-cme-chip]'); if (c) mostrarPane(c.dataset.cmeChip); });
     mountEl.querySelector('#cme-resumo').addEventListener('click', (ev) => {
         const r = ev.target.closest('[data-cme-ir]'); if (!r) return;

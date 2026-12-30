@@ -1,7 +1,8 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/comercial-pedidos.js
-// Versão: 1.3.0 · 17/11/2026
+// Versão: 1.4.0 · 30/12/2026
 // -----------------------------------------------------------------
+// v1.4.0 (30/12/2026, sessão 20261230-1145-compra-cep, demanda 6affad0a; PLANO_EXECUCAO_COMPRA_E_CEP_RAIZ v1.0.0, de acordo do Nicola 30/12 11:50) — a entrega do pedido ganha a busca do CEP nas duas vias (ligarEndereco, comum-endereco.js). Versão anterior: 1.3.0
 // v1.3.0 (17/11/2026, sessão 20261117-2350-comercial-c3, demanda 285a0058; FICHA v1.14.0 §13.5a e §6.4) — Novo pedido com "Safra (ciclo)" quando o ativo tem ciclos (vem marcada a mais recente com itens produzidos): o custo sugerido do item sai do rateio do fechamento por item e o pedido entra na margem por safra. Versão anterior: 1.2.0
 // v1.2.0 (17/11/2026, sessão 20261117-2335-comercial-relatorios2, demanda 285a0058; FICHA v1.14.0 §13.15) — Relatórios do card Pedidos e do catálogo com os 9 relatórios do Comercial (+ margem, funil, recebíveis, entregas, preços e tabelas). Versão anterior: 1.1.0
 // v1.1.0 (17/11/2026, sessão 20261117-2250-comercial-relatorios, demanda 285a0058; achados do Nicola 17/11 23:11) — relatórios do Comercial no ⋮ do card Pedidos; escolher o item no Novo pedido não redesenha a linha — a descrição fica sempre no lugar (só leitura com item do catálogo) e preço, custo e sugestão entram no próprio campo (antes os campos mudavam de lugar e o que se digitava caía no Desconto). Versão anterior: 1.0.0
@@ -16,7 +17,7 @@
 //     Financeiro), Marcar enviado/entregue, Converter amostra em pedido e Cancelar (tira só as parcelas previstas).
 //   · Interessado movido para "Pedido" abre o Novo pedido com o comprador (ativo-interessados.js chama abrirNovoPedido).
 // =====================================================================
-export const VERSAO = '1.3.0';
+export const VERSAO = '1.4.0';
 
 const esc = (s) => (typeof rzEsc === 'function' ? rzEsc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -347,5 +348,10 @@ async function abrirFormPedido(a, v, itensIni, partesIni, opcoes = {}) {
             setTimeout(() => abrirPedido(data.dados.id, { ativo: a, aoMudar: opcoes.aoMudar }), 120);
             return true;
         } });
+    // Armadilha: a folha pode entrar no DOM um pouco depois; espera o campo existir
+    import('./comum-endereco.js').then(async m => {
+        for (let i = 0; i < 15 && !document.getElementById('pf-cep'); i++) await new Promise(r => setTimeout(r, 100));
+        m.ligarEndereco('pf-end', { cep: 'pf-cep', rua: 'pf-rua', bairro: 'pf-bairro', cidade: 'pf-cid' }, { ruaComNumero: true, cidadeComUf: true, dica: 'Não sabe o CEP? Preencha rua e cidade/UF.' });
+    }).catch(e => console.warn('[comercial-pedidos] busca de CEP indisponível:', e?.message || e));
     // pré-carrega a sugestão dos itens que vieram prontos (edição)
 }
