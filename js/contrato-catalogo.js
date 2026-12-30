@@ -1,6 +1,9 @@
 // ============================================================================
 // js/contrato-catalogo.js — Raiz Patrimônio · contrato por catálogo (formulário e Condições pelo tipo)
-// Versão: 1.4.0 · 20/12/2026
+// Versão: 1.5.0 · 30/12/2026
+//
+// v1.5.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
+// — o "i" dos campos abre o painel da Ajuda, com "Isso ajudou?". Versão anterior: 1.4.0.
 //
 // v1.4.0 (20/12/2026, sessão 20261220-2250-aposentadoria-patrocinador, demanda 99d623d6; de acordo do Nicola 20/12 22:45 "Sim") — formulário com mais de uma parte: partesDosCampos
 // carrega a lista de cada campo "parte" (pelos papéis dele) e papeisDoContratoGravar grava todas (ex.: fundo de pensão com a entidade,
@@ -20,17 +23,13 @@
 // lançamento da aplicação inicial é corrigido no Financeiro e o histórico de valor é acertado pela F3 (fn_aplicacao_valor_registrar,
 // origem movimento): na data nova e, quando não há valor informado depois, também na data antiga e no valor atual. Com outros
 // movimentos, uma frase indica onde corrigir. Renda variável fica de fora (posição e custo médio têm tela própria).
-//
-// v1.0.0 (25/11/2026, sessão 20261125-1954-investimentos-i1-2, demanda 09dff31b; FICHA_F10_CATALOGO_CAMPOS_CONTRATO_RAIZ v1.0.0,
-// fase 1, e PLANO_EXECUCAO_I1_2_APLICACAO_FINANCEIRO_RAIZ v1.1.0 item A; de acordo do Nicola 25/11 19:54 "F10 ok") — criação.
-// Para os tipos de contrato com contrato_tipos.formulario = 'catalogo' (hoje os 7 de aplicação): o ⋮ › Editar abre o formulário
-// montado por contrato_tipos_campos (js/nucleo/campos.js), e o card Condições mostra os mesmos campos, cada um com o "i" da
-// ajuda. Os dados ficam onde já estavam (F10-a): coluna:<nome> em contratos, dados:<chave> em contratos.dados_modelo. O campo
-// "parte" (ex.: emissor) escolhe da lista de partes da empresa ou cadastra, e grava o papel do contrato em partes_papeis.
-// ============================================================================
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 import { mesclarCatalogo, camposHtml, ligarCampos, lerCampos, camposTexto } from './nucleo/campos.js';
 
-export const VERSAO = '1.4.0';
+export const VERSAO = '1.5.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -119,7 +118,7 @@ export function ligarInfos(raiz, campos) {
         b.addEventListener('click', (ev) => {
             ev.preventDefault(); ev.stopPropagation();
             const c = campos.find(x => x.chave === b.dataset.ccInfo); if (!c) return;
-            if (typeof rzAviso === 'function') rzAviso({ titulo: c.label, linhas: [c.ajuda || ''] }); else toast(c.ajuda || '');
+            if (typeof rzAjuda === 'function') rzAjuda('explicarTexto', c.label, c.ajuda || '', 'contrato.' + c.chave); else toast(c.ajuda || '');
         });
     });
 }

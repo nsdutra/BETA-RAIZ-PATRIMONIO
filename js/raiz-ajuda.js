@@ -1,6 +1,9 @@
 // ============================================================================
 // raiz-ajuda.js — Raiz Patrimônio · dúvidas na barra da Raiz IA: resposta com atalho, vídeo e valores do plano, e contato com a equipe
-// Versão: 1.5.0 · 30/12/2026
+// Versão: 1.6.0 · 30/12/2026
+//
+// v1.6.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
+// — o "i" dentro de formulário aberto por cima de outro não perde o que foi digitado; texto de apoio dos formulários de investimento vem do banco. Versão anterior: 1.5.0.
 //
 // v1.5.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12
 // 11:57) — o "i" das telas abre este painel (explicar, explicarTexto): texto do banco (faq.i_nn), número da tela com frase reserva, "Isso
@@ -18,15 +21,11 @@
 // v1.2.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; de acordo do Nicola 30/12 01:50) — atalhos das 20 respostas novas
 // (o que dá para controlar, uso geral e Família). A busca abre direto a resposta que é a própria pergunta ("o que posso controlar?"),
 // separa "controlar" de "contrato" e ignora "sistema" e "app".
-//
-// v1.1.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; de acordo do Nicola 30/12 01:32) — a busca não abre mais uma
-// resposta que só casa com parte da pergunta ("como lanço um CDB" abria a de despesa). Sem resposta que cubra a frase toda, a Raiz IA
-// (raiz-ia-registrar 1.7.0) escolhe entre as respostas prontas ou diz que nenhuma serve; ela nunca escreve passos. Atalhos de Investimentos.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.0.0 … v1.1.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.5.0';
+export const VERSAO = '1.6.0';
 
 const VIDEO_OK = /^https:\/\/app\.raizpatrimonio\.com\.br\/ajuda-[a-z0-9-]+\.mp4$/;
 
@@ -189,9 +188,32 @@ const montar = (html, classe) => {
     s2.className = `rz-sheet rz-n2 rz-n2-on ${classe}`; s2.innerHTML = '<div class="rz-grab"></div>' + html; rzIcones();
     return s2;
 };
+// o que está embaixo fica de pé. Se já é o segundo nível, os campos saem para o lado (os mesmos elementos, com o que foi digitado) e voltam ao fechar
+function porCimaDaTela() {
+    porCima = !!document.getElementById('rz-veil')?.classList.contains('rz-on');
+    const s2 = porCima && document.getElementById('rz-sheet-2');
+    if (!s2 || s2.classList.contains('rz-ajuda')) return;
+    const nos = document.createDocumentFragment(), classe = s2.className, aoFechar = s2._aoFechar, toque = s2.onclick;
+    nos.append(...s2.childNodes);
+    s2._aoFechar = () => {
+        const n = abrirSheet('', { empilhar: true });
+        if (n.id !== 'rz-sheet-2') return;
+        n.className = classe; n.replaceChildren(nos); n._aoFechar = aoFechar; n.onclick = toque;
+    };
+    s2.classList.add('rz-ajuda');
+}
+/** Texto de apoio de um formulário que é o mesmo do "i": <p data-i-txt="faq.i_24:aplicacao">. */
+export async function preencher() {
+    try { await carregar(); } catch (e) { console.warn('[ajuda] texto:', e?.message || e); lista = null; return false; }
+    document.querySelectorAll('[data-i-txt]').forEach(el => {
+        const [c, k] = el.dataset.iTxt.split(':'), P = achar1(c)?.passos || [], i = P.findIndex(p => p.h && p.k === k);
+        const t = i >= 0 ? limpo(P[i + 1]?.o || '') : ''; const alvo = el.querySelector('span') || el; if (alvo.textContent !== t) alvo.textContent = t;
+    });
+    return true;
+}
 /** "i" de uma tela. o: { item: só uma parte, valores: { nome: texto }, extra: [[nome, texto]] antes, titulo }. */
 export async function explicar(codigo, o = {}) {
-    porCima = !!document.getElementById('rz-veil')?.classList.contains('rz-on'); pilha = [codigo]; doI = { ...o, codigo };
+    porCimaDaTela(); pilha = [codigo]; doI = { ...o, codigo };
     if (!lista || listaDe !== CLIENTE_ID_SUPABASE) {
         const s = montar(rzSheetCabecalho(o.titulo || 'Explicação') + `<div class="rz-sh-b">${rzSkeletonSeguro('linhas', 3)}</div>`, 'rz-ajuda');
         try { await carregar(); } catch (e) { console.warn('[ajuda] i:', e?.message || e); lista = null; }
@@ -204,7 +226,7 @@ export async function explicar(codigo, o = {}) {
 }
 /** "i" de um campo cujo texto já veio com a tela (cadastro de campos): mesmo painel. */
 export function explicarTexto(titulo, texto, codigo) {
-    porCima = !!document.getElementById('rz-veil')?.classList.contains('rz-on'); pilha = [codigo]; doI = { codigo, titulo, texto };
+    porCimaDaTela(); pilha = [codigo]; doI = { codigo, titulo, texto };
     pintar(); return true;
 }
 

@@ -1,6 +1,9 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.53.0 (30/12/2026 — o "i" dos cartões vem do banco)
+// VERSÃO: Beta v2.54.0 (30/12/2026 — o "i" de investimentos e indicadores vem do banco)
+//
+// v2.54.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
+// — o "i" de Investimentos, Previdência e Indicadores também vem do banco. Versão anterior: 2.53.0.
 //
 // v2.53.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
 // — o "i" dos cartões abre a explicação do banco, no painel da Ajuda; o texto sai do código. Versão anterior: 2.52.0.
@@ -14,18 +17,11 @@
 //
 // v2.50.0 (23/12/2026, sessão 20261223-2210-ocupacao-aluguel, demanda e1736e90; Nicola 23/12 22:04) — sem bem de aluguel, o herói mostra
 // "A pagar 30 dias" no lugar de "Ocupação —". Versão anterior: 2.49.0
-// LINHAS: (ver versoes.json)
-// -----------------------------------------------------------------
-// NOVIDADES (Beta v2.49.0) (22/12/2026, sessão 20261222-1755-cards-e4e, demanda e1736e90; prints e pedido do Nicola 22/12 17:51) — herói com 4 números: valor
-//   em 13 e a comparação curta ("−86,4 p.p.", o "vs 2025" já está no resultado); contador de favoritos numa linha; Resultado,
-//   Investido e Reajustes por mês sem a linha "R$ mil · 2026" acima do número (a unidade vai ao lado do total). Versão anterior: 2.48.0
-// NOVIDADES (Beta v2.48.0) (22/12/2026, sessão 20261222-1620-cards-e4d4, demanda e1736e90; plano v1.1.0 E4, "Vamos avançar" 16:16)
-//   — herói do Raio-X e da lente: a linha do ano sai e entram duas barras com o valor, ano anterior × ano (UXR-58), como no Hoje.
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.47.0 … v2.47.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.47.0 … v2.49.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.53.0';
+export const VERSAO = '2.54.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
@@ -1667,16 +1663,7 @@ function montarCardInvestimentos(h) {
         <button type="button" onclick="abrirRelatoriosInvestimentos()" class="rz-inv-rel">Relatórios de investimentos<svg data-lucide="chevron-right" style="width:16px;height:16px"></svg></button>
     </div>`;
 }
-window.abrirInfoInvestimentosHoje = () => {
-    const itens = [
-        ['Barra de risco', 'Garantido: Tesouro Direto e o que cabe no FGC (CDB, LCI, LCA e poupança até R$ 250 mil por banco e titular). Crédito sem garantia: debênture, CRI, CRA, LF e o que passa do FGC. Renda variável e fundos: ações, FII e fundos. Previdência e FGTS ficam fora da carteira, no card Previdência e FGTS.'],
-        ['Por índice', 'Quanto da carteira está presa a cada índice: IPCA +, pré, % do CDI, CDI +. O número depois do % é a quantidade de aplicações.'],
-        ['Mês', 'O ganho do último mês fechado, como no relatório Evolução da carteira.'],
-        ['Alertas', 'FGC acima do limite, vencimentos e cupons aparecem na Minha gestão.'],
-    ];
-    abrirSheet(rzSheetCabecalho('Sobre o card Investimentos') + `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
-        itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')}</div></div></div>`);
-};
+window.abrirInfoInvestimentosHoje = () => rzAjuda('explicar', 'faq.i_10');
 // v2.41.0 (dem 99d623d6) — card Previdência e FGTS: total, por tipo e planos. Dados do bloco "previdencia" do fn_investimentos_hoje v2.
 function montarCardPrevidencia(h) {
     const p = h && h.previdencia, total = Number(p && p.total) || 0;
@@ -1700,16 +1687,7 @@ function montarCardPrevidencia(h) {
         ${planos}
     </div>`;
 }
-window.abrirInfoPrevidenciaHoje = () => {
-    const itens = [
-        ['O que entra', 'Aplicações dos tipos Previdência PGBL/VGBL, Fundo de pensão e FGTS, das contas de investimento da pessoa escolhida.'],
-        ['Fora da carteira', 'Esse dinheiro não entra no total, na barra de risco nem no gráfico por índice do card Investimentos, porque só fica disponível na idade ou na condição de saque de cada plano.'],
-        ['Saldo', 'O valor de cada plano é o último informado: print ou extrato pela Raiz IA, ou digitado na aplicação.'],
-        ['Libera aos', 'A idade informada no plano para começar a resgatar.'],
-    ];
-    abrirSheet(rzSheetCabecalho('Sobre o card Previdência e FGTS') + `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
-        itens.map(([k, v]) => `<div class="rz-full"><small>${rzEsc(k)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')}</div></div></div>`);
-};
+window.abrirInfoPrevidenciaHoje = () => rzAjuda('explicar', 'faq.i_11');
 // Pessoas donas das contas de investimento: da empresa pelo id, externas por 'ext:<nome>' (a mesma chave do FGC).
 // v2.31.0 (F71) — card "Renda variável hoje" (js/investimentos-rv-dia.js), com a pessoa do card Investimentos
 const cardRVDiaEsqueleto = () => `<div class="rz-card" id="hoje-rvdia-card"><div class="rz-card-h"><h3>Renda variável hoje</h3></div>${typeof rzSk === 'function' ? rzSk('linhas', 3) : ''}</div>`;
@@ -1982,17 +1960,8 @@ export function abrirIndicadores() {
 }
 
 export function abrirInfoIndicadores() {
-    const itens = [
-        // v2.1.0 (5A) — um parágrafo por indicador, do banco (indicador_series.explicacao).
-        ...ultimosIndicadores.filter(ind => ind.explicacao).map(ind => [
-            `${NOME_CURTO_INDICADOR[ind.codigo] || ind.nome} · ${pctSinal(ind.acumulado_12m_pct)} em 12 meses`, ind.explicacao]),
-        ['Como ler', 'O número grande é a variação do último mês fechado; embaixo, o acumulado dos últimos 12 meses. O mês em andamento não entra na conta.'],
-        ['Fonte', 'Banco Central do Brasil (Sistema Gerenciador de Séries Temporais — SGS).'],
-    ];
-    abrirSheet(rzSheetCabecalho('O que cada indicador mede') +
-        `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
-            itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')
-        }</div></div></div>`);
+    // um parágrafo por indicador, do cadastro dos índices, com o acumulado de hoje
+    rzAjuda('explicar', 'faq.i_09', { extra: ultimosIndicadores.filter(ind => ind.explicacao).map(ind => [`${NOME_CURTO_INDICADOR[ind.codigo] || ind.nome} · ${pctSinal(ind.acumulado_12m_pct)} em 12 meses`, ind.explicacao]) });
 }
 
 export function abrirInfoResultadoMensal() { rzAjuda('explicar', 'faq.i_01'); }

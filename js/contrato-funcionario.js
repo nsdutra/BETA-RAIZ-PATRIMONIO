@@ -1,6 +1,9 @@
 // ============================================================================
 // contrato-funcionario.js — Raiz Patrimônio · Contrato de trabalho do lado de quem paga (modelo "funcionario")
-// Versão: 1.3.1 · 30/12/2026
+// Versão: 1.4.0 · 30/12/2026
+//
+// v1.4.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
+// — o "i" do reajuste vem do banco, com o salário mínimo da tela. Versão anterior: 1.3.1.
 //
 // v1.3.1 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
 // — o gráfico do salário não estica no computador: a letra fica do tamanho do cartão. Versão anterior: 1.3.0.
@@ -17,13 +20,11 @@
 // a linha "+", e o relatório fica dentro do mês; sai o bloco "Todo mês"; o Financeiro é o mesmo componente das outras fichas
 // (rzFinCompetencias), com o mês em aberto como previsto; o acesso pelo celular é só da fazenda do contrato; o card Reajuste segue a
 // variação do salário mínimo (série salario_minimo dos indicadores). Versão anterior: 1.0.1.
-//
-// v1.0.1 (25/12/2026, sessão 20261225-2010-contrato-na-fazenda, demanda 4caaaa07) — o voltar diz "Ativo" quando a ficha foi aberta pela fazenda.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.0.0 … v1.0.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.3.1';
+export const VERSAO = '1.4.0';
 
 import * as api from './cofre-api.js';
 
@@ -361,7 +362,7 @@ const ACAO = {
     ferias: (d) => abrirFerias(d.p),
     'ferias-nova': () => { const p = (S.fer || []).find(podeFerias); if (p) formFerias(p); },
     registrar: () => registrar(aAcertar(S.d)?.competencia || S.d.mes.competencia),
-    'reaj-info': () => { const p = S.prox; g('rzAviso')?.({ titulo: 'Reajuste pelo salário mínimo', linhas: [p?.pct == null ? 'O salário mínimo deste ano ainda não foi publicado.' : `Salário mínimo: de ${rs(p.antes)} para ${rs(p.novo)} (${p.pct >= 0 ? '+' : ''}${n2(p.pct)}%).`, 'É uma referência: o salário só muda quando você aplica o reajuste. Confira a convenção coletiva da categoria.'] }); },
+    'reaj-info': () => { const p = S.prox; rzAjuda('explicar', 'faq.i_19', { valores: p?.pct == null ? {} : { de: rs(p.antes), para: rs(p.novo), pct: `${p.pct >= 0 ? '+' : ''}${n2(p.pct)}%` } }); },
     acesso: () => acoesAcesso(),
     parte: async () => { if (g('carregarPartes')) await g('carregarPartes')(); g('abrirFichaParte')?.(S.d.parte.id, 'vinculos'); },
     link: async () => { const m = await import('./pecuaria-funcionario.js'); m.mandarLink(S.d.parte.nome, S.d.parte.whatsapp, S.token); },

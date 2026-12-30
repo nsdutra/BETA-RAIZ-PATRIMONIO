@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.198.0 · 30/12/2026
+// Versão: 1.198.1 · 30/12/2026
+//
+// v1.198.1 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
+// — o "i" também abre na página do Cofre avulso. Versão anterior: 1.198.0.
 //
 // v1.198.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
 // — o "i" dos cartões abre a explicação do banco, no painel da Ajuda; o texto sai do código. Versão anterior: 1.197.1.
@@ -14,14 +17,11 @@
 // v1.196.0 (30/12/2026, sessão 20261230-0035-patrimonio-computador, demanda e32bdcaf; Nicola 30/12 00:29)
 // — Patrimônio no computador igual ao celular na Pecuária: quantidade de animais no ramo, na fazenda e no lote, e o valor da fazenda soma o
 // rebanho. No card "Valor do bem", o valor do rebanho vira linha, sem botão. Versão anterior: 1.195.0.
-//
-// v1.195.0 (25/12/2026, sessão 20261225-2010-contrato-na-fazenda, demanda 4caaaa07; Nicola 25/12 20:08: "não aparece a opção de contrato") —
-// o contrato de trabalho volta a "Adicionar uso" da fazenda, primeiro da lista, e aparece nos contratos dela com o nome do funcionário. Versão anterior: 1.194.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.194.0 … v1.194.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.194.0 … v1.195.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.198.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.198.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -3444,20 +3444,29 @@ function montarGridPerformanceAtivo(perf) {
 // (tela do ativo)... incluir um botão/ícone 'i' explicando as métricas
 // exibidas") — 1 explicação por campo do grid acima, mesmo texto/tom das
 // info-sheets já escritas em resultados.js.
-export function abrirInfoPerformanceAtivo() { rzAjuda('explicar', 'faq.i_12'); }
+// "i": painel da Ajuda no app; na página do Cofre avulso (sem o painel), o mesmo texto numa janela simples
+async function explicaI(codigo) {
+    if (typeof rzAjuda === 'function') return rzAjuda('explicar', codigo);
+    try {
+        const { data, error } = await api.dbAuth.rpc('fn_ajuda_listar', { p_cliente_id: estado.clienteId }); if (error) throw error;
+        const x = (data || []).find(y => y.codigo === codigo); if (!x) throw new Error('sem texto');
+        modalGenerico(escapeHtml(x.pergunta), `<div class="rz-card"><div class="rz-kv">${x.passos.map(p => p.h ? `<div class="rz-full"><small>${escapeHtml(p.h)}</small>` : `<b style="font-weight:500">${escapeHtml(p.o)}</b></div>`).join('')}</div></div>`);
+    } catch (e) { mostrarToast('Não consegui carregar a explicação agora.', 'erro'); }
+}
+export function abrirInfoPerformanceAtivo() { explicaI('faq.i_12'); }
 
 // v1.65.0 (demanda 2bb6705e, item 6) — mesmo padrão de
 // abrirInfoPerformanceAtivo() acima: 1 explicação curta pro campo técnico
 // "CIB (NFS-e)" do formulário de imóvel/ativo.
-export function abrirInfoCib() { rzAjuda('explicar', 'faq.i_14'); }
+export function abrirInfoCib() { explicaI('faq.i_14'); }
 
 // v1.67.0 (demanda 1163097a) — mesmo padrão de abrirInfoCib() acima, pro
 // campo "Situação de uso" do mesmo bloco "+ Mostrar mais campos".
-export function abrirInfoSituacaoUso() { rzAjuda('explicar', 'faq.i_13'); }
+export function abrirInfoSituacaoUso() { explicaI('faq.i_13'); }
 
 // v1.67.0 (demanda 1163097a) — mesmo padrão, pro campo "Destinação
 // (NFS-e)" (renderizarCampoDestinacao()).
-export function abrirInfoDestinacao() { rzAjuda('explicar', 'faq.i_15'); }
+export function abrirInfoDestinacao() { explicaI('faq.i_15'); }
 
 // v1.66.0 (demanda ec7d8a9f, item 5) — "+ Mostrar mais campos" do bloco
 // imóvel (renderizarBlocoImovel). prefixo chega pelo data-prefixo do

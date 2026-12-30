@@ -1,6 +1,9 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.30.0 · 22/12/2026
+// Versão: 1.31.0 · 30/12/2026
+//
+// v1.31.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
+// — as explicações dos indicadores e dos movimentos saem do código: "i" e texto de apoio vêm do banco. Versão anterior: 1.30.0.
 //
 // v1.30.0 (22/12/2026, sessão 20261222-1615-aposentadoria-p2b3, demanda 99d623d6; PLANO_EXECUCAO_P2B3_PREVIDENCIA_FOLHA_RAIZ v1.2.0, de acordo do
 // Nicola 22/12 16:15) — "Aplicado" da aplicação e o custo do resgate contam a previdência descontada no holerite (pes_previdencia_folha) e só o
@@ -19,19 +22,11 @@
 // v1.27.0 (19/12/2026, sessão 20261219-1200-resgate-vencimento, demanda 3298491f; FICHA_RESGATE_VENCIMENTO_RENDA_FIXA_RAIZ v1.0.0, de
 //   acordo do Nicola 19/12 11:59) — resgate no vencimento (PV02) e cupom do Tesouro (PV03) baixados pela rotina abrem a mesma ficha da
 //   baixa automática do provento: mostram que foi a rotina e quando, e ganham "Voltar para previsto". Versão anterior: 1.26.0
-//
-// v1.26.0 (19/12/2026, sessão 20261219-0100-aposentadoria-p1, demanda 99d623d6; PLANO_EXECUCAO_P1_APOSENTADORIA_RAIZ v1.1.0, de acordo do
-//   Nicola 19/12 00:58) — tipos novos de aplicação Fundo de pensão (inv_prev_fundo) e FGTS (inv_prev_fgts), com ícone próprio; os dois
-//   entram no grupo Previdência (prefixo inv_prev) e os campos vêm do catálogo (contrato_tipos_campos). Versão anterior: 1.25.0
-// v1.25.0 (19/12/2026, sessão 20261219-0025-proventos-baixa, demanda 92b764a1; FICHA_BAIXA_AUTOMATICA_PROVENTOS_RAIZ v1.0.0, de acordo do
-//   Nicola 19/12 00:20) — movimento de provento baixado sozinho na data de pagamento (regra PV01): a ficha mostra a baixa automática e
-//   quando foi registrada, e ganha "Voltar para previsto" (fn_provento_baixa_desfazer). Amortização baixada sozinha abre esta ficha, não
-//   a do evento. Versão anterior: 1.24.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.24.0 … v1.24.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.26.0 … v1.26.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.30.0';
+export const VERSAO = '1.31.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -590,19 +585,14 @@ function abrirInformarValor(con, dataSugerida, valorSugerido = null, titulo = 'I
 }
 
 // ---------------------------------------------------------------------------------------------------- movimentos (D, E, F, G)
-const INFO_MOV = {
-    aplicacao: ['Aplicação', 'Dinheiro novo no mesmo título (mesma taxa e vencimento). Aumenta o valor da aplicação e sai do seu caixa. Não é rendimento.'],
-    resgate_parcial: ['Resgate parcial', 'Você tira parte do dinheiro. O valor bruto sai da aplicação; IR, IOF e taxas são descontados; o líquido cai no caixa.'],
-    resgate_total: ['Resgate total', 'Você tira tudo: a aplicação vai para Encerradas e sai da soma da conta. O líquido cai no caixa.'],
-    rendimento: ['Rendimento', 'Tudo o que a aplicação paga sem você resgatar: juros/cupom, amortização, dividendos, JCP e rendimento de fundo ou poupança. O tipo se escolhe dentro.'],
-    taxa: ['Taxa ou custódia', 'Taxa cobrada à parte (custódia da B3, corretagem, administração cobrada fora do fundo). Entra em Impostos e taxas.'],
-};
+// nomes; as explicações vivem no banco (faq.i_24)
+const NOME_MOV = { aplicacao: 'Aplicação', resgate_parcial: 'Resgate parcial', resgate_total: 'Resgate total', rendimento: 'Rendimento', taxa: 'Taxa ou custódia' };
 const TIPOS_REND = {
-    juros: { nome: 'Juros / cupom', cat: 'inv_juros', info: 'Juros pagos durante a vida do título, sem tirar o principal (ex.: Tesouro IPCA+ com juros semestrais, debêntures, CRI, CRA). IR pela tabela regressiva — 22,5% até 180 dias, 20% até 360, 17,5% até 720 e 15% acima —, exceto os isentos para pessoa física (LCI, LCA, CRI, CRA, debêntures incentivadas).' },
-    amortizacao: { nome: 'Amortização', cat: 'inv_amortizacao', info: 'Devolução de parte do dinheiro aplicado (principal) antes do vencimento. Reduz o valor da aplicação e não é rendimento; o IR só incide sobre juros que vierem junto.' },
-    dividendo: { nome: 'Dividendos', cat: 'inv_dividendo', info: 'Parte do lucro da empresa paga aos acionistas, em dinheiro. Isento de IR para pessoa física até R$ 50 mil por mês da mesma empresa; acima disso, desde 2026, há retenção de 10% sobre o total pago (Lei 15.270/2025).' },
-    jcp: { nome: 'JCP', cat: 'inv_jcp', info: 'Juros sobre capital próprio: outra forma de a empresa distribuir lucro. Tem 15% de IR retido na fonte — o que cai no caixa já é o líquido.' },
-    rendimento: { nome: 'Rendimento de fundo ou poupança', cat: 'inv_rendimento', info: 'Rendimento distribuído por fundo (ex.: FII todo mês) ou juros da poupança no aniversário. Em geral isento para pessoa física (poupança; FII que cumpre as regras).' },
+    juros: { nome: 'Juros / cupom', cat: 'inv_juros' },
+    amortizacao: { nome: 'Amortização', cat: 'inv_amortizacao' },
+    dividendo: { nome: 'Dividendos', cat: 'inv_dividendo' },
+    jcp: { nome: 'JCP', cat: 'inv_jcp' },
+    rendimento: { nome: 'Rendimento de fundo ou poupança', cat: 'inv_rendimento' },
 };
 const somaDiasIso = (iso, n) => { const d = new Date(String(iso).slice(0, 10) + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }; // v1.17.0
 const aliqTabela = (dias) => (dias <= 180 ? 0.225 : dias <= 360 ? 0.20 : dias <= 720 ? 0.175 : 0.15);
@@ -649,17 +639,19 @@ async function antesDeSalvar(pre) {
 }
 const erroRelancar = (pre, error) => toast((pre?.feito ? 'O movimento antigo já foi excluído: confira e salve de novo. ' : '') + (error?.message || 'Não consegui registrar.'), 'erro');
 const valorPre = (v) => (Number(v) > 0 ? String(Math.round(Number(v) * 100) / 100) : '');
-function ligarInfosMov(extra = {}) {
+function ligarInfosMov() {
+    rzAjuda('preencher');
     document.querySelectorAll('[data-inv-info]').forEach(b => {
         if (b.dataset.invLigado) return; b.dataset.invLigado = '1';
-        b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); const k = b.dataset.invInfo; const t = extra[k] || INFO_MOV[k]; if (t) aviso(t[0], t[1]); });
+        b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); rzAjuda('explicar', 'faq.i_24', { item: b.dataset.invInfo }); });
     });
     icones();
 }
 async function abrirFormAporte(con, pre = null) {
     const contasInfo = await contasDoMovimento(con.clienteId, con.ativoId); // v1.8.0 — P2
+    setTimeout(() => rzAjuda('preencher'), 0);
     abrirSheetForm({ titulo: 'Aplicação', sub: con.descricao || '', rotuloSalvar: pre ? 'Excluir o antigo e registrar' : 'Registrar aplicação', empilhar: true,
-        corpo: `<p class="rz-desc">${esc(INFO_MOV.aplicacao[1])}</p>
+        corpo: `<p class="rz-desc" data-i-txt="faq.i_24:aplicacao"></p>
             <div class="rz-f2">${campo('inv-m-data', 'Data', `<input type="date" id="inv-m-data" max="${hoje()}" value="${esc(pre?.data || hoje())}">`)}${campo('inv-m-valor', 'Valor (R$)', `<input type="number" id="inv-m-valor" step="0.01" min="0" inputmode="decimal" value="${valorPre(pre?.bruto)}">`)}</div>
             ${campoContaHtml('inv-m-conta', contasInfo, 'Sai da conta')}
             ${campo('inv-m-obs', 'Observação (opcional)', `<input type="text" id="inv-m-obs" maxlength="120" value="${esc(pre?.obs || '')}">`)}`,
@@ -684,8 +676,8 @@ async function abrirFormResgate(con, tipo, pre = null) {
     const isento = !!con.dadosModelo?.isento_ir, dias = diasDesde(con.inicio), aliq = aliqTabela(dias);
     const contasInfo = await contasDoMovimento(con.clienteId, con.ativoId); // v1.8.0 — P2
     const vl = (id, rot) => campo(id, rot, `<input type="number" id="${id}" step="0.01" min="0" inputmode="decimal"><span class="rz-hint" id="${id}-pc"></span>`);
-    abrirSheetForm({ titulo: INFO_MOV[tipo][0], sub: con.descricao || '', rotuloSalvar: pre ? 'Excluir o antigo e registrar' : 'Registrar resgate', empilhar: true,
-        corpo: `<p class="rz-desc">${esc(INFO_MOV[tipo][1])} ${infoBtnHtml(tipo)}</p>
+    abrirSheetForm({ titulo: NOME_MOV[tipo], sub: con.descricao || '', rotuloSalvar: pre ? 'Excluir o antigo e registrar' : 'Registrar resgate', empilhar: true,
+        corpo: `<p class="rz-desc" data-i-txt="faq.i_24:${tipo}"><span></span> ${infoBtnHtml(tipo)}</p>
             <div class="rz-f2">${campo('inv-r-data', 'Data', `<input type="date" id="inv-r-data" max="${hoje()}" value="${esc(pre?.data || hoje())}">`)}${campo('inv-r-atual', 'Valor atual', `<input type="text" id="inv-r-atual" value="${esc(moeda(valorAtual))}" disabled>`)}</div>
             ${vl('inv-r-bruto', 'Bruto (sai da aplicação)')}
             <div class="rz-f2">${vl('inv-r-ir', 'IR')}${vl('inv-r-iof', 'IOF')}</div>
@@ -799,13 +791,14 @@ async function abrirFormRendimento(con, tipo, pre = null, oc = null) { // v1.17.
         };
         ['inv-p-bruto', 'inv-p-ir', 'inv-p-liq'].forEach(id => document.getElementById(id)?.addEventListener('input', () => recalc(id)));
         if (pre) { set('inv-p-bruto', pre.bruto); set('inv-p-ir', pre.ir); recalc('inv-p-ir'); }
-        ligarInfosMov({ ['tipo_' + tipo]: [T.nome, T.info] });
+        ligarInfosMov();
     }, 0);
 }
 async function abrirFormTaxa(con, pre = null) {
     const contasInfo = await contasDoMovimento(con.clienteId, con.ativoId); // v1.8.0 — P2
+    setTimeout(() => rzAjuda('preencher'), 0);
     abrirSheetForm({ titulo: 'Taxa ou custódia', sub: con.descricao || '', rotuloSalvar: pre ? 'Excluir o antigo e lançar' : 'Lançar', empilhar: true,
-        corpo: `<p class="rz-desc">${esc(INFO_MOV.taxa[1])}</p>
+        corpo: `<p class="rz-desc" data-i-txt="faq.i_24:taxa"></p>
             <div class="rz-f2">${campo('inv-t-data', 'Data', `<input type="date" id="inv-t-data" max="${hoje()}" value="${esc(pre?.data || hoje())}">`)}${campo('inv-t-valor', 'Valor (R$)', `<input type="number" id="inv-t-valor" step="0.01" min="0" inputmode="decimal" value="${valorPre(pre?.bruto)}">`)}</div>
             ${campoContaHtml('inv-t-conta', contasInfo, 'Sai da conta')}`,
         aoSalvar: async () => {
@@ -889,7 +882,6 @@ export async function abrirMovimento(lancId, { origem = null } = {}) {
     };
     const podeRelancar = cat === 'inv_aplicacao' || cat === 'inv_resgate' || cat === 'inv_amortizacao' || !!REND_DA_CAT[cat] || cat === 'inv_taxa';
     const chaveInfo = cat === 'inv_aplicacao' ? 'aplicacao' : cat === 'inv_resgate' ? (total ? 'resgate_total' : 'resgate_parcial') : cat === 'inv_taxa' ? 'taxa' : REND_DA_CAT[cat] ? 'tipo_' + REND_DA_CAT[cat] : '';
-    const extraInfo = REND_DA_CAT[cat] ? { ['tipo_' + REND_DA_CAT[cat]]: [TIPOS_REND[REND_DA_CAT[cat]].nome, TIPOS_REND[REND_DA_CAT[cat]].info] } : {};
     const acoes = [
         { k: 'corrigir', icone: 'pencil', titulo: 'Corrigir dados', sub: mudaValor ? 'Só a observação' : 'Data e observação' },
         ...(podeRelancar ? [{ k: 'relancar', icone: 'rotate-ccw', titulo: previsto ? 'Registrar o valor real' : 'Excluir e lançar de novo', sub: 'Vem preenchido para ajustar' }] : []),
@@ -901,7 +893,7 @@ export async function abrirMovimento(lancId, { origem = null } = {}) {
             <div class="rz-kv">${kv.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div></div>
             <div class="rz-group">O que fazer</div>${acoes.map((a, i) => `<button type="button" class="rz-act${a.tipo === 'bad' ? ' rz-bad' : ''}" data-inv-mov="${i}"><div class="rz-ic${a.tipo ? ' rz-' + a.tipo : ''}"><svg data-lucide="${a.icone}"></svg></div><div>${esc(a.titulo)}<small>${esc(a.sub)}</small></div></button>`).join('')}` });
     setTimeout(() => {
-        ligarInfosMov(extraInfo);
+        ligarInfosMov();
         document.querySelectorAll('[data-inv-mov]').forEach(b => b.addEventListener('click', () => {
             if (typeof rzMostrarBloqueio === 'function' && rzMostrarBloqueio('cofre.editar')) return;
             const a = acoes[Number(b.dataset.invMov)];
@@ -988,24 +980,8 @@ const MESES_L = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Ju
 const ymDe = (iso) => String(iso).slice(0, 7);
 const fimDoMes = (ym) => { const [y, m] = ym.split('-').map(Number); const f = `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`; return f > hoje() ? hoje() : f; };
 const diasNoMes = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
-const INFO_IND = {
-    sempre: ['Sempre visíveis', 'No ano, Últimos 12 meses e Desde o início não dependem do filtro: rentabilidade e ganho bruto de cada período, encadeando os meses.'],
-    saldo_ini: ['Saldo inicial', 'Quanto a aplicação valia no último dia antes do período.'],
-    aplic: ['Aplicações', 'Dinheiro novo que você colocou no período. Aumenta o saldo, mas não é ganho: por isso fica fora do rendimento.'],
-    resg: ['Resgates', 'Valor bruto que você tirou da aplicação no período (antes de IR, IOF e taxas), mais amortizações. Diminui o saldo, mas não é perda.'],
-    valoriz: ['Valorização', 'Quanto o saldo mudou só pelo mercado: saldo final − saldo inicial − aplicações + resgates.'],
-    rend: ['Rendimentos pagos', 'Juros, cupons, dividendos, JCP e rendimentos que caíram no seu caixa no período, pelo valor bruto. São ganho, mesmo tendo saído da aplicação.'],
-    saldo_fim: ['Saldo final', 'Quanto a aplicação valia no último dia do período (último valor informado; mês sem valor repete o anterior).'],
-    ganho: ['Ganho bruto', 'Valorização + rendimentos pagos: o que o dinheiro rendeu no período, antes de impostos e taxas.'],
-    imp: ['Impostos e taxas', 'IR e IOF retidos nos resgates e nos rendimentos, e taxas lançadas (custódia, corretagem, administração cobrada à parte).'],
-    liq: ['Ganho líquido', 'Ganho bruto − impostos e taxas: o que de fato ficou para você.'],
-    rent: ['Rentabilidade', 'Ganho bruto ÷ capital médio do período. O capital médio pesa cada aplicação e resgate pelos dias em que ficou investido (método de Dietz modificado). Em mais de um mês, as rentabilidades mensais são encadeadas, como fazem corretoras e fundos — assim dinheiro novo não vira rendimento.'],
-    rent_liq: ['Rentabilidade líquida', 'O mesmo cálculo com o ganho líquido (depois de IR, IOF e taxas).'],
-    cdi: ['CDI no período', 'O CDI acumulado nos mesmos meses (Banco Central, série 4391). O mês corrente entra até o último dia divulgado.'],
-    pct_cdi: ['% do CDI', 'Rentabilidade ÷ CDI do período. 100% é render igual ao CDI; um CDB de 110% do CDI tende a ficar perto de 110%.'],
-    tir: ['TIR', 'Taxa interna de retorno: a taxa que iguala o dinheiro que saiu (aplicações, impostos e taxas) ao que entrou (resgates, proventos) e ao valor de hoje, cada um na sua data. No período, o valor do início conta como aplicado no primeiro dia. Ao ano; ao mês é a mesma taxa em meses. Diferente da rentabilidade, pesa quanto tempo cada real ficou aplicado.'],
-    real: ['Acima do IPCA', 'Ganho real: (1 + rentabilidade) ÷ (1 + IPCA do período) − 1. IPCA do Banco Central (série 433); mês ainda sem IPCA divulgado fica de fora.'],
-};
+// nomes; as explicações vivem no banco (faq.i_22)
+const NOME_IND = { sempre: 'Sempre visíveis', saldo_ini: 'Saldo inicial', aplic: 'Aplicações', resg: 'Resgates', valoriz: 'Valorização', rend: 'Rendimentos pagos', saldo_fim: 'Saldo final', ganho: 'Ganho bruto', imp: 'Impostos e taxas', liq: 'Ganho líquido', rent: 'Rentabilidade', rent_liq: 'Rentabilidade líquida', cdi: 'CDI no período', pct_cdi: '% do CDI', tir: 'TIR', real: 'Acima do IPCA' };
 async function dadosIndicadores(ids) {
     if (!ids.length) return { meses: [] };
     const [{ data: rows, error: e1 }, hist, { data: lanc, error: e2 }] = await Promise.all([
@@ -1164,7 +1140,7 @@ function desenharIndicadores(card, d, ano, sel, porAplicacao) {
     const r = periodo(d, de, ate);
     const a12 = (() => { const [y, m] = agora.split('-').map(Number); const dd = new Date(y, m - 12, 1); return `${dd.getFullYear()}-${String(dd.getMonth() + 1).padStart(2, '0')}`; })();
     const fixo = (rot, x) => `<div class="rz-ind-fixo"><small>${esc(rot)}</small><b class="${x && x.r >= 0 ? 'rz-in' : ''}">${x ? pctS(x.r) : '—'}</b><span>${x ? esc(moedaS(x.ganho).replace(/,\d\d$/, '')) : ''}</span></div>`;
-    const linha = (k, val, destaque, cls = '') => `<div class="rz-ind${destaque ? ' rz-ind-dest' : ''}"><span>${esc(INFO_IND[k][0])} ${infoInd(k)}</span><b class="${cls}">${esc(val)}</b></div>`;
+    const linha = (k, val, destaque, cls = '') => `<div class="rz-ind${destaque ? ' rz-ind-dest' : ''}"><span>${esc(NOME_IND[k])} ${infoInd(k)}</span><b class="${cls}">${esc(val)}</b></div>`;
     const valoriz = r ? r.ganho - r.P : 0;
     card.innerHTML = `<div class="rz-card-h"><h3>Indicadores</h3>${infoInd('sempre')}</div>
         <div class="rz-ind-fixos">${fixo('No ano', periodo(d, `${anoAtual}-01`, agora))}${fixo('12 meses', periodo(d, a12 > agora ? agora : a12, agora))}${fixo('Desde o início', periodo(d, '0000-00', agora))}</div>
@@ -1178,14 +1154,13 @@ function desenharIndicadores(card, d, ano, sel, porAplicacao) {
         ${porAplicacao ? porAplicacao(de, ate, rotP) : ''}`;
     card.querySelectorAll('[data-ind-info]').forEach(b => b.addEventListener('click', (ev) => {
         ev.stopPropagation(); const k = b.dataset.indInfo;
-        if (k === 'sempre') { if (typeof rzAviso === 'function') rzAviso({ titulo: 'Sobre os indicadores', linhas: Object.values(INFO_IND).map(([t, x]) => `${t}: ${x}`) }); return; }
-        aviso(INFO_IND[k][0], INFO_IND[k][1]);
+        rzAjuda('explicar', 'faq.i_22', k === 'sempre' ? {} : { item: k });
     }));
     icones();
 }
 // v1.5.0 — I3a: comparar com o CDI e o IPCA do mesmo período
 function comparar(r) {
-    const linha = (k, val, cls = '') => `<div class="rz-ind"><span>${esc(INFO_IND[k][0])} ${infoInd(k)}</span><b class="${cls}">${esc(val)}</b></div>`;
+    const linha = (k, val, cls = '') => `<div class="rz-ind"><span>${esc(NOME_IND[k])} ${infoInd(k)}</span><b class="${cls}">${esc(val)}</b></div>`;
     const out = [];
     if (r.cdi != null) {
         out.push(linha('cdi', pctS(r.cdi)));
@@ -1194,7 +1169,7 @@ function comparar(r) {
     if (r.ipca != null) { const real = (1 + r.r) / (1 + r.ipca) - 1; out.push(linha('real', pctS(real), real >= 0 ? 'rz-in' : '')); }
     return out.length ? `<div class="rz-group">Comparação</div>${out.join('')}` : '';
 }
-const infoInd = (k) => `<button type="button" class="rz-i" data-ind-info="${k}" aria-label="O que é ${esc(INFO_IND[k][0])}?"><svg data-lucide="info"></svg></button>`;
+const infoInd = (k) => `<button type="button" class="rz-i" data-ind-info="${k}" aria-label="O que é ${esc(NOME_IND[k])}?"><svg data-lucide="info"></svg></button>`;
 function registrarFinanceiro(finId, d, card, porAplicacao, tipos = null) {
     window.__rzFinInvest = window.__rzFinInvest || {};
     window.__rzFinInvest[finId] = {

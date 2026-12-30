@@ -1,6 +1,9 @@
 // ============================================================================
 // investimentos-rv.js — Raiz Patrimônio · Ramo Investimentos · renda variável (ações, BDR, ETF e fundos imobiliários)
-// Versão: 1.12.0 · 16/12/2026
+// Versão: 1.13.0 · 30/12/2026
+//
+// v1.13.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
+// — o "i" e o texto de apoio dos eventos vêm do banco, no painel da Ajuda. Versão anterior: 1.12.0.
 //
 // v1.12.0 (16/12/2026, sessão 20261216-2315-proventos-completar, demanda 885410f9; FICHA_COMPLETAR_PROVENTOS_APOS_COMPRA_RAIZ v1.0.0 e
 // PROTOTIPO_COMPLETAR_PROVENTOS_RAIZ v1.0.0, de acordo do Nicola 16/12 23:11) — "Proventos já pagos": depois de lançar uma compra com data
@@ -28,16 +31,11 @@
 // (fn_ativo_leitura_auto_definir); não cabendo, mostra o limite e leva para "Ver opções de plano" (abrirRenovacao, a tela de planos
 // e ofertas). Na conferência do relatório: a caixa de guardar diz "Relatório gerencial" e, quando o relatório já está em Documentos,
 // mostra isso no lugar da caixa; o aviso final só diz "guardado" se guardou. Versão anterior: 1.8.0
-//
-// v1.8.0 (06/12/2026, sessão 20261206-1440-leitura-gerencial, demanda 885410f9; F70 v2 do PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.16.0, de acordo
-// do Nicola 06/12 14:36) — relatório do gestor a pedido, FII a FII: "Ler relatório do gestor" (Raiz IA, espera padrão das leituras,
-// conferência com Confirmar / Não confere e "Guardar o relatório em Documentos"), "Projeção dos rendimentos" (6 meses do FII) e a
-// leitura automática do FII, chamados pelo ⋮ do card Valor. Versão anterior: 1.7.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.7.0 … v1.7.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.8.0 … v1.8.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.12.0';
+export const VERSAO = '1.13.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -61,17 +59,6 @@ export const ICONE_RV = { inv_rv_acao: 'line-chart', inv_rv_fii: 'building-2' };
 const unidade = (con, n) => (con?.tipoContrato === 'inv_rv_fii' ? (Number(n) === 1 ? 'cota' : 'cotas') : (Number(n) === 1 ? 'ação' : 'ações'));
 const codigo = (con) => con?.dadosModelo?.ticker || con?.descricao || 'Ativo';
 
-const INFO = {
-    indicadores: ['Indicadores da ação ou FII', 'Ganho desde o início = valor de hoje + vendas + amortizações + proventos − tudo que foi aplicado (compras, subscrições, taxas e a migração de cotas como aporte). A TIR usa as mesmas datas e valores. Não realizado = valor − custo da posição. Rendimento (12m) = proventos dos últimos 12 meses sobre a cotação ou sobre o custo.'],
-    posicao: ['Posição e custo médio', 'Preço médio = custo ÷ quantidade. A compra soma quantidade × preço + taxas; a venda tira a quantidade pelo preço médio (o preço médio não muda) e a diferença é o resultado. O valor usa a cotação do dia quando existe; sem ela, o último preço negociado.'],
-    subscricao: ['Emissão (subscrição)', 'A empresa ou o fundo vende ações ou cotas novas. Quem já tem pode comprar primeiro (direito de preferência), na proporção do que tem e até a data-limite. O que você comprar entra pelo preço da emissão e o preço médio é recalculado.'],
-    bonificacao: ['Bonificação', 'A empresa distribui ações novas aos acionistas, sem você pagar. A quantidade sobe e o preço médio cai. Se a empresa informar um custo atribuído por ação, ele soma ao custo (é o que vale para o IR).'],
-    desdobramento: ['Desdobramento', 'Cada ação vira mais de uma (fator 2: cada 1 vira 2). A quantidade multiplica pelo fator e o preço médio divide; o custo não muda.'],
-    grupamento: ['Grupamento', 'Várias ações viram uma (fator 10: cada 10 viram 1). A quantidade divide pelo fator e o preço médio multiplica; o custo não muda.'],
-    amortizacao: ['Amortização (FII)', 'O fundo devolve parte do capital. O valor recebido entra no caixa e baixa o custo; o preço médio cai na mesma proporção.'],
-    gestor: ['Gestor e estrutura', 'Segmento, composição e valor patrimonial vêm do informe mensal que o fundo entrega à CVM. A orientação de proventos, os indexadores e os FIIs de dentro são lidos pela IA no relatório gerencial do fundo (B3) e só entram nos relatórios depois que você confirma. Se o gestor mudar a orientação, você recebe um aviso para conferir de novo.'],
-    ajuste: ['Ajustar preço médio', 'Se a corretora mostra outro preço médio, grave um acerto com data. Ele fica na memória do cálculo e os próximos movimentos partem dele.'],
-};
 const NOME_EV = { posicao_inicial: 'Posição inicial', compra: 'Compra', venda: 'Venda', subscricao: 'Emissão (subscrição)', bonificacao: 'Bonificação',
     desdobramento: 'Desdobramento', grupamento: 'Grupamento', amortizacao: 'Amortização', ajuste_pm: 'Ajuste do preço médio' };
 const ICONE_EV = { posicao_inicial: 'flag', compra: 'arrow-down-left', venda: 'arrow-up-right', subscricao: 'git-branch', bonificacao: 'gift',
@@ -80,7 +67,7 @@ const infoBtn = (k) => `<button type="button" class="rz-i" data-rv-info="${k}" a
 function ligarInfos(raiz = document) {
     raiz.querySelectorAll('[data-rv-info]').forEach(b => {
         if (b.dataset.rvLigado) return; b.dataset.rvLigado = '1';
-        b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); const t = INFO[b.dataset.rvInfo]; if (t) aviso(t[0], t[1]); });
+        b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); rzAjuda('explicar', 'faq.i_23', { item: b.dataset.rvInfo }); });
     });
     icones();
 }
@@ -686,7 +673,7 @@ function abrirEventoPosicao(con, p, pre = {}) {
         const at = () => {
             const tipo = val('rv-e'), anun = val('rv-s') === 'anunciado';
             const i = document.getElementById('rv-e-i'); if (i) i.dataset.rvInfo = tipo;
-            const txt = document.getElementById('rv-e-txt'); if (txt) txt.textContent = INFO[tipo]?.[1] || '';
+            const txt = document.getElementById('rv-e-txt'); if (txt) { txt.dataset.iTxt = 'faq.i_23:' + tipo; rzAjuda('preencher'); }
             mostra('rv-c-l', anun);
             mostra('rv-c-q', tipo === 'subscricao' || tipo === 'bonificacao');
             mostra('rv-c-p', tipo === 'subscricao' || tipo === 'bonificacao');

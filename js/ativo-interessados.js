@@ -1,7 +1,10 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/ativo-interessados.js
-// Versão: 1.7.0 · 25/11/2026
+// Versão: 1.8.0 · 30/12/2026
 // -----------------------------------------------------------------
+// v1.8.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
+// — "O que é cada etapa" abre o painel da Ajuda, com as etapas do cadastro. Versão anterior: 1.7.0.
+//
 // v1.7.0 (25/11/2026, sessão 20261125-0007-interessados-ficha, demanda 2be7ea1c; PROPOSTA_LINK_CONVITE_INTERESSADO_RAIZ v1.0.0, de
 //   acordo do Nicola 25/11 00:25) — "Link de convite" na ficha e no ⋮ do interessado da Venda de licença: ramos (o 1º é o de
 //   entrada do teste, fn_interessado_ramos_definir), destino (robô, site Amigos, landing Família) e validade → link e mensagem
@@ -47,7 +50,7 @@
 //     comunicações da pessoa (fn_comunicacoes_pessoa: robô, comunicações, app e esteira). Grava por fn_interessado_mover.
 //   · O card aparece no bem com uso de agenda (temporada, short stay, cowork, atendimento) ou que já tenha interessado/pedido.
 // =====================================================================
-export const VERSAO = '1.7.0';
+export const VERSAO = '1.8.0';
 
 const MODELOS_AGENDA = ['temporada', 'short_stay', 'cowork', 'atendimento'];
 const esc = (s) => (typeof rzEsc === 'function' ? rzEsc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
@@ -224,15 +227,14 @@ function acoesTelaLeads(a, aoMudar, empilhar = true, usos = tela.usos || []) {
     abrirSheetAcoes({ titulo: 'Interessados', sub: a.nome_exibicao, empilhar, grupos: [
         { titulo: 'Interessados', acoes: [
             { icone: 'user-plus', titulo: 'Novo interessado', sub: 'Só o nome já basta', aoTocar: () => setTimeout(() => abrirNovoInteressado(a, aoMudar, empilhar), 50) },
-            { icone: 'info', titulo: 'O que é cada etapa', aoTocar: () => setTimeout(() => explicarEtapas(empilhar), 50) } ] },
+            { icone: 'info', titulo: 'O que é cada etapa', aoTocar: () => setTimeout(() => explicarEtapas(), 50) } ] },
         { titulo: 'Configurações', acoes: config },
     ] });
 }
-async function explicarEtapas(empilhar) {
+async function explicarEtapas() {
     const cat = (await etapas()).filter(e => e.fluxo_codigo === 'venda_licenca' || !e.fluxo_codigo);
     const lista = cat.length ? cat : await etapas();
-    abrirSheet(rzSheetCabecalho('Etapas da esteira', lista[0]?.fluxo_nome || '') + `<div class="rz-sh-b"><div class="rz-card rz-list">${lista.map(e =>
-        `<div class="rz-row"><div class="rz-tx"><b>${esc(e.etapa_nome)}${e.opcional ? ' <span class="rz-st rz-neu">opcional</span>' : ''}</b><span>${esc(e.descricao || '')}</span></div></div>`).join('')}</div></div>`, { empilhar });
+    rzAjuda('explicar', 'faq.i_21', { extra: lista.map(e => [e.etapa_nome + (e.opcional ? ' (opcional)' : ''), e.descricao || '']) });
 }
 export async function abrirTelaLeads(a, aoMudarCard) {
     const sheet = abrirSheet(`<div class="rz-sh-h"><div style="flex:1;min-width:0"><h3>Interessados</h3><span class="rz-sub">${esc(a.nome_exibicao || '')}</span></div>
