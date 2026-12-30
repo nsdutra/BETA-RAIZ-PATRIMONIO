@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.110) FAQ ampliada.
+------------------------------------------------------------------
+Versões anteriores (v1.499.109 … v1.499.109): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.109) Visão geral não trava mais no cache do aparelho; Sair esvazia o cache com outras abas abertas.
 ------------------------------------------------------------------
 Versões anteriores (v1.499.108 … v1.499.108): CHANGELOG_APP.md, na raiz do

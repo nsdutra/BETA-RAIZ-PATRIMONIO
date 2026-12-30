@@ -1,6 +1,9 @@
 // ============================================================================
 // contrato-funcionario.js — Raiz Patrimônio · Contrato de trabalho do lado de quem paga (modelo "funcionario")
-// Versão: 1.3.0 · 26/12/2026
+// Versão: 1.3.1 · 30/12/2026
+//
+// v1.3.1 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
+// — o gráfico do salário não estica no computador: a letra fica do tamanho do cartão. Versão anterior: 1.3.0.
 //
 // v1.3.0 (26/12/2026, sessão 20261226-1430-ferias-funcionario, demanda 4caaaa07; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.3.0, seção 3.2, Nicola 25/12 14:05 e 26/12 14:25)
 // — Controles ganha Férias (contrato CLT): um período por ano, programar com venda de 10 dias, desmarcar, atualizar pelo salário novo e
@@ -16,15 +19,11 @@
 // variação do salário mínimo (série salario_minimo dos indicadores). Versão anterior: 1.0.1.
 //
 // v1.0.1 (25/12/2026, sessão 20261225-2010-contrato-na-fazenda, demanda 4caaaa07) — o voltar diz "Ativo" quando a ficha foi aberta pela fazenda.
-// Versão anterior: 1.0.0.
-//
-// v1.0.0 (25/12/2026, sessão 20261225-1430-contrato-funcionario, demanda 4caaaa07; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.3.0, seção 3, e
-// PROTOTIPO_CONTRATO_TRABALHO_RAIZ v1.1.0, de acordo do Nicola 25/12 14:05) — criação. Tudo do funcionário mora no contrato, não na fazenda:
-// Resumo (condições, reajuste, acesso pelo celular, anotações), Controles (acerto do mês), Financeiro (líquido, impostos, outros),
-// Partes e Anexos. As contas são do banco (fn_funcionarios_acerto, fn_funcionarios_acertar); aqui só se desenha e se pede.
-// Carregado por contratos.js (ficha, novo contrato e lista), pecuaria-funcionario.js e partes.js.
-// ============================================================================
-export const VERSAO = '1.3.0';
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
+export const VERSAO = '1.3.1';
 
 import * as api from './cofre-api.js';
 
@@ -173,7 +172,7 @@ function curva(P, rotulo) {
     const X = (i) => +(m + i / n * (W - 2 * m)).toFixed(1), Y = (v) => +(amp ? B - 14 - (v - mn) / amp * (B - 36) : B - 30).toFixed(1), pt = (i) => `${X(i)},${Y(P[i].v)}`, ate = P[n].prev ? n - 1 : n;
     const anc = (i) => (i === 0 ? 'start' : i === n ? 'end' : 'middle'), xt = (i) => (i === 0 ? 0 : i === n ? W : X(i)), txt = (i, y, s, forte) => `<text x="${xt(i)}" y="${y}" text-anchor="${anc(i)}" style="font-size:var(--fs-graf);fill:var(${forte ? '--ink' : '--muted'});font-weight:${forte ? 600 : 500}">${esc(s)}</text>`;
     const real = P.slice(0, ate + 1).map((_, i) => pt(i)).join(' ');
-    return `<svg class="rz-reaj-curva" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(rotulo)}: ${P.map(x => `${x.r} ${rs(x.v)}${x.prev ? ' previsto' : ''}`).join(', ')}">
+    return `<svg class="rz-reaj-curva" style="max-width:420px" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(rotulo)}: ${P.map(x => `${x.r} ${rs(x.v)}${x.prev ? ' previsto' : ''}`).join(', ')}">
         <polygon points="${X(0)},${B} ${P.map((_, i) => pt(i)).join(' ')} ${X(n)},${B}" style="fill:${cor};opacity:.1"/>
         ${ate > 0 ? `<polyline points="${real}" fill="none" style="stroke:${cor}" stroke-width="2" stroke-linejoin="round"/>` : ''}${ate < n ? `<polyline points="${pt(ate)} ${pt(n)}" fill="none" style="stroke:${cor}" stroke-width="2" stroke-dasharray="5 4"/>` : ''}
         ${P.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x.v)}" r="3.5" style="fill:${x.prev ? 'var(--card)' : cor};stroke:${cor}" stroke-width="2"/>${txt(i, Y(x.v) - 10, n2(x.v).replace(/,00$/, ''), i === n)}${txt(i, B + 14, x.r)}${x.s ? txt(i, B + 27, x.s) : ''}`).join('')}</svg>`;

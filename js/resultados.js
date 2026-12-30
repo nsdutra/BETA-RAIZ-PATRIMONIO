@@ -1,6 +1,9 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.52.0 (24/12/2026 — Entradas e saídas como favorito)
+// VERSÃO: Beta v2.53.0 (30/12/2026 — o "i" dos cartões vem do banco)
+//
+// v2.53.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
+// — o "i" dos cartões abre a explicação do banco, no painel da Ajuda; o texto sai do código. Versão anterior: 2.52.0.
 //
 // v2.52.0 (24/12/2026, sessão 20261224-2225-hoje-pecuaria, demanda e32bdcaf; pedido do Nicola 24/12 22:23 com prints) — card "Entradas e saídas" (hoje.entradas) no Raio-X, com
 // estrela, em qualquer lente; na Pecuária, "animais em N lotes" conta só os lotes de animais (a fazenda não é lote). Versão anterior: 2.51.0
@@ -18,14 +21,11 @@
 //   Investido e Reajustes por mês sem a linha "R$ mil · 2026" acima do número (a unidade vai ao lado do total). Versão anterior: 2.48.0
 // NOVIDADES (Beta v2.48.0) (22/12/2026, sessão 20261222-1620-cards-e4d4, demanda e1736e90; plano v1.1.0 E4, "Vamos avançar" 16:16)
 //   — herói do Raio-X e da lente: a linha do ano sai e entram duas barras com o valor, ano anterior × ano (UXR-58), como no Hoje.
-//   Versão anterior: 2.47.0
-// NOVIDADES (Beta v2.47.0) (22/12/2026, sessão 20261222-0850-cards-e4d3, demanda e1736e90; print do Nicola 21/12 21:35) — o card
-//   Performance mostra só os campos com número: sai "R$ 0" de Tributos, Manutenção e Inadimplência e o "—" dos tempos sem contrato.
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.46.0 … v2.46.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.47.0 … v2.47.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.52.0';
+export const VERSAO = '2.53.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
@@ -479,7 +479,7 @@ export function abrirResultadosExportar() {
         titulo: 'Exportar',
         acoes: [
             { icone: 'file-text', titulo: 'Resultados analítico', sub: 'PDF com os filtros aplicados', aoTocar: () => { if (typeof baixarRelatorioPdfLocal === 'function') baixarRelatorioPdfLocal(); } },
-            { icone: 'users', titulo: 'Distribuição aos sócios', sub: socios.length ? `PDF por sócio · ${socios.length} sócio${socios.length > 1 ? 's' : ''}` : 'PDF por sócio', aoTocar: () => abrirSheetAcoes({ titulo: 'Distribuição aos sócios', sub: 'Escolha o sócio', acoes: socios.length ? socios.map(sc => ({ icone: 'user', titulo: sc, aoTocar: () => { if (typeof exportarRelatorioSocioPDF === 'function') exportarRelatorioSocioPDF(sc); } })) : [{ icone: 'info', titulo: 'Sem distribuição ainda', aoTocar: () => {} }] }) },
+            { icone: 'users', titulo: 'Distribuição aos sócios', sub: socios.length ? `PDF por sócio · ${socios.length} sócio${socios.length > 1 ? 's' : ''}` : 'PDF por sócio', aoTocar: () => abrirSheetAcoes({ titulo: 'Distribuição aos sócios', sub: 'Escolha o sócio', acoes: socios.length ? socios.map(sc => ({ icone: 'user', titulo: sc, aoTocar: () => { if (typeof exportarRelatorioSocioPDF === 'function') exportarRelatorioSocioPDF(sc); } })) : [{ icone: 'circle-dashed', titulo: 'Sem distribuição ainda', aoTocar: () => {} }] }) },
             { icone: 'folder-open', titulo: 'Ver todos os relatórios', sub: 'Catálogo completo', aoTocar: () => switchTab('tab-relatorios-catalogo') },
             // v2.14.0 (cockpit C3) — relatório executivo do ramo da lente e do consolidado
             ...(filtro.ramo !== 'tudo' ? [{ icone: 'file-bar-chart', titulo: `Executivo · ${ramoInfo?.nome || 'ramo'}`.slice(0, 24), sub: 'PDF de 2 páginas', codigo: 'relatorios.executivo',
@@ -1865,18 +1865,7 @@ function montarPorGrupo(linhas) {
     </div>`;
 }
 
-export function abrirInfoPorGrupo() {
-    const itens = [
-        ['Por grupo', 'O ano aberto pelos grupos do catálogo (Aluguéis, Licenças e serviços, Tributos e taxas, Condomínio e administração, Manutenção…), somando os recebimentos e os lançamentos realizados.'],
-        ['Receitas e Despesas', 'Entram no resultado. O percentual é a fatia de cada grupo dentro da sua seção.'],
-        ['Fora do resultado', 'Movimento de caixa que não é receita nem despesa: repasses e venda de bem (o imobilizado vira caixa). Aparece para conferência e não entra na conta.'],
-        ['De onde vem a classificação', 'Cada subcategoria diz se entra no resultado. A contabilidade é outro eixo: cada lançamento pode ou não ir para o pacote do contador.'],
-    ];
-    abrirSheet(rzSheetCabecalho('Sobre o card Por grupo') +
-        `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
-            itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b>${rzEsc(v)}</b></div>`).join('')
-        }</div></div></div>`);
-}
+export function abrirInfoPorGrupo() { rzAjuda('explicar', 'faq.i_03'); }
 
 // v1.1.0 — Reajustes e Revisional/Renovação viraram 2 cards com o MESMO
 // desenho (12 barras, por VALOR, mês que concentra ≥25% do ano vira
@@ -1971,33 +1960,9 @@ export async function abrirResultadosMesRevisional(mes) {
 // v1.1.0 — pedido explícito do Nicola: ícone (i) em cada card explicando
 // conceitos e métricas. Mesmo padrão de explicarStatusConciliacao()
 // (financeiro.js) — sheet com rz-kv, sem novo componente.
-export function abrirInfoReajustes() {
-    const itens = [
-        ['Reajuste', 'O aumento anual do valor do aluguel pelo índice do contrato (IPCA, IGP-M...).'],
-        ['Mês da barra', 'O mês de aniversário da ASSINATURA do contrato — fixo, não muda com o tempo. Um contrato assinado em março reajusta em março todo ano, mesmo que o reajuste seja aplicado com atraso.'],
-        ['Valor da barra', 'Soma do valor de aluguel dos contratos que reajustam naquele mês — não a quantidade de contratos. Poucos contratos de valor alto pesam mais que muitos de valor baixo.'],
-        ['Mês em alerta', 'Quando um único mês concentra 25% ou mais do valor total do ano — o fluxo de caixa da carteira fica mais sensível a esse mês.'],
-        ['Toque na barra', 'Abre a lista de contratos que reajustam naquele mês; toque num contrato leva à ficha dele.'],
-    ];
-    abrirSheet(rzSheetCabecalho('Como funciona o calendário de reajustes') +
-        `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
-            itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')
-        }</div></div></div>`);
-}
+export function abrirInfoReajustes() { rzAjuda('explicar', 'faq.i_05'); }
 
-export function abrirInfoRevisionais() {
-    const itens = [
-        ['Revisional / Renovação', 'O momento em que locador e locatário negociam continuar o contrato (renovando ou revisando condições) ou encerrá-lo.'],
-        ['Mês da barra', 'O mês de TÉRMINO (fim) do contrato — calendário separado do de reajuste, que olha a data de assinatura.'],
-        ['Valor da barra', 'Soma do valor de aluguel dos contratos que terminam naquele mês.'],
-        ['Mês em alerta', 'Quando um único mês concentra 25% ou mais do valor total do ano que ainda vai terminar.'],
-        ['Toque na barra', 'Abre a lista de contratos que terminam naquele mês; toque num contrato leva à ficha dele.'],
-    ];
-    abrirSheet(rzSheetCabecalho('Como funciona o calendário de revisionais/renovações') +
-        `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
-            itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')
-        }</div></div></div>`);
-}
+export function abrirInfoRevisionais() { rzAjuda('explicar', 'faq.i_06'); }
 
 // v1.2.0 (21/09/2026, pedido explícito ao vivo: "o icone i deve entrar em
 // todos os cards desta tela") — mesmo padrão das 2 funções acima
@@ -2030,70 +1995,15 @@ export function abrirInfoIndicadores() {
         }</div></div></div>`);
 }
 
-export function abrirInfoResultadoMensal() {
-    const itens = [
-        ['Resultado mês a mês', 'A diferença entre o que entrou (aluguéis recebidos e recebimentos lançados em categorias de receita) e o que saiu (despesas e tributos) em cada mês do ano escolhido no topo de Hoje. Repasses e venda de bem ficam fora do resultado.'],
-        ['Como ler', 'O número em cima de cada coluna é o resultado do mês, na unidade escrita embaixo do título (R$ mil ou R$ mi). A coluna escura é o melhor mês; mês ainda por vir fica apagado.'],
-        ['Coluna vermelha', 'Mês em que saiu mais dinheiro do que entrou (resultado negativo) — ela desce abaixo da linha do zero.'],
-    ];
-    abrirSheet(rzSheetCabecalho('Sobre o card Resultado mês a mês') +
-        `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
-            itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')
-        }</div></div></div>`);
-}
+export function abrirInfoResultadoMensal() { rzAjuda('explicar', 'faq.i_01'); }
 
-export function abrirInfoContratosIndice() {
-    const itens = [
-        ['Contratos por índice', 'Quanto do aluguel mensal dos contratos ativos reajusta por cada índice (IPCA, IGP-M…). Mostra a exposição da carteira a cada índice.'],
-        ['Reajuste médio ponderado', 'O acumulado de 12 meses de cada índice, pesado pelo aluguel dos contratos que usam esse índice.'],
-        ['Indicadores e simuladores', 'Abre o detalhe dos indicadores, com o mês a mês, a sua carteira e o simulador de troca de índice.'],
-    ];
-    abrirSheet(rzSheetCabecalho('Sobre o card Contratos por índice') +
-        `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
-            itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')
-        }</div></div></div>`);
-}
+export function abrirInfoContratosIndice() { rzAjuda('explicar', 'faq.i_07'); }
 
-export function abrirInfoGraficoIndicador() {
-    const itens = [
-        ['Sua carteira × indicadores', 'Compara o resultado da carteira com até 2 índices no mesmo período, todos em base 100 — mostra se o patrimônio está rendendo acima ou abaixo de cada índice. Toque nos chips para escolher (começa com IPCA e IGP-M).'],
-        ['Linhas tracejadas e cinza', 'Cada índice acumulado, mês a mês — só até o último mês já capturado do Banco Central; não projeta o que ainda não saiu. O número no fim da linha é a variação no ano.'],
-        ['Limite da conta', 'O índice da carteira usa o patrimônio consolidado do período como referência (o banco não guarda o patrimônio mês a mês) — é uma aproximação da rentabilidade mensal, não uma conta exata mês a mês.'],
-    ];
-    abrirSheet(rzSheetCabecalho('Sobre o card Sua carteira × indicador') +
-        `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
-            itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')
-        }</div></div></div>`);
-}
+export function abrirInfoGraficoIndicador() { rzAjuda('explicar', 'faq.i_08'); }
 
-export function abrirInfoConcentracao() {
-    const itens = [
-        ['Dependência de locatário', 'Quanto do total recebido no ano vem de cada locatário — mostra se a carteira depende demais de poucos inquilinos.'],
-        ['Barra de progresso', 'A fatia (%) que aquele locatário representa do total recebido no ano.'],
-        ['Concentrada', 'Selo vermelho quando um único locatário responde por 30% ou mais do total recebido no ano — risco maior se ele atrasar ou sair.'],
-        ['Outros N locatários', 'Os locatários menores, agrupados — nunca conta como risco, mesmo somados.'],
-    ];
-    abrirSheet(rzSheetCabecalho('Sobre o card Dependência de locatário') +
-        `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
-            itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')
-        }</div></div></div>`);
-}
+export function abrirInfoConcentracao() { rzAjuda('explicar', 'faq.i_04'); }
 
-export function abrirInfoPerformanceGrid() {
-    const itens = [
-        ['Resultado líquido', 'Receita do ano menos despesas e tributos — o que sobrou de fato. Repasses e venda de bem ficam fora.'],
-        ['Rentabilidade', 'O resultado do ano dividido pelo valor de mercado da carteira — some em Família.'],
-        ['Receita do ano', 'Tudo o que foi efetivamente recebido no ano: aluguéis pagos e recebimentos lançados em categorias de receita.'],
-        ['Patrimônio', 'Soma do valor de mercado dos ativos considerados neste recorte.'],
-        ['Tempo médio alugado / vago', 'Média de dias que os imóveis passaram alugados e vagos no período.'],
-        ['Tributos, Manutenção, Seguros', 'Total gasto no ano em cada categoria de despesa.'],
-        ['Inadimplência', 'Total ainda em atraso, considerando os contratos deste recorte.'],
-    ];
-    abrirSheet(rzSheetCabecalho('Sobre o card Performance') +
-        `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
-            itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')
-        }</div></div></div>`);
-}
+export function abrirInfoPerformanceGrid() { rzAjuda('explicar', 'faq.i_02'); }
 
 function montarPerformanceGrid(perf) {
     if (!perf) return '';

@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.197.1 · 30/12/2026
+// Versão: 1.198.0 · 30/12/2026
+//
+// v1.198.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
+// — o "i" dos cartões abre a explicação do banco, no painel da Ajuda; o texto sai do código. Versão anterior: 1.197.1.
 //
 // v1.197.1 (30/12/2026, sessão 20261230-1145-compra-cep, demanda 17d64aa4; PLANO_EXECUCAO_COMPRA_E_CEP_RAIZ v1.0.0, de acordo do Nicola 30/12 11:50) — valor e data da
 // compra aparecem uma vez só no cadastro e na edição do bem (o par repetido saiu do catálogo); a ajuda diz que vale para o IR. Versão anterior: 1.197.0.
@@ -14,15 +17,11 @@
 //
 // v1.195.0 (25/12/2026, sessão 20261225-2010-contrato-na-fazenda, demanda 4caaaa07; Nicola 25/12 20:08: "não aparece a opção de contrato") —
 // o contrato de trabalho volta a "Adicionar uso" da fazenda, primeiro da lista, e aparece nos contratos dela com o nome do funcionário. Versão anterior: 1.194.0.
-//
-// v1.194.0 (25/12/2026, sessão 20261225-1430-contrato-funcionario, demanda 4caaaa07; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.3.0, seção 3, de acordo do Nicola 25/12 14:05)
-// — o funcionário mora no contrato: sai o card "Funcionários" da ficha da fazenda, e o contrato de trabalho não aparece nos contratos do bem
-// nem em "Adicionar uso". Versão anterior: 1.193.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.193.0 … v1.193.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.194.0 … v1.194.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.197.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.198.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -3445,61 +3444,20 @@ function montarGridPerformanceAtivo(perf) {
 // (tela do ativo)... incluir um botão/ícone 'i' explicando as métricas
 // exibidas") — 1 explicação por campo do grid acima, mesmo texto/tom das
 // info-sheets já escritas em resultados.js.
-export function abrirInfoPerformanceAtivo() {
-    const itens = [
-        ['Resultado líquido', 'Recebido menos saídas deste ativo no ano corrente.'],
-        ['Rentabilidade', 'O resultado do ano dividido pelo valor de mercado do ativo. "carteira" ao lado é a mediana de todos os ativos comerciais desta carteira, pra comparar — some quando o ativo é não-comercial.'],
-        ['Receita do ano', 'Tudo o que foi efetivamente recebido no ano (aluguéis pagos).'],
-        ['Patrimônio', 'O valor de mercado cadastrado para este ativo.'],
-        ['Dias alugado / vago no ano', 'Quantos dias, dentro do ano corrente, o ativo passou alugado e vago — só calculado para imóveis de uso long stay.'],
-        ['Tributos, Manutenção, Seguros', 'Total gasto no ano em cada categoria de despesa deste ativo.'],
-        ['Inadimplência', 'Total ainda em atraso nos contratos deste ativo.'],
-    ];
-    modalGenerico('Sobre o card Performance', `<div class="rz-card"><div class="rz-kv">${
-        itens.map(([r, v]) => `<div class="rz-full"><small>${escapeHtml(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${escapeHtml(v)}</b></div>`).join('')
-    }</div></div>`);
-}
+export function abrirInfoPerformanceAtivo() { rzAjuda('explicar', 'faq.i_12'); }
 
 // v1.65.0 (demanda 2bb6705e, item 6) — mesmo padrão de
 // abrirInfoPerformanceAtivo() acima: 1 explicação curta pro campo técnico
 // "CIB (NFS-e)" do formulário de imóvel/ativo.
-export function abrirInfoCib() {
-    const itens = [
-        ['O que é', 'Identificador único do imóvel criado pela Reforma Tributária — uma espécie de "CPF do imóvel". Atribuído automaticamente pelo cartório de registro de imóveis, sem exigir nenhuma ação do proprietário.'],
-        ['Por que aparece aqui', 'A partir de 01/12/2026 ele passa a ser exigido na nota fiscal de serviço (NFS-e) de aluguel. Se ainda não tiver o número, pode deixar o campo em branco por enquanto.'],
-    ];
-    modalGenerico('O que é o CIB?', `<div class="rz-card"><div class="rz-kv">${
-        itens.map(([r, v]) => `<div class="rz-full"><small>${escapeHtml(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${escapeHtml(v)}</b></div>`).join('')
-    }</div></div>`);
-}
+export function abrirInfoCib() { rzAjuda('explicar', 'faq.i_14'); }
 
 // v1.67.0 (demanda 1163097a) — mesmo padrão de abrirInfoCib() acima, pro
 // campo "Situação de uso" do mesmo bloco "+ Mostrar mais campos".
-export function abrirInfoSituacaoUso() {
-    const itens = [
-        ['O que é', 'Em que estado o imóvel está agora — campo informativo, não entra em nenhum cálculo do sistema.'],
-        ['Disponível / Ocioso', 'Vago, sem contrato nem processo de locação em andamento.'],
-        ['Alugado / Em uso', 'Já ocupado — por contrato de locação vigente ou uso próprio.'],
-        ['Reservado / Assinando', 'Tem interessado ou contrato em processo de assinatura.'],
-        ['Manutenção / Em breve', 'Temporariamente indisponível ou prestes a ficar pronto para uso.'],
-    ];
-    modalGenerico('Sobre a Situação de uso', `<div class="rz-card"><div class="rz-kv">${
-        itens.map(([r, v]) => `<div class="rz-full"><small>${escapeHtml(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${escapeHtml(v)}</b></div>`).join('')
-    }</div></div>`);
-}
+export function abrirInfoSituacaoUso() { rzAjuda('explicar', 'faq.i_13'); }
 
 // v1.67.0 (demanda 1163097a) — mesmo padrão, pro campo "Destinação
 // (NFS-e)" (renderizarCampoDestinacao()).
-export function abrirInfoDestinacao() {
-    const itens = [
-        ['O que é', 'Se o imóvel é Residencial ou Não residencial para efeito da nota fiscal de serviço (NFS-e) de aluguel.'],
-        ['Pelo tipo do imóvel', 'Sem escolha manual, o sistema usa o padrão do tipo cadastrado (ex.: apartamento = residencial). Você pode sobrepor escolhendo manualmente.'],
-        ['Por que aparece aqui', 'A partir de 01/12/2026 a NFS-e de aluguel passa a exigir essa classificação.'],
-    ];
-    modalGenerico('Sobre a Destinação (NFS-e)', `<div class="rz-card"><div class="rz-kv">${
-        itens.map(([r, v]) => `<div class="rz-full"><small>${escapeHtml(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${escapeHtml(v)}</b></div>`).join('')
-    }</div></div>`);
-}
+export function abrirInfoDestinacao() { rzAjuda('explicar', 'faq.i_15'); }
 
 // v1.66.0 (demanda ec7d8a9f, item 5) — "+ Mostrar mais campos" do bloco
 // imóvel (renderizarBlocoImovel). prefixo chega pelo data-prefixo do

@@ -1,7 +1,10 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.128.0 · 26/12/2026
+// Versão: 1.129.0 · 30/12/2026
+//
+// v1.129.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
+// — o "i" do status da conciliação vem do banco; "Resumo da conciliação" e "Ver detalhe" ganham ícone próprio: o "i" fica só para explicação. Versão anterior: 1.128.0.
 //
 // v1.128.0 (26/12/2026, sessão 20261226-1618-cartao-debito-automatico, demanda c4a1f190; de acordo do Nicola 26/12 16:18) — CARTÃO EM DÉBITO
 // AUTOMÁTICO (conta_controle.debito_automatico): a fatura mostra "Débito automático em DD/MM" no lugar de "Marcar como paga"; a importação
@@ -19,15 +22,11 @@
 // v1.125.0 (25/12/2026, sessão 20261225-2245-ajustes-contrato-funcionario, demanda 4caaaa07; Nicola 25/12 22:39)
 // — o Financeiro da ficha (rzFinCompetencias) serve ao contrato de trabalho: escopo.previstos traz o que ainda não virou lançamento,
 // escopo.aoTocar decide o que o toque abre e escopo.custo troca "Recebido" por "Pago". Sem eles, nada muda. Versão anterior: 1.124.0
-//
-// v1.124.0 (22/12/2026, sessão 20261222-1615-aposentadoria-p2b3, demanda 99d623d6; PLANO_EXECUCAO_P2B3_PREVIDENCIA_FOLHA_RAIZ v1.2.0, de acordo
-// do Nicola 22/12 16:15) — a contribuição da empresa à previdência (recebimento) e o aporte no plano (saída) do holerite não entram na linha
-// do líquido: aparecem por conta própria em Recebimentos, em Saídas e no Financeiro da ficha (holerite.foraDoLiquido). Versão anterior: 1.123.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.123.0 … v1.123.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.124.0 … v1.124.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.128.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.129.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -1299,7 +1298,7 @@ function financeiroRenderCabecalho(aba) {
                 const acoesRealizado = [
                     ...acaoAtivo,
                     ...acaoOrigem,
-                    { icone: 'eye', titulo: 'Ver detalhe', aoTocar: () => abrirEditarDespesa(id) },
+                    { icone: 'text', titulo: 'Ver detalhe', aoTocar: () => abrirEditarDespesa(id) },
                 ];
                 if (urlComprovante) acoesRealizado.push({ icone: 'file-check-2', titulo: 'Ver comprovante', sub: 'Pix guardado no Cofre', aoTocar: () => rzDev('abrirExterno', urlComprovante) });
                 // CORRIGIDO v1.15.0 — mesma regra de rzAcoesMensalidade
@@ -1314,7 +1313,7 @@ function financeiroRenderCabecalho(aba) {
                 // conciliação de extrato (origem_tipo='extrato' — despesa
                 // criada pelo formulário normal não tem isso).
                 if (d.origemTipo === 'extrato') {
-                    acoesRealizado.push({ icone: 'info', titulo: 'Resumo da conciliação', sub: 'Data, origem, modo e canal', aoTocar: () => abrirResumoConciliacaoPorDestino('lancamento', id) });
+                    acoesRealizado.push({ icone: 'file-search', titulo: 'Resumo da conciliação', sub: 'Data, origem, modo e canal', aoTocar: () => abrirResumoConciliacaoPorDestino('lancamento', id) });
                 }
                 // Entrega F.3/F.4 — mesma ação/mesma regra de rzAcoesMensalidade.
                 if (!compFechada) {
@@ -1780,7 +1779,7 @@ function financeiroRenderCabecalho(aba) {
             if (!pend) {
                 acoes.push({ icone: 'undo-2', titulo: 'Voltar para em aberto', sub: 'Volta para "A classificar"', codigo: 'cartao.classificar',
                     aoTocar: () => financeiroGravarClassificacao([i.id], { categoria: 'a_classificar', ativo_id: null, parte_id: null, divisao: null, sempre_assim: false }, f.id) });
-                acoes.push({ icone: 'info', titulo: 'Resumo da conciliação', sub: 'Data, origem, modo e canal', aoTocar: () => financeiroResumoCompraCartao(i, f) });
+                acoes.push({ icone: 'file-search', titulo: 'Resumo da conciliação', sub: 'Data, origem, modo e canal', aoTocar: () => financeiroResumoCompraCartao(i, f) });
             }
             // v1.62.0 — cartão adicional: mover a compra entre o principal e os adicionais (a divisão segue a conta em que o adicional cai)
             const adsAtivos = (f.adicionais || []).filter(a => a.situacao === 'ativa' && a.id !== i.cartao_uso_id);
@@ -4370,18 +4369,7 @@ function financeiroRenderCabecalho(aba) {
         // v1.6.3 — Etapa 8, pedido explícito do Nicola testando no celular
         // ("o que significa pendente?"): legenda dos 4 status/chips, num
         // sheet em vez de texto sempre visível (economiza espaço).
-        export function explicarStatusConciliacao() {
-            const itens = [
-                ['Pendente', 'A linha do extrato ainda não foi ligada a nenhum recebimento ou despesa — precisa de confirmação (quando o sistema sugere) ou vínculo manual.'],
-                ['Automáticas', 'O sistema já concluiu sozinho, com base em regras (aluguel do locatário identificado, repasse de administradora, rendimento de aplicação, tarifa bancária...). É um subconjunto de "Conciliados" — dá pra desfazer a qualquer momento.'],
-                ['Conciliados', 'Já tem um destino definido — recebimento ou despesa —, automático ou feito à mão. Inclui as Automáticas.'],
-                ['Não controlado', 'Você (ou o sistema, numa regra automática) decidiu que essa linha não precisa de acompanhamento — ex.: rendimento pequeno, tarifa. Fica guardada, mas fora do fluxo de cobrança/despesas.'],
-            ];
-            abrirSheet(rzSheetCabecalho('O que significa cada status') +
-                `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
-                    itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')
-                }</div></div></div>`);
-        }
+        export function explicarStatusConciliacao() { rzAjuda('explicar', 'faq.i_20'); }
 
         // v1.6.0 — Etapa 8: chip "automaticas" é derivado (conciliado +
         // regra_codigo preenchido), não um valor de status_conciliacao
@@ -5238,7 +5226,7 @@ function financeiroRenderCabecalho(aba) {
                 ...mens.map(m => ({ icone: 'key-round', titulo: `${contratos.find(c => c.id === m.contratoId)?.locatario || 'Recebimento'} · ${m.referencia}`, sub: `Líquido R$ ${divFmt(m.valorConfirmado)}`, aoTocar: () => abrirRecebimentoDetalhe(m.id, true) })),
                 ...lancs.map(l => ({ icone: l.direcao === 'saida' ? 'minus' : 'plus', titulo: l.descricao || l.categoria || 'Lançamento', sub: `${l.direcao === 'saida' ? '−' : '+'} R$ ${divFmt(l.valor)}`, aoTocar: () => abrirEditarDespesa(l.id) })),
                 { icone: 'undo-2', titulo: 'Desfazer divisão', sub: 'Recebimentos voltam como estavam', tipo: 'bad', aoTocar: () => confirmarEstornarConciliacaoSaida(f.id) },
-                { icone: 'info', titulo: 'Resumo da conciliação', sub: 'Data, origem, modo e canal', aoTocar: () => abrirResumoConciliacao(f.id) },
+                { icone: 'file-search', titulo: 'Resumo da conciliação', sub: 'Data, origem, modo e canal', aoTocar: () => abrirResumoConciliacao(f.id) },
             ];
             abrirSheetAcoes({ titulo: rotuloLinhaExtrato(f), sub, acoes });
         }
@@ -5268,7 +5256,7 @@ function financeiroRenderCabecalho(aba) {
                 // "Desfazer" renomeado pra "Estornar", mesmo rótulo usado em
                 // Recebimentos/Saídas — era a mesma ação, nome diferente.
                 const acoesConciliado = [
-                    { icone: 'eye', titulo: 'Ver detalhe', aoTocar: () => { entrada ? abrirRecebimentoDetalhe(f.destino_id, true) : abrirEditarDespesa(f.destino_id); } },
+                    { icone: 'text', titulo: 'Ver detalhe', aoTocar: () => { entrada ? abrirRecebimentoDetalhe(f.destino_id, true) : abrirEditarDespesa(f.destino_id); } },
                 ];
                 if (entrada) {
                     const menConciliada = mensalidades.find(m => m.id === f.destino_id);
@@ -5277,14 +5265,14 @@ function financeiroRenderCabecalho(aba) {
                     }
                 }
                 acoesConciliado.push({ icone: 'undo-2', titulo: 'Estornar', sub: 'Desvincular · não apaga', tipo: 'bad', aoTocar: () => confirmarEstornarConciliacaoSaida(fingerprintId) });
-                acoesConciliado.push({ icone: 'info', titulo: 'Resumo da conciliação', sub: 'Data, origem, modo e canal', aoTocar: () => abrirResumoConciliacao(fingerprintId) });
+                acoesConciliado.push({ icone: 'file-search', titulo: 'Resumo da conciliação', sub: 'Data, origem, modo e canal', aoTocar: () => abrirResumoConciliacao(fingerprintId) });
                 abrirSheetAcoes({ titulo: rotuloLinhaExtrato(f), sub: sub + (nomeRegra ? ' · Automático (regra) · ' + nomeRegra : f.canal === 'bot' ? ' · Automático (IA/WhatsApp)' : ' · Manual'), acoes: acoesConciliado });
                 return;
             }
             if (f.status_conciliacao === 'nao_controlado') {
                 abrirSheetAcoes({ titulo: rotuloLinhaExtrato(f), sub: sub + (f.observacao_usuario ? ' · ' + f.observacao_usuario : ''), acoes: [
                     { icone: 'rotate-ccw', titulo: 'Reabrir', sub: 'Volta pra pendente', aoTocar: () => confirmarEstornarConciliacaoSaida(fingerprintId) },
-                    { icone: 'info', titulo: 'Resumo da conciliação', sub: 'Data, origem, modo e canal', aoTocar: () => abrirResumoConciliacao(fingerprintId) },
+                    { icone: 'file-search', titulo: 'Resumo da conciliação', sub: 'Data, origem, modo e canal', aoTocar: () => abrirResumoConciliacao(fingerprintId) },
                 ] });
                 return;
             }
@@ -5775,7 +5763,7 @@ function financeiroRenderCabecalho(aba) {
                 // fn_extrato_vincular_recebimento; "Dar baixa" manual pelo
                 // formulário não passa por ali, não tem o que resumir).
                 if (men.chaveTransacaoOrigem) {
-                    acoesPago.push({ icone: 'info', titulo: 'Resumo da conciliação', sub: 'Data, origem, modo e canal', aoTocar: () => abrirResumoConciliacaoPorDestino('mensalidade', men.id) });
+                    acoesPago.push({ icone: 'file-search', titulo: 'Resumo da conciliação', sub: 'Data, origem, modo e canal', aoTocar: () => abrirResumoConciliacaoPorDestino('mensalidade', men.id) });
                 }
                 // Entrega F.3/F.4 (21/09/2026, pedido explícito) — todo item
                 // baixado entra no pacote do contador por padrão; esta ação

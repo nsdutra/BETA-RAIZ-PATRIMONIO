@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-seguro-renovacao.js — Raiz Patrimônio · Comparar cotações na renovação do seguro
-// Versão: 1.0.0 · 24/11/2026
+// Versão: 1.0.1 · 30/12/2026
+//
+// v1.0.1 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
+// — "cotações novas" troca o "i" por ícone próprio. Versão anterior: 1.0.0.
 //
 // v1.0.0 (24/11/2026, sessão 20261124-0916-seguros, demanda d03eb567; FICHA_COMPARATIVO_RENOVACAO_SEGUROS v1.3.0, de acordo
 // do Nicola 24/11 16:15) — criação. Aberto pelo "Comparar cotações" do vencimento de um item de seguro: sobe as cotações no
@@ -8,7 +11,7 @@
 // proposta), o que mudou, coberturas, assistências e pontos de atenção, abre o WhatsApp da corretora com a mensagem e aprova
 // pela fn_item_controle_renovar. Os números vêm da Edge; o módulo só formata e soma a escolha.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.0.1';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const g = (nome) => (typeof window !== 'undefined' && typeof window[nome] === 'function') ? window[nome] : null;
@@ -114,7 +117,7 @@ function desenhar() {
             `<div class="rz-row"><div class="rz-ic"><svg data-lucide="file-text"></svg></div><div class="rz-tx"><b>${esc(x.nome)}</b><span>${esc(dataBR(x.criado_em))}</span></div></div>`).join('') +
             `</div><p class="rz-hint" style="margin:8px 2px">Suba todas as que quiser comparar e toque em Comparar.</p>`;
     } else {
-        h = (novas ? `<div class="rz-card"><div class="rz-row"><div class="rz-ic"><svg data-lucide="info"></svg></div><div class="rz-tx"><b>${novas} cotação(ões) nova(s)</b><span>Toque em Comparar de novo para incluir</span></div></div></div>` : '')
+        h = (novas ? `<div class="rz-card"><div class="rz-row"><div class="rz-ic"><svg data-lucide="files"></svg></div><div class="rz-tx"><b>${novas} cotação(ões) nova(s)</b><span>Toque em Comparar de novo para incluir</span></div></div></div>` : '')
             + resumoHtml(c) + precoHtml(c) + escolhaHtml(c) + mudancasHtml(c) + coberturasHtml(c) + assistenciasHtml(c)
             + atencaoHtml(c) + corretoraHtml(c) + aprovarHtml(c);
     }

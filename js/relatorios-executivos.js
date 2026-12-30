@@ -1,6 +1,9 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.44.0 · 27/12/2026
+// Versão: 1.44.1 · 30/12/2026
+//
+// v1.44.1 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
+// — "Sem distribuição ainda" troca o "i" por ícone próprio. Versão anterior: 1.44.0.
 //
 // v1.44.0 (27/12/2026, sessão 20261227-1758-viagem-alocar, demanda fd83053a; de acordo do Nicola 27/12 17:30 e 17:58) — catálogo da Família
 // ganha "Gastos para alocar em viagem" (abre js/viagem-alocar.js). Versão anterior: 1.43.0
@@ -14,19 +17,15 @@
 // v1.41.0 (24/12/2026, sessão 20261224-1935-vinculo-funcionario, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.3.0, §3, de acordo do
 //   Nicola 24/12 19:31) — botão Pecuária no catálogo, com Produção de leite, Vida da vaca e Partos e inseminação (páginas e dados em
 //   relatorios-pecuaria.js 1.0.0). Só fatos e dados, sem manchete (Nicola 24/12 19:40, REL-56). Versão anterior: 1.40.0.
-//
-// v1.40.0 (24/12/2026, sessão 20261224-1245-aposentadoria-p5-4, demanda 99d623d6; PLANO_EXECUCAO_P5_4_INFORME_EMPRESA_E_DEPENDENTES_RAIZ v1.0.0
-//   F4 e F5) — Informe para o IR de pessoa ganha o botão "Dependentes" (marca quem é dependente no ano, por fn_ir_dependentes_definir; o
-//   cônjuge marcado é a declaração conjunta) e busca o comparativo separadas × conjunta (fn_ir_comparativo) para a página Comparativo.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.39.0 … v1.39.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.40.0 … v1.40.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.44.0';
+export const VERSAO = '1.44.1';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -4136,7 +4135,7 @@ function catalogoItens() {
         { r: 'pecuaria', g: 'M', codigo: 'relatorios.acerto_funcionario', icone: 'hand-coins', titulo: 'Acerto do mês', sub: 'Funcionário: adiantado, descontos e saldo', acao: ex('acerto_funcionario') }, // v1.42.0
         { r: 'pecuaria', g: 'M', codigo: 'relatorios.ferias_funcionarios', icone: 'palmtree', titulo: 'Férias dos funcionários', sub: 'Prazo, dias vendidos e saldo', acao: ex('ferias_funcionarios') }, // v1.43.0
         { r: 'geral', g: 'S', codigo: 'relatorios.distribuicao', icone: 'users', titulo: 'Distribuição aos sócios', sub: socios.length ? `PDF por sócio · ${socios.length} sócio${socios.length > 1 ? 's' : ''}` : 'PDF por sócio',
-          acao: () => glob('abrirSheetAcoes')?.({ titulo: 'Distribuição aos sócios', sub: 'Escolha o sócio', acoes: socios.length ? socios.map(sc => ({ icone: 'user', titulo: sc, codigo: 'relatorios.distribuicao', aoTocar: () => glob('exportarRelatorioSocioPDF')?.(sc) })) : [{ icone: 'info', titulo: 'Sem distribuição ainda', aoTocar: () => {} }] }) },
+          acao: () => glob('abrirSheetAcoes')?.({ titulo: 'Distribuição aos sócios', sub: 'Escolha o sócio', acoes: socios.length ? socios.map(sc => ({ icone: 'user', titulo: sc, codigo: 'relatorios.distribuicao', aoTocar: () => glob('exportarRelatorioSocioPDF')?.(sc) })) : [{ icone: 'circle-dashed', titulo: 'Sem distribuição ainda', aoTocar: () => {} }] }) },
     ];
 }
 export function renderCatalogoRelatorios() {

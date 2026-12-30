@@ -1,7 +1,10 @@
 // ============================================================================
 // contratos.js — Raiz Patrimônio · Contratos (lista · ficha · formulário ·
 //                 status/reajuste/detalhes · fiadores · documentos · histórico)
-// Versão: 1.95.0 · 28/12/2026
+// Versão: 1.96.0 · 30/12/2026
+//
+// v1.96.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
+// — o "i" dos cartões abre a explicação do banco, no painel da Ajuda; o texto sai do código. Versão anterior: 1.95.0.
 //
 // v1.95.0 (28/12/2026, sessão 20261228-1915-links-curtos, demanda 66aff76c; pedido do Nicola 28/12 19:08: "Altere tb a geração de links de 10 anos para 15 dias")
 // — documento anexado pelo formulário é gravado com link de 15 dias (era 10 anos); tocar no documento pede um link novo na hora, então
@@ -20,11 +23,8 @@
 // só (o aluguel novo), etiqueta do índice com o %, a linha "vale a partir de … · hoje R$ …" e a curva do índice acumulado nos
 // últimos 12 meses (indicador_valores); sai o card "Pelo mercado" (estava vazio). Partes: avatar com as iniciais no lugar da placa
 // e o papel numa etiqueta à direita (Locatário, Fiador, Empregador). Versão anterior: 1.91.0
-//
-// v1.91.0 (20/12/2026, sessão 20261220-2350-clt-ficha, demanda 99d623d6; de acordo do Nicola 20/12 23:49) — CONTRATO DE TRABALHO, card Partes: subtítulo "Empregador"
-// (era "Locatário e garantias"), linha do empregador só com "Empregador" e sem a linha "Nenhum fiador". Versão anterior: 1.90.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.90.0 … v1.90.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.91.0 … v1.91.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { avaliarProntidaoContratoParaMinuta } from './minutas.js'; // v1.0.1
@@ -38,7 +38,7 @@ import { formatarEnderecoParte } from './comum-partes.js';
 import { sincronizarAdministradoraContrato } from './nucleo/porta.js'; // v1.72.0 — M3 prestadores→partes
 import { VALIDADE_LINK_DOCUMENTO_S, abrirDocumentoContrato, abrirVisualizador, caminhoDocumentoContrato, tipoVisualizavel } from './nucleo/visualizador-documento.js'; // v1.87.0 · v1.95.0
 
-export const VERSAO = '1.95.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.96.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // Faixa do cabeçalho da ficha do contrato: o resumo que se procura primeiro (valor, o que está em aberto e até quando vai).
 // Fim em mês/ano curto ("fev/28"); a data inteira fica no card Condições.
@@ -2206,47 +2206,15 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
         // rzSheetCabecalho são globais do app principal, acessíveis daqui
         // sem import (mesma razão de dbAuth/mostrarToast já serem usados
         // livremente neste arquivo).
-        export function abrirInfoReajusteContrato() {
-            const itens = [
-                ['Aluguel atual', 'O valor de aluguel cadastrado neste contrato hoje.'],
-                ['Índice cadastrado', 'O índice de reajuste escrito no contrato (texto livre, ex.: "IPCA", "IGP-M") — o simulador só reconhece IPCA, IGP-M, INCC-DI, IVG-R, Selic e CDI.'],
-                ['Próximo aniversário', 'A data em que o contrato completa 12 meses e a regra contratual permite reajustar.'],
-                ['Acumulado 12m', 'A variação do índice cadastrado nos últimos 12 meses capturados (fonte: Banco Central) — sempre o mesmo índice do contrato, nunca outro mais favorável.'],
-                ['Valor reajustado (estimado)', 'Aluguel atual × (1 + acumulado 12m). É uma simulação — só é aplicado de verdade quando você confirma "Aplicar o reajuste contratual".'],
-            ];
-            abrirSheet(rzSheetCabecalho('Sobre o card "Pelo contrato"') +
-                `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
-                    itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')
-                }</div></div></div>`);
-        }
+        export function abrirInfoReajusteContrato() { rzAjuda('explicar', 'faq.i_18'); }
 
         // v1.24.0 (demanda 1163097a) — mesmo padrão acima, pro campo
         // "Aluguel Antecipado?" do formulário de contrato.
-        export function abrirInfoAluguelAntecipado() {
-            const itens = [
-                ['O que é', 'Define se o aluguel deste contrato é pago DENTRO do mês de referência (antecipado) ou no mês seguinte.'],
-                ['Sim', 'O inquilino paga a competência do próprio mês ainda dentro dele.'],
-                ['Não', 'Paga a competência do mês anterior — modelo mais comum no mercado.'],
-            ];
-            abrirSheet(rzSheetCabecalho('Sobre o Aluguel Antecipado') +
-                `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
-                    itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')
-                }</div></div></div>`);
-        }
+        export function abrirInfoAluguelAntecipado() { rzAjuda('explicar', 'faq.i_16'); }
 
         // v1.24.0 (demanda 1163097a) — mesmo padrão, pro campo "Desconto
         // Energia (%)".
-        export function abrirInfoDescontoEnergia() {
-            const itens = [
-                ['O que é', 'Percentual de desconto sobre o aluguel repassado ao inquilino quando o imóvel participa do programa de energia por assinatura.'],
-                ['Sugestão automática', 'Ao escolher, num contrato novo, um imóvel com esse programa ativo, o campo já vem com 10% — pode ajustar livremente.'],
-                ['Onde entra', 'Compõe o cálculo do valor líquido esperado do contrato.'],
-            ];
-            abrirSheet(rzSheetCabecalho('Sobre o Desconto de Energia') +
-                `<div class="rz-sh-b"><div class="rz-card"><div class="rz-kv">${
-                    itens.map(([r, v]) => `<div class="rz-full"><small>${rzEsc(r)}</small><b style="font-weight:500;font-size:var(--fs-sec,12.5px)">${rzEsc(v)}</b></div>`).join('')
-                }</div></div></div>`);
-        }
+        export function abrirInfoDescontoEnergia() { rzAjuda('explicar', 'faq.i_17'); }
 
         // v1.24.0 (demanda c0d255e3) — "+" de Contratos: mesma escolha do
         // "+" de Ativos (abrir-acoes-ativos, cofre-app.js) — Carregar

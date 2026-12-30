@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.111.0 · 26/12/2026
+// Versão: 1.111.1 · 30/12/2026
+//
+// v1.111.1 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
+// — o botão do programa concorda com o nome: "Ver o desenvolvimento", não "Ver a desenvolvimento". Versão anterior: 1.111.0.
 //
 // v1.111.0 (26/12/2026, sessão 20261226-1924-item-cartao-editar, demanda ed6f3d60; de acordo do Nicola 26/12 19:24) — "Editar item" num item de
 // conta ou cartão abre direto a edição da conta/cartão, com a linha "Os dados deste item vêm do cartão" no topo; sai a janela intermediária.
@@ -18,19 +21,11 @@
 // 24/12 16:29) — Controle leiteiro abre a tela de produção
 // (js/pecuaria-leite.js) e o grupo ganha "Lançar pesagem"; a ficha da Pesagem do leite lista litros, vacas e média de cada pesagem; o
 // cabeçalho da ficha do item usa o ícone do subtipo (fim da chave de fenda na pesagem); "+ Nova safra" volta a ter ícone e permissão. Versão anterior: 1.107.0
-//
-// v1.107.0 (23/12/2026, sessão 20261223-0830-controles-grupos, demanda e1736e90; teste do Nicola 23/12 08:29: "algumas telas de programa
-// estão diferentes. E ao entrar, os itens estão fora dos grupos") — (1) a placa do cartão e do grupo aberto é uma só para todos: na cor
-// do estado (verde em dia, vinho próximos, vermelho atrasado, cinza sem aviso ou vazio), sem o aro do ramo; (2) no grupo aberto os itens
-// sempre ficam dentro de um bloco com título e ponto (Atrasados · Próximos 30 dias · Depois · Sem aviso · Já passaram), também quando há
-// um bloco só; o item com alertas desligados vai para "Sem aviso" (antes caía em "Depois" com data passada); (3) item sem aviso não conta
-// como "em dia": grupo só com eles diz "sem aviso", grupo vazio diz "nenhum item", e a faixa do bem mostra quantos são, em cinza; (4) programa
-// com viagens ou ciclos: as linhas ganham o título do bloco ("Viagens", "Ciclos") e a data à direita, como os demais. Versão anterior: 1.106.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.106.0 … v1.106.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.107.0 … v1.107.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.111.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.111.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
@@ -535,7 +530,7 @@ function programasAgrupadosHtml(lista, opc = {}) {
         its.forEach(i => usados.add(i.id));
         const ex = p.execucao; // obra (etapas), safra (ciclo e fases) ou animais em ciclo
         const exBtn = !ex ? '' : ex.por_membro ? (ex.em_ciclo ? `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="heart-pulse"></i>Ver as etapas</button>` : '')
-            : `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="${escapeHtml(p.icone || (ex.tem_etapas ? 'hard-hat' : 'sprout'))}"></i>${ex.aberta ? 'Ver' : 'Abrir'} a ${ex.tem_etapas ? 'obra' : escapeHtml((ex.ciclo_rotulo || 'safra').toLowerCase())}</button>`;
+            : `<button type="button" class="rz-prog-exec" data-prog-exec="${p.id}"><i data-lucide="${escapeHtml(p.icone || (ex.tem_etapas ? 'hard-hat' : 'sprout'))}"></i>${ex.aberta ? 'Ver' : 'Abrir'} ${escapeHtml(comArtigo(ex.tem_etapas ? 'obra' : ex.ciclo_rotulo || 'safra'))}</button>`;
         // v1.83.0 — várias execuções abertas (viagens): uma linha por viagem no lugar dos itens soltos
         const cics = (ex?.ciclos || []);
         if (ex && !ex.por_membro && (cics.length > 1 || cics.some(c => c.variante))) {
@@ -740,7 +735,7 @@ function abrirAcoesPrograma(id) {
     const ex = p.execucao; // v1.61.0 (fatia 6b)
     const exAcao = ex?.por_membro ? (ex.em_ciclo ? [{ icone: 'heart-pulse', codigo: 'ciclos.ver', titulo: 'Ver as etapas',
         sub: `${ex.em_ciclo} em ciclo`, aoTocar: () => abrirExecucao(p.id) }] : []) : ex ? [{ icone: p.icone || (ex.tem_etapas ? 'hard-hat' : 'sprout'), codigo: 'ciclos.ver',
-        titulo: `${ex.aberta ? 'Ver' : 'Abrir'} a ${ex.tem_etapas ? 'obra' : (ex.ciclo_rotulo || 'ciclo').toLowerCase()}`,
+        titulo: `${ex.aberta ? 'Ver' : 'Abrir'} ${comArtigo(ex.tem_etapas ? 'obra' : ex.ciclo_rotulo || 'ciclo')}`,
         sub: ex.aberta ? `${ex.fase_atual || ''} (${ex.posicao} de ${ex.total})` : (ex.tem_etapas ? 'Etapas e custo' : 'Fases e custo'), aoTocar: () => abrirExecucao(p.id) }] : [];
     if (p.codigo === 'funcionarios_casa') exAcao.push({ icone: 'users', codigo: 'ciclos.ver', titulo: 'Abrir diaristas', sub: 'Semana, faltas e pagamentos', aoTocar: () => abrirExecucao(p.id) }); // v1.94.1
     if (PROG_MANUT_IA.includes(p.codigo) && p.situacao === 'ativo') exAcao.push({ icone: 'sparkles', codigo: p.codigo === 'veiculo' ? 'veiculo.consultor' : 'familia.manutencao_plano', titulo: 'Plano com a IA', sub: p.codigo === 'veiculo' ? 'Revisões pelo modelo e km' : 'Plano do ano pelo seguro', aoTocar: () => abrirPlanoManutencaoIA() }); // v1.99.0
@@ -835,6 +830,8 @@ window.__rzAbrirProgramas = () => abrirTodosProgramas();
 // vem dos lançamentos com destino na fase, no ciclo ou no programa (F6-7). "Fase" na safra, "etapa" na obra.
 // ============================================================================
 const SIT_FASE = { concluida: ['check', 'Concluída'], atual: ['circle-dot', 'Em andamento'], pendente: ['circle', 'A seguir'], pulada: ['minus', 'Pulada'] };
+// "a safra", "a produção", "o desenvolvimento", "o ciclo"
+const comArtigo = (n) => { const t = String(n).toLowerCase(); return `${/[^ã]o$/.test(t) ? 'o' : 'a'} ${t}`; };
 const execRot = (d) => d?.programa?.tem_etapas ? { fase: 'etapa', Fase: 'Etapa', exec: 'obra', Exec: 'Obra' }
     : temVariantes(d) ? { fase: 'trecho', Fase: 'Trecho', exec: (d?.programa?.ciclo_rotulo || 'Ciclo').toLowerCase(), Exec: d?.programa?.ciclo_rotulo || 'Ciclo' }
     : { fase: 'fase', Fase: 'Fase', exec: (d?.programa?.ciclo_rotulo || 'Ciclo').toLowerCase(), Exec: d?.programa?.ciclo_rotulo || 'Ciclo' };
@@ -954,7 +951,7 @@ export async function abrirExecucao(apId, cicloId = null, opc = {}) {
         if (simult) acoes.push(`<button type="button" class="rz-btn ${C && C.situacao !== 'fechado' ? 'rz-btn-3' : 'rz-btn-1'}" data-exec-abrir>+ Nova ${escapeHtml(R.exec)}</button>`);
         if (simult && (!C || C.situacao === 'fechado')) { /* nada aberto: só o "+ Nova" */ }
         else if (!d.aberta || (C && C.situacao === 'fechado' && !(d.ciclos || []).some(c => c.situacao !== 'fechado')))
-            acoes.push(`<button type="button" class="rz-btn rz-btn-1" data-exec-abrir>${P.tem_etapas ? 'Abrir a obra' : (d.ciclos || []).length ? 'Abrir a próxima' : 'Abrir a ' + R.exec}</button>`);
+            acoes.push(`<button type="button" class="rz-btn rz-btn-1" data-exec-abrir>${P.tem_etapas ? 'Abrir a obra' : (d.ciclos || []).length ? 'Abrir a próxima' : 'Abrir ' + comArtigo(R.exec)}</button>`);
         else if (C?.situacao !== 'fechado') {
             const plan = C?.situacao === 'planejado'; // v1.81.0 — viagem ainda não começou: sem Avançar, Fechar fica em Corrigir
             if (d.proxima && !plan) acoes.push(`<button type="button" class="rz-btn rz-btn-1" data-exec-avancar>Avançar para ${escapeHtml(d.proxima.nome)}</button>`);
@@ -1234,7 +1231,7 @@ function abrirFolhaAbrirCiclo(d) {
     if (temVariantes(d)) return abrirFolhaNovoCicloVariante(d); // v1.79.0
     const R = execRot(d);
     window.abrirSheetForm({
-        titulo: 'Abrir a ' + R.exec, sub: d.programa.nome, rotuloSalvar: 'Abrir', empilhar: true,
+        titulo: 'Abrir ' + comArtigo(R.exec), sub: d.programa.nome, rotuloSalvar: 'Abrir', empilhar: true,
         corpo: `<p class="rz-desc">A ${escapeHtml(R.exec)} começa na fase do mês e já traz os itens marcados por padrão. As fases que já passaram ficam como puladas.</p>
             <div class="rz-f"><label for="ex-ref">Data de referência</label><input type="date" id="ex-ref" value="${hojeLocalISO()}" max="${hojeLocalISO()}">
             <span class="rz-hint">${escapeHtml(R.Exec)} e ${escapeHtml(R.fase)} saem desta data. Para ${ehFem(R) ? 'uma' : 'um'} já em curso, use a data em que estava.</span></div>

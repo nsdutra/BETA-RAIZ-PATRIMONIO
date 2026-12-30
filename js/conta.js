@@ -2,7 +2,10 @@
 // conta.js — Raiz Patrimônio · Conta e preferências: menu da conta, seção Sobre,
 //            licença, preferências de comunicação e de alerta, atalhos de
 //            configuração (Cofre, configuração inicial, cadastro do contador)
-// Versão: 1.9.0 · 30/12/2026
+// Versão: 1.9.1 · 30/12/2026
+//
+// v1.9.1 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
+// — "Sobre o app" troca o "i" por ícone próprio. Versão anterior: 1.9.0.
 //
 // v1.9.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; de acordo do Nicola 30/12 00:17) — Minhas notificações: "robô" vira Raiz IA nos textos. Versão anterior: 1.8.0
 //
@@ -20,15 +23,11 @@
 //   do Nicola 16/11 22:44: "a pessoa só desliga dentro do app da sua empresa") — Minhas notificações ganha, no topo, a chave
 //   "Mensagens do robô no WhatsApp" (pessoas.comunicacoes_proativas da própria pessoa nesta empresa), gravada por
 //   fn_minhas_comunicacoes_proativas_definir. Desligada, o robô não manda nada por conta própria; continua respondendo.
-// Versão anterior: 1.5.0 · 21/10/2026
-//
-// v1.5.0 (21/10/2026, sessão 20261021-1005-ux-onda1, demanda 15146a34; Nicola 21/10 10:02) — menu das iniciais: sai o ✕ (fecha arrastando ou tocando fora) e
-//   o cartão verde ganha a largura toda; o plano aparece pelo nome ("Premium ampliado", não "Premium_ampliado").
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.4.0 … v1.4.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.5.0 … v1.5.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.9.0';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.9.1';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.71.0 — LGPD: tela de preferências de comunicação, 1 toggle por
 // mensagem que permite opt-out (permite_opt_out=true) — substitui o
@@ -222,7 +221,7 @@ export function abrirMenuConta() {
             { titulo: 'Ajuda e conta', acoes: [
                 { icone: 'life-buoy', titulo: 'Suporte', aoTocar: abrirSuporte },
                 { icone: 'scroll-text', titulo: 'Termos e privacidade', aoTocar: () => window.open('https://raizpatrimonio.com.br/termos-de-uso', '_blank') },
-                { icone: 'info', titulo: 'Sobre o app', sub: String(APP_VERSAO || '').replace(/^Beta v/, ''), codigo: 'sistema.versoes.ver', aoTocar: abrirVersoesDev },
+                { icone: 'smartphone', titulo: 'Sobre o app', sub: String(APP_VERSAO || '').replace(/^Beta v/, ''), codigo: 'sistema.versoes.ver', aoTocar: abrirVersoesDev },
             ]},
             { titulo: '', acoes: [
                 { icone: 'log-out', tipo: 'bad', titulo: 'Sair', aoTocar: fazerLogoutSupabase },
