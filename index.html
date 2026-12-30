@@ -6,16 +6,16 @@
    (base derivada do RUMO v7.4.2 — histórico de versões anteriores
    preservado abaixo para referência técnica)
 
-   VERSÃO: Beta v1.499.104
-   LINHAS: 15160
-   DATA: 30/12/2026 (sessão 20261230-0000)
+   VERSÃO: Beta v1.499.105
+   LINHAS: 15143
+   DATA: 30/12/2026 (sessão 20261228-1233)
+   NOVIDADES (Beta v1.499.105) Ajuda na Raiz IA.
    NOVIDADES (Beta v1.499.104) Avisos.
    NOVIDADES (Beta v1.499.103) Viagem.
    NOVIDADES (Beta v1.499.102) Navegação.
    NOVIDADES (Beta v1.499.101) Viagem.
-   NOVIDADES (Beta v1.499.100) Editar.
    ------------------------------------------------------------------
-   Versões anteriores (v1.499.99 … v1.499.99): CHANGELOG_APP.md, na raiz do
+   Versões anteriores (v1.499.100 … v1.499.100): CHANGELOG_APP.md, na raiz do
    repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
    das 5 versões mais recentes deste cabeçalho.
 
@@ -43,7 +43,7 @@
          O navegador aplica o mapa também aos imports estáticos dentro dos
          módulos (cofre-app.js → ./cofre-api.js etc.). -->
     <!-- RZ-IMPORTMAP:INICIO -->
-    <script type="importmap">{"imports":{"./js/cadastros.js":"./js/cadastros.js?v=1.3.0","./js/financeiro.js":"./js/financeiro.js?v=1.128.0","./js/fechamento.js":"./js/fechamento.js?v=1.16.0","./js/contratos.js":"./js/contratos.js?v=1.95.0","./js/minutas.js":"./js/minutas.js?v=1.10.0","./js/vitrine.js":"./js/vitrine.js?v=1.9.0","./js/imoveis.js":"./js/imoveis.js?v=1.12.0","./js/cofre-api.js":"./js/cofre-api.js?v=1.60.0","./js/cofre-app.js":"./js/cofre-app.js?v=1.53.0","./js/cofre-ativos.js":"./js/cofre-ativos.js?v=1.195.0","./js/cofre-controles.js":"./js/cofre-controles.js?v=1.111.0","./js/cofre-documentos.js":"./js/cofre-documentos.js?v=2.49.0","./js/cofre-imagem.js":"./js/cofre-imagem.js?v=1.2.0","./js/cofre-estado.js":"./js/cofre-estado.js?v=1.5.2","./js/cofre-navegacao.js":"./js/cofre-navegacao.js?v=1.10.0","./js/cofre-ui.js":"./js/cofre-ui.js?v=1.7.2","./js/cofre-validacoes.js":"./js/cofre-validacoes.js?v=2.17.0","./js/comum-licenca.js":"./js/comum-licenca.js?v=1.17.1","./js/comum-renovacao.js":"./js/comum-renovacao.js?v=1.6.1","./js/comum-minha-empresa.js":"./js/comum-minha-empresa.js?v=1.26.1","./js/comum-pessoas.js":"./js/comum-pessoas.js?v=1.220.0","./js/comum-sobre.js":"./js/comum-sobre.js?v=1.6.0","./js/comum-endereco.js":"./js/comum-endereco.js?v=1.2.1","./js/comum-partes.js":"./js/comum-partes.js?v=1.0.0","./js/resultados.js":"./js/resultados.js?v=2.52.0","./js/indicadores.js":"./js/indicadores.js?v=1.3.1","./js/configuracao-inicial.js":"./js/configuracao-inicial.js?v=1.2.0","./js/relatorios-executivos.js":"./js/relatorios-executivos.js?v=1.44.0","./js/raiz-eventos.js":"./js/raiz-eventos.js?v=1.0.0","./js/raiz-device.js":"./js/raiz-device.js?v=1.2.0","./js/raiz-ui.js":"./js/raiz-ui.js?v=1.14.0","./js/fiscal.js":"./js/fiscal.js?v=1.7.0","./js/ativos/ativos-boot.js":"./js/ativos/ativos-boot.js?v=1.4.0","./js/ativos/ativos-markup.js":"./js/ativos/ativos-markup.js?v=1.70.0","./js/nucleo/porta.js":"./js/nucleo/porta.js?v=1.13.0","./js/partes.js":"./js/partes.js?v=1.4.0","./js/conta.js":"./js/conta.js?v=1.8.0","./js/grupo-visao.js":"./js/grupo-visao.js?v=1.0.0","./js/agenda.js":"./js/agenda.js?v=1.28.1","./js/cofre-membros.js":"./js/cofre-membros.js?v=1.4.0","./js/cockpit-metas.js":"./js/cockpit-metas.js?v=1.0.0","./js/nucleo/bibliotecas.js":"./js/nucleo/bibliotecas.js?v=1.1.0","./js/nucleo/calendario.js":"./js/nucleo/calendario.js?v=1.1.0","./js/agenda-form.js":"./js/agenda-form.js?v=1.3.1","./js/ativo-disponibilidade.js":"./js/ativo-disponibilidade.js?v=1.0.0","./js/ativo-interessados.js":"./js/ativo-interessados.js?v=1.7.0","./js/contrato-licenca.js":"./js/contrato-licenca.js?v=1.1.1","./js/comercial-itens.js":"./js/comercial-itens.js?v=1.3.0","./js/ativo-forma-pagamento.js":"./js/ativo-forma-pagamento.js?v=1.0.0","./js/pessoas-extrato.js":"./js/pessoas-extrato.js?v=1.5.0","./js/pessoas-revisar.js":"./js/pessoas-revisar.js?v=1.0.0","./js/comercial-tabelas.js":"./js/comercial-tabelas.js?v=1.0.1","./js/comum-ramos-oferta.js":"./js/comum-ramos-oferta.js?v=1.3.1","./js/conciliacao-pilhas.js":"./js/conciliacao-pilhas.js?v=1.2.0","./js/financeiro-resumo.js":"./js/financeiro-resumo.js?v=1.2.0","./js/comercial-pedidos.js":"./js/comercial-pedidos.js?v=1.3.0","./js/nucleo/lente.js":"./js/nucleo/lente.js?v=1.1.1","./js/cartao-descobrir.js":"./js/cartao-descobrir.js?v=1.1.0","./js/cofre-seguro-renovacao.js":"./js/cofre-seguro-renovacao.js?v=1.0.0","./js/nucleo/colunas.js":"./js/nucleo/colunas.js?v=1.0.0","./js/viagem-roteiro.js":"./js/viagem-roteiro.js?v=1.12.2","./js/viagem-compartilhar.js":"./js/viagem-compartilhar.js?v=1.2.1","./js/investimentos.js":"./js/investimentos.js?v=1.30.0","./js/contrato-catalogo.js":"./js/contrato-catalogo.js?v=1.4.0","./js/nucleo/campos.js":"./js/nucleo/campos.js?v=1.1.0","./js/investimentos-rv.js":"./js/investimentos-rv.js?v=1.12.0","./js/busca-filtro.js":"./js/busca-filtro.js?v=1.0.1","./js/cobranca-aviso.js":"./js/cobranca-aviso.js?v=1.3.0","./js/investimentos-print.js":"./js/investimentos-print.js?v=1.3.0","./js/nucleo/lista-agrupada.js":"./js/nucleo/lista-agrupada.js?v=1.1.0","./js/funcionarios-casa.js":"./js/funcionarios-casa.js?v=1.3.0","./js/investimentos-rv-relatorios.js":"./js/investimentos-rv-relatorios.js?v=1.0.0","./js/nucleo/visualizador-documento.js":"./js/nucleo/visualizador-documento.js?v=1.1.0","./js/guia-casa.js":"./js/guia-casa.js?v=1.1.0","./js/alimentacao-casa.js":"./js/alimentacao-casa.js?v=1.6.1","./js/saude-pet.js":"./js/saude-pet.js?v=1.3.0","./js/saude-vacinas.js":"./js/saude-vacinas.js?v=1.0.0","./js/saude-curva.js":"./js/saude-curva.js?v=1.1.0","./js/card-saude.js":"./js/card-saude.js?v=1.1.0","./js/relatorio-despesas.js":"./js/relatorio-despesas.js?v=1.2.0","./js/investimentos-rv-dia.js":"./js/investimentos-rv-dia.js?v=1.4.1","./js/hoje-favoritos.js":"./js/hoje-favoritos.js?v=1.3.0","./js/hoje-familia.js":"./js/hoje-familia.js?v=1.1.0","./js/hoje-leve.js":"./js/hoje-leve.js?v=1.4.0","./js/manutencao-ia.js":"./js/manutencao-ia.js?v=1.2.0","./js/nota-raiz.js":"./js/nota-raiz.js?v=1.1.0","./js/veiculo-km.js":"./js/veiculo-km.js?v=1.0.0","./js/veiculo-fipe.js":"./js/veiculo-fipe.js?v=1.0.0","./js/financeiro-natureza.js":"./js/financeiro-natureza.js?v=1.1.0","./js/relatorio-aposentadoria.js":"./js/relatorio-aposentadoria.js?v=1.0.0","./js/holerite.js":"./js/holerite.js?v=1.5.0","./js/ferias.js":"./js/ferias.js?v=1.0.0","./js/relatorio-informe-ir.js":"./js/relatorio-informe-ir.js?v=1.3.0","./js/relatorio-projecao-equilibrio.js":"./js/relatorio-projecao-equilibrio.js?v=1.3.0","./js/relatorio-informe-empresa.js":"./js/relatorio-informe-empresa.js?v=1.0.0","./js/pecuaria-leite.js":"./js/pecuaria-leite.js?v=2.4.0","./js/pecuaria-valor.js":"./js/pecuaria-valor.js?v=1.0.0","./js/pecuaria-vacinas.js":"./js/pecuaria-vacinas.js?v=1.0.0","./js/pecuaria-funcionario.js":"./js/pecuaria-funcionario.js?v=1.2.0","./js/contrato-funcionario.js":"./js/contrato-funcionario.js?v=1.3.0","./js/minhas-empresas.js":"./js/minhas-empresas.js?v=1.1.0","./js/relatorios-pecuaria.js":"./js/relatorios-pecuaria.js?v=1.2.0","./js/viagem-alocar.js":"./js/viagem-alocar.js?v=1.1.0","./js/navegacao-log.js":"./js/navegacao-log.js?v=1.0.0"}}</script>
+    <script type="importmap">{"imports":{"./js/cadastros.js":"./js/cadastros.js?v=1.3.0","./js/financeiro.js":"./js/financeiro.js?v=1.128.0","./js/fechamento.js":"./js/fechamento.js?v=1.16.0","./js/contratos.js":"./js/contratos.js?v=1.95.0","./js/minutas.js":"./js/minutas.js?v=1.10.0","./js/vitrine.js":"./js/vitrine.js?v=1.9.0","./js/imoveis.js":"./js/imoveis.js?v=1.12.0","./js/cofre-api.js":"./js/cofre-api.js?v=1.60.0","./js/cofre-app.js":"./js/cofre-app.js?v=1.53.0","./js/cofre-ativos.js":"./js/cofre-ativos.js?v=1.195.0","./js/cofre-controles.js":"./js/cofre-controles.js?v=1.111.0","./js/cofre-documentos.js":"./js/cofre-documentos.js?v=2.49.0","./js/cofre-imagem.js":"./js/cofre-imagem.js?v=1.2.0","./js/cofre-estado.js":"./js/cofre-estado.js?v=1.5.2","./js/cofre-navegacao.js":"./js/cofre-navegacao.js?v=1.10.0","./js/cofre-ui.js":"./js/cofre-ui.js?v=1.7.2","./js/cofre-validacoes.js":"./js/cofre-validacoes.js?v=2.17.0","./js/comum-licenca.js":"./js/comum-licenca.js?v=1.17.1","./js/comum-renovacao.js":"./js/comum-renovacao.js?v=1.6.1","./js/comum-minha-empresa.js":"./js/comum-minha-empresa.js?v=1.26.1","./js/comum-pessoas.js":"./js/comum-pessoas.js?v=1.220.0","./js/comum-sobre.js":"./js/comum-sobre.js?v=1.7.0","./js/comum-endereco.js":"./js/comum-endereco.js?v=1.2.1","./js/comum-partes.js":"./js/comum-partes.js?v=1.0.0","./js/resultados.js":"./js/resultados.js?v=2.52.0","./js/indicadores.js":"./js/indicadores.js?v=1.3.1","./js/configuracao-inicial.js":"./js/configuracao-inicial.js?v=1.2.0","./js/relatorios-executivos.js":"./js/relatorios-executivos.js?v=1.44.0","./js/raiz-eventos.js":"./js/raiz-eventos.js?v=1.0.0","./js/raiz-device.js":"./js/raiz-device.js?v=1.2.0","./js/raiz-ui.js":"./js/raiz-ui.js?v=1.14.0","./js/fiscal.js":"./js/fiscal.js?v=1.7.0","./js/ativos/ativos-boot.js":"./js/ativos/ativos-boot.js?v=1.4.0","./js/ativos/ativos-markup.js":"./js/ativos/ativos-markup.js?v=1.70.0","./js/nucleo/porta.js":"./js/nucleo/porta.js?v=1.13.0","./js/partes.js":"./js/partes.js?v=1.4.0","./js/conta.js":"./js/conta.js?v=1.9.0","./js/grupo-visao.js":"./js/grupo-visao.js?v=1.0.0","./js/agenda.js":"./js/agenda.js?v=1.28.1","./js/cofre-membros.js":"./js/cofre-membros.js?v=1.4.0","./js/cockpit-metas.js":"./js/cockpit-metas.js?v=1.0.0","./js/nucleo/bibliotecas.js":"./js/nucleo/bibliotecas.js?v=1.1.0","./js/nucleo/calendario.js":"./js/nucleo/calendario.js?v=1.1.0","./js/agenda-form.js":"./js/agenda-form.js?v=1.3.1","./js/ativo-disponibilidade.js":"./js/ativo-disponibilidade.js?v=1.0.0","./js/ativo-interessados.js":"./js/ativo-interessados.js?v=1.7.0","./js/contrato-licenca.js":"./js/contrato-licenca.js?v=1.1.1","./js/comercial-itens.js":"./js/comercial-itens.js?v=1.3.0","./js/ativo-forma-pagamento.js":"./js/ativo-forma-pagamento.js?v=1.0.0","./js/pessoas-extrato.js":"./js/pessoas-extrato.js?v=1.5.0","./js/pessoas-revisar.js":"./js/pessoas-revisar.js?v=1.0.0","./js/comercial-tabelas.js":"./js/comercial-tabelas.js?v=1.0.1","./js/comum-ramos-oferta.js":"./js/comum-ramos-oferta.js?v=1.3.1","./js/conciliacao-pilhas.js":"./js/conciliacao-pilhas.js?v=1.2.0","./js/financeiro-resumo.js":"./js/financeiro-resumo.js?v=1.2.0","./js/comercial-pedidos.js":"./js/comercial-pedidos.js?v=1.3.0","./js/nucleo/lente.js":"./js/nucleo/lente.js?v=1.1.1","./js/cartao-descobrir.js":"./js/cartao-descobrir.js?v=1.1.0","./js/cofre-seguro-renovacao.js":"./js/cofre-seguro-renovacao.js?v=1.0.0","./js/nucleo/colunas.js":"./js/nucleo/colunas.js?v=1.0.0","./js/viagem-roteiro.js":"./js/viagem-roteiro.js?v=1.12.2","./js/viagem-compartilhar.js":"./js/viagem-compartilhar.js?v=1.2.1","./js/investimentos.js":"./js/investimentos.js?v=1.30.0","./js/contrato-catalogo.js":"./js/contrato-catalogo.js?v=1.4.0","./js/nucleo/campos.js":"./js/nucleo/campos.js?v=1.1.0","./js/investimentos-rv.js":"./js/investimentos-rv.js?v=1.12.0","./js/busca-filtro.js":"./js/busca-filtro.js?v=1.0.1","./js/cobranca-aviso.js":"./js/cobranca-aviso.js?v=1.4.0","./js/investimentos-print.js":"./js/investimentos-print.js?v=1.3.0","./js/nucleo/lista-agrupada.js":"./js/nucleo/lista-agrupada.js?v=1.1.0","./js/funcionarios-casa.js":"./js/funcionarios-casa.js?v=1.3.0","./js/investimentos-rv-relatorios.js":"./js/investimentos-rv-relatorios.js?v=1.0.0","./js/nucleo/visualizador-documento.js":"./js/nucleo/visualizador-documento.js?v=1.1.0","./js/guia-casa.js":"./js/guia-casa.js?v=1.1.0","./js/alimentacao-casa.js":"./js/alimentacao-casa.js?v=1.6.1","./js/saude-pet.js":"./js/saude-pet.js?v=1.3.0","./js/saude-vacinas.js":"./js/saude-vacinas.js?v=1.0.0","./js/saude-curva.js":"./js/saude-curva.js?v=1.1.0","./js/card-saude.js":"./js/card-saude.js?v=1.1.0","./js/relatorio-despesas.js":"./js/relatorio-despesas.js?v=1.2.0","./js/investimentos-rv-dia.js":"./js/investimentos-rv-dia.js?v=1.4.1","./js/hoje-favoritos.js":"./js/hoje-favoritos.js?v=1.3.0","./js/hoje-familia.js":"./js/hoje-familia.js?v=1.1.0","./js/hoje-leve.js":"./js/hoje-leve.js?v=1.4.0","./js/manutencao-ia.js":"./js/manutencao-ia.js?v=1.2.0","./js/nota-raiz.js":"./js/nota-raiz.js?v=1.1.0","./js/veiculo-km.js":"./js/veiculo-km.js?v=1.0.0","./js/veiculo-fipe.js":"./js/veiculo-fipe.js?v=1.0.0","./js/financeiro-natureza.js":"./js/financeiro-natureza.js?v=1.1.0","./js/relatorio-aposentadoria.js":"./js/relatorio-aposentadoria.js?v=1.0.0","./js/holerite.js":"./js/holerite.js?v=1.5.0","./js/ferias.js":"./js/ferias.js?v=1.0.0","./js/relatorio-informe-ir.js":"./js/relatorio-informe-ir.js?v=1.3.0","./js/relatorio-projecao-equilibrio.js":"./js/relatorio-projecao-equilibrio.js?v=1.3.0","./js/relatorio-informe-empresa.js":"./js/relatorio-informe-empresa.js?v=1.0.0","./js/pecuaria-leite.js":"./js/pecuaria-leite.js?v=2.4.0","./js/pecuaria-valor.js":"./js/pecuaria-valor.js?v=1.0.0","./js/pecuaria-vacinas.js":"./js/pecuaria-vacinas.js?v=1.0.0","./js/pecuaria-funcionario.js":"./js/pecuaria-funcionario.js?v=1.2.0","./js/contrato-funcionario.js":"./js/contrato-funcionario.js?v=1.3.0","./js/minhas-empresas.js":"./js/minhas-empresas.js?v=1.1.0","./js/relatorios-pecuaria.js":"./js/relatorios-pecuaria.js?v=1.2.0","./js/viagem-alocar.js":"./js/viagem-alocar.js?v=1.1.0","./js/navegacao-log.js":"./js/navegacao-log.js?v=1.0.0","./js/raiz-ajuda.js":"./js/raiz-ajuda.js?v=1.0.0"}}</script>
     <!-- RZ-IMPORTMAP:FIM -->
 
     <!-- ===== PWA: permite "instalar" o app no celular (Android e iPhone) ===== -->
@@ -95,7 +95,7 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="raiz.css?v=1.69.0">
+    <link rel="stylesheet" href="raiz.css?v=1.70.0">
 
 </head>
 
@@ -2720,7 +2720,7 @@
     <script>
 
         // Fonte ÚNICA da versão exibida no app (splash + Sobre); window.onload aplica nos dois.
-        const APP_VERSAO = "Beta v1.499.104"; // = cabeçalho
+        const APP_VERSAO = "Beta v1.499.105"; // = cabeçalho
 
         // ====================================================================
         // v1.105.0 — HELPERS DE SUPERFÍCIE DA GRAMÁTICA ÚNICA
@@ -7195,19 +7195,8 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
         // var (não let/const): switchTab pode ser chamada no boot antes desta linha ser avaliada
         var rzNavPorRodape = false, rzNavVoltando = false, rzNavEstado = null;
 
-        // Suporte: sheet com WhatsApp, e-mail, página de contatos, sugestão e rodapé de versão e
-        // termos (js/comum-sobre.js). A tela Sobre não existe mais no app; quem ainda chamar
-        // tab-sobre cai aqui. Sem o módulo, cai no WhatsApp da Raiz. (dem b8602a3a)
-        async function abrirSuporte() {
-            try {
-                const { abrirSuporte: abrir } = await import('./js/comum-sobre.js');
-                abrir({ abrirSheet, cabecalho: rzSheetCabecalho, dbAuth, clienteId: CLIENTE_ID_SUPABASE, pessoaId: pessoaIdLogada, appVersao: APP_VERSAO, onToast: mostrarToast });
-            } catch (err) {
-                console.warn('[suporte] módulo indisponível:', err.message);
-                rzDev('whatsapp', '5511947461828');
-            }
-        }
-
+        // Suporte (menu das iniciais) abre a Raiz IA; os contatos da equipe ficam no fim da Ajuda. (dem 52a1bb14)
+        function abrirSuporte() { abrirSheetRaizIA(); }
         function switchTab(tabId) {
             if (tabId === 'tab-sobre') { abrirSuporte(); return; }
             if (tabId === 'tab-contratos') tabId = 'tab-ativos'; // v1.454.0 (dem a871b47d) — a lista de contratos saiu; quem pedia a aba cai em Patrimônio
@@ -8007,6 +7996,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
         function abrirImportarComIA() {
             const voltarAqui = () => rzIaVoltarAoFechar(abrirImportarComIA);
             abrirSheetAcoes({ titulo: 'Importar com IA', sub: 'Você confere antes de gravar', acoes: [
+                { icone: 'file-up', tipo: 'ia', titulo: 'Documento', codigo: 'cofre.upload', sub: 'Apólice, contrato, boleto', aoTocar: () => { voltarAqui(); abrirUploadDocumentoNoApp(); } },
                 { icone: 'file-down', tipo: 'ia', titulo: 'Extrato bancário', codigo: 'conciliacao.importar', sub: 'Excel, PDF ou foto · concilia os recebimentos', aoTocar: () => { rzIaFundoParar(); switchTab('tab-mensal'); setTimeout(() => document.getElementById('extrato-file-input')?.click(), 250); } },
                 { icone: 'credit-card', tipo: 'ia', titulo: 'Fatura do cartão', codigo: 'cartao.importar', sub: 'PDF ou foto', aoTocar: () => { voltarAqui(); if (typeof window.financeiroImportarFatura === 'function') window.financeiroImportarFatura(); else { switchTab('tab-saidas'); setTimeout(() => window.financeiroImportarFatura?.(), 600); } } },
                 { icone: 'backpack', tipo: 'ia', titulo: 'Calendário', sub: 'Escola, esporte, curso · separa por pessoa', aoTocar: () => voltarAqui() || import('./js/agenda.js').then(m => m.abrirImportarCalendario()).catch(() => mostrarToast('Não consegui abrir a importação.')) },
@@ -8015,20 +8005,21 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             ]});
             rzIaVoltarAoFechar(abrirSheetRaizIA);
         }
+        // v1.499.105 (dem 52a1bb14) — os três atalhos viraram exemplos em texto; Ajuda, busca e caminhos sem IA em js/raiz-ajuda.js
+        const RZ_IA_EX = [['Ocorrência', 'vazamento no apto 81'], ['Lançamento', 'paguei 268 de gasolina'], ['Documento', 'enviar a apólice do carro']]
+            .map(([a, b]) => `<span><b>${a}:</b> “${b}”</span>`).join('');
+        const rzAjuda = (f, ...a) => import('./js/raiz-ajuda.js').then(m => m[f](...a)).catch(e => { console.warn('[ajuda]', e?.message); return false; });
         function abrirSheetRaizIA() {
             rzIaFundoParar();
             const vozOk = !!(window.RaizDevice && RaizDevice.voz && RaizDevice.voz.disponivel());
-            const campo = '<div class="rz-ia-campo"><textarea id="rz-ia-q" class="rz-raw" rows="1" maxlength="500" enterkeyhint="send" placeholder="Pergunte ou registre…" aria-label="Pergunte ou registre"></textarea>' +
+            const campo = '<div class="rz-ia-campo"><textarea id="rz-ia-q" class="rz-raw" rows="1" maxlength="500" enterkeyhint="send" placeholder="Escreva ou fale" aria-label="Escreva ou fale"></textarea>' +
                 (vozOk ? '<button type="button" class="rz-ia-mic" id="rz-ia-mic" aria-label="Falar"><svg data-lucide="mic"></svg></button>' : '') +
                 '<button type="button" class="rz-ia-enviar" id="rz-ia-enviar" aria-label="Enviar"><svg data-lucide="arrow-up"></svg></button></div>' +
-                '<p class="rz-ia-dica" id="rz-ia-dica">Ex.: “paguei 268 de gasolina no XC60” · “vazamento no apto 81”</p>' +
-                '<div class="rz-ia-atalhos"><button type="button" data-ia-atalho="ocorrencia"><svg data-lucide="wrench"></svg>Ocorrência</button>' +
-                '<button type="button" data-ia-atalho="lancamento"><svg data-lucide="wallet"></svg>Lançamento</button>' +
-                '<button type="button" data-ia-atalho="documento"><svg data-lucide="file-up"></svg>Documento</button></div>';
-            const sheet = abrirSheetAcoes({ titulo: 'Raiz IA', sub: 'Pergunte ou registre', acoes: [
-                // v1.449.0 — importar com IA numa linha só (o documento avulso é o atalho Documento, acima)
-                { icone: 'sparkles', tipo: 'ia', titulo: 'Importar com IA', sub: 'Extrato bancário · fatura do cartão · calendário', aoTocar: () => setTimeout(abrirImportarComIA, 60) },
-                { icone: 'bot', titulo: 'Raiz IA no WhatsApp', sub: 'Consultas e avisos', aoTocar: abrirBotWhatsapp }
+                '<p class="rz-ia-dica rz-ia-ex" id="rz-ia-dica">' + RZ_IA_EX + '</p>';
+            const sheet = abrirSheetAcoes({ titulo: 'Raiz IA', sub: 'Pergunte, registre ou peça ajuda', acoes: [
+                { icone: 'sparkles', tipo: 'ia', titulo: 'Importar com IA', sub: 'Documento, extrato, fatura', aoTocar: () => setTimeout(abrirImportarComIA, 60) },
+                { icone: 'circle-help', tipo: 'ia', titulo: 'Ajuda e como usar', manterAberto: true, aoTocar: () => rzAjuda('abrir') },
+                { icone: 'bot', titulo: 'Raiz IA no WhatsApp', aoTocar: abrirBotWhatsapp }
             ]});
             const corpo = sheet.querySelector('.rz-sh-b');
             if (corpo) { corpo.insertAdjacentHTML('afterbegin', campo); rzIcones(); }
@@ -8044,17 +8035,11 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
                 mic.classList.add('rz-ouvindo'); q.placeholder = 'Ouvindo…';
                 escuta = RaizDevice.voz.ouvir({
                     aoTexto: (t) => { q.value = t; crescer(); },
-                    aoFim: (t, erro) => { mic.classList.remove('rz-ouvindo'); q.placeholder = 'Pergunte ou registre…'; escuta = null;
+                    aoFim: (t, erro) => { mic.classList.remove('rz-ouvindo'); q.placeholder = 'Escreva ou fale'; escuta = null;
                         if (t) rzIaRegistrar(t, 'voz'); else if (erro && erro !== 'no-speech' && erro !== 'aborted') rzAvisar('Não consegui ouvir. Tente de novo ou escreva.', 'aviso'); },
                 });
                 if (!escuta.ok) { mic.classList.remove('rz-ouvindo'); escuta = null; rzAvisar('Este aparelho não reconhece voz aqui. Escreva a frase.', 'aviso'); }
             });
-            sheet.querySelectorAll('[data-ia-atalho]').forEach(b => b.addEventListener('click', () => {
-                const k = b.dataset.iaAtalho; fecharSheet(); rzIaVoltarAoFechar(); // v1.401.0
-                if (k === 'ocorrencia') rzNovaOcorrencia({});
-                else if (k === 'lancamento') rzEscolherLancamento({});
-                else abrirUploadDocumentoNoApp();
-            }));
             // v1.455.0 (27bf9abe) — cursor no campo só em computador; no celular abria o teclado sempre
             if (window.matchMedia && window.matchMedia('(pointer:fine)').matches) setTimeout(() => q.focus(), 80);
         }
@@ -8062,19 +8047,19 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
         async function rzIaRegistrar(texto, canal) {
             texto = String(texto || '').trim();
             if (texto.length < 2) return;
-            if (rzMostrarBloqueio('ia.usar')) return;
             const env = document.getElementById('rz-ia-enviar'), dica = document.getElementById('rz-ia-dica');
             const campo = env && env.closest('.rz-ia-campo'), caixa = document.getElementById('rz-ia-q');
-            const DICA = 'Ex.: “paguei 268 de gasolina no XC60” · “vazamento no apto 81”';
             // v1.396.0 — estado de leitura visível: campo pulsando, roda no lugar da seta e a frase de status
             const lendo = (on) => {
                 if (env) { env.disabled = on; env.innerHTML = on ? '<span class="rz-roda" aria-hidden="true"></span>' : '<svg data-lucide="arrow-up"></svg>'; }
                 if (campo) campo.classList.toggle('rz-ia-lendo', on);
                 if (caixa) { caixa.readOnly = on; if (on) caixa.value = texto; }
-                if (dica) { dica.classList.toggle('rz-ia-lendo-tx', on); dica.innerHTML = on ? '<span class="rz-roda" aria-hidden="true"></span> Raiz IA está lendo a sua frase…' : DICA; }
+                if (dica) { dica.classList.toggle('rz-ia-lendo-tx', on); dica.innerHTML = on ? '<span class="rz-roda" aria-hidden="true"></span> Raiz IA está lendo a sua frase…' : RZ_IA_EX; }
                 if (!on) rzIcones();
             };
             lendo(true);
+            if (await rzAjuda('responder', texto)) return; // pergunta de uso com resposta pronta: não gasta IA
+            if (!podeUsar('ia.usar').ok) return (await rzAjuda('semIA', texto)) || rzMostrarBloqueio('ia.usar');
             let r = null;
             try {
                 const { data, error } = await dbAuth.functions.invoke('raiz-ia-registrar', { body: { cliente_id: CLIENTE_ID_SUPABASE, texto, canal_entrada: canal } });
@@ -8085,9 +8070,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
                 }
                 r = data;
             } catch (e) {
-                lendo(false);
-                rzAvisar(e.message || 'Não consegui ler agora.', 'erro');
-                return;
+                return (await rzAjuda('semIA', texto, e.message)) || (lendo(false), rzAvisar(e.message || 'Não consegui ler agora.', 'erro'));
             }
             fecharSheet();
             if (r.aviso_limite) rzAvisar(r.aviso_limite, 'aviso');

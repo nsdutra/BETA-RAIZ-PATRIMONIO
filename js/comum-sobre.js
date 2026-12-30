@@ -1,6 +1,8 @@
 // ============================================================================
 // comum-sobre.js — Raiz Patrimônio · Administração compartilhada
-// Versão: 1.6.0 · 20/12/2026
+// Versão: 1.7.0 · 30/12/2026
+//
+// v1.7.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; de acordo do Nicola 30/12 00:17) — enviarSugestao passa a ser exportada: a Ajuda da Raiz IA (raiz-ajuda.js) usa o mesmo envio. Versão anterior: 1.6.0
 //
 // v1.6.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
 // LETRAS: 6 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
@@ -19,17 +21,11 @@
 // "Sugestão ou algo travou?" (mesmo envio de antes: feedback + demanda de suporte, agora em
 // enviarSugestao) e o rodapé com a versão e os termos. montarAbaSobre continua para o cofre.html
 // avulso; o card de plano dela usa htmlContratarConvidar de comum-licenca (uma fonte só).
-//
-// Versão anterior: 1.3.2 · 07/10/2026
-//
-// v1.3.1 (07/10/2026, sessão 20261007-1721-rolo-changelog, demanda 2507d554 — VER-06, "de acordo" do Nicola 07/10 17:21) — SÓ
-// CABEÇALHO: as versões além das 5 mais recentes rolaram para o CHANGELOG_MODULOS.md.
-// Nenhuma linha de código mudou — conferido token a token contra o publicado.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.3.0 … v1.3.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.3.1 … v1.3.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.6.0'; // v-check (06/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.7.0'; // v-check (06/09/2026): lido por Dev › Versões — manter igual ao header
 import { buscarLicencaPrincipal, htmlContratarConvidar, ligarContratarConvidar, LINK_CONTATOS_RAIZ } from './comum-licenca.js';
 
 export const COMUM_SOBRE_VERSAO = '1.1.0';
@@ -116,7 +112,7 @@ async function montarLicencaBox(boxEl, ctx, licenca) {
 // Sugestão ou problema: grava em feedback e abre uma demanda de suporte (para o Raiz Gestão).
 // A demanda é camada a mais — se falhar, o feedback já ficou salvo. A origem 'icone_suspenso'
 // é o valor histórico da tabela; trocar quebraria filtros que já existem.
-async function enviarSugestao({ dbAuth, clienteId, pessoaId }, texto) {
+export async function enviarSugestao({ dbAuth, clienteId, pessoaId }, texto) {
     const { error } = await dbAuth.from('feedback').insert({
         cliente_id: clienteId, pessoa_id: pessoaId, origem: 'icone_suspenso', comentario: texto,
     });

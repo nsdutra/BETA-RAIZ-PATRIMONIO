@@ -1,6 +1,8 @@
 // ============================================================================
 // cobranca-aviso.js — Raiz Patrimônio · Financeiro › detalhe do recebimento › bloco "Cobrança"
-// Versão: 1.3.0 · 20/12/2026
+// Versão: 1.4.0 · 30/12/2026
+//
+// v1.4.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; de acordo do Nicola 30/12 00:17) — Cobrança: "robô" vira Raiz IA nos textos. Versão anterior: 1.3.0
 //
 // v1.3.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
 // LETRAS: 1 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
@@ -20,16 +22,11 @@
 // = um aviso com a lista, o total e o Pix do total), "Abrir no WhatsApp" abre a conversa com o inquilino e depois oferece o Pix
 // copia e cola em mensagem separada; "Pedir ao robô para enviar" manda um aviso por mês marcado (modelo com os botões). Sai o texto
 // "Notificação de caixa" com o nome do locatário e o Pix do cadastro da empresa. Versão anterior: 1.0.0.
-//
-// v1.0.0 (29/11/2026, sessão 20261129-1702-aviso-cobranca, demanda a32cff71; FICHA_AVISO_COBRANCA_PIX_RAIZ v1.1.0, de acordo do Nicola
-// 29/11 15:37 e 17:02) — criação. No detalhe do recebimento (financeiro.js), o bloco mostra:
-//   · cada Aviso de cobrança enviado (quando, a quem, se foi entregue e lido — fn_cobranca_historico, que lê ia_eventos_log);
-//   · o que a pessoa tocou no aviso (Já paguei · Enviar comprovante · Copiar Pix);
-//   · o comprovante que chegou pelo robô, para ver e confirmar a baixa;
-//   · "Mensagem de cobrança": o texto como chega e o Pix (diario-eventos, modo cobranca_previa), com copiar e "Pedir ao robô para
-//     enviar" ao inquilino ou ao proprietário (modo cobranca_enviar, que confere o login e o perfil).
-// ============================================================================
-export const VERSAO = '1.3.0';
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
+export const VERSAO = '1.4.0';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const quando = (iso) => {
@@ -74,7 +71,7 @@ async function abrirMensagem({ dbAuth, mensalidadeId, rzToast, aoEnviar }) {
     const pix = p.pix;
     window.abrirSheetForm({
         titulo: 'Mensagem de cobrança', sub: 'Aviso de ' + (p.cabecalho || ''),
-        rotuloSalvar: 'Pedir ao robô para enviar',
+        rotuloSalvar: 'Pedir à Raiz IA para enviar',
         corpo: `
             <div class="rz-f"><label>Como chega no WhatsApp</label>
                 <div style="white-space:pre-wrap;font-size:var(--fs-sec);line-height:1.45;background:var(--surface-2, #f4f6f5);border-radius:10px;padding:10px">${esc(p.texto)}</div></div>
@@ -141,7 +138,7 @@ export async function cobrancaBlocoRender({ el, dbAuth, mensalidadeId, pago = fa
         <div class="rz-card rz-list">${comps}${emails}${boletos}${respostas}${envios}${vazio}
             <div class="rz-row rz-link" role="button" tabindex="0" data-cob-msg="1">
                 <div class="rz-ic"><svg data-lucide="message-square"></svg></div>
-                <div class="rz-tx"><b>Mensagem de cobrança</b><span>Ver o texto e o Pix · pedir ao robô para enviar</span></div>
+                <div class="rz-tx"><b>Mensagem de cobrança</b><span>Ver o texto e o Pix · pedir à Raiz IA para enviar</span></div>
                 <svg data-lucide="chevron-right" class="rz-chev"></svg></div>
         </div>`;
     el.querySelectorAll('[data-cob-ver]').forEach(b => b.addEventListener('click', () => verDocumento(dbAuth, b.dataset.cobVer, rzToast)));
@@ -185,8 +182,8 @@ export async function abrirCobrarWhatsApp({ dbAuth, contratoId, marcadas = null,
             <div class="rz-f"><label>Como vai</label><div id="cob-w-previa" style="white-space:pre-wrap;font-size:var(--fs-sec);line-height:1.45;background:var(--surface-2, #f4f6f5);border-radius:10px;padding:10px">Montando o aviso…</div></div>
             <span class="rz-hint" id="cob-w-pix" style="display:block;margin-bottom:8px"></span>
             <span class="rz-hint" id="cob-w-fone" style="display:block;margin-bottom:8px" hidden>Celular do inquilino não cadastrado: o WhatsApp abre para você escolher o contato.</span>
-            <button type="button" class="rz-btn rz-btn-2 rz-wide" id="cob-w-robo"><svg data-lucide="send"></svg> Pedir ao robô para enviar</button>
-            <span class="rz-hint" style="display:block;margin-top:6px">O robô manda um aviso por mês marcado, com os botões Já paguei, Enviar comprovante e Copiar Pix.</span>`,
+            <button type="button" class="rz-btn rz-btn-2 rz-wide" id="cob-w-robo"><svg data-lucide="send"></svg> Pedir à Raiz IA para enviar</button>
+            <span class="rz-hint" style="display:block;margin-top:6px">A Raiz IA manda um aviso por mês marcado, com os botões Já paguei, Enviar comprovante e Copiar Pix.</span>`,
         aoSalvar: (el) => {
             if (!previa?.ok) { rzToast?.('Espere o aviso ficar pronto.', { tipo: 'danger' }); return false; }
             const dev = (n, t) => (typeof window.rzDev === 'function' ? window.rzDev('whatsapp', n, t) : window.open(`https://wa.me/${n}?text=${encodeURIComponent(t)}`, '_blank', 'noopener'));

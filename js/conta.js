@@ -2,7 +2,9 @@
 // conta.js — Raiz Patrimônio · Conta e preferências: menu da conta, seção Sobre,
 //            licença, preferências de comunicação e de alerta, atalhos de
 //            configuração (Cofre, configuração inicial, cadastro do contador)
-// Versão: 1.8.0 · 06/12/2026
+// Versão: 1.9.0 · 30/12/2026
+//
+// v1.9.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; de acordo do Nicola 30/12 00:17) — Minhas notificações: "robô" vira Raiz IA nos textos. Versão anterior: 1.8.0
 //
 // v1.8.0 (06/12/2026, sessão 20261206-1625-cnpj-bancos, demanda 885410f9; F47 v2 do plano I5) — Cadastros e regras ganha "Bancos" (CNPJ pela
 //   lista do Banco Central e a atualização automática), que abre a tela do investimentos.js (abrirBancosCnpj). Código partes.editar.
@@ -22,17 +24,11 @@
 //
 // v1.5.0 (21/10/2026, sessão 20261021-1005-ux-onda1, demanda 15146a34; Nicola 21/10 10:02) — menu das iniciais: sai o ✕ (fecha arrastando ou tocando fora) e
 //   o cartão verde ganha a largura toda; o plano aparece pelo nome ("Premium ampliado", não "Premium_ampliado").
-// Versão anterior: 1.4.0 · 21/10/2026
-//
-// v1.4.0 (21/10/2026, sessão 20261021-0905-ux-ramo-menu, demanda 15146a34; de acordo do Nicola 21/10 09:01, protótipo
-//   PROTOTIPO_REVISAO_USABILIDADE_RAIZ v1.4.0 seção 9) — menu das iniciais: cabeçalho verde com as iniciais, nome, empresa e
-//   perfil, e o Trocar ali (sai o item "Trocar empresa"); itens sem descrição, com o valor à direita só quando ele informa
-//   (plano, versão); placas de ícone neutras; Sair em cartão próprio no fim. Estilo no raiz.css 1.1.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.3.0 … v1.3.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.4.0 … v1.4.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.8.0';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.9.0';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.71.0 — LGPD: tela de preferências de comunicação, 1 toggle por
 // mensagem que permite opt-out (permite_opt_out=true) — substitui o
@@ -70,8 +66,8 @@ export async function abrirPreferenciasComunicacao() {
     abrirSheet(rzSheetCabecalho('Minhas notificações', 'O que você recebe automaticamente da Raiz') + `<div class="rz-sh-b">
         <div class="rz-card">
             <div class="rz-row rz-pref">
-                <div class="rz-tx"><b>Mensagens do robô no WhatsApp</b><span>Convite do dia, alertas e avisos que o robô manda por conta própria. Ele continua respondendo quando você escreve.</span></div>
-                <button type="button" role="switch" class="rz-switch" id="pref-robo-proativas" aria-checked="true" aria-label="Mensagens do robô no WhatsApp" disabled></button>
+                <div class="rz-tx"><b>Mensagens da Raiz IA no WhatsApp</b><span>Convite do dia, alertas e avisos que a Raiz IA manda por conta própria. Ela continua respondendo quando você escreve.</span></div>
+                <button type="button" role="switch" class="rz-switch" id="pref-robo-proativas" aria-checked="true" aria-label="Mensagens da Raiz IA no WhatsApp" disabled></button>
             </div>
         </div>
         <div class="rz-card">
@@ -169,7 +165,7 @@ async function ligarChaveRoboProativas() {
         bt.disabled = false;
         if (error) { mostrarToast('Não foi possível salvar: ' + error.message, 'danger'); return; }
         bt.setAttribute('aria-checked', novo ? 'true' : 'false');
-        mostrarToast(novo ? 'O robô volta a mandar seus avisos no WhatsApp.' : 'Pronto: o robô não manda mais avisos por conta própria.');
+        mostrarToast(novo ? 'A Raiz IA volta a mandar seus avisos no WhatsApp.' : 'Pronto: a Raiz IA não manda mais avisos por conta própria.');
     });
 }
 
