@@ -1,6 +1,11 @@
 // ============================================================================
 // raiz-ajuda.js — Raiz Patrimônio · Ajuda dentro da Raiz IA: assuntos, busca, resposta com atalho e vídeo, chamado
-// Versão: 1.0.0 · 30/12/2026
+// Versão: 1.1.0 · 30/12/2026
+//
+// v1.1.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; de acordo do Nicola 30/12 01:32) — a busca não abre mais uma
+// resposta que só casa com parte da pergunta ("como lanço um CDB" abria a de despesa). Sem resposta que cubra a frase toda, a Raiz IA
+// (raiz-ia-registrar 1.7.0) escolhe entre as respostas prontas ou diz que nenhuma serve; ela nunca escreve passos. Atalhos de Investimentos.
+// Versão anterior: 1.0.0 · 30/12/2026
 //
 // v1.0.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_FAQ_RAIZ_IA_RAIZ v1.0.0, de acordo do Nicola
 // 29/12 23:00, e PROTOTIPO_FAQ_RAIZ_IA_RAIZ v1.6.0, 30/12 00:17) — criação. O texto vem do banco (fn_ajuda_listar): já filtrado por
@@ -9,7 +14,7 @@
 // Carregado só quando a pessoa abre a Ajuda, o Suporte ou manda uma frase para a Raiz IA. Os nomes soltos (abrirSheet, contratos…)
 // vivem no script clássico do index, como no navegacao-log.js.
 // Marcação dos textos: [icone|nome] = ícone do app + nome; "sol" = Raiz IA; "iniciais" = as iniciais da pessoa.
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 
 const ASSUNTOS = [['Patrimônio', 'boxes'], ['Contratos', 'file-signature'], ['Agenda', 'calendar-days'], ['Financeiro', 'wallet'],
     ['Raiz IA', 'sol'], ['Minha empresa e conta', 'building']];
@@ -44,31 +49,54 @@ function registrar(c, t, via) {
 }
 
 // ---------------------------------------------------------------- busca
-const PARE = new Set('como que qual quais para pelo pela com uma um dos das meu minha onde faco faz quero posso raiz por sem nao acho achar estou esta tem ver'.split(' '));
-const palavras = (t) => norm(t).split(/[^a-z0-9]+/).filter(w => w.length > 2 && !PARE.has(w)).map(w => w.length > 5 ? w.slice(0, 5) : w);
+const PARE = new Set(('como que qual quais para pra pelo pela com uma um dos das meu minha onde faco faz fazer quero posso preciso raiz por sem nao acho achar estou esta tem ver ' +
+    'de da do no na nos nas os as em ao aos ou me se eu ja la so te vc oq pq').split(' '));
+// verbo sozinho não diz o assunto: "como lanço um CDB" não é "como lanço uma despesa"
+const VERBO = /^(lanc|cadas|regis|coloc|adici|inclu|inser|cria|crio|vejo|abro|abrir|mand|envi|impor|uso|usar|usa$|mud|troc|salv|edit|apag|exclu|acess|entr|funci|serve|ligo|ligar)/;
+const palavras = (t) => norm(t).split(/[^a-z0-9]+/).filter(w => w.length > 1 && !PARE.has(w)).map(w => w.length > 5 ? w.slice(0, 5) : w);
 const textoDe = (x) => norm([x.pergunta, ...(x.formas || [])].join(' '));
 const corpoDe = (x) => norm(limpo([x.resposta, ...(x.passos || []).map(s => s.t || s.o || s.h || s.d)].join(' ')));
+// palavra curta (IR, CDB, mês) só vale inteira; as outras, pelo começo
+const tem = (texto, w) => w.length > 3 ? texto.includes(w) : new RegExp(`(^|[^a-z0-9])${w}([^a-z0-9]|$)`).test(texto);
+const temAssunto = (t) => palavras(t).some(w => !VERBO.test(w));
+// respostas que cobrem a frase INTEIRA, com o assunto no título ou nas formas de perguntar; a melhor primeiro
 function buscar(t) {
     const p = palavras(t); if (!p.length) return [];
-    const r = lista.map(x => {
-        const a = textoDe(x), b = corpoDe(x);
-        return [p.reduce((s, w) => s + (norm(x.pergunta).includes(w) ? 3 : a.includes(w) ? 2 : b.includes(w) ? 1 : 0), 0), x];
-    }).sort((a, b) => b[0] - a[0]);
-    const com = (min) => r.filter(y => y[0] >= min).map(y => y[1]);
-    const fortes = com(2 * p.length);
-    return fortes.length ? fortes : com(2);
+    const chave = p.filter(w => !VERBO.test(w));
+    return lista.map(x => {
+        const a = textoDe(x), b = corpoDe(x), titulo = norm(x.pergunta);
+        const cobre = p.every(w => tem(a, w) || tem(b, w)) && (chave.length ? chave : p).some(w => tem(a, w));
+        return [cobre ? p.reduce((s, w) => s + (tem(titulo, w) ? 3 : tem(a, w) ? 2 : 1), 0) : 0, x];
+    }).filter(y => y[0]).sort((a, b) => b[0] - a[0]).map(y => y[1]);
 }
 // Só responde sozinha a pergunta de uso ("como mando o recibo?") em que TODAS as palavras casam com um assunto. Nome de pessoa, de bem
 // ou qualquer palavra de fora ("como está o aluguel da Maria?") segue o caminho de sempre da Raiz IA.
 const PERGUNTA = /^(como|onde|o que (e|sao|significa)|para que|pra que|por onde|quanto custa|esqueci|nao consigo entrar)\b(?! (esta|estao|anda|andam|foi|foram|vai|vao|ficou)\b)/;
 function certeira(t) {
-    if (!PERGUNTA.test(norm(t).trim())) return null;
-    const p = palavras(t);
-    if (!p.length) return null;
-    const bons = lista.filter(x => { const a = textoDe(x), b = corpoDe(x); return p.some(w => a.includes(w)) && p.every(w => a.includes(w) || b.includes(w)); });
-    if (!bons.length) return null;
-    const ordem = buscar(t).filter(x => bons.includes(x));
-    return ordem.length ? ordem : bons;
+    if (!PERGUNTA.test(norm(t).trim()) || !temAssunto(t)) return null;
+    const l = buscar(t); return l.length ? l : null;
+}
+// a Raiz IA escolhe entre as respostas prontas (só códigos voltam); fora do ar ou no limite do plano, fica sem sugestão
+async function escolhaDaIA(t) {
+    if (!podeUsar('ia.usar').ok) return [];
+    try {
+        const { data, error } = await dbAuth.functions.invoke('raiz-ia-registrar', { body: { cliente_id: CLIENTE_ID_SUPABASE, texto: t, modo: 'ajuda' } });
+        if (error) throw error;
+        if (data?.aviso_limite) rzAvisar(data.aviso_limite, 'aviso');
+        return (data?.codigos || []).map(achar1).filter(Boolean);
+    } catch (e) { console.warn('[ajuda] escolha:', e?.message || e); return []; }
+}
+const achados = new Map(); // pergunta → respostas; 'lendo' enquanto a Raiz IA procura
+async function procurar(t) {
+    t = t.slice(0, 500);
+    const l = buscar(t);
+    if (l.length === 1 && temAssunto(t)) return ir(l[0].codigo, 'busca');
+    achados.set(t, l.length ? l : 'lendo'); pilha.push('?' + t); pintar();
+    if (l.length) return;
+    const da = await escolhaDaIA(t); achados.set(t, da);
+    if (pilha[pilha.length - 1] !== '?' + t || !document.querySelector('.rz-veil.rz-on .rz-ajuda')) return; // já saiu daqui
+    if (da.length === 1) { pilha.pop(); return ir(da[0].codigo, 'ia'); }
+    pintar();
 }
 
 // ---------------------------------------------------------------- telas
@@ -113,9 +141,10 @@ function telaInicio() {
     return [cabecalho('Ajuda e como usar', 'Escolha um assunto ou busque'), campo() + `<div class="rz-aj-lista">${ASSUNTOS.map(blocoAssunto).join('')}</div>` + CONTATO()];
 }
 function telaBusca(t) {
-    const l = buscar(t).slice(0, 5);
-    return [cabecalho(l.length ? 'Encontrei na Ajuda' : 'Não achei na Ajuda', `“${t.slice(0, 80)}”`), l.length ? `<div class="rz-aj-lista rz-aj-solta">${l.map(linha).join('')}</div>`
-        : `<p class="rz-aj-p">Posso registrar a sua dúvida para a equipe da Raiz.</p><button type="button" class="rz-btn rz-btn-1 rz-wide" data-aj-ir="chamado">Mandar para a equipe</button>`];
+    const l = achados.get(t) || [];
+    if (l === 'lendo') return [cabecalho('Procurando', `“${t.slice(0, 80)}”`), '<p class="rz-aj-p rz-aj-lendo"><span class="rz-roda" aria-hidden="true"></span> A Raiz IA está procurando a resposta…</p>'];
+    return [cabecalho(l.length ? 'Encontrei na Ajuda' : 'Não achei na Ajuda', `“${t.slice(0, 80)}”`), l.length ? `<div class="rz-aj-lista rz-aj-solta">${l.slice(0, 5).map(linha).join('')}</div>`
+        : `<p class="rz-aj-p">Ainda não tenho essa resposta. Posso registrar a sua dúvida para a equipe da Raiz.</p><button type="button" class="rz-btn rz-btn-1 rz-wide" data-aj-ir="chamado">Mandar para a equipe</button>`];
 }
 function passosHtml(x) {
     let h = '', n = 0, tipo = '';
@@ -157,11 +186,10 @@ function pintar(manter) {
     const sheet = abrirSheet(cab + `<div class="rz-sh-b">${corpo}</div>`, { classe: 'rz-cheio rz-ajuda' });
     if (antes) sheet.querySelector('.rz-sh-b').scrollTop = antes;
     sheet.onclick = tocar;
-    sheet.querySelector('[data-aj-form]')?.addEventListener('submit', (ev) => { ev.preventDefault(); const t = sheet.querySelector('#rz-aj-q').value.trim(); if (t.length > 1) ir('?' + t, 'busca'); });
+    sheet.querySelector('[data-aj-form]')?.addEventListener('submit', (ev) => { ev.preventDefault(); const t = sheet.querySelector('#rz-aj-q').value.trim(); if (t.length > 1) procurar(t); });
 }
 function ir(v, via = 'lista') {
     if (v.startsWith('faq.') && !achar1(v)) return;
-    if (v[0] === '?') { const l = buscar(v.slice(1)); if (l.length === 1) v = l[0].codigo; }
     pilha.push(v); pintar();
     if (v.startsWith('faq.')) registrar('ajuda.abrir', v, via);
 }
@@ -199,7 +227,7 @@ function falar(b) {
     escuta = window.RaizDevice.voz.ouvir({
         aoTexto: (t) => { q.value = t; },
         aoFim: (t, erro) => { escuta = null; b.classList.remove('rz-ouvindo'); q.placeholder = 'Buscar na ajuda';
-            if (t && t.trim().length > 1 && q.isConnected) ir('?' + t.trim(), 'busca'); else if (erro && erro !== 'no-speech' && erro !== 'aborted') rzAvisar('Não consegui ouvir. Tente de novo ou escreva.', 'aviso'); },
+            if (t && t.trim().length > 1 && q.isConnected) procurar(t.trim()); else if (erro && erro !== 'no-speech' && erro !== 'aborted') rzAvisar('Não consegui ouvir. Tente de novo ou escreva.', 'aviso'); },
     });
     if (!escuta.ok) { escuta = null; b.classList.remove('rz-ouvindo'); q.placeholder = 'Buscar na ajuda'; rzAvisar('Este aparelho não reconhece voz aqui. Escreva a pergunta.', 'aviso'); }
 }
@@ -222,6 +250,7 @@ const bens = (filtro) => (window.__cofreAtivos || []).filter(a => (a.status || '
 // os bens podem ainda estar chegando logo depois de abrir o app
 const comBens = (f) => { if (Array.isArray(window.__cofreAtivos)) return f(); rzAvisar('Carregando os seus bens…', 'info'); window.addEventListener('cofre:dados-carregados', () => setTimeout(f, 0), { once: true }); };
 const fichaDoBem = (chip) => (id) => { switchTab('tab-ativos'); window.abrirFichaAtivoNoChip?.(id, chip); };
+const contasInv = () => bens(a => rzRamoDoAtivo(a) === 'investimentos');
 const ATALHOS = {
     config: () => abrirConfiguracaoInicial(),
     novo_bem: () => rzAbrirMaisAtivos(),
@@ -241,6 +270,10 @@ const ATALHOS = {
     extrato: () => rzIaExecutar({ intencao: 'extrato' }, ''),
     fatura: () => rzIaExecutar({ intencao: 'fatura_cartao' }, ''),
     fechar_mes: () => { irParaAbaRodape('tab-mensal'); setTimeout(() => abrirLancarFinanceiro('mensal'), 350); },
+    conta_inv: () => comBens(() => escolher('Qual conta?', contasInv(), fichaDoBem('contratos'))),
+    ler_print: () => comBens(() => escolher('De qual conta?', contasInv(), (id) => import('./investimentos.js')
+        .then(m => m.abrirLerPrintDaConta(window.__cofreAtivos.find(a => a.id === id))).catch(() => rzAvisar('Não consegui abrir a leitura.', 'erro')))),
+    relatorios: () => switchTab('tab-relatorios-catalogo'),
     pessoas: () => switchTab('tab-pessoas'),
     licenca: () => switchTab('tab-licenca'),
     trocar: () => rzTrocarEmpresa(),
@@ -279,6 +312,17 @@ export async function responder(texto) {
     const l = certeira(texto); if (!l) return false;
     pilha = ['inicio']; aberto = ''; sub = '';
     ir(l[0].codigo, 'pergunta');
+    return true;
+}
+
+/** Resposta escolhida pela Raiz IA na leitura da frase (r.ajuda = códigos). true = abriu aqui. */
+export async function mostrar(r, texto) {
+    try { await carregar(); } catch (e) { console.warn('[ajuda]', e?.message || e); lista = null; return false; }
+    const l = (r.ajuda || []).map(achar1).filter(Boolean); if (!l.length) return false;
+    if (r.aviso_limite) rzAvisar(r.aviso_limite, 'aviso');
+    pilha = ['inicio']; aberto = ''; sub = '';
+    if (l.length === 1) { ir(l[0].codigo, 'ia'); return true; }
+    achados.set(texto, l); pilha.push('?' + texto); pintar();
     return true;
 }
 

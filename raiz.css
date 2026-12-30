@@ -1,6 +1,8 @@
 /* ============================================================================
    raiz.css — Raiz Patrimônio · estilos do app (index.html)
-   Versão: 1.70.0 · 30/12/2026
+   Versão: 1.70.1 · 30/12/2026
+
+   v1.70.1 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14) — Ajuda: linha "Procurando" (.rz-aj-lendo). Versão anterior: 1.70.0
 
    v1.70.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; de acordo do Nicola 30/12 00:17) — AJUDA na Raiz IA: exemplos em texto (.rz-ia-ex), assuntos,
         resposta, atalho e vídeo (.rz-aj-*); saem os três botões (.rz-ia-atalhos). Versão anterior: 1.69.0
@@ -3015,3 +3017,4 @@ ul.rz-aj-ps li>i{box-sizing:border-box;width:14px;height:14px;margin:4px 5px 0;b
 .rz-aj-vj button{display:block;width:100%;min-height:40px;padding:4px 0;border:0;background:none;text-align:left;font:600 var(--fs-card) var(--font-body);color:var(--pine);cursor:pointer}
 .rz-aj-aj{margin:6px 0 0;font-size:var(--fs-sec);color:var(--muted)}.rz-aj-aj button{min-width:40px;min-height:40px;padding:0 8px;border:0;background:none;font:600 var(--fs-sec) var(--font-body);color:var(--pine);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.rz-aj-a>svg,.rz-aj-l>svg{transition:none}}
+.rz-aj-lendo{display:flex;align-items:center;gap:10px;color:var(--brass-deep);font-weight:600}
