@@ -1,6 +1,9 @@
 // ============================================================================
 // pecuaria-leite.js — Raiz Patrimônio · Pecuária · Leite (programa, grupos de produção, lançar pesagem e cards)
-// Versão: 2.5.0 · 30/12/2026
+// Versão: 2.6.0 · 30/12/2026
+//
+// v2.6.0 (30/12/2026, sessão 20261230-0127-leite-estimado, demanda e32bdcaf; Nicola 30/12 01:25) — o gráfico do card Leite é o leite estimado de
+// cada mês, com o total do ano; litros no dia, por pesagem, fica só na tela da produção. Versão anterior: 2.5.0.
 //
 // v2.5.0 (30/12/2026, sessão 20261230-0035-patrimonio-computador, demanda e32bdcaf; Nicola 30/12 00:29)
 // — card Leite da ficha do lote com o gráfico da produção (litros no dia, por pesagem inteira); lançar é a linha "+" e a produção abre por
@@ -17,15 +20,11 @@
 // v2.2.0 (24/12/2026, sessão 20261224-1935-vinculo-funcionario, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.3.0, de acordo do Nicola
 // 24/12 19:31) — "Quem lança a pesagem" passa a ser o vínculo de Funcionário
 // com a fazenda: "Encerrar vínculo" no lugar de "Tirar o acesso", e "Abrir cadastro" (pecuaria-funcionario.js). Versão anterior: 2.1.0.
-//
-// v2.1.0 (24/12/2026, sessão 20261224-1725-leite-robo-mes, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, seção 5, de acordo do
-// Nicola 24/12 16:29 e 17:17) — leite ESTIMADO de cada mês (média por vaca × vacas com leite × dias do mês), separado do MEDIDO no dia; o
-// estimado do ano passa a ser a soma dos meses inteiros. Versão anterior: 2.0.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.0.0 … v2.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.1.0 … v2.1.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.5.0';
+export const VERSAO = '2.6.0';
 
 import * as api from './cofre-api.js';
 
@@ -127,13 +126,21 @@ function barrasMedia(P) {
         const h = m / mx * 88, X = i * bw + bw / 2;
         return `<rect x="${i * bw + 4}" y="${106 - h}" width="${bw - 8}" height="${h}" rx="3" fill="var(--ramo-acc)" opacity="${i === M.length - 1 ? 1 : .32}"/><text x="${X}" y="${101 - h}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">${nf(m)}</text><text x="${X}" y="124" text-anchor="middle" font-size="11" fill="var(--muted)">${dm(t[i].t)}</text>`; }).join('')}</svg>`;
 }
-/** Litros no dia em cada pesagem inteira (últimas 8). W: largura real do card, para o texto não esticar no computador. */
-function barrasDia(D, W) {
-    const t = D.slice(-8), bw = W / t.length, lb = Math.min(bw - 8, 64), mx = Math.max(...t.map(x => Number(x.litros)));
-    return `<svg viewBox="0 0 ${W} 136" width="100%" role="img" aria-label="Litros no dia: ${t.map(x => `${dataBR(x.data)} ${nf(x.litros, 0)}`).join(', ')}" style="display:block">${t.map((x, i) => {
-        const h = Number(x.litros) / mx * 88, X = i * bw + bw / 2, u = i === t.length - 1;
-        return `<rect x="${X - lb / 2}" y="${106 - h}" width="${lb}" height="${h}" rx="3" fill="var(--ramo-acc)" opacity="${u ? 1 : .32}"/><text x="${X}" y="${101 - h}" text-anchor="middle" style="font-size:var(--fs-graf)" font-weight="${u ? 600 : 500}" fill="var(${u ? '--ink' : '--muted'})">${nf(x.litros, 0)}</text><text x="${X}" y="124" text-anchor="middle" style="font-size:var(--fs-graf)" fill="var(--muted)">${dm(x.data)}</text>`; }).join('')}</svg>`;
+/** Colunas com o valor em cima. C: [{ v, topo, pe }]; W: largura real do lugar, para o texto não esticar no computador. */
+function colunas(C, W, rotulo) {
+    const bw = W / C.length, lb = Math.min(bw - (bw < 34 ? 4 : 8), 64), mx = Math.max(...C.map(x => x.v)) || 1;
+    return `<svg viewBox="0 0 ${W} 136" width="100%" role="img" aria-label="${esc(rotulo)}: ${C.map(x => `${esc(x.pe)} ${x.topo}`).join(', ')}" style="display:block">${C.map((x, i) => {
+        const h = x.v / mx * 88, X = i * bw + bw / 2, u = i === C.length - 1;
+        return `<rect x="${X - lb / 2}" y="${106 - h}" width="${lb}" height="${h}" rx="3" fill="var(--ramo-acc)" opacity="${u ? 1 : .32}"/><text x="${X}" y="${101 - h}" text-anchor="middle" style="font-size:var(--fs-graf)" font-weight="${u ? 600 : 500}" fill="var(${u ? '--ink' : '--muted'})">${x.topo}</text><text x="${X}" y="124" text-anchor="middle" style="font-size:var(--fs-graf)" fill="var(--muted)">${esc(x.pe)}</text>`; }).join('')}</svg>`;
 }
+/** Desenha as colunas na largura do lugar e refaz quando ela muda. */
+function pintarColunas(alvo, C, rotulo) {
+    if (!alvo) return;
+    const pintar = () => { const w = Math.round(alvo.clientWidth); if (w > 0 && w !== Number(alvo.dataset.w)) { alvo.dataset.w = w; alvo.innerHTML = colunas(C, w, rotulo); } };
+    pintar(); if (typeof ResizeObserver === 'function') new ResizeObserver(pintar).observe(alvo); else if (!alvo.dataset.w) alvo.innerHTML = colunas(C, 340, rotulo);
+}
+const ate = (r, C) => r.datas.filter(x => !C?.fim_previsto || String(x.data).slice(0, 10) <= String(C.fim_previsto).slice(0, 10)); // como a média por vaca: até o fim do ano escolhido
+const pesagensInteiras = (r, C) => ate(r, C).filter(x => x.vacas && !ehParcial(r, x)).slice(-8);
 const barra = (pct) => `<span class="rz-lt-bar"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></span>`;
 const seg = (attr, ops, sel) => `<div class="rz-seg" style="margin:10px 0">${ops.map(([k, n]) => `<button type="button" ${attr}="${k}" class="${k === sel ? 'rz-on' : ''}" aria-pressed="${k === sel}">${esc(n)}</button>`).join('')}</div>`;
 const tab = (cab, linhas) => `<table class="rz-lt-tab"><thead><tr>${cab.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${linhas.join('')}</tbody></table>`;
@@ -151,18 +158,15 @@ export async function montarCardLeite(a) {
         const ref = document.getElementById('fa-card-membros') || painel.querySelector('.rz-card');
         if (ref) ref.insertAdjacentElement('beforebegin', card); else painel.prepend(card);
     }
-    const u = r.datas[r.datas.length - 1], inteiras = r.datas.filter(x => x.vacas && !ehParcial(r, x));
-    const graf = inteiras.length > 1 ? `<div class="rz-group rz-group-t"><span>Litros no dia, por pesagem</span></div><div data-lt-graf></div>${inteiras.slice(-8).length < r.datas.slice(-8).length ? '<p class="rz-desc" style="margin:4px 0 0">Pesagem parcial não entra no gráfico.</p>' : ''}` : '';
+    const u = r.datas[r.datas.length - 1], M = estimadoPorMes(r).slice(-12), fim = M[M.length - 1], est = fim && estimadoNoAno(r, fim.mes.slice(0, 4));
+    const parcial = fim && fim.dias < new Date(Number(fim.mes.slice(0, 4)), Number(fim.mes.slice(5, 7)), 0).getDate();
+    const graf = M.length ? `<div class="rz-group rz-group-t"><span>Estimado por mês, mil L</span><span style="white-space:nowrap">${fim.mes.slice(0, 4)}: ${litrosCurto(est.litros)}</span></div><div data-lt-graf></div>${parcial ? `<p class="rz-desc" style="margin:4px 0 0">${Maiu(nomeMes(fim.mes))}: ${fim.dias} dias.</p>` : ''}` : '';
     card.innerHTML = `<div class="rz-card-h"><h3>Leite</h3><span class="rz-sub">${u ? 'Pesagem de ' + dataBR(u.data) : 'Nenhuma pesagem'}</span></div>
         <div class="rz-kpis"><div class="rz-kpi"><small>Por vaca</small><b>${u && u.vacas ? nf(u.litros / u.vacas) + ' L' : '–'}</b></div>
         <div class="rz-kpi"><small>No dia</small><b>${u ? nf(u.litros, 0) + ' L' : '–'}</b></div></div>${graf}
         <div class="rz-list" style="margin-top:8px"><div class="rz-row rz-link" role="button" tabindex="0" data-lt-abrir><div class="rz-ic"><i data-lucide="milk"></i></div><div class="rz-tx"><b>${u ? 'Ver a produção' : 'Vacas por produção'}</b><span>${u ? 'Grupos, pesagens e mês a mês' : 'Quem tem leite hoje'}</span></div><i data-lucide="chevron-right" class="rz-chev"></i></div></div>
         ${r.pode_lancar ? '<button type="button" class="rz-add" data-lt-lancar><i data-lucide="plus"></i>Lançar pesagem</button>' : ''}`;
-    const alvo = card.querySelector('[data-lt-graf]');
-    if (alvo) {
-        const pintar = () => { const w = Math.round(alvo.clientWidth); if (w > 0 && w !== Number(alvo.dataset.w)) { alvo.dataset.w = w; alvo.innerHTML = barrasDia(inteiras, w); } };
-        pintar(); if (typeof ResizeObserver === 'function') new ResizeObserver(pintar).observe(alvo); else if (!alvo.dataset.w) alvo.innerHTML = barrasDia(inteiras, 340);
-    }
+    pintarColunas(card.querySelector('[data-lt-graf]'), M.map(x => ({ v: x.litros, topo: nf(x.litros / 1e3, x.litros < 1e4 ? 1 : 0), pe: nomeMes(x.mes).slice(0, 3) })), 'Leite estimado por mês, em mil litros');
     icones();
     card.querySelector('[data-lt-lancar]')?.addEventListener('click', () => abrirLancar(a));
     card.querySelector('[data-lt-abrir]').addEventListener('click', () => (u ? abrirProducaoDoLote(a) : abrirRelatorio(a, r)));
@@ -224,6 +228,7 @@ function abaResumo() {
             <div class="rz-kpi"><small>${ano}, estimado</small><b>${est ? litrosCurto(est.litros) : '–'}</b></div></div>
             ${C?.situacao === 'a_fechar' && C.resultado?.pendencias?.length ? `<p class="rz-desc" style="margin:0 0 6px"><b>Falta para fechar o ano:</b><br>${C.resultado.pendencias.map(esc).join('<br>')}</p>` : ''}${C?.situacao === 'a_fechar' ? `<p class="rz-desc" style="margin:0 0 6px">Fecha em ${fechaEm(C)} ou na primeira pesagem do ano novo.</p>` : ''}${C?.situacao === 'fechado' && C.resultado?.pendencias?.length ? `<p class="rz-desc" style="margin:0 0 6px"><b>Fechou com pendência:</b><br>${C.resultado.pendencias.map(esc).join('<br>')}</p>` : ''}${parc}<p class="rz-desc" style="margin:0">${est ? `Ano: soma de ${nomeMes(est.de)} a ${nomeMes(est.ate)}. ` : ''}Custo por litro: ${est && custo ? 'R$ ' + nf(custo / est.litros, 2) : 'aparece quando houver despesa neste ciclo'}.</p></div>
         ${P.length ? `<div class="rz-card"><div class="rz-card-h"><h3>Litros por vaca</h3><span class="rz-sub">média de cada pesagem</span></div>${barrasMedia(P)}</div>` : semPesagem()}
+        ${pesagensInteiras(r, C).length ? `<div class="rz-card"><div class="rz-card-h"><h3>Litros no dia</h3><span class="rz-sub">por pesagem</span></div><div data-ltp-dia></div>${pesagensInteiras(r, C).length < ate(r, C).slice(-8).length ? '<p class="rz-desc" style="margin:4px 0 0">Pesagem parcial não entra.</p>' : ''}</div>` : ''}
         ${est ? `<div class="rz-card"><div class="rz-card-h"><h3>Leite por mês, estimado</h3></div>${tab(['Mês', 'Por dia', 'No mês'], [...est.meses].reverse().map(x => `<tr><td>${Maiu(nomeMes(x.mes))}${x.dias < 28 ? ` <small>${x.dias} dias</small>` : ''}</td><td>${nf(x.litros / x.dias, 0)} L</td><td><b>${nf(x.litros, 0)} L</b></td></tr>`))}
             <p class="rz-desc" style="margin:8px 0 0">Média por vaca × vacas com leite × dias do mês. Entre duas pesagens, a média caminha de uma para a outra. Pesagem com menos de 80% das vacas não entra.</p></div>` : ''}
         <div class="rz-card"><div class="rz-card-h"><h3>Rotina</h3></div><div class="rz-list">${(d.itens || []).map(i => `<div class="rz-row rz-link" role="button" tabindex="0" data-ltp-item="${esc(i.id)}"><div class="rz-tx"><b>${esc(i.titulo)}</b><span>${i.proximo?.data ? (i.proximo.data < diaISO() ? 'Venceu ' : 'Próxima ') + dataBR(i.proximo.data) : 'Sem data'}</span></div><i data-lucide="chevron-right" class="rz-chev"></i></div>`).join('')}</div>
@@ -271,6 +276,7 @@ function abrirVaca(id, voltar) {
     import('./cofre-membros.js').then(m => m.abrirFichaMembro(id, { voltar })).catch(() => aviso('Não consegui abrir a vaca.', 'erro'));
 }
 function ligarPrograma(el) {
+    pintarColunas(el.querySelector('[data-ltp-dia]'), pesagensInteiras(prog.r, prog.d.ciclo).map(x => ({ v: Number(x.litros), topo: nf(x.litros, 0), pe: dm(x.data) })), 'Litros no dia, por pesagem');
     icones();
     const toque = (sel, fn) => el.querySelectorAll(sel).forEach(x => x.addEventListener('click', () => fn(x)));
     const de = (attr, campo, fn) => toque(`[${attr}]`, x => { prog[campo] = x.getAttribute(attr); prog.aberto = null; prog.todosG = null; fn?.(); desenharPrograma(); });
