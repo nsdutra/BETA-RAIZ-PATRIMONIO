@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.195.0 · 25/12/2026
+// Versão: 1.196.0 · 30/12/2026
+//
+// v1.196.0 (30/12/2026, sessão 20261230-0035-patrimonio-computador, demanda e32bdcaf; Nicola 30/12 00:29)
+// — Patrimônio no computador igual ao celular na Pecuária: quantidade de animais no ramo, na fazenda e no lote, e o valor da fazenda soma o
+// rebanho. No card "Valor do bem", o valor do rebanho vira linha, sem botão. Versão anterior: 1.195.0.
 //
 // v1.195.0 (25/12/2026, sessão 20261225-2010-contrato-na-fazenda, demanda 4caaaa07; Nicola 25/12 20:08: "não aparece a opção de contrato") —
 // o contrato de trabalho volta a "Adicionar uso" da fazenda, primeiro da lista, e aparece nos contratos dela com o nome do funcionário. Versão anterior: 1.194.0.
@@ -16,15 +20,11 @@
 // v1.192.0 (24/12/2026, sessão 20261224-2300-eventos-rebanho, demanda e32bdcaf; de acordo do Nicola 24/12 22:51) — Patrimônio mostra a quantidade de animais, como a
 // Família mostra as vidas: na seção do ramo, na fazenda, no lote e no card do topo; quando houver valor, os dois aparecem e o do lote entra na soma. A contagem de
 // ativos e a cota do plano não mudam. Versão anterior: 1.191.0.
-//
-// v1.191.0 (24/12/2026, sessão 20261224-1935-vinculo-funcionario, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.3.0, de acordo do Nicola
-// 24/12 19:31) — card "Funcionários" na ficha da fazenda, com quem tem o
-// vínculo e o acesso pelo celular (pecuaria-funcionario.js). Versão anterior: 1.190.1.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.190.1 … v1.190.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.191.0 … v1.191.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.195.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.196.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -626,7 +626,7 @@ async function montarValorDoBem(a) {
         }));
     }
     if (a.tipo_ativo === 'pecuaria') { // v1.193.0 — ver, simular e atualizar o valor do rebanho
-        card.insertAdjacentHTML('beforeend', '<button type="button" class="rz-btn rz-btn-2 rz-wide" data-valor-rebanho style="margin-top:10px">Valor do rebanho</button>');
+        card.insertAdjacentHTML('beforeend', '<div class="rz-list" style="margin-top:8px"><div class="rz-row rz-link" role="button" tabindex="0" data-valor-rebanho><div class="rz-ic"><i data-lucide="calculator"></i></div><div class="rz-tx"><b>Valor do rebanho</b><span>Ver, simular e atualizar</span></div><i data-lucide="chevron-right" class="rz-chev"></i></div></div>');
         card.querySelector('[data-valor-rebanho]').addEventListener('click', () => import('./pecuaria-valor.js').then(m => m.abrirValorDoRebanho(a, { aoMudar: (L) => {
             L.forEach(x => { const at = estado.ativos.find(y => y.id === x.id); if (at) { at.valor_referencia = x.valor; at.valor_revisado_em = x.data; } });
             redesenharComFiltros(); return montarValorDoBem(a).catch(() => {});
@@ -1022,10 +1022,10 @@ export function renderAtivosLista(filtroTipo = '', filtroTexto = '') {
         const soma = info.soma_valor !== false;
         const ramoDe = (x) => ramoDoAtivoLista(x.ativo_principal_id ? (estado.ativos.find(p => p.id === x.ativo_principal_id) || x) : x);
         const todosDoRamo = estado.ativos.filter(x => (x.status || 'ativo') === 'ativo' && ramoDe(x) === r);
-        const valor = itens.reduce((t, x) => t + Number(x.valor_referencia || 0), 0);
+        const valor = itens.reduce((t, x) => t + valorComRebanho(x), 0), nAn = r === 'pecuaria' ? animaisDe(itens) : 0; // v1.196.0
         // vidas: os grupos que o filtro deixou mais os integrantes deles
         const nVidas = contarItens(itens).vidas; // df13dba3 — só pessoas (o grupo "Família …" não conta)
-        const direita = soma ? (valor ? compactoRamo(valor) : '') : `${nVidas} ${nVidas === 1 ? (info.unidade_singular || 'vida') : (info.unidade_plural || 'vidas')}`;
+        const direita = soma ? [nAn && animaisTxt(nAn), valor && compactoRamo(valor)].filter(Boolean).join(' · ') : `${nVidas} ${nVidas === 1 ? (info.unidade_singular || 'vida') : (info.unidade_plural || 'vidas')}`;
         const cod = r.replace(/[^a-z_]/g, '');
         // v1.126.0 (item 48, Nicola 19/10 17:10) — o ícone do ramo e a setinha ao lado do total recolhem/abrem a lista do ramo
         const fechado = ramosRecolhidos.has(cod);
@@ -1877,7 +1877,11 @@ function ativoCardHtmlBase(a) {
     // compartilhado da função: agora usado tanto no ramo de imóvel quanto
     // no card genérico (ver notas abaixo).
     // v1.133.0 (demanda ce8b1820) — compacto, como a faixa do ramo e o total do grupo; o exato vai no title
-    const valorFmt = a.valor_referencia != null ? { curto: valorCompactoLinha(a.valor_referencia), exato: fmtMoeda(a.valor_referencia) }
+    // v1.196.0 — Pecuária: a quantidade de animais embaixo da situação, e a fazenda com o valor do rebanho (como no celular). <small>, e
+    // não <span>: na grade do computador os <span> são o locatário e o alerta. Linha 4 da grade, abaixo de tudo.
+    const pec = ramoDoAtivoLista(a) === 'pecuaria', nAn = pec ? animaisDe([a]) : 0, valorRef = pec ? valorComRebanho(a) || a.valor_referencia : a.valor_referencia;
+    const linhaAnimais = nAn ? `<small style="display:block;grid-column:2;grid-row:4;font-size:var(--fs-sec);color:var(--muted)">${escapeHtml(animaisTxt(nAn))}</small>` : '';
+    const valorFmt = valorRef != null ? { curto: valorCompactoLinha(valorRef), exato: fmtMoeda(valorRef) }
         : (a.tipo_ativo !== 'vida' ? { curto: 'Sem valor', vazio: true } : null);
 
     // v1.7.0 — ativo do tipo imóvel COM resumo carregado: mesma "cara"
@@ -1945,7 +1949,7 @@ function ativoCardHtmlBase(a) {
             <div class="rz-tx">
                 <b style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;word-break:break-word">${escapeHtml(a.nome_exibicao)}</b>
                 ${badgeHtml ? `<div class="rz-tx-st">${badgeHtml}</div>` : ''}
-                ${linhaLocatario ? `<span>${escapeHtml(linhaLocatario)}</span>` : ''}
+                ${linhaLocatario ? `<span>${escapeHtml(linhaLocatario)}</span>` : ''}${linhaAnimais}
                 ${alertaLinha}
             </div>
             ${colunaDireitaLinha(valorFmt, chip, aluguelFmt)}
@@ -1981,7 +1985,7 @@ function ativoCardHtmlBase(a) {
         <div class="rz-ic">${iconeHtmlDoAtivo(a)}</div>
         <div class="rz-tx">
             <b style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;word-break:break-word">${escapeHtml(a.nome_exibicao)}</b>
-            ${seloGen ? `<div class="rz-tx-st">${seloGen}</div>` : ''}
+            ${seloGen ? `<div class="rz-tx-st">${seloGen}</div>` : ''}${linhaAnimais}
             ${modeloAtivo ? `<span>${escapeHtml(modeloAtivo)}</span>` : ''}
             ${identificadorDocumento ? `<span>${escapeHtml(identificadorDocumento)}</span>` : ''}
             ${alertaLinha}

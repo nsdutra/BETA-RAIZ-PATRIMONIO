@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-membros.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.4.0 · 25/12/2026
+// Versão: 1.5.0 · 30/12/2026
+//
+// v1.5.0 (30/12/2026, sessão 20261230-0035-patrimonio-computador, demanda e32bdcaf; Nicola 30/12 00:29)
+// — ficha do animal: ver e abrir o ciclo são linhas do card, sem botão. Versão anterior: 1.4.0.
 //
 // v1.4.0 (25/12/2026, sessão 20261225-0830-valor-rebanho, demanda 12787b01) — ficha do animal mostra o cruzamento junto da raça.
 // Versão anterior: 1.3.0
@@ -15,14 +18,11 @@
 //
 // v1.1.1 (24/12/2026, sessão 20261224-1550-icone-vaca, demanda 8ffbac6a; Nicola 24/12 15:46) — no lote bovino, cada animal mostra um
 // rosto de vaca no lugar do bife. Versão anterior: 1.1.0.
-//
-// v1.1.0 (24/12/2026, sessão 20261224-1426-pesagem-leite, demanda 8ffbac6a; PROPOSTA_PESAGEM_LEITE_RUYTER_RAIZ v1.4.0, de acordo do
-// Nicola 24/12 14:26) — no lote bovino, carrega o card "Leite" (js/pecuaria-leite.js), acima do Rebanho. Versão anterior: 1.0.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.1.0 … v1.1.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.4.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.5.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones } from './cofre-ui.js';
@@ -246,10 +246,10 @@ export async function abrirFichaMembro(id, opc = {}) {
         corpo += `<div class="rz-card rz-mb-ciclo"><div class="rz-card-h"><h3>${esc(aberto.programa)} · ${esc(aberto.nome)}</h3>
                 <span class="rz-sub">${aberto.fase_atual ? esc(aberto.fase_atual.nome) + (aberto.fase_atual.inicio ? ' desde ' + formatarDataBR(aberto.fase_atual.inicio) : '') : ''}</span></div>
             ${prev ? `<div class="rz-list">${prev}</div>` : '<p class="rz-desc">Sem data prevista agora: a próxima fase começa pela sua ação.</p>'}
-            <button type="button" class="rz-btn rz-btn-2 rz-wide" data-mb-ciclo="${esc(aberto.ativo_programa_id)}|${esc(aberto.id)}"><i data-lucide="heart-pulse"></i> Ver o ciclo</button></div>`;
+            <div class="rz-row rz-link" role="button" tabindex="0" data-mb-ciclo="${esc(aberto.ativo_programa_id)}|${esc(aberto.id)}"><div class="rz-ic"><i data-lucide="heart-pulse"></i></div><div class="rz-tx"><b>Ver o ciclo</b></div><i data-lucide="chevron-right" class="rz-chev"></i></div></div>`;
     } else if (!qtd && (d.programas_abrir || []).length && d.pode_gerir_ciclos) {
         corpo += `<div class="rz-card"><p class="rz-desc">Sem ciclo aberto. Abra o de ${esc(d.programas_abrir[0].nome.toLowerCase())} para as datas de cobertura, diagnóstico e parto.</p>
-            <button type="button" class="rz-btn rz-btn-2 rz-wide" data-mb-abrir-ciclo><i data-lucide="heart-pulse"></i> Abrir ciclo</button></div>`;
+            <button type="button" class="rz-add" data-mb-abrir-ciclo><i data-lucide="plus"></i>Abrir ciclo</button></div>`;
     }
     const dados = qtd ? [
         ['Safra', m.safra], ['Uva', m.dados?.uva], ['Produtor', m.dados?.produtor],

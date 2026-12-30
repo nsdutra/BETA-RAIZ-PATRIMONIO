@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-api.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.60.0 · 24/12/2026
+// Versão: 1.61.0 · 30/12/2026
+//
+// v1.61.0 (30/12/2026, sessão 20261230-0035-patrimonio-computador, demanda e32bdcaf; Nicola 30/12 00:29)
+// — o contrato de trabalho do funcionário não é locação: a fazenda deixa de aparecer "Alugado", com o salário no lugar do aluguel.
+// Versão anterior: 1.60.0
 //
 // v1.60.0 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola
 // 24/12 16:29) — a ficha do item lê também o código e o ícone do
@@ -16,16 +20,11 @@
 //
 // v1.57.1 (29/11/2026, sessão 20261129-2050-correcoes, demanda d8061e47; achado do Nicola 20:49) — os itens de outro dono em que a pessoa
 // está ligada (vinculos) também trazem a viagem do item (ciclos); sem ela a lista mostrava "Viagem" sem nome e o toque falhava.
-// Versão anterior: 1.57.0
-//
-// v1.57.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; de acordo do Nicola 29/11 12:03) — listarItensControleAtivo
-// traz também a viagem do item (ciclos: nome, início, fim previsto e programa), para a lista do ativo agrupar em "Viagens" o item
-// ligado a uma viagem de outra vida. Versão anterior: 1.56.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.56.0 … v1.56.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.57.0 … v1.57.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.60.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.61.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
 const SUPABASE_URL = 'https://oduwpttbbemypiypjsux.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9kdXdwdHRiYmVteXBpeXBqc3V4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyODEyOTcsImV4cCI6MjEwMDg1NzI5N30.9-cu1CV1wPbo5UH1G2eAsWqsvS54AWNuQZOlifc9a7w';
 
@@ -955,7 +954,7 @@ export async function buscarResumoImoveisParaCards(clienteId) {
         // v1.17.0 — as 2 consultas em paralelo (eram em fila; 1 ida a menos no 4G)
         const [{ data: ativosRows, error: e1 }, { data: contratosRows, error: e2 }] = await Promise.all([
             dbAuth.from('cofre_ativos').select('id, situacao_uso, finalidade_uso, dados_especificos, ativo_tipos(nome), empreendimentos(nome)').eq('cliente_id', clienteId).in('tipo_ativo', ['imovel_predial', 'imovel_territorial']),
-            dbAuth.from('contratos').select('id, ativo_id, status, locatario, valor, prestadores(nome)').eq('cliente_id', clienteId),
+            dbAuth.from('contratos').select('id, ativo_id, status, locatario, valor, modelo, prestadores(nome)').eq('cliente_id', clienteId),
         ]);
         if (e1) throw e1;
         if (e2) throw e2;
@@ -963,7 +962,7 @@ export async function buscarResumoImoveisParaCards(clienteId) {
         (ativosRows || []).forEach(imo => {
             const ativoId = imo.id;
             const contratosDoImovel = (contratosRows || [])
-                .filter(c => c.ativo_id === ativoId)
+                .filter(c => c.ativo_id === ativoId && c.modelo !== 'funcionario') // v1.61.0
                 .sort((a, b) => (PRIORIDADE_STATUS_CONTRATO_CARD[a.status] || 9) - (PRIORIDADE_STATUS_CONTRATO_CARD[b.status] || 9));
             const foto = imo.dados_especificos?.foto_capa_url || null;
             resumo.set(ativoId, {
