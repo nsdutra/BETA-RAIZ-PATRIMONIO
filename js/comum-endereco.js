@@ -1,6 +1,9 @@
 // ============================================================================
 // comum-endereco.js — Raiz Patrimônio · Componente de endereço
-// Versão: 1.3.0 · 30/12/2026
+// Versão: 1.3.1 · 30/12/2026
+//
+// v1.3.1 (30/12/2026, sessão 20261230-1145-compra-cep, demanda 6affad0a) — em avenida grande o ViaCEP mistura CEP de prédio com o da rua e
+// corta em 50: CEP de prédio só entra com o número igual, e rua cortada pede o CEP digitado. Versão anterior: 1.3.0
 //
 // v1.3.0 (30/12/2026, sessão 20261230-1145-compra-cep, demanda 6affad0a; PLANO_EXECUCAO_COMPRA_E_CEP_RAIZ v1.0.0, de acordo do Nicola 30/12 11:50) — CEP nas duas vias:
 // com rua, cidade e UF preenchidas e o CEP vazio, procura o CEP; com vários, usa número e bairro ou mostra a lista. O botão Buscar
@@ -19,28 +22,12 @@
 // quando o CEP fica com 8 dígitos (antes só pelo botão Buscar) e SEMPRE
 // atualiza o IBGE (antes só gravava se viesse valor). Leitura guarda só
 // dígitos no IBGE. Campo e nota com classes .rz-f/.rz-hint (sem estilo solto).
-//
-// v1.0.0 — PLANO_IMPLEMENTACAO v1.0, etapa E6.2. Um componente no Design
-// System, três consumidores previstos: ficha do ativo (cofre_ativos, colunas
-// da E6.1), partes e contrato (backlog 11) — nenhum dos três é reescrito
-// nesta entrega, só o componente nasce. Decisões do Nicola:
-//   - CEP consultado DIRETO DO NAVEGADOR (ViaCEP) — sem Edge Function, sem
-//     backend no meio. Falha de rede/CORS nunca trava o formulário: degrada
-//     pra digitação manual, silenciosamente (log no console, sem alertar
-//     o usuário com um toast por uma consulta que é só atalho).
-//   - Botão "usar endereço de outro ativo" COPIA os campos, não vincula —
-//     editar depois não afeta a origem.
-// `endereco_tipo` não existe aqui de propósito: é o tipo_detalhe_id da E4
-// (mesma coisa, decisão do Nicola) — este componente só lida com os 8
-// campos de endereço + cidade/UF/IBGE que a E6.1 criou em cofre_ativos.
-//
-// Uso: renderizarBlocoEndereco(prefixo, valores) devolve o HTML pra colar
-// dentro de um <form>; lerBlocoEndereco(prefixo) lê de volta um objeto no
-// formato das colunas de cofre_ativos (endereco_rua, endereco_num, ...).
-// IDs dos campos: `${prefixo}-cep`, `${prefixo}-rua`, etc.
-// ============================================================================
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
-export const VERSAO = '1.3.0'; // v-check: lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.3.1'; // v-check: lido por Dev › Versões — manter igual ao header
 
 const UF_OPCOES = ['', 'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG',
     'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
@@ -189,7 +176,7 @@ export function numeroNaFaixa(complemento, numero) {
     // "2134/2135": o primeiro vale para um lado da rua e o segundo para o outro
     const limite = (t) => { const v = t.split('x').map(Number); return v.length === 1 ? v[0] : (v.find(x => x % 2 === n % 2) ?? v[0]); };
     const de = c.match(/\bde (\d+(?:x\d+)?)/), a = c.match(/\b(?:a|ate) (\d+(?:x\d+)?)/);
-    if (lado === null && !de && !a) return /^\d+$/.test(c) ? Number(c) === n : null;
+    if (lado === null && !de && !a) return null;
     if (lado !== null && n % 2 !== lado) return false;
     if (de && n < limite(de[1])) return false;
     if (a && n > limite(a[1])) return false;
@@ -212,6 +199,10 @@ async function consultarRua(uf, cidade, rua) {
     return cacheRua.get(chave);
 }
 
+const MAX_VIACEP = 50; // a consulta por rua devolve no máximo 50, sem avisar que cortou
+// CEP de um prédio ou empresa (vem com o nome em `unidade` ou o número no começo do complemento), não da rua
+const ehPredio = (x) => !!(x.unidade || '').trim() || /^\s*(\d|s\/n)/i.test(x.complemento || '');
+
 // { ok:true, certo:{...}|null, opcoes:[...] } — `certo` só quando sobra um CEP e a rua é exatamente a digitada.
 export async function procurarCep({ uf, cidade, rua, num, bairro } = {}) {
     const r = partirRua(rua), cid = (cidade || '').trim();
@@ -224,16 +215,24 @@ export async function procurarCep({ uf, cidade, rua, num, bairro } = {}) {
 
         const exatas = lista.filter(x => semAcento(x.logradouro) === semAcento(r.completo)
             || (!r.tipo && semAcento(partirRua(x.logradouro).nome) === semAcento(r.nome)));
-        let cand = exatas.length ? exatas : lista;
-        const filtrar = (f) => { const l = cand.filter(f); if (l.length) cand = l; };
-        if (bairro) filtrar(x => semAcento(x.bairro) === semAcento(bairro));
-        if (parseInt(String(num || '').replace(/\D/g, ''), 10)) {
-            const cabe = cand.filter(x => numeroNaFaixa(x.complemento, num) === true);
-            const semFaixa = cand.filter(x => numeroNaFaixa(x.complemento, num) === null);
-            cand = cabe.length ? cabe : (semFaixa.length ? semFaixa : cand);
+        const base = exatas.length ? exatas : lista;
+        const cortada = base.length >= MAX_VIACEP;
+        const ruas = base.filter(x => !ehPredio(x)), n = parseInt(String(num || '').replace(/\D/g, ''), 10);
+        const filtrar = (l, f) => { const r2 = l.filter(f); return r2.length ? r2 : l; };
+        let cand = ruas.length ? ruas : base;
+        if (n) {
+            const cabe = ruas.filter(x => numeroNaFaixa(x.complemento, n) === true);
+            const semFaixa = ruas.filter(x => numeroNaFaixa(x.complemento, n) === null);
+            const predios = base.filter(x => ehPredio(x) && parseInt(x.complemento, 10) === n);
+            const achou = [...(cabe.length ? cabe : semFaixa), ...predios];
+            if (!achou.length && cortada) return { ok: false, motivo: 'rua_grande' };
             // nenhuma faixa aceita o número: a lista fica para a pessoa, nada é escolhido
-            if (!cabe.length && !semFaixa.length) return { ok: true, certo: null, opcoes: cand.map(paraEndereco) };
+            if (!achou.length) return { ok: true, certo: null, opcoes: cand.map(paraEndereco) };
+            // rua cortada só com o CEP do prédio: pode faltar o da rua, então a pessoa confirma
+            if (cortada && !cabe.length) return { ok: true, certo: null, opcoes: achou.map(paraEndereco) };
+            cand = achou;
         }
+        if (bairro) cand = filtrar(cand, x => semAcento(x.bairro) === semAcento(bairro));
         const opcoes = [...new Map(cand.map(x => [x.cep, x])).values()].map(paraEndereco);
         return { ok: true, certo: opcoes.length === 1 && exatas.length ? opcoes[0] : null, opcoes };
     } catch (err) {
@@ -244,7 +243,7 @@ export async function procurarCep({ uf, cidade, rua, num, bairro } = {}) {
 
 function paraEndereco(x) {
     return { cep: x.cep, endereco_rua: x.logradouro || null, endereco_bairro: x.bairro || null, endereco_cidade: x.localidade || null,
-        uf: x.uf || null, codigo_ibge_municipio: x.ibge || null, faixa: x.complemento || '' };
+        uf: x.uf || null, codigo_ibge_municipio: x.ibge || null, faixa: [x.complemento, x.unidade].filter(Boolean).join(' ') };
 }
 
 // ============================================================================
@@ -324,7 +323,7 @@ async function cepPeloEndereco(chave, pedido) {
     tirarLista(chave);
     if (r.ok && r.certo) { escolherCep(chave, r.certo); avisar(chave, 'CEP encontrado pelo endereço.'); return; }
     if (auto) { el.value = ''; delete el.dataset.rzCepAuto; }
-    if (!r.ok) { avisar(chave, r.motivo === 'nao_encontrado' ? 'CEP não encontrado. Confira a rua ou digite o CEP.' : 'Busca fora do ar. Digite o CEP.'); return; }
+    if (!r.ok) { avisar(chave, { nao_encontrado: 'CEP não encontrado. Confira a rua ou digite o CEP.', rua_grande: 'Rua com muitos CEPs. Digite o CEP.' }[r.motivo] || 'Busca fora do ar. Digite o CEP.'); return; }
     avisar(chave, r.opcoes.length === 1 ? 'Confira a rua e escolha o CEP.' : (v.num ? 'Há mais de um CEP. Escolha o certo.' : 'Informe o número ou escolha o CEP.'));
     mostrarLista(chave, r.opcoes);
 }
