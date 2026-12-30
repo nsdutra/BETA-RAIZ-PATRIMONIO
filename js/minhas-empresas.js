@@ -1,6 +1,10 @@
 // ============================================================================
 // minhas-empresas.js — Raiz Patrimônio · Minhas Empresas (todas as empresas da pessoa somadas, só consulta)
-// Versão: 1.0.1 · 26/12/2026
+// Versão: 1.1.0 · 30/12/2026
+//
+// v1.1.0 (30/12/2026, sessão 20261230-0000-comunicacoes-empresas, demanda b990d486; FICHA_COMUNICACOES_MINHAS_EMPRESAS_RAIZ v1.1.0, de acordo
+// do Nicola 30/12 00:19) — tela Comunicações do robô, no menu das iniciais: de quais empresas e de quais alertas o robô avisa. Vale para o
+// login, soma com a configuração de cada empresa e não muda o app. Regra no banco (fn_minhas_empresas_avisos e _definir); o master não tem.
 //
 // v1.0.1 (26/12/2026, sessão 20261226-1916-lista-empresas, demanda b990d486; Nicola 26/12 19:16) — o card da entrada cabe numa linha e não
 // depende mais da busca de empresas, que saiu da tela. Versão anterior: 1.0.0.
@@ -9,9 +13,10 @@
 // PLANO_EXECUCAO_CONGLOMERADO_E1_RAIZ v1.1.0, de acordo do Nicola 25/12 23:03) — criação. Quem acessa mais de uma empresa ganha um card na
 // escolha da empresa que abre os mesmos cinco botões do app somando todas. As contas são do banco (fn_minhas_empresas_resumo e
 // fn_minhas_empresas_agenda); aqui só se desenha. Nada é gravado: tocar em algo entra na empresa, na mesma tela.
+// Desde a 1.1.0 a única gravação é a escolha dos avisos do robô.
 // Carregado pelo index.html em mostrarSelecaoEmpresa; se falhar, a escolha da empresa segue como sempre foi.
 // ============================================================================
-export const VERSAO = '1.0.1';
+export const VERSAO = '1.1.0';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ic = (n) => `<svg data-lucide="${esc(n)}"></svg>`;
@@ -87,6 +92,7 @@ function abrir(v = {}) {
         o.setAttribute('aria-label', 'Todas as empresas juntas');
         o.addEventListener('click', aoTocar);
         o.addEventListener('input', aoDigitar);
+        o.addEventListener('change', aoMudar);
         document.body.appendChild(o);
         try { history.pushState({ rzMe: 1 }, ''); } catch (_) { /* sem histórico: só o botão da tela volta */ }
         window.addEventListener('popstate', aoVoltar, true);
@@ -107,6 +113,7 @@ function aoVoltar(e) {
     e.stopImmediatePropagation();
     const refaz = () => { try { history.pushState({ rzMe: 1 }, ''); } catch (_) { /* segue */ } };
     if (document.getElementById('rz-veil')?.classList.contains('rz-on')) { fecharSheet(); refaz(); return; }
+    if (est.tela === 'avisos') { est.tela = 'grupo'; pintar(); refaz(); return; }
     if (est.tela === 'grupo' && est.aba !== 'hoje') { est.aba = 'hoje'; pintar(); refaz(); return; }
     if (est.tela === 'grupo' && master) { est.tela = 'escolher'; est.alvo = null; pintar(); refaz(); return; }
     fechar();
@@ -158,7 +165,7 @@ function pintar() {
     const o = document.getElementById('me-tela');
     if (!o || !est) return;
     const k = [est.tela, est.aba, est.hub].join(), y = o.dataset.k === k ? (o.querySelector('.me-corpo')?.scrollTop || 0) : 0;
-    o.innerHTML = est.tela === 'escolher' ? telaEscolher() : telaGrupo();
+    o.innerHTML = { escolher: telaEscolher, avisos: telaAvisos }[est.tela]?.() ?? telaGrupo();
     o.dataset.k = k;
     const c = o.querySelector('.me-corpo'); if (c && y) c.scrollTop = y;
     rzIcones();
@@ -295,6 +302,101 @@ async function registrarVisita(pessoaId) {
     pintar();
 }
 
+// ---------------------------------------------------------------- comunicações do robô (v1.1.0)
+const FREQ = [['diario', 'Todo dia', 'Às 8h'], ['semanal', 'Toda semana', 'Segunda, às 8h'], ['quinzenal', 'A cada 15 dias', 'Segunda sim, segunda não, às 8h'], ['mensal', 'Todo mês', 'Dia 5, às 8h']];
+const junta = (l) => l.length < 2 ? l[0] || '' : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1];
+const chaveSw = (acao, v, on, rot, trava) => `<button type="button" role="switch" class="rz-switch me-sw" ${acao}="${esc(v)}" aria-checked="${!!on}" aria-label="${esc(rot)}"${trava ? ' disabled' : ''}></button>`;
+const empAv = (id) => est.av.empresas.find(e => e.id === id);
+const valeEm = (x) => x.na_empresa || (x.aqui && !!empAv(x.id)?.ligada);
+const alertaAv = (c) => est.av.temas.flatMap(t => t.alertas).find(a => a.codigo === c);
+function resumoAv(a) {
+    const l = a.empresas.filter(valeEm);
+    if (!l.length) return 'Em nenhuma';
+    return l.length > 1 && l.length === est.av.empresas.length ? `Em todas (${l.length})` : junta(l.map(x => empAv(x.id).nome));
+}
+
+function abrirAvisos() { Object.assign(est, { tela: 'avisos', av: null, avAberto: {}, avFreq: null }); pintar(); }
+async function carregarAvisos() {
+    const meu = est;
+    let r;
+    try {
+        const { data, error } = await db().rpc('fn_minhas_empresas_avisos');
+        if (error) throw error;
+        r = data;
+    } catch (e) { console.warn('[minhas-empresas] avisos', e?.message); r = { ok: false }; }
+    if (est !== meu) return;
+    est.av = r;
+    if (est.tela === 'avisos') pintar();
+}
+// Grava uma mudança; a resposta já é a tela inteira de novo, então o que aparece é sempre o que ficou gravado.
+async function definirAviso(args) {
+    if (est.avOcupado) return null;
+    est.avOcupado = true;
+    const meu = est;
+    let r;
+    try {
+        const { data, error } = await db().rpc('fn_minhas_empresas_avisos_definir', args);
+        if (error) throw error;
+        r = data;
+    } catch (e) { console.warn('[minhas-empresas] definir aviso', e?.message); r = { ok: false, motivo: 'erro' }; }
+    if (est !== meu) return null;
+    est.avOcupado = false;
+    if (r.ok) est.av = r;
+    else if (r.motivo !== 'confirmar_whatsapp') rzAvisar({ sem_plano: 'O plano desta empresa não tem os avisos do robô.', sem_whatsapp: 'Cadastre o seu WhatsApp em Pessoas, em uma das empresas, e tente de novo.',
+        whatsapp_em_uso: 'Este número já está em outro cadastro desta empresa. Fale com quem administra.', fora_do_aviso: 'Ligue a empresa neste aviso primeiro.' }[r.motivo] || 'Não consegui gravar agora. Tente de novo.', 'erro');
+    if (est.tela === 'avisos') pintar();
+    return r;
+}
+
+function telaAvisos() {
+    const a = est.av, topo = `<header class="rz-hdr"><button type="button" class="me-volta" data-me="grupo" aria-label="Voltar">${ic('chevron-left')}</button><div class="rz-brand"><h1>Comunicações do robô</h1><small>Minhas Empresas · WhatsApp</small></div></header>`;
+    if (!a) { carregarAvisos(); return `${topo}<main class="me-corpo"><div class="me-larg">${rzSkeleton('lista', 6)}</div></main>`; }
+    if (!a.ok) return `${topo}<main class="me-corpo"><div class="me-larg"><div class="rz-card"><p class="rz-desc">Não consegui carregar os avisos agora.</p><button type="button" class="rz-btn rz-btn-1 me-cheio" data-me="avisos">Tentar de novo</button></div></div></main>`;
+    const f = est.avFreq || a.frequencia;
+    const sub = (e) => !e.no_plano ? 'Fora do plano desta empresa' : e.pela_empresa ? 'Já avisa pela própria empresa' : PERFIL[e.perfil] || e.perfil;
+    return `${topo}<main class="me-corpo"><div class="me-larg">
+      <h3 class="me-g">Aviso da manhã</h3><div class="rz-card rz-list"><div class="rz-row rz-pref"><div class="rz-tx"><b>Frequência</b><span>${FREQ.find(x => x[0] === f)?.[2] || ''}</span></div>
+        <select id="me-freq" aria-label="Frequência do aviso">${FREQ.map(([v, t]) => `<option value="${v}"${v === f ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div>
+      <h3 class="me-g">Empresas neste aviso</h3><div class="rz-card rz-list">${a.empresas.map(e => `<div class="rz-row rz-pref"><div class="rz-tx"><b>${esc(e.nome)}</b><span>${esc(sub(e))}</span></div>${chaveSw('data-me="avemp" data-v', e.id, e.ligada, e.nome, !e.no_plano)}</div>`).join('')}</div>
+      <h3 class="me-g">Alertas</h3><div class="rz-card rz-list">${a.temas.map(t => {
+        const on = !!est.avAberto[t.codigo], n = t.alertas.filter(x => x.empresas.some(valeEm)).length;
+        return `<button type="button" class="rz-row rz-link" data-me="avtema" data-v="${esc(t.codigo)}" aria-expanded="${on}"><div class="rz-tx"><b>${esc(t.nome)}</b><span>${n} de ${t.alertas.length} ligados</span></div>${ic(on ? 'chevron-up' : 'chevron-down')}</button>${on ? t.alertas.map(x =>
+            `<button type="button" class="rz-row rz-link me-sub" data-me="avalerta" data-v="${esc(x.codigo)}"><div class="rz-tx me-solto"><b>${esc(x.nome)}</b><span>${esc(resumoAv(x))}</span></div>${seta()}</button>`).join('') : ''}`;
+    }).join('')}</div>
+      <p class="me-nota">Aqui só aparece o que o robô manda sozinho. Vale para o seu login e se soma ao que já está ligado em cada empresa. O mesmo aviso nunca chega duas vezes.</p></div></main>`;
+}
+
+async function ligarEmpresa(id, on) {
+    const e = empAv(id), args = { p_acao: 'empresa', p_cliente_id: id, p_ligado: on, p_frequencia: on ? est.avFreq || est.av.frequencia : null };
+    const r = await definirAviso(args);
+    if (r?.motivo !== 'confirmar_whatsapp') return;
+    const n = String(r.whatsapp).replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3');
+    folha(e.nome, 'Seu WhatsApp nesta empresa', `<p class="rz-desc">O seu cadastro aqui está sem WhatsApp. Sem o número, o robô não reconhece você nesta empresa.</p><button type="button" class="rz-btn rz-btn-1 me-cheio" data-f="sim">Usar ${esc(n)}</button><button type="button" class="rz-btn rz-btn-2 me-cheio" data-f="nao">Agora não</button>`,
+        (f) => { fecharSheet(); if (f === 'sim') definirAviso({ ...args, p_confirmar_whatsapp: true }); });
+}
+function folhaAlerta(codigo) {
+    const corpo = () => {
+        const a = alertaAv(codigo), livres = a.empresas.filter(x => !x.na_empresa && empAv(x.id).ligada);
+        return `<div class="rz-card rz-list"><div class="rz-row rz-pref"><div class="rz-tx"><b>Todas as empresas</b></div>${chaveSw('data-f', 'todas', livres.length ? livres.every(x => x.aqui) : a.empresas.every(valeEm), 'Todas as empresas', !livres.length)}</div>${a.empresas.map(x => {
+            const e = empAv(x.id), s = x.na_empresa ? 'Já ligado na própria empresa. Para desligar, abra a empresa.' : !e.ligada ? 'Fora deste aviso' : '';
+            return `<div class="rz-row rz-pref"><div class="rz-tx me-solto"><b>${esc(e.nome)}</b>${s ? `<span>${s}</span>` : ''}</div>${chaveSw('data-f', x.id, valeEm(x), e.nome, x.na_empresa || !e.ligada)}</div>`;
+        }).join('')}</div>${a.empresas.length < est.av.empresas.length ? '<p class="me-nota">As outras empresas não têm este alerta no plano ou no seu perfil.</p>' : ''}`;
+    };
+    const s = folha(alertaAv(codigo).nome, 'De quais empresas o robô avisa', corpo(), async (f, b) => {
+        if (b.disabled) return;
+        await definirAviso({ p_acao: 'alerta', p_codigo: codigo, p_cliente_id: f === 'todas' ? null : f, p_ligado: b.getAttribute('aria-checked') !== 'true' });
+        const c = s.querySelector('.me-folha');
+        if (c && est?.av?.ok) { c.innerHTML = corpo(); rzIcones(); c.querySelector(`[data-f="${f}"]`)?.focus(); }
+    });
+}
+function aoMudar(e) {
+    if (e.target.id !== 'me-freq') return;
+    est.avFreq = e.target.value;
+    // Sem empresa ligada ainda não há onde guardar: a frequência vai junto quando a primeira for ligada.
+    if (est.av.empresas.some(x => x.ligada)) definirAviso({ p_acao: 'frequencia', p_frequencia: est.avFreq }).then(r => { if (est && !r?.ok) { est.avFreq = null; pintar(); } });
+    else pintar();
+}
+
 // ---------------------------------------------------------------- toques
 function aoDigitar(e) {
     if (e.target.id !== 'me-busca') return;
@@ -320,6 +422,9 @@ function aoTocar(e) {
         ver: () => { lembrar(est.marcadas); Object.assign(est, { ids: est.marcadas.slice(), alvo: null, visao: 'total', ramo: null, tela: 'grupo', aba: 'hoje' }); pintar(); },
         denovo: () => { Object.keys(guarda).forEach(k => { if (!guarda[k].ok) delete guarda[k]; }); pintar(); },
         entrar: () => entrar(v, b.dataset.aba),
+        grupo: () => { est.tela = 'grupo'; pintar(); }, avisos: abrirAvisos,
+        avemp: () => ligarEmpresa(v, b.getAttribute('aria-checked') !== 'true'),
+        avtema: () => { est.avAberto[v] = !est.avAberto[v]; pintar(); }, avalerta: () => folhaAlerta(v),
         fechar, trocar: folhaTrocar, ramo: folhaRamo, menu: folhaMenu, quais: folhaQuais, conta: folhaConta,
     };
     acoes[b.dataset.me]?.();
@@ -360,8 +465,8 @@ function folhaRamo() {
 }
 function folhaMenu() {
     const acao = (f, i, t, sub, bad) => `<button type="button" class="rz-act${bad ? ' rz-bad' : ''}" data-f="${f}"><div class="rz-ic${bad ? ' rz-bad' : ''}">${ic(i)}</div><div>${t}${sub ? `<small>${sub}</small>` : ''}</div></button>`;
-    folha((linhas[0]?.nome || 'Conta').trim(), titulo(), acao('trocar', 'repeat', 'Trocar', 'Abrir uma empresa só') + acao('quais', 'layers', 'Quais empresas somar', `${naSoma().length} na soma`) + acao('suporte', 'life-buoy', 'Suporte') + acao('sair', 'log-out', 'Sair', '', true)
-        + '<p class="me-nota">Dados da empresa, pessoas, licença e cadastros ficam no menu de cada empresa.</p>', (f) => { fecharSheet(); ({ trocar: folhaTrocar, quais: folhaQuais, suporte, sair: () => fazerLogoutSupabase() })[f](); });
+    folha((linhas[0]?.nome || 'Conta').trim(), titulo(), acao('trocar', 'repeat', 'Trocar', 'Abrir uma empresa só') + acao('quais', 'layers', 'Quais empresas somar', `${naSoma().length} na soma`) + (master ? '' : acao('avisos', 'bell', 'Comunicações do robô', 'O que chega no WhatsApp e de quais empresas')) + acao('suporte', 'life-buoy', 'Suporte') + acao('sair', 'log-out', 'Sair', '', true)
+        + '<p class="me-nota">Dados da empresa, pessoas, licença e cadastros ficam no menu de cada empresa.</p>', (f) => { fecharSheet(); ({ trocar: folhaTrocar, quais: folhaQuais, avisos: abrirAvisos, suporte, sair: () => fazerLogoutSupabase() })[f](); });
 }
 async function suporte() {
     const p = linhaDe(naSoma()[0]) || linhas[0];
@@ -420,6 +525,8 @@ function estilo() {
 .rz-row .rz-ic.me-sig{width:38px;height:38px;font:700 var(--fs-sec) var(--font-body);background:var(--tile);color:var(--ink);border-bottom:3px solid var(--me-cor,transparent)}
 .me-dia{flex:none;width:48px;padding:8px 0;border-radius:9px;background:var(--tile);text-align:center;font-size:var(--fs-sec);font-weight:600}.me-dia.me-atr{background:var(--danger-bg);color:var(--danger)}
 .me-ck{flex:none;width:24px;height:24px;border:2px solid var(--sage);border-radius:7px;display:grid;place-items:center;color:#fff}.me-ck.me-on{background:var(--sprout);border-color:var(--sprout)}#me-tela .rz-row .me-ck svg,.me-folha .rz-row .me-ck svg{width:16px;height:16px;color:#fff}
+#me-tela .me-sw,.me-folha .me-sw{height:44px}.me-sw::before{top:10px!important}.me-sw::after{top:12px!important}
+#me-tela .me-sub{padding-left:16px}#me-tela .me-sub .rz-tx b{font-weight:500}#me-tela .rz-pref select{width:auto;max-width:56%;min-height:44px}
 #me-tela .me-pe{flex:none;padding:0 16px calc(12px + env(safe-area-inset-bottom));background:var(--paper)}#me-tela .me-pe button{max-width:680px;margin:8px auto 0;display:flex}
 #me-tela button:focus-visible,.me-folha button:focus-visible,#me-entrada button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}`;
     document.head.appendChild(s);
