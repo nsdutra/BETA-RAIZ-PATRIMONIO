@@ -1,6 +1,9 @@
 // ============================================================================
 // pecuaria-leite.js — Raiz Patrimônio · Pecuária · Leite (programa, grupos de produção, lançar pesagem e cards)
-// Versão: 2.6.0 · 30/12/2026
+// Versão: 2.7.0 · 30/12/2026
+//
+// v2.7.0 (30/12/2026, sessão 20261230-1318-graficos-largura, demanda e1736e90; Nicola 30/12 13:18: "mais um card com letras grandes no computador")
+// — Litros por vaca e Litros por dia desenham na largura real do cartão e a letra usa --fs-graf. Versão anterior: 2.6.0.
 //
 // v2.6.0 (30/12/2026, sessão 20261230-0127-leite-estimado, demanda e32bdcaf; Nicola 30/12 01:25) — o gráfico do card Leite é o leite estimado de
 // cada mês, com o total do ano; litros no dia, por pesagem, fica só na tela da produção. Versão anterior: 2.5.0.
@@ -16,17 +19,14 @@
 // v2.3.0 (24/12/2026, sessão 20261224-2235-virada-ciclo, demanda e32bdcaf; FICHA_ROTINA_FAZENDA_E_CICLO_RAIZ v1.0.0, Parte A, de acordo do
 // Nicola 24/12 22:32) — ciclo "A fechar": o Resumo mostra o que falta para o ano fechar sozinho (resultado.pendencias, da
 // fn_ciclo_anual_virar). Versão anterior: 2.2.0.
-//
-// v2.2.0 (24/12/2026, sessão 20261224-1935-vinculo-funcionario, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.3.0, de acordo do Nicola
-// 24/12 19:31) — "Quem lança a pesagem" passa a ser o vínculo de Funcionário
-// com a fazenda: "Encerrar vínculo" no lugar de "Tirar o acesso", e "Abrir cadastro" (pecuaria-funcionario.js). Versão anterior: 2.1.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.1.0 … v2.1.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.2.0 … v2.2.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.6.0';
+export const VERSAO = '2.7.0';
 
 import * as api from './cofre-api.js';
+import { naLargura } from './nucleo/colunas.js'; // v2.7.0
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const g = (nome) => (typeof window !== 'undefined' && typeof window[nome] === 'function') ? window[nome] : null;
@@ -121,10 +121,10 @@ const litrosCurto = (l) => (l >= 1e6 ? nf(l / 1e6, 2) + ' mi L' : l >= 1e4 ? nf(
 
 // ============================================================================ pedaços de tela
 function barrasMedia(P) {
-    const t = P.slice(-8), W = 340, bw = W / t.length, M = t.map(p => media(p.v)), mx = Math.max(...M);
-    return `<svg viewBox="0 0 ${W} 136" width="100%" role="img" aria-label="Média de litros por vaca em cada pesagem" style="display:block;margin-top:8px;max-width:520px">${M.map((m, i) => {
+    const t = P.slice(-8), M = t.map(p => media(p.v)), mx = Math.max(...M);
+    return naLargura((W) => { const bw = W / t.length; return `<svg viewBox="0 0 ${W} 136" width="100%" role="img" aria-label="Média de litros por vaca em cada pesagem" style="display:block">${M.map((m, i) => {
         const h = m / mx * 88, X = i * bw + bw / 2;
-        return `<rect x="${i * bw + 4}" y="${106 - h}" width="${bw - 8}" height="${h}" rx="3" fill="var(--ramo-acc)" opacity="${i === M.length - 1 ? 1 : .32}"/><text x="${X}" y="${101 - h}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">${nf(m)}</text><text x="${X}" y="124" text-anchor="middle" font-size="11" fill="var(--muted)">${dm(t[i].t)}</text>`; }).join('')}</svg>`;
+        return `<rect x="${i * bw + 4}" y="${106 - h}" width="${bw - 8}" height="${h}" rx="3" fill="var(--ramo-acc)" opacity="${i === M.length - 1 ? 1 : .32}"/><text x="${X}" y="${101 - h}" text-anchor="middle" style="font-size:var(--fs-graf)" font-weight="600" fill="var(--ink)">${nf(m)}</text><text x="${X}" y="124" text-anchor="middle" style="font-size:var(--fs-graf)" fill="var(--muted)">${dm(t[i].t)}</text>`; }).join('')}</svg>`; }, 340, 'margin-top:8px;max-width:520px');
 }
 /** Colunas com o valor em cima. C: [{ v, topo, pe }]; W: largura real do lugar, para o texto não esticar no computador. */
 function colunas(C, W, rotulo) {
@@ -456,11 +456,11 @@ export async function abrirRelatorio(a, dados, opc = {}) {
 }
 
 function grafico(d, data) {
-    const t = d.slice(-8), W = 340, H = 150, m = Math.max(...t.map(x => Number(x.litros))), bw = W / t.length;
-    return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Litros por dia em cada pesagem" style="display:block;margin-top:8px">${t.map((x, i) => {
+    const t = d.slice(-8), H = 150, m = Math.max(...t.map(x => Number(x.litros)));
+    return naLargura((W) => { const bw = W / t.length; return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Litros por dia em cada pesagem" style="display:block;margin-top:8px">${t.map((x, i) => {
         const h = Number(x.litros) / m * 100, on = x.data === data, X = i * bw + bw / 2, ano = i === 0 || x.data.slice(0, 4) !== t[i - 1].data.slice(0, 4);
         return `<g data-lt-data="${x.data}" style="cursor:pointer"><rect x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"/><rect x="${i * bw + 4}" y="${118 - h}" width="${bw - 8}" height="${h}" rx="3" fill="var(--pine)" opacity="${on ? 1 : .3}"/>
-            <text x="${X}" y="${113 - h}" text-anchor="middle" font-size="11" font-weight="${on ? 700 : 500}" fill="var(--ink)">${nf(x.litros, 0)}</text><text x="${X}" y="133" text-anchor="middle" font-size="11" fill="var(--muted)">${dataBR(x.data).slice(0, 5)}</text>${ano ? `<text x="${X}" y="146" text-anchor="middle" font-size="11" fill="var(--muted)">${x.data.slice(0, 4)}</text>` : ''}</g>`; }).join('')}</svg>`;
+            <text x="${X}" y="${113 - h}" text-anchor="middle" style="font-size:var(--fs-graf)" font-weight="${on ? 700 : 500}" fill="var(--ink)">${nf(x.litros, 0)}</text><text x="${X}" y="133" text-anchor="middle" style="font-size:var(--fs-graf)" fill="var(--muted)">${dataBR(x.data).slice(0, 5)}</text>${ano ? `<text x="${X}" y="146" text-anchor="middle" style="font-size:var(--fs-graf)" fill="var(--muted)">${x.data.slice(0, 4)}</text>` : ''}</g>`; }).join('')}</svg>`; }, 340);
 }
 const cel = 'text-align:right;padding:8px 0;border-top:1px solid var(--line);white-space:nowrap';
 const tabela = (L) => `<table style="width:100%;border-collapse:collapse;font-size:var(--fs-sec);font-variant-numeric:tabular-nums;margin-top:8px"><thead><tr style="color:var(--muted)">${['Brinco', 'Litros', 'Anterior', 'Variação', 'Dias de leite']

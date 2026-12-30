@@ -1,6 +1,10 @@
 // ============================================================================
 // nucleo/colunas.js — Raiz Patrimônio · Núcleo de plataforma · colunas no padrão executivo (REGRAS §18.1)
-// Versão: 1.0.0 · 25/11/2026
+// Versão: 1.1.0 · 30/12/2026
+//
+// v1.1.0 (30/12/2026, sessão 20261230-1318-graficos-largura, demanda e1736e90; Nicola 30/12 13:18: "mais um card com letras grandes no computador")
+// — naLargura: o gráfico desenha na largura real do cartão, e a letra fica do mesmo tamanho no celular e no computador. As colunas já usam;
+// serve a qualquer gráfico em SVG com texto. Versão anterior: 1.0.0.
 //
 // v1.0.0 (25/11/2026, sessão 20261125-0000-investimentos-i0, demandas e5d269c2 e fd3898f7; PLANO_EXECUCAO_I0_CARD_VALOR_DO_BEM_RAIZ
 // v1.0.0, de acordo do Nicola 24/11 23:59 "Pode fazer") — criação. O desenho de colunas que vivia preso dentro do resultados.js
@@ -10,12 +14,45 @@
 //   · projeção (rz-col-proj): contorno tracejado — usada a partir da I1 (aplicação com indexador); imóvel não tem (D5).
 // O que NÃO muda: zero na base, sem eixo e sem grade, valor em cima na unidade da linha de baixo, cinza com um destaque só.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // computador (≥ 1024 px com o Hoje em colunas): o gráfico desenha mais largo; o texto fica na escala do app
 export const rzDesk = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(min-width:1024px)').matches;
+
+// v1.1.0 — gráfico na largura real. O SVG de largura fixa (viewBox 320 com width 100%) ampliava a letra junto no cartão largo.
+// desenhar(W) devolve o <svg> para W px. O texto do HTML já traz o desenho na largura base; ao entrar na tela, <rz-graf> refaz na largura
+// do cartão e acompanha quando ela muda. Só os atributos são trocados: os toques ligados nas barras continuam valendo.
+// A estrutura do SVG não pode depender de W. Abaixo da largura base nada muda.
+const desenhos = new Map();
+const chaveDe = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return `${h.toString(36)}-${t.length}`; };
+function copiarAtributos(de, para) {
+    for (const a of de.attributes) if (para.getAttribute(a.name) !== a.value) para.setAttribute(a.name, a.value);
+    for (let i = 0; i < de.children.length; i++) if (para.children[i]) copiarAtributos(de.children[i], para.children[i]);
+}
+if (typeof customElements !== 'undefined' && !customElements.get('rz-graf')) {
+    customElements.define('rz-graf', class extends HTMLElement {
+        connectedCallback() {
+            this.ajustar();
+            if (typeof ResizeObserver === 'function') { this.obs = this.obs || new ResizeObserver(() => this.ajustar()); this.obs.observe(this); }
+        }
+        disconnectedCallback() { this.obs?.disconnect(); }
+        ajustar() {
+            const d = desenhos.get(this.dataset.g), svg = this.querySelector('svg'), w = Math.round(this.clientWidth);
+            if (!d || !svg || !w) return;
+            const W = Math.max(w, d.base);
+            if (W === svg.viewBox.baseVal.width) return;
+            const t = document.createElement('template'); t.innerHTML = d.desenhar(W);
+            copiarAtributos(t.content.querySelector('svg'), svg);
+        }
+    });
+}
+export function naLargura(desenhar, base = 320, estilo = '') {
+    const svg = desenhar(base), k = chaveDe(svg);
+    desenhos.set(k, { desenhar, base });
+    return `<rz-graf data-g="${k}" style="display:block;${estilo}">${svg}</rz-graf>`;
+}
 
 // Unidade da linha de baixo: R$ mi com 1 casa; R$ mil sem casa (com 1 casa abaixo de 10 mil)
 export function unidadeColunas(valores) {
@@ -51,7 +88,8 @@ export function valorNaUnidade(v, u) {
 export function colunasSvg(valores, { rotulos = [], unidade, destaque = -1, alerta = -1, estados = null, futuroAPartir = Infinity,
     classeBarra = '', dados = null, rotuloAria = '' } = {}) {
     const n = valores.length || 1;
-    const W = rzDesk() ? 360 : 320, TOPO = 16, AREA = 112, BAIXO = 14, MES = 14;
+    return naLargura((W) => { // v1.1.0
+    const TOPO = 16, AREA = 112, BAIXO = 14, MES = 14;
     const max = Math.max(0, ...valores), min = Math.min(0, ...valores);
     const faixa = (max - min) || 1;
     const yZero = TOPO + AREA * (max / faixa);
@@ -72,6 +110,7 @@ export function colunasSvg(valores, { rotulos = [], unidade, destaque = -1, aler
         return `<g${classeBarra ? ` class="${classeBarra}"` : ''} ${attrs}>${barra}${valor}${rot}${alvo}</g>`;
     }).join('');
     return `<svg class="rz-cols" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(rotuloAria)}"><line class="rz-col-base" x1="0" x2="${W}" y1="${yZero.toFixed(1)}" y2="${yZero.toFixed(1)}"/>${colunas}</svg>`;
+    });
 }
 
 // Legenda só com os estados que aparecem (REGRAS §18 regra 3: rótulo direto, cor nunca é a única pista)

@@ -449,6 +449,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/alimentacao-casa.js`
 
 //
@@ -465,6 +467,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // Tudo em cofre_ativos.dados_especificos.alimentacao (sem tabela nem função nova; nada no catálogo comercial). Compras por
 // fornecedor e "Sugerir prato novo" (IA) ficam para a próxima versão.
 // ============================================================================
+
+---
 
 ---
 
@@ -2048,6 +2052,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cobranca-aviso.js`
 
 //
@@ -2059,6 +2065,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 //   · "Mensagem de cobrança": o texto como chega e o Pix (diario-eventos, modo cobranca_previa), com copiar e "Pedir ao robô para
 //     enviar" ao inquilino ou ao proprietário (modo cobranca_enviar, que confere o login e o perfil).
 // ============================================================================
+
+---
 
 ---
 
@@ -3374,6 +3382,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-app.js`
 
 //
@@ -3819,6 +3829,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // cofre-ativos.js). Prefere addEventListener a onclick inline em todo
 // código novo (Diretriz Arquitetural — Passo 2).
 // ============================================================================
+
+---
 
 ---
 
@@ -7524,6 +7536,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-controles.js`
 
 //
@@ -8783,6 +8797,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // não está implementado (geração automática de ocorrências recorrentes,
 // Central de Alertas consolidada).
 // ============================================================================
+
+---
 
 ---
 
@@ -11083,6 +11099,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-estado.js`
 
 //
@@ -11995,6 +12013,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-membros.js`
 
 //
@@ -12017,6 +12037,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // fn_membro_cadastrar, fn_membro_movimentar, fn_membro_desfazer_saida, fn_membro_editar e fn_membro_ciclo_abrir. O ciclo
 // do animal usa a tela da execução da fatia 6 (cofre-controles.js, abrirExecucao).
 // ============================================================================
+
+---
 
 ---
 
@@ -12959,6 +12981,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/cofre-ui.js`
 
 //
@@ -12990,6 +13014,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // genérica, template de card, indicador de "liga/desliga" (Design System
 // v1.43.0 §2). Não importa cofre-api.js — não sabe nada de Supabase.
 // ============================================================================
+
+---
 
 ---
 
@@ -14746,6 +14772,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/comum-endereco.js`
 
 //
@@ -14768,6 +14796,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // formato das colunas de cofre_ativos (endereco_rua, endereco_num, ...).
 // IDs dos campos: `${prefixo}-cep`, `${prefixo}-rua`, etc.
 // ============================================================================
+
+---
 
 ---
 
@@ -15017,6 +15047,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // hospeda (index.html, cofre.html, ou um módulo futuro) é quem decide
 // COMO obtém esse client; este arquivo só usa o que recebe.
 // ============================================================================
+
+---
 
 ---
 
@@ -16067,6 +16099,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // `dbAuth` já autenticado do host, por parâmetro (ver nota completa em
 // comum-licenca.js).
 // ============================================================================
+
+---
 
 ---
 
@@ -18002,6 +18036,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/comum-renovacao.js`
 
 // Versão anterior: 1.3.5 · 07/10/2026
@@ -18107,6 +18143,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // jsdelivr (mesma origem já usada pelo app); se não carregar, o "copia e cola"
 // continua funcionando sozinho.
 // ============================================================================
+
+---
 
 ---
 
@@ -19744,6 +19782,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/conta.js`
 
 // Versão anterior: 1.5.0 · 21/10/2026
@@ -20332,6 +20372,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/contrato-catalogo.js`
 
 //
@@ -20342,6 +20384,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // ajuda. Os dados ficam onde já estavam (F10-a): coluna:<nome> em contratos, dados:<chave> em contratos.dados_modelo. O campo
 // "parte" (ex.: emissor) escolhe da lista de partes da empresa ou cadastra, e grava o papel do contrato em partes_papeis.
 // ============================================================================
+
+---
 
 ---
 
@@ -20358,6 +20402,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // Partes e Anexos. As contas são do banco (fn_funcionarios_acerto, fn_funcionarios_acertar); aqui só se desenha e se pede.
 // Carregado por contratos.js (ficha, novo contrato e lista), pecuaria-funcionario.js e partes.js.
 // ============================================================================
+
+---
 
 ---
 
@@ -22381,6 +22427,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/fechamento.js`
 
 //
@@ -22724,6 +22772,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // window.jspdf, CONFIG_CLIENTE (todos já globais no index.html clássico —
 // mesmo acesso que financeiro.js já faz).
 // ============================================================================
+
+---
 
 ---
 
@@ -26347,6 +26397,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/fiscal.js`
 
 //
@@ -27210,6 +27262,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/holerite.js`
 
 //
@@ -27220,6 +27274,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // Saídas (H1). Tocar abre os itens (valor editável enquanto aberto: fn_holerite_item_valor) e "Conciliar com o extrato"
 // (fn_holerite_conciliar; a diferença vira "Ajuste do holerite", H2). A Conciliação também sugere (regra HL01).
 // ============================================================================
+
+---
 
 ---
 
@@ -27458,6 +27514,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // ainda referencia `imovel_id`, não `ativo_id`. Os dois ficam pra quando a
 // fatia de Contratos migrar (passo 4), não escopo desta entrega.
 // ============================================================================
+
+---
 
 ---
 
@@ -28530,6 +28588,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/investimentos.js`
 
 //
@@ -29104,6 +29164,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/minutas.js`
 
 // Versão anterior: 1.5.0 · 14/10/2026
@@ -29220,6 +29282,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // pessoaIdLogada. Exclusivo (`__minzEstado`) virou nível de módulo.
 // Indentação de origem mantida (template literals). Strict verificado.
 // ============================================================================
+
+---
 
 ---
 
@@ -30471,6 +30535,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/partes.js`
 
 //
@@ -30911,7 +30977,18 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/pecuaria-leite.js`
+
+//
+// v2.2.0 (24/12/2026, sessão 20261224-1935-vinculo-funcionario, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.3.0, de acordo do Nicola
+// 24/12 19:31) — "Quem lança a pesagem" passa a ser o vínculo de Funcionário
+// com a fazenda: "Encerrar vínculo" no lugar de "Tirar o acesso", e "Abrir cadastro" (pecuaria-funcionario.js). Versão anterior: 2.1.0.
+// --------------------------------------------------------------------------
+// Versões anteriores (v2.1.0 … v2.1.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 //
 // v2.1.0 (24/12/2026, sessão 20261224-1725-leite-robo-mes, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, seção 5, de acordo do
@@ -30945,6 +31022,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // Os números vêm da fn_membros_medicoes (rebanho: litros das últimas 8 pesagens, partos e começo das lactações); aqui só se separa em
 // grupos e se desenha. Carregado por cofre-membros.js, cofre-controles.js e resultados.js.
 // ============================================================================
+
+---
 
 ---
 
@@ -31217,6 +31296,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/raiz-ajuda.js`
 
 //
@@ -31232,6 +31313,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // Carregado só quando a pessoa manda uma frase para a Raiz IA ou pede para falar com a equipe. Os nomes soltos (abrirSheet, contratos…)
 // vivem no script clássico do index, como no navegacao-log.js.
 // Marcação dos textos: [icone|nome] = ícone do app + nome; "sol" = Raiz IA; "iniciais" = as iniciais da pessoa.
+
+---
 
 ---
 
@@ -31382,6 +31465,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // 'warning' (UXR-35). Também publica window.rzToast/rzConfirmar/rzEscolher/
 // rzAviso para código inline do index.html.
 // ============================================================================
+
+---
 
 ---
 
@@ -33111,7 +33196,17 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
 ## `js/resultados.js`
+
+//
+// v2.50.0 (23/12/2026, sessão 20261223-2210-ocupacao-aluguel, demanda e1736e90; Nicola 23/12 22:04) — sem bem de aluguel, o herói mostra
+// "A pagar 30 dias" no lugar de "Ocupação —". Versão anterior: 2.49.0
+// --------------------------------------------------------------------------
+// Versões anteriores (v2.47.0 … v2.49.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
 
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
@@ -34411,6 +34506,20 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 
 ---
 
+---
+
+## `js/saude-pet.js`
+
+//
+// v1.0.0 (06/12/2026, sessão 20261206-1445-saude-familia; FICHA_SAUDE_PET_FASE_P v1.0.0, de acordo do Nicola 06/12 17:19 e 22:00)
+// — criação. Aberto por cofre-controles.js › abrirExecucao quando o programa tem ciclo_config.ciclos_vida. Mostra o ciclo de
+// Desenvolvimento atual (faixa de idade), a curva das medidas de todos os ciclos, os itens do ciclo, os ciclos fechados e os que
+// vêm, e o Adestramento como ciclo opcional em paralelo. "Registrar" monta o formulário pelo catálogo único de campos
+// (ativo_tipos_campos, entidade ocorrencia) e grava por fn_registro_lancar — a medida sempre cai num item do ciclo.
+// ============================================================================
+
+---
+
 ## `js/viagem-roteiro.js`
 
 //
@@ -34501,6 +34610,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // vez (fn_ciclo_trechos_salvar). O dia em que se muda de cidade é do trecho que começa nele (regra do banco). As regras são do
 // banco; aqui só se monta, colhe e manda. Aberto por cofre-controles.js (botão "Roteiro" e ⋮ do trecho).
 // ============================================================================
+
+---
 
 ---
 
@@ -34982,6 +35093,8 @@ Histórico completo de versões dos módulos, movido automaticamente pelo `gerar
 // CLIENTE_ID_SUPABASE, dbAuth. Exclusivo (4) virou nível de módulo.
 // Indentação de origem mantida. Strict verificado.
 // ============================================================================
+
+---
 
 ---
 

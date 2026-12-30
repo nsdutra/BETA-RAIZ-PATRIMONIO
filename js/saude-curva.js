@@ -1,6 +1,9 @@
 // ============================================================================
 // saude-curva.js — Raiz Patrimônio · Curva e faixas de referência da saúde da pessoa (ramo Família, programa Saúde)
-// Versão: 1.1.0 · 20/12/2026
+// Versão: 1.2.0 · 30/12/2026
+//
+// v1.2.0 (30/12/2026, sessão 20261230-1318-graficos-largura, demanda e1736e90; Nicola 30/12 13:18: "mais um card com letras grandes no computador")
+// — a curva desenha na largura real do cartão e a letra usa --fs-graf. Versão anterior: 1.1.0.
 //
 // v1.1.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
 // LETRAS: 3 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
@@ -12,8 +15,9 @@
 // medidas no tempo com as faixas do padrão da idade (IMC da OMS ou do idoso pelo Ministério da Saúde, gordura por Gallagher).
 // Seletor de indicador; fonte do padrão no rodapé; fora da faixa só "converse com o médico", nunca diagnóstico.
 // ============================================================================
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';
 import * as api from './cofre-api.js';
+import { naLargura } from './nucleo/colunas.js'; // v1.2.0
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const db = () => api.dbAuth;
@@ -56,7 +60,8 @@ function grafico(d, ind) {
     const resumo = ult.percentil != null ? `P${Math.round(ult.percentil)} · ${esc(ult.faixa?.rotulo || '')}`
         : ult.faixa ? esc(ult.faixa.rotulo) : '';
     const fora = ult.faixa && ult.faixa.nivel && ult.faixa.nivel !== 'normal';
-    const W = 340, H = 180, L = 34, R = 10, T = 14, B = 24;
+    const svg = naLargura((W) => {
+    const H = 180, L = 34, R = 10, T = 14, B = 24;
     let s = '';
     if (d.bandas?.length) { // criança: eixo = idade em meses, faixas P3–P97 da OMS
         const xs = [...d.bandas.map(b => b.meses), ...pts.map(p => p.idade_meses)], x0 = Math.min(...xs), x1 = Math.max(...xs, x0 + 1);
@@ -68,7 +73,7 @@ function grafico(d, ind) {
         s += eixoY(y0, y1, y, L, W, R);
         s += `<polyline points="${pts.map(p => `${x(p.idade_meses)},${y(p.valor)}`).join(' ')}" fill="none" stroke="#4f3b5c" stroke-width="2"/>`;
         s += pts.map(p => `<circle cx="${x(p.idade_meses)}" cy="${y(p.valor)}" r="4" fill="#4f3b5c"/>`).join('');
-        s += `<text x="${L}" y="${H - 6}" font-size="9" fill="#6b726e">${esc(idadeTxt(x0))}</text><text x="${W - R}" y="${H - 6}" font-size="9" text-anchor="end" fill="#6b726e">${esc(idadeTxt(x1))}</text>`;
+        s += `<text x="${L}" y="${H - 6}" style="font-size:var(--fs-graf,10.5px)" fill="#6b726e">${esc(idadeTxt(x0))}</text><text x="${W - R}" y="${H - 6}" style="font-size:var(--fs-graf,10.5px)" text-anchor="end" fill="#6b726e">${esc(idadeTxt(x1))}</text>`;
     } else { // adulto: eixo = data, faixas do padrão sombreadas
         const ts = pts.map(p => new Date(p.data + 'T12:00:00').getTime()), t0 = Math.min(...ts), t1 = Math.max(...ts, t0 + 86400000);
         const lim = (pad?.faixas || []).map(f => f.ate).filter(v => v != null).map(Number);
@@ -80,12 +85,14 @@ function grafico(d, ind) {
         s += eixoY(y0, y1, y, L, W, R);
         s += `<polyline points="${pts.map((p, i) => `${x(ts[i])},${y(p.valor)}`).join(' ')}" fill="none" stroke="#4f3b5c" stroke-width="2"/>`;
         s += pts.map((p, i) => `<circle cx="${x(ts[i])}" cy="${y(p.valor)}" r="3.5" fill="#4f3b5c"/>`).join('');
-        s += `<text x="${L}" y="${H - 6}" font-size="9" fill="#6b726e">${dataBR(pts[0].data)}</text><text x="${W - R}" y="${H - 6}" font-size="9" text-anchor="end" fill="#6b726e">${dataBR(ult.data)}</text>`;
+        s += `<text x="${L}" y="${H - 6}" style="font-size:var(--fs-graf,10.5px)" fill="#6b726e">${dataBR(pts[0].data)}</text><text x="${W - R}" y="${H - 6}" style="font-size:var(--fs-graf,10.5px)" text-anchor="end" fill="#6b726e">${dataBR(ult.data)}</text>`;
         void lim;
     }
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Curva de ${esc(ind.n)}">${s}</svg>`;
+    }, 340);
     return `<div class="rz-kpis"><div class="rz-kpi"><small>${esc(ind.n)}</small><b>${num(ult.valor, 2)}${u ? ' ' + u : ''}</b></div>
         <div class="rz-kpi"><small>Referência</small><b>${resumo || '—'}</b></div></div>
-        <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Curva de ${esc(ind.n)}">${s}</svg>
+        ${svg}
         ${fora ? '<p class="rz-hint">Fora da faixa de referência: vale conversar com o médico. O Raiz só acompanha, não diagnostica.</p>' : ''}
         ${avisos.map(a => `<p class="rz-hint">${esc(a)}</p>`).join('')}
         ${pad ? `<p class="rz-hint" style="font-size:var(--fs-sec,12px)">Referência: ${esc(pad.nome)} — ${esc(pad.fonte)}</p>` : '<p class="rz-hint" style="font-size:var(--fs-sec,12px)">Sem padrão de referência para esta medida e idade.</p>'}`;
@@ -93,5 +100,5 @@ function grafico(d, ind) {
 
 function eixoY(y0, y1, y, L, W, R) {
     return [0, 1, 2, 3].map(k => { const v = y0 + (y1 - y0) * k / 3;
-        return `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e4dfe7" stroke-opacity=".7"/><text x="${L - 4}" y="${y(v) + 3}" font-size="9" text-anchor="end" fill="#6b726e">${num(v, 1)}</text>`; }).join('');
+        return `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e4dfe7" stroke-opacity=".7"/><text x="${L - 4}" y="${y(v) + 3}" style="font-size:var(--fs-graf,10.5px)" text-anchor="end" fill="#6b726e">${num(v, 1)}</text>`; }).join('');
 }

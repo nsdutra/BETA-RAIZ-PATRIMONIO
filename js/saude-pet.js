@@ -1,6 +1,9 @@
 // ============================================================================
 // saude-pet.js — Raiz Patrimônio · Saúde da vida por ciclos de idade (ramo Família; piloto: Saúde do pet)
-// Versão: 1.3.0 · 14/12/2026
+// Versão: 1.4.0 · 30/12/2026
+//
+// v1.4.0 (30/12/2026, sessão 20261230-1318-graficos-largura, demanda e1736e90; Nicola 30/12 13:18: "mais um card com letras grandes no computador")
+// — a curva das medidas desenha na largura real do cartão e a letra usa --fs-graf. Versão anterior: 1.3.0.
 //
 // v1.3.0 (14/12/2026, sessão 20261214-2013-saude-c2; FICHA_SAUDE_C2 v1.2.0, F-C2-4b, de acordo do Nicola 14/12 20:13) — na Saúde da
 // pessoa, a curva e os números do topo passam a vir do módulo saude-curva.js (curva da OMS com percentil na criança; faixas do IMC
@@ -19,17 +22,15 @@
 // v1.0.1 (06/12/2026, sessão 20261206-1445-saude-familia; pedido do Nicola 22:45) — tocar um item de medida abre a escolha entre
 // Registrar e "Ver registros e dar baixa" (a ficha do item, com as ocorrências, a baixa e o valor de cada uma). Antes, o item de
 // medida só abria o Registrar. Versão anterior: 1.0.0.
-//
-// v1.0.0 (06/12/2026, sessão 20261206-1445-saude-familia; FICHA_SAUDE_PET_FASE_P v1.0.0, de acordo do Nicola 06/12 17:19 e 22:00)
-// — criação. Aberto por cofre-controles.js › abrirExecucao quando o programa tem ciclo_config.ciclos_vida. Mostra o ciclo de
-// Desenvolvimento atual (faixa de idade), a curva das medidas de todos os ciclos, os itens do ciclo, os ciclos fechados e os que
-// vêm, e o Adestramento como ciclo opcional em paralelo. "Registrar" monta o formulário pelo catálogo único de campos
-// (ativo_tipos_campos, entidade ocorrencia) e grava por fn_registro_lancar — a medida sempre cai num item do ciclo.
-// ============================================================================
-export const VERSAO = '1.3.0';
+// --------------------------------------------------------------------------
+// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
+// mais recentes deste cabeçalho (VER-06).
+export const VERSAO = '1.4.0';
 import * as api from './cofre-api.js';
 import { blocoVacinas, ligarVacinas, abrirLerCaderneta, ehVacina } from './saude-vacinas.js'; // v1.1.0
 import { montarCurva } from './saude-curva.js'; // v1.3.0
+import { naLargura } from './nucleo/colunas.js'; // v1.4.0
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const g = (nome) => (typeof window !== 'undefined' && typeof window[nome] === 'function') ? window[nome] : null;
@@ -98,20 +99,22 @@ function serie(r) {
 
 function curvaSvg(pts, futuros, unidade) {
     if (!pts.length) return '<p class="rz-hint">Nenhuma medida ainda. Toque em Registrar.</p>';
-    const W = 340, H = 170, L = 34, R = 10, T = 16, B = 24;
+    return naLargura((W) => {
+    const H = 170, L = 34, R = 10, T = 16, B = 24;
     const xs = pts.map(p => p.d), x0 = Math.min(...xs), x1 = Math.max(...xs, x0 + 7); // v1.2.0 — sem as previstas no eixo · v1.3.0 — comentário que engolia o x0 corrigido
     const vs = pts.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs), pad = Math.max((hi - lo) * 0.25, hi * 0.08, 0.1);
     const y0 = Math.max(0, lo - pad), y1 = hi + pad;
     const x = (d) => L + (d - x0) / (x1 - x0) * (W - L - R), y = (v) => H - B - (v - y0) / (y1 - y0) * (H - T - B);
     const ticks = [0, 1, 2, 3].map(k => y0 + (y1 - y0) * k / 3);
-    let s = ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e4dfe7"/><text x="${L - 5}" y="${y(v) + 3}" font-size="9" text-anchor="end" fill="#6b726e">${num(v, 1)}</text>`).join('');
+    let s = ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e4dfe7"/><text x="${L - 5}" y="${y(v) + 3}" style="font-size:var(--fs-graf,10.5px)" text-anchor="end" fill="#6b726e">${num(v, 1)}</text>`).join('');
     s += `<polyline points="${pts.map(p => `${x(p.d)},${y(p.v)}`).join(' ')}" fill="none" stroke="#4f3b5c" stroke-width="2.5"/>`;
     s += pts.map(p => `<circle cx="${x(p.d)}" cy="${y(p.v)}" r="4" fill="#4f3b5c"/>`).join('');
     const ult = pts[pts.length - 1];
-    s += `<text x="${x(ult.d)}" y="${y(ult.v) - 8}" font-size="11" text-anchor="middle" fill="#4f3b5c" font-weight="700">${num(ult.v)}</text>`;
+    s += `<text x="${x(ult.d)}" y="${y(ult.v) - 8}" style="font-size:var(--fs-graf,10.5px)" text-anchor="middle" fill="#4f3b5c" font-weight="700">${num(ult.v)}</text>`;
     void futuros; // v1.2.0 — a próxima medida prevista não entra na curva
-    s += `<text x="${L}" y="${H - 6}" font-size="9" fill="#6b726e">${esc(pts[0].rot)}</text><text x="${W - R}" y="${H - 6}" font-size="9" text-anchor="end" fill="#6b726e">${pts.length > 1 ? esc(ult.rot) + ' · ' : ''}${esc(unidade || '')}</text>`;
+    s += `<text x="${L}" y="${H - 6}" style="font-size:var(--fs-graf,10.5px)" fill="#6b726e">${esc(pts[0].rot)}</text><text x="${W - R}" y="${H - 6}" style="font-size:var(--fs-graf,10.5px)" text-anchor="end" fill="#6b726e">${pts.length > 1 ? esc(ult.rot) + ' · ' : ''}${esc(unidade || '')}</text>`;
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Curva das medidas">${s}</svg>`;
+    }, 340);
 }
 
 function linhaItem(r, it) {

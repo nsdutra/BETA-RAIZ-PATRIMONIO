@@ -1,6 +1,10 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.54.0 (30/12/2026 — o "i" de investimentos e indicadores vem do banco)
+// VERSÃO: Beta v2.55.0 (30/12/2026 — Carteira × índices na largura do cartão)
+//
+// v2.55.0 (30/12/2026, sessão 20261230-1318-graficos-largura, demanda e1736e90; Nicola 30/12 13:18: "mais um card com letras grandes no computador")
+// — o gráfico Carteira × índices desenha na largura real do cartão (naLargura, js/nucleo/colunas.js 1.1.0). Sem resultado
+// lançado no ano, o card não aparece (Nicola 30/12 13:29: "oculte tb o card"). Versão anterior: 2.54.0.
 //
 // v2.54.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
 // — o "i" de Investimentos, Previdência e Indicadores também vem do banco. Versão anterior: 2.53.0.
@@ -14,15 +18,12 @@
 // v2.51.0 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola 24/12
 // 16:29) — Pecuária com lote de leite: cards Leite por vaca, Grupos de produção, Partos e cobertura (no lugar de Próximos 30 dias) e Vacas
 // para olhar, cheios pelo pecuaria-leite.js; a Produção do leite sem custo sai de Ciclos abertos. Versão anterior: 2.50.0
-//
-// v2.50.0 (23/12/2026, sessão 20261223-2210-ocupacao-aluguel, demanda e1736e90; Nicola 23/12 22:04) — sem bem de aluguel, o herói mostra
-// "A pagar 30 dias" no lugar de "Ocupação —". Versão anterior: 2.49.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.47.0 … v2.49.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.50.0 … v2.50.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.54.0';
-import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
+export const VERSAO = '2.55.0';
+import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk, naLargura } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
     ramoDoCodigo, reestrelar, vigiarEstrelas, LIMITE as LIMITE_FAV } from './hoje-favoritos.js';
@@ -1574,6 +1575,7 @@ function montarGraficoIndicador(series) {
     if (!base || base.length < 2) return ''; // v2.32.0 (dem bb8a8267) — dados insuficientes, sem card
     const ate = Math.max(1, Math.min(mesesFechadosNoAno() || 12, base.length));
     const carteira = base.slice(0, ate).map(p => Number(p.carteira_indice));
+    if (carteira.every(v => v === 100)) return ''; // v2.55.0 — sem resultado lançado no ano, a carteira ficava em 0% e "abaixo do IPCA"
     const linhasInd = indicadoresComparar.map((cod, k) => {
         const pts = [];
         for (let i = 0; i < Math.min(ate, (series[cod] || []).length); i++) {
@@ -1585,7 +1587,8 @@ function montarGraficoIndicador(series) {
     });
     const todos = [100, ...carteira, ...linhasInd.flatMap(l => l.pts)];
     const max = Math.max(...todos), min = Math.min(...todos), amp = (max - min) || 1;
-    const W = 320, H = 150, ESQ = 4, DIR = 92, TOPO = 10, BAIXO = 18;
+    const svg = naLargura((W) => { // v2.55.0 — refeito na largura real do cartão
+    const H = 150, ESQ = 4, DIR = 92, TOPO = 10, BAIXO = 18;
     const larg = W - ESQ - DIR;
     const x = (i) => ESQ + (ate > 1 ? i * larg / (ate - 1) : 0);
     const y = (v) => TOPO + (max - v) / amp * (H - TOPO - BAIXO);
@@ -1596,7 +1599,7 @@ function montarGraficoIndicador(series) {
         .sort((p, q) => p.y - q.y);
     for (let i = 1; i < rot.length; i++) if (rot[i].y - rot[i - 1].y < 12) rot[i].y = rot[i - 1].y + 12;
     const rotulos = rot.map(r => `<text class="${r.cls}" x="${W - DIR + 6}" y="${(r.y + 3.5).toFixed(1)}">${rzEsc(r.txt)}</text>`).join('');
-    const svg = `<svg class="rz-cmp" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sua carteira comparada com ${rzEsc(linhasInd.map(l => l.nome).join(' e '))}">
+    return `<svg class="rz-cmp" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sua carteira comparada com ${rzEsc(linhasInd.map(l => l.nome).join(' e '))}">
         <line class="rz-cmp-base" x1="${ESQ}" x2="${W - DIR}" y1="${y(100).toFixed(1)}" y2="${y(100).toFixed(1)}"/>
         ${linhasInd.filter(l => l.pts.length > 1).map(l => `<polyline class="rz-cmp-ind" stroke-dasharray="${l.traco}" points="${poli(l.pts)}"/>`).join('')}
         <polyline class="rz-cmp-cart" points="${poli(carteira)}"/>
@@ -1604,6 +1607,7 @@ function montarGraficoIndicador(series) {
         <text class="rz-cmp-m" x="${ESQ}" y="${H - 3}">${NOMES_MES[0]}</text>
         <text class="rz-cmp-m" x="${(W - DIR).toFixed(1)}" y="${H - 3}" text-anchor="end">${NOMES_MES[ate - 1]}</text>
     </svg>`;
+    });
     // título-conclusão: a carteira contra cada indicador escolhido (variação do ano até o último mês de cada um)
     const vc = pctVar(carteira[carteira.length - 1]);
     const comps = linhasInd.filter(l => l.pts.length).map(l => {
