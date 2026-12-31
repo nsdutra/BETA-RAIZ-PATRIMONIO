@@ -1,19 +1,19 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-31T08:08:18",
+  "gerado_em": "2026-12-31T14:56:20",
   "arquivos": {
-    "index.html": "1.499.123",
+    "index.html": "1.499.124",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.129.0",
     "js/fechamento.js": "1.16.0",
     "js/contratos.js": "1.96.0",
     "js/minutas.js": "1.10.0",
-    "js/vitrine.js": "1.10.0",
+    "js/vitrine.js": "1.11.0",
     "js/imoveis.js": "1.12.0",
-    "js/cofre-api.js": "1.61.0",
-    "js/cofre-app.js": "1.53.0",
-    "js/cofre-ativos.js": "1.201.0",
+    "js/cofre-api.js": "1.62.0",
+    "js/cofre-app.js": "1.54.0",
+    "js/cofre-ativos.js": "1.202.0",
     "js/cofre-controles.js": "1.111.1",
     "js/cofre-documentos.js": "2.49.0",
     "js/cofre-imagem.js": "1.2.0",
@@ -38,7 +38,7 @@
     "js/fiscal.js": "1.7.0",
     "js/ativos/ativos-boot.js": "1.4.0",
     "js/ativos/ativos-markup.js": "1.70.0",
-    "js/nucleo/porta.js": "1.13.0",
+    "js/nucleo/porta.js": "1.14.0",
     "js/partes.js": "1.4.0",
     "js/conta.js": "1.10.0",
     "grupo.html": "1.0.0",
@@ -110,7 +110,7 @@
     "js/contrato-funcionario.js": "1.4.0",
     "js/minhas-empresas.js": "1.2.0",
     "js/relatorios-pecuaria.js": "1.2.0",
-    "tailwind-raiz.css": "1.0.2",
+    "tailwind-raiz.css": "1.0.3",
     "tailwind-raiz.fonte.css": "1.1.0",
     "js/viagem-alocar.js": "1.1.0",
     "js/navegacao-log.js": "1.0.0",
@@ -119,7 +119,7 @@
   },
   "detalhes": {
     "index.html": {
-      "linhas": 15123,
+      "linhas": 15118,
       "funcoes": 84
     },
     "sw.js": {
@@ -147,8 +147,8 @@
       "funcoes": 46
     },
     "js/vitrine.js": {
-      "linhas": 944,
-      "funcoes": 43
+      "linhas": 987,
+      "funcoes": 45
     },
     "js/imoveis.js": {
       "linhas": 1694,
@@ -159,12 +159,12 @@
       "funcoes": 112
     },
     "js/cofre-app.js": {
-      "linhas": 778,
+      "linhas": 777,
       "funcoes": 13
     },
     "js/cofre-ativos.js": {
-      "linhas": 5761,
-      "funcoes": 232
+      "linhas": 5776,
+      "funcoes": 233
     },
     "js/cofre-controles.js": {
       "linhas": 4457,
@@ -263,7 +263,7 @@
       "funcoes": 0
     },
     "js/nucleo/porta.js": {
-      "linhas": 1434,
+      "linhas": 1435,
       "funcoes": 34
     },
     "js/partes.js": {

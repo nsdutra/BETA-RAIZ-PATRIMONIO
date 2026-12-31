@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-api.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.61.0 · 30/12/2026
+// Versão: 1.62.0 · 31/12/2026
+//
+// v1.62.0 (31/12/2026, sessão 20261231-1150-compartilhar, demanda 8cf999ac; PLANO_EXECUCAO_COMPARTILHAR_BENS_RAIZ v1.1.0, de acordo do Nicola 31/12 11:50)
+// — a foto liberada para o link compartilhado vale para qualquer bem, não só imóvel. Versão anterior: 1.61.0.
 //
 // v1.61.0 (30/12/2026, sessão 20261230-0035-patrimonio-computador, demanda e32bdcaf; Nicola 30/12 00:29)
 // — o contrato de trabalho do funcionário não é locação: a fazenda deixa de aparecer "Alugado", com o salário no lugar do aluguel.
@@ -17,14 +20,11 @@
 // v1.58.0 (10/12/2026, sessão 20261210-2007-baixa-valor-data, demanda 4d40356d; FICHA_BAIXA_VALOR_E_DATA v1.0.0, de acordo do Nicola 10/12
 // 20:07) — tratarOcorrencia aceita o valor pago (valor_real) e a data em que aconteceu (tratado_em, meio-dia local). Valor 0 = sem custo:
 // o espelho no banco tira o previsto do Financeiro. Sem os dois, igual a antes. Versão anterior: 1.57.1
-//
-// v1.57.1 (29/11/2026, sessão 20261129-2050-correcoes, demanda d8061e47; achado do Nicola 20:49) — os itens de outro dono em que a pessoa
-// está ligada (vinculos) também trazem a viagem do item (ciclos); sem ela a lista mostrava "Viagem" sem nome e o toque falhava.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.57.0 … v1.57.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.57.1 … v1.57.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.61.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.62.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
 const SUPABASE_URL = 'https://oduwpttbbemypiypjsux.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9kdXdwdHRiYmVteXBpeXBqc3V4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyODEyOTcsImV4cCI6MjEwMDg1NzI5N30.9-cu1CV1wPbo5UH1G2eAsWqsvS54AWNuQZOlifc9a7w';
 
@@ -1151,8 +1151,8 @@ export async function alternarPublicarVitrineFoto(fotoId, valor, clienteId) {
     if (erroFoto) throw erroFoto;
     // Pasta pública: id do imóvel antigo quando houver; senão, o id do próprio ativo (mesma regra de fn_vitrine_publica_obter).
     const at = foto.cofre_ativos || {};
-    const imovelId = at.entidade_origem_tipo === 'imovel' ? at.entidade_origem_id : (String(at.tipo_ativo || '').startsWith('imovel') ? at.id : null);
-    if (!imovelId) return; // foto de ativo que não é imóvel — só a flag importa
+    const imovelId = at.entidade_origem_tipo === 'imovel' ? at.entidade_origem_id : at.id;
+    if (!imovelId) return;
 
     const ext = (foto.nome_arquivo?.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
     const caminhoPublico = `${clienteId}/${imovelId}/${fotoId}.${ext}`;

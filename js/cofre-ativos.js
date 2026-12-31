@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.201.0 · 31/12/2026
+// Versão: 1.202.0 · 31/12/2026
+//
+// v1.202.0 (31/12/2026, sessão 20261231-1150-compartilhar, demanda 8cf999ac; PLANO_EXECUCAO_COMPARTILHAR_BENS_RAIZ v1.1.0, de acordo do Nicola 31/12 11:50)
+// — Compartilhar aparece na ficha de imóvel, terreno, veículo e máquina, em qualquer uso ou situação; cada foto ganha ⋮ com Mostrar ao compartilhar e Remover foto
+// (tirar a foto tira também a cópia aberta). Versão anterior: 1.201.0.
 //
 // v1.201.0 (31/12/2026, sessão 20261231-0050-sucessao-rollback, demanda a71aac2c; pedido do Nicola 31/12 00:07: suspender a sucessão e
 // desfazer vínculos e regimes) — sai da ficha da pessoa a seção de casamento, cônjuge e filhos da 1.200.0. Versão anterior: 1.200.0.
@@ -14,14 +18,11 @@
 //
 // v1.198.1 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
 // — o "i" também abre na página do Cofre avulso. Versão anterior: 1.198.0.
-//
-// v1.198.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
-// — o "i" dos cartões abre a explicação do banco, no painel da Ajuda; o texto sai do código. Versão anterior: 1.197.1.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.197.1 … v1.197.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.198.0 … v1.198.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.201.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.202.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -2582,13 +2583,12 @@ export async function abrirAcoesAtivo() {
         const { data, error } = await api.dbAuth.rpc('fn_entidade_status', { p_entidade: 'ativo', p_id: a.id, p_cliente_id: null });
         if (!error && Array.isArray(data?.[a.id]?.acoes)) maquina = data[a.id].acoes;
     } catch (e) { console.warn('[cofre-ativos] ações do ativo:', e?.message || e); }
-    const ehCategoriaImovelAtivo = ehCategoriaImovel(a.tipo_ativo);
     const acoes = [];
-    // Compartilhar: WhatsApp já com os dados e o link deste imóvel (o link guarda o id do ativo). (dem ed5accfe)
-    // vitrine só para o que está em oferta: uso de hoje com classe Disponível ou Em venda (Nicola 15/10 22:39, dem 9404081c item 9b)
-    const stOferta = typeof window.rzStatusDoAtivo === 'function' ? window.rzStatusDoAtivo(a.id) : null;
-    const emOferta = stOferta ? ['Disponível', 'Em venda'].includes(stOferta.classe) : a.situacao_uso === 'disponivel';
-    if (ehCategoriaImovelAtivo && emOferta && a.status !== 'vendido' && typeof window.compartilharImovelDoAtivo === 'function') acoes.push({ icone: 'share-2', titulo: 'Compartilhar', codigo: 'vitrine.gerar', sub: 'Pelo WhatsApp', aoTocar: () => window.compartilharImovelDoAtivo(a.id) });
+    // Compartilhar: WhatsApp já com os dados e o link deste bem. Imóvel, terreno, veículo e máquina, em qualquer uso e
+    // situação, inclusive vendido, baixado e arquivado (dem 8cf999ac)
+    const compartilhar = (ehCategoriaImovel(a.tipo_ativo) || ['veiculo', 'maquina'].includes(a.tipo_ativo)) && typeof window.compartilharImovelDoAtivo === 'function'
+        ? [{ icone: 'share-2', titulo: 'Compartilhar', codigo: 'vitrine.gerar', sub: 'Pelo WhatsApp', aoTocar: () => window.compartilharImovelDoAtivo(a.id, { ...a, tipoNome: tipoDoCatalogo(a.tipo_detalhe_id)?.nome || '' }) }] : [];
+    acoes.push(...compartilhar);
     // Fase R / Entrega R.3 (20/09/2026) — esqueleto sem IA. O botão aparece
     // sempre (nenhuma consulta nova só pra decidir se esconde); duplicidade
     // é recusada no banco por fn_revisao_valor_ativo_iniciar, com toast de
@@ -2603,8 +2603,8 @@ export async function abrirAcoesAtivo() {
     if (maquina && (a.status || 'ativo') === 'ativo')
         situacao.push({ icone: 'trash-2', titulo: 'Excluir', codigo: 'cofre.excluir', tipo: 'bad', sub: 'Cadastro errado, sem vínculo',
             aoTocar: () => excluirAtivoAtual(maquina.find(m => m.acao === 'arquivar') || null) });
-    if (a.status && a.status !== 'ativo') { // vendido, baixado, arquivado: só a situação (desfazer, reativar)
-        sheetOuAviso({ titulo: a.nome_exibicao, sub: tipoDoCatalogo(a.tipo_detalhe_id)?.nome || rotuloTipoAtivo(a.tipo_ativo), grupos: [{ titulo: 'Situação', acoes: situacao }].filter(g => g.acoes.length) });
+    if (a.status && a.status !== 'ativo') { // vendido, baixado, arquivado: compartilhar e a situação (desfazer, reativar)
+        sheetOuAviso({ titulo: a.nome_exibicao, sub: tipoDoCatalogo(a.tipo_detalhe_id)?.nome || rotuloTipoAtivo(a.tipo_ativo), grupos: [{ titulo: 'Ativo', acoes: compartilhar }, { titulo: 'Situação', acoes: situacao }].filter(g => g.acoes.length) });
         return;
     }
     // UXR-49 v1.5.0 — no topo só o que vale para o ativo inteiro; a ação de um assunto mora no ⋮ do card dele
@@ -5661,7 +5661,8 @@ function renderizarGridFotos() {
     grid.innerHTML = fotosAtivoCache.map((f, i) => `
         <div class="relative flex-none">
             <img src="${fotosAtivoUrlsCache[i] || ''}" data-action="abrir-lightbox-foto-ativo" data-indice="${i}" class="w-16 h-16 object-cover rounded-lg border border-slate-200 cursor-pointer">
-            <button data-action="remover-foto-ativo" data-foto-id="${f.id}" title="Remover" class="absolute -top-1.5 -right-1.5 bg-white border border-slate-300 rounded-full w-5 h-5 flex items-center justify-center shadow-sm"><i data-lucide="x" style="width:11px;height:11px;color:#64748b"></i></button>
+            ${f.publicar_vitrine ? '<span title="Aparece ao compartilhar" class="absolute bottom-1 left-1 bg-white rounded-full w-5 h-5 flex items-center justify-center shadow-sm"><i data-lucide="share-2" style="width:11px;height:11px;color:var(--sage)"></i></span>' : ''}
+            <button data-action="acoes-foto-ativo" data-foto-id="${f.id}" aria-label="Ações da foto" class="absolute -top-1.5 -right-1.5 bg-white border border-slate-300 rounded-full w-6 h-6 flex items-center justify-center shadow-sm"><i data-lucide="ellipsis-vertical" style="width:13px;height:13px;color:var(--muted)"></i></button>
         </div>`).join('');
     refrescarIcones();
 }
@@ -5695,14 +5696,27 @@ export function abrirSeletorFotosAtivo() {
     document.getElementById('fa-foto-input')?.click();
 }
 
+// ⋮ da foto: a foto nasce privada; "Mostrar ao compartilhar" a libera nos links do bem. (dem 8cf999ac)
+export function abrirAcoesFotoAtivo(fotoId) {
+    const f = fotosAtivoCache.find(x => x.id === fotoId), a = estado.ativoEmFoco;
+    if (!f || !a) return;
+    const vai = !!f.publicar_vitrine, pode = ehCategoriaImovel(a.tipo_ativo) || ['veiculo', 'maquina'].includes(a.tipo_ativo);
+    sheetOuAviso({ titulo: 'Foto', sub: vai ? 'Aparece ao compartilhar' : 'Só você e a empresa veem', acoes: [
+        ...(pode ? [{ icone: vai ? 'lock' : 'share-2', titulo: vai ? 'Não mostrar no link' : 'Mostrar ao compartilhar', codigo: 'cofre.editar', aoTocar: () => alternarVitrineFoto(fotoId, !vai) }] : []),
+        { icone: 'trash-2', titulo: 'Remover foto', codigo: 'cofre.editar', tipo: 'bad', aoTocar: () => removerFotoAtivo(fotoId) },
+    ] });
+}
+
 export async function removerFotoAtivo(fotoId) {
     // F0.2b — a remoção só arquiva a foto: sem pergunta, com "Desfazer".
+    const eraPublica = !!fotosAtivoCache.find(x => x.id === fotoId)?.publicar_vitrine;
     try {
+        if (eraPublica) await api.alternarPublicarVitrineFoto(fotoId, false, estado.clienteId); // tira também a cópia aberta
         await api.excluirFotoAtivo(fotoId);
         const ativoDaFoto = estado.ativoEmFoco;
         await montarFotosAtivo(ativoDaFoto);
         avisarComDesfazer('Foto removida.', async () => {
-            try { await api.restaurarFotoAtivo(fotoId); await montarFotosAtivo(ativoDaFoto); mostrarToast('Foto de volta.'); }
+            try { await api.restaurarFotoAtivo(fotoId); if (eraPublica) await api.alternarPublicarVitrineFoto(fotoId, true, estado.clienteId); await montarFotosAtivo(ativoDaFoto); mostrarToast('Foto de volta.'); }
             catch (e) { mostrarToast('Não consegui desfazer: ' + e.message, 'erro'); }
         });
     } catch (err) { mostrarToast('Erro: ' + err.message, 'erro'); }
@@ -5732,7 +5746,8 @@ export function navegarLightboxFotoAtivo(direcao) {
 export async function alternarVitrineFoto(fotoId, valor) {
     try {
         await api.alternarPublicarVitrineFoto(fotoId, valor, estado.clienteId);
-        mostrarToast(valor ? 'A foto aparece nos links compartilhados.' : 'A foto saiu dos links compartilhados.');
+        mostrarToast(valor ? 'A foto aparece nos links.' : 'A foto saiu dos links.');
+        await montarFotosAtivo(estado.ativoEmFoco);
     } catch (err) { mostrarToast('Erro: ' + err.message, 'erro'); }
 }
 

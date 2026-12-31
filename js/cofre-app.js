@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-app.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.53.0 · 15/11/2026
+// Versão: 1.54.0 · 31/12/2026
+//
+// v1.54.0 (31/12/2026, sessão 20261231-1150-compartilhar, demanda 8cf999ac; PLANO_EXECUCAO_COMPARTILHAR_BENS_RAIZ v1.1.0, de acordo do Nicola 31/12 11:50)
+// — o ⋮ de Patrimônio diz só "Compartilhar"; o ⋮ da foto abre Mostrar ao compartilhar e Remover. Versão anterior: 1.53.0.
 //
 // v1.53.0 (15/11/2026, sessão 20261115-1820-ativos-ajustes, demanda 285a0058) — na tela larga, tocar de novo no ativo
 //   que está aberto ao lado recolhe a ficha (volta para a lista). Versão anterior: 1.52.0
@@ -18,15 +21,11 @@
 // v1.49.0 (14/10/2026, sessão 20261014-2145-onda9c-textos, demanda a05ad2ee; onda 9c do estudo PROTOTIPO_UX_DENSIDADE_RAMOS_RAIZ
 // v1.2.0, D6 seção 10) — textos no limite: ação até 24 caracteres, descrição até 28, aviso até 40 com o resultado e tela
 // vazia em 1 frase de até 40. A explicação longa fica na confirmação, quando existe. Nada de comportamento mudou.
-// Versão anterior: 1.48.0 · 14/10/2026
-//
-// v1.48.0 (14/10/2026, sessão 20261014-0830-upload-rapido, demanda 7b0d407b; "De acordo" do Nicola 14/10 08:24) —
-// "uc-rapido-editar" abre o formulário completo da confirmação do upload (docs.abrirDetalhesUpload).
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.47.0 … v1.47.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.48.0 … v1.48.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.53.0'; // v-check (28/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '1.54.0'; // v-check (28/09/2026): lido por Dev › Versões — manter igual ao header
 import { estado, COFRE_VERSAO } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, fecharModal, abrirModal, refrescarIcones } from './cofre-ui.js';
@@ -142,7 +141,7 @@ document.addEventListener('click', async (ev) => {
                 { icone: 'plus', titulo: ativos.rotuloNovoAtivo(), codigo: 'cofre.ativos.criar', sub: ativos.exemplosNovoAtivo(), aoTocar: () => ativos.abrirFormAtivo() },
                 // v1.52.0 (item 44, Nicola 19/10 12:44: "Arquivados no ⋮") — sai dos chips e entra aqui
                 { icone: 'archive', titulo: 'Arquivados', codigo: 'cofre.ver', sub: 'Ver e reativar', aoTocar: () => ativos.verArquivados() },
-                { icone: 'share-2', titulo: 'Compartilhar ativos', codigo: 'vitrine.gerar', sub: 'Um link para vários', aoTocar: () => { if (typeof window.switchTab === 'function') window.switchTab('tab-vitrine'); } }
+                { icone: 'share-2', titulo: 'Compartilhar', codigo: 'vitrine.gerar', sub: 'Um ou vários em um link', aoTocar: () => { if (typeof window.switchTab === 'function') window.switchTab('tab-vitrine'); } }
             ]});
             break;
         case 'fechar-busca-ativos': fecharModal('modal-busca-ativos'); break;
@@ -323,6 +322,7 @@ document.addEventListener('click', async (ev) => {
         case 'abrir-lightbox-foto-ativo': ativos.abrirLightboxFotoAtivo(parseInt(alvo.dataset.indice, 10)); break;
         case 'fechar-lightbox-fotos': ativos.fecharLightboxFotoAtivo(); break;
         case 'navegar-lightbox-fotos': ativos.navegarLightboxFotoAtivo(parseInt(alvo.dataset.dir, 10)); break;
+        case 'acoes-foto-ativo': ativos.abrirAcoesFotoAtivo(alvo.dataset.fotoId); break;
         case 'remover-foto-ativo': await ativos.removerFotoAtivo(alvo.dataset.fotoId); break;
         case 'alternar-mais-acoes-fotos-ativo': ativos.abrirSeletorFotosAtivo(); break;
         case 'abrir-upload-no-ativo-ia': docs.abrirUploadNoAtivoComIA(estado.ativoEmFoco); break;
@@ -438,7 +438,6 @@ document.addEventListener('change', async (ev) => {
         case 'uc-ctl-subtipo-mudou': docs.aplicarPadraoSubtipoUpload(); break;
         case 'uc-vinculo-ia-mudou': docs.aoMudarVinculoIaUpload(); break;
         case 'fd-vincular-tipo-mudou': await docs.aoMudarTipoVinculoAgora(); break;
-        case 'alternar-vitrine-foto': await ativos.alternarVitrineFoto(alvo.dataset.fotoId, alvo.checked); break;
         case 'ic-tipo-mudou': controles.aoMudarTipoControleForm(); break;
         case 'ic-subtipo-mudou': controles.aoMudarSubtipoControleForm(); break; // v1.38.0 (demanda ed2774ee)
         case 'modelo-tipo-mudou': controles.aoMudarTipoModeloControleForm(); break;

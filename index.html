@@ -6,16 +6,16 @@
    (base derivada do RUMO v7.4.2 — histórico de versões anteriores
    preservado abaixo para referência técnica)
 
-   VERSÃO: Beta v1.499.123
-   LINHAS: 15121
-   DATA: 31/12/2026 (sessão 20261231-0815)
+   VERSÃO: Beta v1.499.124
+   LINHAS: 15117
+   DATA: 31/12/2026 (sessão 20261231-1150)
+   NOVIDADES (Beta v1.499.124) Compartilhar.
    NOVIDADES (Beta v1.499.123) Interessados.
    NOVIDADES (Beta v1.499.122) Conta.
    NOVIDADES (Beta v1.499.121) Sai a seção de relações da ficha da pessoa.
    NOVIDADES (Beta v1.499.120) Relações da pessoa.
-   NOVIDADES (Beta v1.499.119) Máquinas.
    ------------------------------------------------------------------
-   Versões anteriores (v1.499.117 … v1.499.118): CHANGELOG_APP.md, na raiz do
+   Versões anteriores (v1.499.119 … v1.499.119): CHANGELOG_APP.md, na raiz do
    repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
    das 5 versões mais recentes deste cabeçalho.
 
@@ -43,7 +43,7 @@
          O navegador aplica o mapa também aos imports estáticos dentro dos
          módulos (cofre-app.js → ./cofre-api.js etc.). -->
     <!-- RZ-IMPORTMAP:INICIO -->
-    <script type="importmap">{"imports":{"./js/cadastros.js":"./js/cadastros.js?v=1.3.0","./js/financeiro.js":"./js/financeiro.js?v=1.129.0","./js/fechamento.js":"./js/fechamento.js?v=1.16.0","./js/contratos.js":"./js/contratos.js?v=1.96.0","./js/minutas.js":"./js/minutas.js?v=1.10.0","./js/vitrine.js":"./js/vitrine.js?v=1.10.0","./js/imoveis.js":"./js/imoveis.js?v=1.12.0","./js/cofre-api.js":"./js/cofre-api.js?v=1.61.0","./js/cofre-app.js":"./js/cofre-app.js?v=1.53.0","./js/cofre-ativos.js":"./js/cofre-ativos.js?v=1.201.0","./js/cofre-controles.js":"./js/cofre-controles.js?v=1.111.1","./js/cofre-documentos.js":"./js/cofre-documentos.js?v=2.49.0","./js/cofre-imagem.js":"./js/cofre-imagem.js?v=1.2.0","./js/cofre-estado.js":"./js/cofre-estado.js?v=1.5.2","./js/cofre-navegacao.js":"./js/cofre-navegacao.js?v=1.10.0","./js/cofre-ui.js":"./js/cofre-ui.js?v=1.7.2","./js/cofre-validacoes.js":"./js/cofre-validacoes.js?v=2.18.0","./js/comum-licenca.js":"./js/comum-licenca.js?v=1.17.1","./js/comum-renovacao.js":"./js/comum-renovacao.js?v=1.6.2","./js/comum-minha-empresa.js":"./js/comum-minha-empresa.js?v=1.27.0","./js/comum-pessoas.js":"./js/comum-pessoas.js?v=1.220.0","./js/comum-sobre.js":"./js/comum-sobre.js?v=1.7.0","./js/comum-endereco.js":"./js/comum-endereco.js?v=1.3.1","./js/comum-partes.js":"./js/comum-partes.js?v=1.0.0","./js/resultados.js":"./js/resultados.js?v=2.55.0","./js/indicadores.js":"./js/indicadores.js?v=1.3.1","./js/configuracao-inicial.js":"./js/configuracao-inicial.js?v=1.2.0","./js/relatorios-executivos.js":"./js/relatorios-executivos.js?v=1.44.1","./js/raiz-eventos.js":"./js/raiz-eventos.js?v=1.0.0","./js/raiz-device.js":"./js/raiz-device.js?v=1.2.0","./js/raiz-ui.js":"./js/raiz-ui.js?v=1.14.0","./js/fiscal.js":"./js/fiscal.js?v=1.7.0","./js/ativos/ativos-boot.js":"./js/ativos/ativos-boot.js?v=1.4.0","./js/ativos/ativos-markup.js":"./js/ativos/ativos-markup.js?v=1.70.0","./js/nucleo/porta.js":"./js/nucleo/porta.js?v=1.13.0","./js/partes.js":"./js/partes.js?v=1.4.0","./js/conta.js":"./js/conta.js?v=1.10.0","./js/grupo-visao.js":"./js/grupo-visao.js?v=1.0.0","./js/agenda.js":"./js/agenda.js?v=1.28.1","./js/cofre-membros.js":"./js/cofre-membros.js?v=1.5.0","./js/cockpit-metas.js":"./js/cockpit-metas.js?v=1.0.0","./js/nucleo/bibliotecas.js":"./js/nucleo/bibliotecas.js?v=1.1.0","./js/nucleo/calendario.js":"./js/nucleo/calendario.js?v=1.1.0","./js/agenda-form.js":"./js/agenda-form.js?v=1.3.1","./js/ativo-disponibilidade.js":"./js/ativo-disponibilidade.js?v=1.0.0","./js/ativo-interessados.js":"./js/ativo-interessados.js?v=1.9.0","./js/contrato-licenca.js":"./js/contrato-licenca.js?v=1.1.1","./js/comercial-itens.js":"./js/comercial-itens.js?v=1.3.0","./js/ativo-forma-pagamento.js":"./js/ativo-forma-pagamento.js?v=1.0.0","./js/pessoas-extrato.js":"./js/pessoas-extrato.js?v=1.5.0","./js/pessoas-revisar.js":"./js/pessoas-revisar.js?v=1.0.0","./js/comercial-tabelas.js":"./js/comercial-tabelas.js?v=1.0.1","./js/comum-ramos-oferta.js":"./js/comum-ramos-oferta.js?v=1.3.1","./js/conciliacao-pilhas.js":"./js/conciliacao-pilhas.js?v=1.2.0","./js/financeiro-resumo.js":"./js/financeiro-resumo.js?v=1.2.0","./js/comercial-pedidos.js":"./js/comercial-pedidos.js?v=1.4.0","./js/nucleo/lente.js":"./js/nucleo/lente.js?v=1.1.1","./js/cartao-descobrir.js":"./js/cartao-descobrir.js?v=1.1.0","./js/cofre-seguro-renovacao.js":"./js/cofre-seguro-renovacao.js?v=1.0.1","./js/nucleo/colunas.js":"./js/nucleo/colunas.js?v=1.1.0","./js/viagem-roteiro.js":"./js/viagem-roteiro.js?v=1.12.2","./js/viagem-compartilhar.js":"./js/viagem-compartilhar.js?v=1.2.1","./js/investimentos.js":"./js/investimentos.js?v=1.32.0","./js/contrato-catalogo.js":"./js/contrato-catalogo.js?v=1.5.0","./js/nucleo/campos.js":"./js/nucleo/campos.js?v=1.1.0","./js/investimentos-rv.js":"./js/investimentos-rv.js?v=1.13.0","./js/busca-filtro.js":"./js/busca-filtro.js?v=1.0.1","./js/cobranca-aviso.js":"./js/cobranca-aviso.js?v=1.4.0","./js/investimentos-print.js":"./js/investimentos-print.js?v=1.3.0","./js/nucleo/lista-agrupada.js":"./js/nucleo/lista-agrupada.js?v=1.1.0","./js/funcionarios-casa.js":"./js/funcionarios-casa.js?v=1.3.0","./js/investimentos-rv-relatorios.js":"./js/investimentos-rv-relatorios.js?v=1.0.0","./js/nucleo/visualizador-documento.js":"./js/nucleo/visualizador-documento.js?v=1.1.0","./js/guia-casa.js":"./js/guia-casa.js?v=1.1.0","./js/alimentacao-casa.js":"./js/alimentacao-casa.js?v=1.6.1","./js/saude-pet.js":"./js/saude-pet.js?v=1.4.0","./js/saude-vacinas.js":"./js/saude-vacinas.js?v=1.0.0","./js/saude-curva.js":"./js/saude-curva.js?v=1.2.0","./js/card-saude.js":"./js/card-saude.js?v=1.1.0","./js/relatorio-despesas.js":"./js/relatorio-despesas.js?v=1.2.0","./js/investimentos-rv-dia.js":"./js/investimentos-rv-dia.js?v=1.4.1","./js/hoje-favoritos.js":"./js/hoje-favoritos.js?v=1.3.0","./js/hoje-familia.js":"./js/hoje-familia.js?v=1.1.0","./js/hoje-leve.js":"./js/hoje-leve.js?v=1.4.0","./js/manutencao-ia.js":"./js/manutencao-ia.js?v=1.2.0","./js/nota-raiz.js":"./js/nota-raiz.js?v=1.1.0","./js/veiculo-km.js":"./js/veiculo-km.js?v=1.0.1","./js/veiculo-fipe.js":"./js/veiculo-fipe.js?v=1.0.0","./js/financeiro-natureza.js":"./js/financeiro-natureza.js?v=1.1.0","./js/relatorio-aposentadoria.js":"./js/relatorio-aposentadoria.js?v=1.0.0","./js/holerite.js":"./js/holerite.js?v=1.5.0","./js/ferias.js":"./js/ferias.js?v=1.0.0","./js/relatorio-informe-ir.js":"./js/relatorio-informe-ir.js?v=1.3.0","./js/relatorio-projecao-equilibrio.js":"./js/relatorio-projecao-equilibrio.js?v=1.3.0","./js/relatorio-informe-empresa.js":"./js/relatorio-informe-empresa.js?v=1.0.0","./js/pecuaria-leite.js":"./js/pecuaria-leite.js?v=2.7.0","./js/pecuaria-valor.js":"./js/pecuaria-valor.js?v=1.0.0","./js/pecuaria-vacinas.js":"./js/pecuaria-vacinas.js?v=1.0.0","./js/pecuaria-funcionario.js":"./js/pecuaria-funcionario.js?v=1.2.0","./js/contrato-funcionario.js":"./js/contrato-funcionario.js?v=1.4.0","./js/minhas-empresas.js":"./js/minhas-empresas.js?v=1.2.0","./js/relatorios-pecuaria.js":"./js/relatorios-pecuaria.js?v=1.2.0","./js/viagem-alocar.js":"./js/viagem-alocar.js?v=1.1.0","./js/navegacao-log.js":"./js/navegacao-log.js?v=1.0.0","./js/raiz-ajuda.js":"./js/raiz-ajuda.js?v=1.6.0","./js/pessoa-relacoes.js":"./js/pessoa-relacoes.js?v=1.0.0"}}</script>
+    <script type="importmap">{"imports":{"./js/cadastros.js":"./js/cadastros.js?v=1.3.0","./js/financeiro.js":"./js/financeiro.js?v=1.129.0","./js/fechamento.js":"./js/fechamento.js?v=1.16.0","./js/contratos.js":"./js/contratos.js?v=1.96.0","./js/minutas.js":"./js/minutas.js?v=1.10.0","./js/vitrine.js":"./js/vitrine.js?v=1.11.0","./js/imoveis.js":"./js/imoveis.js?v=1.12.0","./js/cofre-api.js":"./js/cofre-api.js?v=1.62.0","./js/cofre-app.js":"./js/cofre-app.js?v=1.54.0","./js/cofre-ativos.js":"./js/cofre-ativos.js?v=1.202.0","./js/cofre-controles.js":"./js/cofre-controles.js?v=1.111.1","./js/cofre-documentos.js":"./js/cofre-documentos.js?v=2.49.0","./js/cofre-imagem.js":"./js/cofre-imagem.js?v=1.2.0","./js/cofre-estado.js":"./js/cofre-estado.js?v=1.5.2","./js/cofre-navegacao.js":"./js/cofre-navegacao.js?v=1.10.0","./js/cofre-ui.js":"./js/cofre-ui.js?v=1.7.2","./js/cofre-validacoes.js":"./js/cofre-validacoes.js?v=2.18.0","./js/comum-licenca.js":"./js/comum-licenca.js?v=1.17.1","./js/comum-renovacao.js":"./js/comum-renovacao.js?v=1.6.2","./js/comum-minha-empresa.js":"./js/comum-minha-empresa.js?v=1.27.0","./js/comum-pessoas.js":"./js/comum-pessoas.js?v=1.220.0","./js/comum-sobre.js":"./js/comum-sobre.js?v=1.7.0","./js/comum-endereco.js":"./js/comum-endereco.js?v=1.3.1","./js/comum-partes.js":"./js/comum-partes.js?v=1.0.0","./js/resultados.js":"./js/resultados.js?v=2.55.0","./js/indicadores.js":"./js/indicadores.js?v=1.3.1","./js/configuracao-inicial.js":"./js/configuracao-inicial.js?v=1.2.0","./js/relatorios-executivos.js":"./js/relatorios-executivos.js?v=1.44.1","./js/raiz-eventos.js":"./js/raiz-eventos.js?v=1.0.0","./js/raiz-device.js":"./js/raiz-device.js?v=1.2.0","./js/raiz-ui.js":"./js/raiz-ui.js?v=1.14.0","./js/fiscal.js":"./js/fiscal.js?v=1.7.0","./js/ativos/ativos-boot.js":"./js/ativos/ativos-boot.js?v=1.4.0","./js/ativos/ativos-markup.js":"./js/ativos/ativos-markup.js?v=1.70.0","./js/nucleo/porta.js":"./js/nucleo/porta.js?v=1.14.0","./js/partes.js":"./js/partes.js?v=1.4.0","./js/conta.js":"./js/conta.js?v=1.10.0","./js/grupo-visao.js":"./js/grupo-visao.js?v=1.0.0","./js/agenda.js":"./js/agenda.js?v=1.28.1","./js/cofre-membros.js":"./js/cofre-membros.js?v=1.5.0","./js/cockpit-metas.js":"./js/cockpit-metas.js?v=1.0.0","./js/nucleo/bibliotecas.js":"./js/nucleo/bibliotecas.js?v=1.1.0","./js/nucleo/calendario.js":"./js/nucleo/calendario.js?v=1.1.0","./js/agenda-form.js":"./js/agenda-form.js?v=1.3.1","./js/ativo-disponibilidade.js":"./js/ativo-disponibilidade.js?v=1.0.0","./js/ativo-interessados.js":"./js/ativo-interessados.js?v=1.9.0","./js/contrato-licenca.js":"./js/contrato-licenca.js?v=1.1.1","./js/comercial-itens.js":"./js/comercial-itens.js?v=1.3.0","./js/ativo-forma-pagamento.js":"./js/ativo-forma-pagamento.js?v=1.0.0","./js/pessoas-extrato.js":"./js/pessoas-extrato.js?v=1.5.0","./js/pessoas-revisar.js":"./js/pessoas-revisar.js?v=1.0.0","./js/comercial-tabelas.js":"./js/comercial-tabelas.js?v=1.0.1","./js/comum-ramos-oferta.js":"./js/comum-ramos-oferta.js?v=1.3.1","./js/conciliacao-pilhas.js":"./js/conciliacao-pilhas.js?v=1.2.0","./js/financeiro-resumo.js":"./js/financeiro-resumo.js?v=1.2.0","./js/comercial-pedidos.js":"./js/comercial-pedidos.js?v=1.4.0","./js/nucleo/lente.js":"./js/nucleo/lente.js?v=1.1.1","./js/cartao-descobrir.js":"./js/cartao-descobrir.js?v=1.1.0","./js/cofre-seguro-renovacao.js":"./js/cofre-seguro-renovacao.js?v=1.0.1","./js/nucleo/colunas.js":"./js/nucleo/colunas.js?v=1.1.0","./js/viagem-roteiro.js":"./js/viagem-roteiro.js?v=1.12.2","./js/viagem-compartilhar.js":"./js/viagem-compartilhar.js?v=1.2.1","./js/investimentos.js":"./js/investimentos.js?v=1.32.0","./js/contrato-catalogo.js":"./js/contrato-catalogo.js?v=1.5.0","./js/nucleo/campos.js":"./js/nucleo/campos.js?v=1.1.0","./js/investimentos-rv.js":"./js/investimentos-rv.js?v=1.13.0","./js/busca-filtro.js":"./js/busca-filtro.js?v=1.0.1","./js/cobranca-aviso.js":"./js/cobranca-aviso.js?v=1.4.0","./js/investimentos-print.js":"./js/investimentos-print.js?v=1.3.0","./js/nucleo/lista-agrupada.js":"./js/nucleo/lista-agrupada.js?v=1.1.0","./js/funcionarios-casa.js":"./js/funcionarios-casa.js?v=1.3.0","./js/investimentos-rv-relatorios.js":"./js/investimentos-rv-relatorios.js?v=1.0.0","./js/nucleo/visualizador-documento.js":"./js/nucleo/visualizador-documento.js?v=1.1.0","./js/guia-casa.js":"./js/guia-casa.js?v=1.1.0","./js/alimentacao-casa.js":"./js/alimentacao-casa.js?v=1.6.1","./js/saude-pet.js":"./js/saude-pet.js?v=1.4.0","./js/saude-vacinas.js":"./js/saude-vacinas.js?v=1.0.0","./js/saude-curva.js":"./js/saude-curva.js?v=1.2.0","./js/card-saude.js":"./js/card-saude.js?v=1.1.0","./js/relatorio-despesas.js":"./js/relatorio-despesas.js?v=1.2.0","./js/investimentos-rv-dia.js":"./js/investimentos-rv-dia.js?v=1.4.1","./js/hoje-favoritos.js":"./js/hoje-favoritos.js?v=1.3.0","./js/hoje-familia.js":"./js/hoje-familia.js?v=1.1.0","./js/hoje-leve.js":"./js/hoje-leve.js?v=1.4.0","./js/manutencao-ia.js":"./js/manutencao-ia.js?v=1.2.0","./js/nota-raiz.js":"./js/nota-raiz.js?v=1.1.0","./js/veiculo-km.js":"./js/veiculo-km.js?v=1.0.1","./js/veiculo-fipe.js":"./js/veiculo-fipe.js?v=1.0.0","./js/financeiro-natureza.js":"./js/financeiro-natureza.js?v=1.1.0","./js/relatorio-aposentadoria.js":"./js/relatorio-aposentadoria.js?v=1.0.0","./js/holerite.js":"./js/holerite.js?v=1.5.0","./js/ferias.js":"./js/ferias.js?v=1.0.0","./js/relatorio-informe-ir.js":"./js/relatorio-informe-ir.js?v=1.3.0","./js/relatorio-projecao-equilibrio.js":"./js/relatorio-projecao-equilibrio.js?v=1.3.0","./js/relatorio-informe-empresa.js":"./js/relatorio-informe-empresa.js?v=1.0.0","./js/pecuaria-leite.js":"./js/pecuaria-leite.js?v=2.7.0","./js/pecuaria-valor.js":"./js/pecuaria-valor.js?v=1.0.0","./js/pecuaria-vacinas.js":"./js/pecuaria-vacinas.js?v=1.0.0","./js/pecuaria-funcionario.js":"./js/pecuaria-funcionario.js?v=1.2.0","./js/contrato-funcionario.js":"./js/contrato-funcionario.js?v=1.4.0","./js/minhas-empresas.js":"./js/minhas-empresas.js?v=1.2.0","./js/relatorios-pecuaria.js":"./js/relatorios-pecuaria.js?v=1.2.0","./js/viagem-alocar.js":"./js/viagem-alocar.js?v=1.1.0","./js/navegacao-log.js":"./js/navegacao-log.js?v=1.0.0","./js/raiz-ajuda.js":"./js/raiz-ajuda.js?v=1.6.0","./js/pessoa-relacoes.js":"./js/pessoa-relacoes.js?v=1.0.0"}}</script>
     <!-- RZ-IMPORTMAP:FIM -->
 
     <!-- ===== PWA: permite "instalar" o app no celular (Android e iPhone) ===== -->
@@ -79,7 +79,7 @@
 
     
 
-    <link rel="stylesheet" href="tailwind-raiz.css?v=1.0.2"> <!-- gerado por gerar_tailwind.py a partir de tailwind-raiz.fonte.css -->
+    <link rel="stylesheet" href="tailwind-raiz.css?v=1.0.3"> <!-- gerado por gerar_tailwind.py a partir de tailwind-raiz.fonte.css -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 
     <!-- ===== DESIGN SYSTEM — Sprint 1 (v1.36.0) =====
@@ -189,7 +189,7 @@
     <!-- Estado dos filtros de Compartilhar imóveis (F2.3). Não aparece: a busca é o Sheet de abrirBuscaVitrine. -->
     <div id="vitrine-filtros-estado" hidden>
         <input type="hidden" id="vitrine-filtro-texto" value="">
-        <select id="vitrine-filtro-status"><option value="todos">Todos</option><option value="Vago">Vago</option><option value="Alugado">Alugado</option><option value="Assinando">Assinando</option></select>
+        <select id="vitrine-filtro-status"><option value="todos">Todos</option></select>
         <select id="vitrine-filtro-emp"><option value="todos">Todos</option></select>
     </div>
 
@@ -2200,24 +2200,17 @@
 
         <section id="tab-vitrine" class="tab-content">
 
-            <!-- v1.47.0 — pill Lista/Vitrine removida (Vitrine agora é
-                 alcançada pelo ícone na aba Imóveis); breadcrumb "< Imóveis"
-                 no lugar, mesmo padrão usado nas fichas. Filtros (Status/
-                 Empreendimento) migraram pro overlay de busca próprio
-                 (#modal-busca-vitrine) — o card fixo foi removido daqui. -->
-            <!-- v1.115.0 (fatia 7) — "‹ Ativos" (era "Imóveis", tela que o
-                 roteador já não alcança) e os 2 ícones no catálogo:
-                 Buscar + Gerar link (share, preenchido — é a ação da tela). -->
             <button onclick="switchTab('tab-ativos')" class="rz-back"><svg data-lucide="chevron-left"></svg> Patrimônio</button>
-            <!-- Compartilhar imóveis (dem ed5accfe): toque escolhe; o botão fixo manda um link só. -->
+            <!-- Compartilhar (dem 8cf999ac): toque escolhe; o botão fixo manda um link só. -->
+            <div class="rz-tabhead"><p>Marque um ou mais bens para enviar em um só link. O link vale 30 dias.</p></div>
             <div class="rz-topo">
-                <button type="button" class="rz-search" id="vitrine-busca-btn" onclick="abrirBuscaVitrine()" aria-label="Buscar imóvel"><svg data-lucide="search"></svg><span>Buscar imóvel para compartilhar</span></button>
+                <button type="button" class="rz-search" id="vitrine-busca-btn" onclick="abrirBuscaVitrine()" aria-label="Buscar bem"><svg data-lucide="search"></svg><span>Buscar bem para compartilhar</span></button>
             </div>
 
             <div id="lista-vitrine" class="rz-card rz-list"></div>
 
             <div class="rz-acao-fixa">
-                <button type="button" id="vit-compartilhar" class="rz-btn rz-btn-1 rz-wide" onclick="abrirCompartilharSelecionados()" disabled>Escolha os imóveis</button>
+                <button type="button" id="vit-compartilhar" class="rz-btn rz-btn-1 rz-wide" onclick="abrirCompartilharSelecionados()" disabled>Escolha os bens</button>
             </div>
 
         </section>
@@ -2616,7 +2609,7 @@
              atual (rz-row + Sheet de ações, sem tabela HTML crua). -->
         <section id="tab-links-vitrine" class="tab-content hidden">
             <div class="rz-tabhead" style="display:flex;align-items:center;gap:8px">
-                <p style="flex:1">Links de imóveis que você mandou para interessados. Revogue o que não deve mais abrir.</p>
+                <p style="flex:1">Links que você compartilhou. Cada um vale 30 dias; revogue antes, se quiser.</p>
                 <button type="button" class="rz-more" onclick="abrirAcoesLinksVitrine()" aria-label="Mais ações">
                     <svg data-lucide="ellipsis-vertical"></svg>
                 </button>
@@ -2720,7 +2713,7 @@
     <script>
 
         // Fonte ÚNICA da versão exibida no app (splash + Sobre); window.onload aplica nos dois.
-        const APP_VERSAO = "Beta v1.499.123"; // = cabeçalho
+        const APP_VERSAO = "Beta v1.499.124"; // = cabeçalho
 
         // ====================================================================
         // v1.105.0 — HELPERS DE SUPERFÍCIE DA GRAMÁTICA ÚNICA
@@ -4313,7 +4306,8 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             const { error } = await dbAuth.from('links_vitrine').insert({
                 token: token,
                 cliente_id: CLIENTE_ID_SUPABASE,
-                imovel_ids: idsSelecionados
+                imovel_ids: idsSelecionados,
+                data_expiracao: new Date(Date.now() + 30 * 864e5).toISOString() // vigência de 30 dias (dem 8cf999ac)
             });
             if (error) throw error;
         }
@@ -4324,7 +4318,8 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
         }
 
         async function apagarTodosLinksVitrineSupabase() {
-            const { error } = await dbAuth.from('links_vitrine').delete().eq('cliente_id', CLIENTE_ID_SUPABASE);
+            // EXCECAO-CAN08: linha antiga; só ganhou o filtro que poupa convites, pesagem e rateio, que usam a mesma tabela
+            const { error } = await dbAuth.from('links_vitrine').delete().eq('cliente_id', CLIENTE_ID_SUPABASE).is('finalidade', null);
             if (error) throw error;
         }
 
@@ -14117,11 +14112,12 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             }
             lista.innerHTML = links.map(function(link) {
                 const data = link.criadoEmBrasilia || link.criadoEm || '-';
-                const qtd = link.qtdImoveis || 0;
+                const qtd = link.qtdImoveis || 0, fim = link.expiraEm ? new Date(link.expiraEm) : null;
+                const vale = fim ? (fim < new Date() ? 'Venceu em ' : 'Vale até ') + fim.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) + ' · ' : '';
                 return `
                 <div class="rz-row">
                     <div class="rz-ic"><svg data-lucide="link"></svg></div>
-                    <div class="rz-tx"><b>Link com ${qtd} imóve${qtd === 1 ? 'l' : 'is'}</b><span>Criada ${rzEsc(data)} · código ${rzEsc(link.token)}</span></div>
+                    <div class="rz-tx"><b>Link com ${qtd} ${qtd === 1 ? 'bem' : 'bens'}</b><span>${vale}Criado ${rzEsc(data)} · código ${rzEsc(link.token)}</span></div>
                     <button type="button" onclick="abrirAcoesLinkVitrine('${rzEsc(link.token)}')" class="rz-more" aria-label="Ações do link"><svg data-lucide="ellipsis-vertical"></svg></button>
                 </div>`;
             }).join('');
@@ -14446,7 +14442,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
             if (typeof abrirSheetAcoes !== 'function') return;
             abrirSheetAcoes({
                 titulo: 'Links compartilhados',
-                sub: (links ? links.length : 0) + ' link(s) ativo(s)',
+                sub: (links ? links.length : 0) + ' link(s)',
                 acoes: [
                     { icone: 'clock-x', titulo: 'Apagar links expirados', codigo: 'vitrine.links.gerenciar', sub: 'Remove só os que já venceram', aoTocar: apagarLinksVitrineExpirados },
                     { icone: 'trash-2', titulo: 'Apagar todos os links', codigo: 'vitrine.links.gerenciar', tipo: 'bad', aoTocar: apagarTodosLinksVitrine },
@@ -14455,7 +14451,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
         }
 
         async function revogarLinkVitrine(token) {
-            if (!await rzPerguntar({ titulo: 'Revogar link?', impacto: 'Quem tiver este link deixa de ver os imóveis por ele.', destrutivo: true, rotuloConfirmar: 'Revogar link', icone: 'link-2-off' })) return;
+            if (!await rzPerguntar({ titulo: 'Revogar link?', impacto: 'Quem tiver este link deixa de ver os bens por ele.', destrutivo: true, rotuloConfirmar: 'Revogar link', icone: 'link-2-off' })) return;
             apagarLinkVitrineSupabase(token).then(function() {
                 links = links.filter(function(l) { return l.token !== token; });
                 carregarLinksVitrine();
@@ -14467,7 +14463,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
         }
 
         async function apagarTodosLinksVitrine() {
-            if (!await rzPerguntar({ titulo: 'Apagar todos os links?', impacto: 'Todos os links de imóveis da empresa deixam de abrir. Não dá para desfazer.', destrutivo: true, rotuloConfirmar: 'Apagar todos os links' })) return;
+            if (!await rzPerguntar({ titulo: 'Apagar todos os links?', impacto: 'Todos os links de bens da empresa deixam de abrir. Não dá para desfazer.', destrutivo: true, rotuloConfirmar: 'Apagar todos os links' })) return;
             apagarTodosLinksVitrineSupabase().then(function() {
                 links = [];
                 carregarLinksVitrine();
@@ -14481,7 +14477,7 @@ async function criarLinkVitrineSupabase(token, idsSelecionados) {
         function apagarLinksVitrineExpirados() {
             dbAuth.from('links_vitrine')
                 .delete()
-                .eq('cliente_id', CLIENTE_ID_SUPABASE)
+                .eq('cliente_id', CLIENTE_ID_SUPABASE).is('finalidade', null)
                 .lt('data_expiracao', new Date().toISOString())
                 .select('token')
                 .then(function(r) {

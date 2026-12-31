@@ -1,7 +1,11 @@
 // ============================================================================
 // vitrine.js — Raiz Patrimônio · Compartilhar imóveis (links públicos de imóveis, lightbox)
 //               e contratação pública (formulário do interessado via link)
-// Versão: 1.10.0 · 30/12/2026
+// Versão: 1.11.0 · 31/12/2026
+//
+// v1.11.0 (31/12/2026, sessão 20261231-1150-compartilhar, demanda 8cf999ac; PLANO_EXECUCAO_COMPARTILHAR_BENS_RAIZ v1.1.0, de acordo do Nicola 31/12 11:50)
+// — a tela Compartilhar lista imóveis, terrenos, veículos e máquinas, em qualquer uso ou situação; o link vale 30 dias e a data vai na mensagem; a página pública não
+// mostra a observação do bem, e o aluguel só aparece quando preenchido. Versão anterior: 1.10.0.
 //
 // v1.10.0 (30/12/2026, sessão 20261230-1145-compra-cep, demanda 6affad0a; PLANO_EXECUCAO_COMPRA_E_CEP_RAIZ v1.0.0, de acordo do Nicola 30/12 11:50) — o formulário público
 // de contratação ganha a busca do CEP nas duas vias (ligarEndereco, comum-endereco.js). Versão anterior: 1.9.0
@@ -16,32 +20,59 @@
 // v1.8.0 (17/11/2026, sessão 20261116-2330-crm-f4t2, demanda 09277cba; entrega 3b aprovada pelo Nicola 17/11 20:09) —
 // "Pedir reserva" acrescenta à mensagem do WhatsApp o código "Código: <link>-<6 do bem>-<entrada AAAAMMDD>-<saída AAAAMMDD>",
 // que o robô usa para achar a empresa e o bem e criar a pré-reserva (fn_vitrine_reserva_pedir). Vitrine sem mudança visual.
-// Versão anterior: 1.7.0
-//
-// v1.7.0 (14/11/2026, sessão 20261114-1255-crm-f2c-2, demanda 09277cba; FICHA_CRM_AGENDA_OCUPACAO_RAIZ v1.2.0 F2c +
-// PLANO_EXECUCAO_CRM_F2B_A_F4 v1.0.1 entrega 4) — vitrine de temporada. Imóvel em Temporada/Short stay ganha, no mesmo card
-// (estrutura e .rz-pub-* intactas), o bloco da temporada: diária a partir de, mínimo de noites, entrada/saída, hóspedes, o
-// calendário público (rzCalendario modo 'publico': só livre/indisponível, 90 dias, lido de fn_vitrine_publica_obter) e
-// "Pedir reserva": toca a entrada e a saída, confere mínimo e dia indisponível no meio, mostra a estimativa e abre o
-// WhatsApp do robô com o imóvel e o período. Nada de nome nem valor de terceiros. Versão anterior: 1.6.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.6.0 … v1.6.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.7.0 … v1.7.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { encontrarMinutaParaImovel } from './minutas.js'; // retorno usado de forma síncrona — import, não ponte
 import { rzCalendario } from './nucleo/calendario.js'; // v1.7.0 — calendário único, modo público
 
-export const VERSAO = '1.10.0'; // v-check: manter igual ao header
+export const VERSAO = '1.11.0'; // v-check: manter igual ao header
 
 /** Ponto de entrada do switchTab('tab-vitrine'). */
 export async function montarAbaVitrine() {
     renderVitrine();
     if (typeof lucide !== 'undefined') lucide.createIcons();
-    // Relê do banco ao abrir: o imóvel cadastrado agora no Cofre ainda não está na lista em memória.
+    // Relê do banco ao abrir: o bem cadastrado agora no Cofre ainda não está na lista em memória.
     try {
         imoveis = await carregarImoveisSupabase();
-        if (document.getElementById('tab-vitrine') && !document.getElementById('tab-vitrine').classList.contains('hidden')) renderVitrine();
-    } catch (err) { console.warn('[compartilhar] não consegui reler os imóveis:', err.message); }
+        bensCompartilhar = await carregarBensCompartilhar();
+    } catch (err) {
+        console.warn('[compartilhar] não consegui reler os bens:', err.message);
+        if (!bensCompartilhar) bensCompartilhar = imoveis.filter(i => !i.areaRural);
+    }
+    renderVitrine();
+}
+
+// Bens que podem ser compartilhados: imóveis e terrenos, veículos e máquinas, em qualquer uso e situação
+// (inclusive vendido, baixado e arquivado). O banco aplica a mesma lista em fn_vitrine_publica_obter. (dem 8cf999ac)
+const TIPOS_COMPARTILHAR = ['imovel_predial', 'imovel_territorial', 'veiculo', 'maquina'];
+const GRUPOS_BENS = { imovel: { rotulo: 'Imóveis', icone: 'house', emoji: '🏠' }, veiculo: { rotulo: 'Veículos', icone: 'car', emoji: '🚗' }, maquina: { rotulo: 'Máquinas', icone: 'tractor', emoji: '🚜' } };
+const DIAS_LINK = 30; // mesma vigência em fn_vitrine_publica_obter e no robô (gerarLinkVitrine)
+const grupoDoBem = (b) => { const c = String(b?.categoria || 'imovel'); return c.startsWith('imovel') ? 'imovel' : c; };
+const nomeBens = (lista, n = lista.length) => lista.every(b => grupoDoBem(b) === 'imovel') ? (n === 1 ? 'imóvel' : 'imóveis') : (n === 1 ? 'bem' : 'bens');
+let bensCompartilhar = null; // null = ainda carregando
+let grupoEscolhido = 'todos';
+
+// Linha de cofre_ativos no formato da lista e da mensagem. Empreendimento, condomínio e situação do imóvel vêm da lista em memória.
+function bemDaLinha(row) {
+    const imo = (Array.isArray(imoveis) ? imoveis.find(i => i.id === row.id) : null) || {};
+    const fora = { vendido: 'Vendido', baixado: 'Baixado', arquivado: 'Arquivado' }[row.status];
+    return {
+        id: row.id, categoria: row.tipo_ativo, nomeExibicao: row.nome_exibicao || '', tipo: row.ativo_tipos?.nome || row.tipoNome || imo.tipo || '',
+        empreendimento: row.empreendimentos?.nome || imo.empreendimento || '', enderecoRua: row.endereco_rua || '', enderecoNum: row.endereco_num || '',
+        enderecoComp: row.endereco_comp || '', enderecoBairro: row.endereco_bairro || '', enderecoCidade: row.endereco_cidade || '',
+        tamanho: Number(row.area_m2) || 0, valor: Number(row.dados_especificos?.aluguel_desejado) || 0, condominio: imo.condominio || 0,
+        status: fora || imo.status || '',
+    };
+}
+
+async function carregarBensCompartilhar() {
+    const { data, error } = await dbAuth.from('cofre_ativos')
+        .select('id, tipo_ativo, status, nome_exibicao, endereco_rua, endereco_num, endereco_comp, endereco_bairro, endereco_cidade, area_m2, dados_especificos, empreendimentos(nome), ativo_tipos(nome)')
+        .eq('cliente_id', CLIENTE_ID_SUPABASE).in('tipo_ativo', TIPOS_COMPARTILHAR).order('nome_exibicao');
+    if (error) throw error;
+    return (data || []).map(bemDaLinha);
 }
 
         // v1.47.0 — overlay de busca da Vitrine (mesmo padrão do de Imóveis
@@ -52,36 +83,40 @@ export async function montarAbaVitrine() {
         const campoVit = (id) => document.getElementById(id);
         function atualizarRotuloBuscaVitrine() {
             if (typeof rzRotuloBusca !== 'function') return;
-            const n = ['vitrine-filtro-status', 'vitrine-filtro-emp'].filter(id => (campoVit(id)?.value || 'todos') !== 'todos').length;
-            rzRotuloBusca('vitrine-busca-btn', 'Buscar imóvel para compartilhar', campoVit('vitrine-filtro-texto')?.value || '', n, () => { // × (dem 1f98c359)
-                campoVit('vitrine-filtro-texto').value = ''; campoVit('vitrine-filtro-status').value = 'todos'; campoVit('vitrine-filtro-emp').value = 'todos'; renderVitrine();
+            const n = ['vitrine-filtro-status', 'vitrine-filtro-emp'].filter(id => (campoVit(id)?.value || 'todos') !== 'todos').length + (grupoEscolhido !== 'todos' ? 1 : 0);
+            rzRotuloBusca('vitrine-busca-btn', 'Buscar bem para compartilhar', campoVit('vitrine-filtro-texto')?.value || '', n, () => { // × (dem 1f98c359)
+                grupoEscolhido = 'todos'; campoVit('vitrine-filtro-texto').value = ''; campoVit('vitrine-filtro-status').value = 'todos'; campoVit('vitrine-filtro-emp').value = 'todos'; renderVitrine();
             });
         }
         export function abrirBuscaVitrine() {
             if (typeof rzAbrirBuscaTela !== 'function') return;
-            popularFiltroSelect('vitrine-filtro-emp', imoveis.map(i => i.empreendimento));
+            const bens = bensCompartilhar || [];
+            popularFiltroSelect('vitrine-filtro-emp', bens.map(i => i.empreendimento));
+            popularFiltroSelect('vitrine-filtro-status', bens.map(i => i.status));
             const opcoes = (id) => Array.from(campoVit(id)?.options || []).map(o => ({ valor: o.value, rotulo: o.value === 'todos' ? 'Todos' : o.textContent.trim() }));
             const grupo = (titulo, id) => ({ titulo, opcoes: opcoes(id), valor: () => campoVit(id)?.value || 'todos', aoEscolher: (v) => { campoVit(id).value = v; renderVitrine(); } });
-            const grupos = [grupo('Situação', 'vitrine-filtro-status')];
+            const presentes = Object.keys(GRUPOS_BENS).filter(g => bens.some(b => grupoDoBem(b) === g));
+            const grupos = presentes.length > 1 ? [{ titulo: 'Tipo', opcoes: [{ valor: 'todos', rotulo: 'Todos' }, ...presentes.map(g => ({ valor: g, rotulo: GRUPOS_BENS[g].rotulo }))], valor: () => grupoEscolhido, aoEscolher: (v) => { grupoEscolhido = v; renderVitrine(); } }] : [];
+            if (opcoes('vitrine-filtro-status').length > 2) grupos.push(grupo('Situação', 'vitrine-filtro-status'));
             if (opcoes('vitrine-filtro-emp').length > 2) grupos.push(grupo('Empreendimento', 'vitrine-filtro-emp'));
             rzAbrirBuscaTela({
-                titulo: 'Buscar imóveis', placeholder: 'Nome, tipo, empreendimento ou endereço',
+                titulo: 'Buscar bens', placeholder: 'Nome, tipo, empreendimento ou endereço',
                 termo: () => campoVit('vitrine-filtro-texto')?.value || '',
                 aoTermo: (v) => { campoVit('vitrine-filtro-texto').value = v; renderVitrine(); },
-                grupos, contar: () => ultimaContagemVitrine, nomes: ['imóvel', 'imóveis'],
-                aoLimpar: () => { campoVit('vitrine-filtro-texto').value = ''; campoVit('vitrine-filtro-status').value = 'todos'; campoVit('vitrine-filtro-emp').value = 'todos'; renderVitrine(); },
+                grupos, contar: () => ultimaContagemVitrine, nomes: ['bem', 'bens'],
+                aoLimpar: () => { grupoEscolhido = 'todos'; campoVit('vitrine-filtro-texto').value = ''; campoVit('vitrine-filtro-status').value = 'todos'; campoVit('vitrine-filtro-emp').value = 'todos'; renderVitrine(); },
             });
         }
 
         export function fecharBuscaVitrine() { if (typeof fecharSheet === 'function') fecharSheet(); }
 
-        // ---- Compartilhar imóveis: texto, link e tela de seleção ------------------------------
+        // ---- Compartilhar: texto, link e tela de seleção ------------------------------
         const escV = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const moedaV = (v) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
         // Nome do imóvel para lista e mensagem: o nome do ativo; sem ele, tipo · empreendimento.
         export function tituloImovelCompartilhar(imo) {
-            return (imo && imo.nomeExibicao) || [imo?.tipo, imo?.empreendimento].filter(Boolean).join(' · ') || 'Imóvel';
+            return (imo && imo.nomeExibicao) || [imo?.tipo, imo?.empreendimento].filter(Boolean).join(' · ') || (grupoDoBem(imo) === 'imovel' ? 'Imóvel' : 'Bem');
         }
 
         // Endereço só com as partes preenchidas ("Rua X, 301 - Apto 2, Bairro, Cidade").
@@ -93,7 +128,7 @@ export async function montarAbaVitrine() {
         }
 
         function resumoImovelTexto(imo) {
-            const linhas = ['🏠 *' + tituloImovelCompartilhar(imo) + '*'];
+            const linhas = [(GRUPOS_BENS[grupoDoBem(imo)] || GRUPOS_BENS.imovel).emoji + ' *' + tituloImovelCompartilhar(imo) + '*'];
             const end = enderecoCurtoImovel(imo);
             if (end) linhas.push('📍 ' + end);
             if (Number(imo.tamanho) > 0) linhas.push('📐 ' + moedaV(imo.tamanho) + ' m²');
@@ -106,9 +141,10 @@ export async function montarAbaVitrine() {
             const empresa = (typeof CONFIG_CLIENTE !== 'undefined' && CONFIG_CLIENTE && CONFIG_CLIENTE.nomeEmpresa) || '';
             const n = lista.length;
             const intro = n === 1
-                ? (empresa ? '*' + empresa + '* separou este imóvel para você:' : 'Separei este imóvel para você:')
-                : (empresa ? '*' + empresa + '* separou ' + n + ' imóveis para você:' : 'Separei ' + n + ' imóveis para você:');
-            return [intro, '', lista.map(resumoImovelTexto).join('\n\n'), '', 'Fotos e detalhes: ' + link].join('\n');
+                ? (empresa ? '*' + empresa + '* separou este ' + nomeBens(lista) + ' para você:' : 'Separei este ' + nomeBens(lista) + ' para você:')
+                : (empresa ? '*' + empresa + '* separou ' + n + ' ' + nomeBens(lista) + ' para você:' : 'Separei ' + n + ' ' + nomeBens(lista) + ' para você:');
+            const ate = new Date(Date.now() + DIAS_LINK * 864e5).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+            return [intro, '', lista.map(resumoImovelTexto).join('\n\n'), '', 'Ver a página: ' + link, 'O link vale até ' + ate + '.'].join('\n');
         }
 
         // Código do link: 8 caracteres de um alfabeto sem letras parecidas, sorteados com crypto.
@@ -129,7 +165,7 @@ export async function montarAbaVitrine() {
             const salvar = () => {
                 if (!salvo) {
                     salvo = criarLinkVitrineSupabase(token, ids).then(() => {
-                        if (Array.isArray(links)) links.push({ token, ids: ids.join(','), criadoEm: new Date().toISOString(), criadoEmBrasilia: new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }), qtdImoveis: ids.length });
+                        if (Array.isArray(links)) links.push({ token, ids: ids.join(','), criadoEm: new Date().toISOString(), criadoEmBrasilia: new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }), expiraEm: new Date(Date.now() + DIAS_LINK * 864e5).toISOString(), qtdImoveis: ids.length });
                         if (typeof carregarLinksVitrine === 'function' && document.querySelector('.tab-content.active')?.id === 'tab-links-vitrine') carregarLinksVitrine();
                         try { registrarLog('vitrine.gerar', { token, qtdImoveis: ids.length }); } catch (_) { /* log não bloqueia */ }
                         return true;
@@ -146,7 +182,7 @@ export async function montarAbaVitrine() {
         }
 
         function imoveisPorIds(ids) {
-            return ids.map(id => (Array.isArray(imoveis) ? imoveis.find(i => i.id === id) : null)).filter(Boolean);
+            return ids.map(id => (bensCompartilhar || []).find(b => b.id === id) || (Array.isArray(imoveis) ? imoveis.find(i => i.id === id) : null)).filter(Boolean);
         }
 
         function enviarWhatsAppCompartilhar(lista, comp) {
@@ -157,23 +193,24 @@ export async function montarAbaVitrine() {
         }
 
         // ⋮ da ficha do ativo (cofre-ativos) e ⋮ de uma linha da lista: abre o WhatsApp já com
-        // os dados e o link deste imóvel.
-        export function compartilharImovelDoAtivo(ativoId) {
-            const lista = imoveisPorIds([String(ativoId)]);
-            if (!lista.length) { mostrarToast('Imóvel não encontrado. Atualize.', 'danger'); return; }
+        // os dados e o link deste bem. A ficha manda a linha do bem (cofre_ativos): veículo, máquina e bem vendido ou
+        // arquivado não estão na lista de imóveis em memória.
+        export function compartilharImovelDoAtivo(ativoId, linhaDoBem) {
+            const lista = linhaDoBem ? [bemDaLinha(linhaDoBem)] : imoveisPorIds([String(ativoId)]);
+            if (!lista.length) { mostrarToast('Bem não encontrado. Atualize.', 'danger'); return; }
             enviarWhatsAppCompartilhar(lista, prepararCompartilhamento([String(ativoId)]));
         }
 
-        // Sheet de "Compartilhar n imóveis": um link só para todos os escolhidos.
+        // Sheet de "Compartilhar n bens": um link só para todos os escolhidos.
         export function abrirCompartilharSelecionados(idsEscolhidos) {
             const ids = (idsEscolhidos || Array.from(vitSelecionados)).map(String);
             const lista = imoveisPorIds(ids);
-            if (!lista.length) { mostrarToast('Escolha ao menos um imóvel.', 'danger'); return; }
+            if (!lista.length) { mostrarToast('Escolha ao menos um bem.', 'danger'); return; }
             const comp = prepararCompartilhamento(lista.map(i => i.id));
             const n = lista.length;
             abrirSheetAcoes({
-                titulo: n === 1 ? 'Compartilhar 1 imóvel' : 'Compartilhar ' + n + ' imóveis',
-                sub: 'Um link, com fotos',
+                titulo: 'Compartilhar ' + n + ' ' + nomeBens(lista),
+                sub: 'O link vale por 30 dias',
                 acoes: [
                     { icone: 'message-circle', titulo: 'Enviar pelo WhatsApp', sub: 'Com o resumo e o link', codigo: 'vitrine.gerar', aoTocar: () => enviarWhatsAppCompartilhar(lista, comp) },
                     { icone: 'copy', titulo: 'Copiar link', codigo: 'vitrine.gerar', aoTocar: () => {
@@ -181,7 +218,7 @@ export async function montarAbaVitrine() {
                         if (typeof rzCopiar === 'function') rzCopiar(comp.url, 'Link copiado.', 'Não consegui copiar; use "Abrir a página".');
                         else navigator.clipboard.writeText(comp.url).then(() => mostrarToast('Link copiado.', 'success'));
                     } },
-                    { icone: 'external-link', titulo: 'Abrir a página', sub: 'Como o interessado vê', codigo: 'vitrine.gerar', aoTocar: () => {
+                    { icone: 'external-link', titulo: 'Abrir a página', sub: 'Como quem recebe vê', codigo: 'vitrine.gerar', aoTocar: () => {
                         const janela = window.open('', '_blank');
                         comp.salvar().then(ok => { if (ok && janela) janela.location.href = comp.url; else if (janela) janela.close(); });
                     } },
@@ -192,7 +229,7 @@ export async function montarAbaVitrine() {
         // Compatibilidade: chamadas antigas (botão da tela, cofre-ativos antigo).
         export function copyResumo() { abrirCompartilharSelecionados(); }
 
-        // Seleção da tela "Compartilhar imóveis" (vale enquanto o app está aberto).
+        // Seleção da tela Compartilhar (vale enquanto o app está aberto).
         const vitSelecionados = new Set();
 
         export function alternarSelecaoVitrine(id) {
@@ -207,7 +244,7 @@ export async function montarAbaVitrine() {
             const ic = linha.querySelector('.rz-ic');
             if (ic) {
                 ic.classList.toggle('rz-ok', marcada);
-                ic.innerHTML = '<svg data-lucide="' + (marcada ? 'check' : 'house') + '"></svg>';
+                ic.innerHTML = '<svg data-lucide="' + (marcada ? 'check' : (GRUPOS_BENS[linha.dataset.vitGrupo] || GRUPOS_BENS.imovel).icone) + '"></svg>';
                 if (typeof rzIcones === 'function') rzIcones(); else if (typeof lucide !== 'undefined') lucide.createIcons();
             }
         }
@@ -219,7 +256,7 @@ export async function montarAbaVitrine() {
             for (const id of Array.from(vitSelecionados)) if (!visiveis.has(id)) vitSelecionados.delete(id);
             const n = vitSelecionados.size;
             btn.disabled = n === 0;
-            btn.textContent = n === 0 ? 'Escolha os imóveis' : (n === 1 ? 'Compartilhar 1 imóvel' : 'Compartilhar ' + n + ' imóveis');
+            btn.textContent = n === 0 ? 'Escolha os bens' : 'Compartilhar ' + n + ' ' + (n === 1 ? 'bem' : 'bens');
         }
 
         function abrirAcoesLinhaVitrine(id) {
@@ -229,7 +266,7 @@ export async function montarAbaVitrine() {
                 titulo: tituloImovelCompartilhar(imo), sub: enderecoCurtoImovel(imo) || imo.status || '',
                 acoes: [
                     { icone: 'message-circle', titulo: 'Compartilhar só este', sub: 'Pelo WhatsApp', codigo: 'vitrine.gerar', aoTocar: () => compartilharImovelDoAtivo(id) },
-                    { icone: 'house', titulo: 'Abrir a ficha', aoTocar: () => { window.location.hash = '#/ativo/' + id; } },
+                    { icone: (GRUPOS_BENS[grupoDoBem(imo)] || GRUPOS_BENS.imovel).icone, titulo: 'Abrir a ficha', aoTocar: () => { window.location.hash = '#/ativo/' + id; } },
                 ],
             });
         }
@@ -238,24 +275,30 @@ export async function montarAbaVitrine() {
             const container = document.getElementById('lista-vitrine');
             if (!container) return;
 
-            popularFiltroSelect('vitrine-filtro-emp', imoveis.map(i => i.empreendimento));
+            if (!bensCompartilhar) { // primeira abertura: a lista chega logo depois
+                container.innerHTML = typeof rzSkeleton === 'function' ? rzSkeleton('lista', 4) : '<div class="rz-empty"><p>Carregando os bens…</p></div>';
+                atualizarBarraCompartilhar();
+                return;
+            }
+            popularFiltroSelect('vitrine-filtro-emp', bensCompartilhar.map(i => i.empreendimento));
+            popularFiltroSelect('vitrine-filtro-status', bensCompartilhar.map(i => i.status));
             const fEmp = document.getElementById('vitrine-filtro-emp').value;
             const fStat = document.getElementById('vitrine-filtro-status').value;
 
             const normV = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
             const fTexto = normV(campoVit('vitrine-filtro-texto')?.value).trim();
-            const lista = imoveis.filter(imo => (fEmp === 'todos' || imo.empreendimento === fEmp) && (fStat === 'todos' || imo.status === fStat)
+            const lista = bensCompartilhar.filter(imo => (grupoEscolhido === 'todos' || grupoDoBem(imo) === grupoEscolhido) && (fEmp === 'todos' || imo.empreendimento === fEmp) && (fStat === 'todos' || imo.status === fStat)
                 && (!fTexto || normV([tituloImovelCompartilhar(imo), imo.tipo, imo.empreendimento, enderecoCurtoImovel(imo)].join(' ')).includes(fTexto)));
             ultimaContagemVitrine = lista.length;
             atualizarRotuloBuscaVitrine();
 
             if (!lista.length) {
                 container.className = '';
-                container.innerHTML = imoveis.length
-                    ? '<div class="rz-card"><div class="rz-empty"><p>Nenhum imóvel neste filtro.</p></div></div>'
+                container.innerHTML = bensCompartilhar.length
+                    ? '<div class="rz-card"><div class="rz-empty"><p>Nenhum bem neste filtro.</p></div></div>'
                     : (typeof rzVazio === 'function'
-                        ? rzVazio({ dominio: 'ativos', id: 'compartilhar-sem-imovel', titulo: 'Nada para compartilhar ainda', beneficio: 'Cadastre um imóvel e mande para interessados um link com fotos e detalhes, pelo WhatsApp.', acaoManual: { rotulo: 'Cadastrar imóvel', codigo: 'cofre.ativos.criar', aoTocar: () => { if (typeof rzAbrirMaisAtivos === 'function') rzAbrirMaisAtivos(); } } })
-                        : '<div class="rz-empty"><p>Nenhum imóvel cadastrado.</p></div>');
+                        ? rzVazio({ dominio: 'ativos', id: 'compartilhar-sem-imovel', titulo: 'Nada para compartilhar ainda', beneficio: 'Cadastre um bem e mande um link com os dados dele pelo WhatsApp.', acaoManual: { rotulo: 'Cadastrar bem', codigo: 'cofre.ativos.criar', aoTocar: () => { if (typeof rzAbrirMaisAtivos === 'function') rzAbrirMaisAtivos(); } } })
+                        : '<div class="rz-empty"><p>Nenhum bem cadastrado.</p></div>');
                 atualizarBarraCompartilhar();
                 if (typeof rzIcones === 'function') rzIcones();
                 return;
@@ -264,11 +307,11 @@ export async function montarAbaVitrine() {
             container.className = 'rz-card rz-list';
             container.innerHTML = lista.map(imo => {
                 const marcada = vitSelecionados.has(imo.id);
-                const sub = [imo.status, enderecoCurtoImovel(imo), Number(imo.valor) > 0 ? 'R$ ' + moedaV(imo.valor) + '/mês' : ''].filter(Boolean).join(' · ');
-                return `<div class="rz-row rz-link" role="checkbox" tabindex="0" aria-checked="${marcada}" data-vit-id="${escV(imo.id)}">
-                    <div class="rz-ic${marcada ? ' rz-ok' : ''}"><svg data-lucide="${marcada ? 'check' : 'house'}"></svg></div>
+                const sub = [grupoDoBem(imo) === 'imovel' ? '' : imo.tipo, imo.status, enderecoCurtoImovel(imo), Number(imo.valor) > 0 ? 'R$ ' + moedaV(imo.valor) + '/mês' : ''].filter(Boolean).join(' · ');
+                return `<div class="rz-row rz-link" role="checkbox" tabindex="0" aria-checked="${marcada}" data-vit-id="${escV(imo.id)}" data-vit-grupo="${escV(grupoDoBem(imo))}">
+                    <div class="rz-ic${marcada ? ' rz-ok' : ''}"><svg data-lucide="${marcada ? 'check' : (GRUPOS_BENS[grupoDoBem(imo)] || GRUPOS_BENS.imovel).icone}"></svg></div>
                     <div class="rz-tx"><b>${escV(tituloImovelCompartilhar(imo))}</b>${sub ? `<span>${escV(sub)}</span>` : ''}</div>
-                    <button type="button" class="rz-more" data-vit-acoes="${escV(imo.id)}" aria-label="Ações do imóvel"><svg data-lucide="ellipsis-vertical"></svg></button>
+                    <button type="button" class="rz-more" data-vit-acoes="${escV(imo.id)}" aria-label="Ações do bem"><svg data-lucide="ellipsis-vertical"></svg></button>
                 </div>`;
             }).join('');
 
@@ -653,13 +696,13 @@ export async function montarAbaVitrine() {
                 <div class="rz-pub">
                     <header class="rz-pub-h">
                         <div class="rz-pub-h-tx">
-                            <h1 id="vitrine-publica-empresa">Imóveis selecionados</h1>
-                            <p id="vitrine-publica-sub">Separados para você</p>
+                            <h1 id="vitrine-publica-empresa">Selecionados para você</h1>
+                            <p id="vitrine-publica-sub"></p>
                         </div>
                         <button type="button" class="rz-ico-btn" onclick="sairDaVitrinePublica()" title="Fechar" aria-label="Fechar"><svg data-lucide="x"></svg></button>
                     </header>
                     <div id="external-showcase-container">
-                        <p class="rz-pub-msg">Carregando os imóveis…</p>
+                        <p class="rz-pub-msg">Carregando…</p>
                     </div>
                 </div>
                 <div id="lightbox-vitrine" class="hidden fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-4">
@@ -697,8 +740,9 @@ export async function montarAbaVitrine() {
                     const empresaPublica = window.__rzVitrinePublicaEmpresa || '';
                     if (empresaPublica) {
                         document.getElementById('vitrine-publica-empresa').textContent = empresaPublica;
-                        document.getElementById('vitrine-publica-sub').textContent = 'Imóveis selecionados para você';
-                        document.title = empresaPublica + ' · Imóveis';
+                        const nomePub = nomeBens(imoveis, 2).replace(/^./, c => c.toUpperCase());
+                        document.getElementById('vitrine-publica-sub').textContent = nomePub + ' selecionados para você';
+                        document.title = empresaPublica + ' · ' + nomePub;
                     }
 
                 } catch (e) {
@@ -769,10 +813,9 @@ export async function montarAbaVitrine() {
                             <h2>${escV(tituloPub)}</h2>
                             ${endPub ? `<p class="rz-pub-end"><svg data-lucide="map-pin"></svg>${escV(endPub)}</p>` : ''}
                             ${Number(imo.tamanho) > 0 ? `<p class="rz-pub-info">${moedaV(imo.tamanho)} m²</p>` : ''}
-                            ${imo.descricao ? `<p class="rz-pub-desc">${escV(imo.descricao)}</p>` : ''}
                             ${badgeEnergia}
                             ${slideFotos}
-                            ${imo.temporada ? blocoTemporadaPublico(imo) : `<div class="rz-pub-valor"><span>Aluguel</span><b>${Number(imo.valor) > 0 ? 'R$ ' + moedaV(imo.valor) + '/mês' : 'Sob consulta'}</b></div>`}
+                            ${imo.temporada ? blocoTemporadaPublico(imo) : (Number(imo.valor) > 0 ? `<div class="rz-pub-valor"><span>Aluguel</span><b>R$ ${moedaV(imo.valor)}/mês</b></div>` : '')}
                         </article>
                     `;
 
@@ -781,7 +824,7 @@ export async function montarAbaVitrine() {
             });
 
             if (exibidos === 0) {
-                listContainer.innerHTML = '<p class="rz-pub-msg">Os imóveis deste link não estão mais disponíveis.</p>';
+                listContainer.innerHTML = '<p class="rz-pub-msg">Os bens deste link não estão mais disponíveis.</p>';
             }
             ligarTemporadasPublicas(imoveis); // v1.7.0
             if (typeof lucide !== 'undefined') lucide.createIcons();

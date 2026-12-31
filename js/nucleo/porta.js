@@ -4,7 +4,11 @@
 //                   o estado do app (ativos, contratos, mensalidades, repasses,
 //                   lançamentos, prestadores, pessoas, empreendimentos, tipos,
 //                   minutas, links da vitrine, logs e a vitrine pública)
-// Versão: 1.13.0 · 28/12/2026
+// Versão: 1.14.0 · 31/12/2026
+//
+// v1.14.0 (31/12/2026, sessão 20261231-1150-compartilhar, demanda 8cf999ac; PLANO_EXECUCAO_COMPARTILHAR_BENS_RAIZ v1.1.0, de acordo do Nicola 31/12 11:50)
+// — os links compartilhados trazem a data em que vencem e deixam de misturar convites, pesagem e rateio; a página pública recebe a categoria do bem e não recebe mais
+// a observação nem a situação de uso. Versão anterior: 1.13.0.
 //
 // v1.13.0 (28/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_ONDA1_NAVEGACAO_RAIZ v1.0.0, de acordo do Nicola
 // 28/12 18:26) — os últimos acessos da pessoa não listam o registro de navegação e ajuda, novo no log_acessos. Versão anterior: 1.12.0
@@ -23,14 +27,11 @@
 // virava sempre "atrasado" — toda gravação em massa marcava os aluguéis futuros como atrasados (156 corrigidos no banco em 15/11).
 // Agora o status lido do banco fica guardado (statusBanco) e volta igual; aluguel que deixa de estar pago volta como "pendente"
 // (a rotina diária fn_atualizar_mensalidades_vencidas marca atrasado só o que já venceu). Versão anterior: 1.9.0
-//
-// v1.9.0 (14/11/2026, sessão 20261114-1255-crm-f2c-2, demanda 09277cba; CRM F2c entrega 4) — resolverVitrinePublicaSupabase passa
-// adiante o bloco "temporada" de fn_vitrine_publica_obter (regras públicas e calendário só livre/indisponível). Versão anterior: 1.8.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.8.0 … v1.8.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.9.0 … v1.9.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.13.0';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.14.0';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // ----------------------------------------------------------------------------
 // Injeção do host (index.html ou cofre.html). Os leitores abaixo usam estes
@@ -686,7 +687,7 @@ export async function carregarMinutasContratoSupabase() {
 }
 
 export async function carregarLinksVitrineSupabase() {
-    const { data, error } = await dbAuth.from('links_vitrine').select('*').eq('cliente_id', CLIENTE_ID_SUPABASE);
+    const { data, error } = await dbAuth.from('links_vitrine').select('*').eq('cliente_id', CLIENTE_ID_SUPABASE).is('finalidade', null); // convites, pesagem e rateio usam a mesma tabela
     if (error) throw error;
     return (data || []).map(function(row) {
         const criadoEmBrasilia = new Date(row.criado_em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
@@ -695,6 +696,7 @@ export async function carregarLinksVitrineSupabase() {
             ids: (row.imovel_ids || []).join(','),
             criadoEm: row.criado_em,
             criadoEmBrasilia: criadoEmBrasilia,
+            expiraEm: row.data_expiracao || null,
             qtdImoveis: (row.imovel_ids || []).length
         };
     });
@@ -788,11 +790,10 @@ export async function resolverVitrinePublicaSupabase(token) {
             enderecoCidade: row.endereco_cidade || '',
             tipo: row.tipo || '',
             tamanho: Number(row.area_m2) || 0,
-            descricao: row.descricao || '',
+            categoria: row.categoria || 'imovel_predial',
             energiaRumo: row.energia ? 'Sim' : 'Não',
             valor: Number(row.aluguel) || 0,
             fotos: (row.fotos || []).map(function(caminho) { return dbAuth.storage.from('imoveis-fotos').getPublicUrl(caminho).data.publicUrl; }),
-            status: mapStatusSupabaseParaAntigo(row.situacao_uso),
             temporada: row.temporada || null // v1.9.0 — vitrine de temporada (F2c)
         };
     });
