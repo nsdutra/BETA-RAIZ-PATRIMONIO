@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.200.0 · 30/12/2026
+// Versão: 1.201.0 · 31/12/2026
+//
+// v1.201.0 (31/12/2026, sessão 20261231-0050-sucessao-rollback, demanda a71aac2c; pedido do Nicola 31/12 00:07: suspender a sucessão e
+// desfazer vínculos e regimes) — sai da ficha da pessoa a seção de casamento, cônjuge e filhos da 1.200.0. Versão anterior: 1.200.0.
 //
 // v1.200.0 (30/12/2026, sessão 20261230-1350-familia-a2, demanda a71aac2c; FICHA_A2_RELACOES_FAMILIA_RAIZ v1.1.0, de acordo do Nicola 30/12 13:39)
 // — a ficha da pessoa mostra casamento, cônjuge e filhos, abaixo da pessoa do cadastro (módulo js/pessoa-relacoes.js). Versão anterior: 1.199.0.
@@ -14,14 +17,11 @@
 //
 // v1.198.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
 // — o "i" dos cartões abre a explicação do banco, no painel da Ajuda; o texto sai do código. Versão anterior: 1.197.1.
-//
-// v1.197.1 (30/12/2026, sessão 20261230-1145-compra-cep, demanda 17d64aa4; PLANO_EXECUCAO_COMPRA_E_CEP_RAIZ v1.0.0, de acordo do Nicola 30/12 11:50) — valor e data da
-// compra aparecem uma vez só no cadastro e na edição do bem (o par repetido saiu do catálogo); a ajuda diz que vale para o IR. Versão anterior: 1.197.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.197.0 … v1.197.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.197.1 … v1.197.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.200.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.201.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -5040,11 +5040,6 @@ async function montarDadosAtivo(a) {
         resumo.innerHTML = `<div class="rz-kv${ehImovelVinculado ? ' mt-2' : ''}">${kv}</div>`;
     }
     if (a.tipo_ativo === 'vida') { resumo.insertAdjacentHTML('beforeend', '<div id="fa-pessoa-cad" class="mt-2"></div>'); desenharPessoaDoAtivo(a); } // v1.100.0 (d6a6f577)
-    // v1.200.0 (dem a71aac2c, FICHA_A2) — relações da pessoa: casamento, cônjuge e filhos; só na pessoa, não no pet nem no grupo
-    if (a.tipo_ativo === 'vida' && tipoDoCatalogo(a.tipo_detalhe_id)?.codigo === 'pessoa') {
-        resumo.insertAdjacentHTML('beforeend', '<div id="fa-relacoes"></div>');
-        import('./pessoa-relacoes.js').then(m => m.desenharRelacoes(a, document.getElementById('fa-relacoes'))).catch(() => { /* a ficha segue sem a seção */ });
-    }
 
     refrescarIcones();
 }
