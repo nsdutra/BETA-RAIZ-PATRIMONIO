@@ -1,7 +1,11 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.129.0 · 30/12/2026
+// Versão: 1.130.0 · 31/12/2026
+//
+// v1.130.0 (31/12/2026, sessão 20261231-1202-holerite-importar, demanda 99d623d6; PLANO_EXECUCAO_HOLERITE_IMPORTAR_RAIZ v1.0.0, de acordo do Nicola 31/12 12:14)
+// — Financeiro do contrato de trabalho: o líquido do holerite e do 13º desconta a previdência, que é lançada no contrato do plano (antes ficava
+// de fora e o líquido saía maior); Registrar movimento ganha "Holerite" (importar PDF, print ou foto). Versão anterior: 1.129.0.
 //
 // v1.129.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
 // — o "i" do status da conciliação vem do banco; "Resumo da conciliação" e "Ver detalhe" ganham ícone próprio: o "i" fica só para explicação. Versão anterior: 1.128.0.
@@ -18,15 +22,11 @@
 // v1.126.0 (26/12/2026, sessão 20261226-1358-fatura-pdf-senha, demanda 99a3f009; de acordo do Nicola 26/12 13:58)
 // — Importar fatura do cartão aceita PDF com senha: pede a senha e abre o arquivo no celular com o mesmo recurso do Cofre
 // (cofre-imagem.js); a senha não sai do aparelho. Antes dava "Não consegui ler as compras dessa fatura". Versão anterior: 1.125.0
-//
-// v1.125.0 (25/12/2026, sessão 20261225-2245-ajustes-contrato-funcionario, demanda 4caaaa07; Nicola 25/12 22:39)
-// — o Financeiro da ficha (rzFinCompetencias) serve ao contrato de trabalho: escopo.previstos traz o que ainda não virou lançamento,
-// escopo.aoTocar decide o que o toque abre e escopo.custo troca "Recebido" por "Pago". Sem eles, nada muda. Versão anterior: 1.124.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.124.0 … v1.124.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.125.0 … v1.125.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.129.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.130.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -7996,6 +7996,13 @@ async function fcCarregar(e, ano) {
     }
     const [rL, rM, rR, rC] = await Promise.all([qL, qM || Promise.resolve({ data: [] }), qR || Promise.resolve({ data: [] }),
         dbAuth.from('lancamento_categorias').select('codigo, nome')]);
+    // a previdência da folha é lançada no contrato do plano: sem ela, o líquido do holerite neste contrato sai maior
+    const oris = e.contratoId && !e.investimento ? [...new Set((rL?.data || []).filter(l => l.origem_id && ['pes_salario', 'pes_13_salario', 'pes_ferias'].includes(l.categoria)).map(l => l.origem_id))] : [];
+    if (oris.length) {
+        const extra = ok(await dbAuth.from('lancamentos').select('id, descricao, categoria, valor, direcao, status, vencimento, data_pagamento, competencia, conta_id, fatura_id, conciliado_em, origem_id, contrato_id')
+            .eq('cliente_id', cli).in('origem_id', oris).eq('categoria', 'pes_previdencia_folha').neq('contrato_id', e.contratoId), 'previdência do holerite');
+        rL.data = [...rL.data, ...extra];
+    }
     const cat = Object.fromEntries((rC?.data || []).map(c => [c.codigo, c.nome]));
     const contaPor = Object.fromEntries(contas.map(c => [c.id, `${c.nome}${c.final_identificador ? ' ··' + c.final_identificador : ''}`]));
     const reps = ok(rR, 'quitações');
@@ -8231,6 +8238,7 @@ export function rzRegistrarMovimento({ contratoId = null, ativoId = null, modelo
     if (modelo === 'investimento' && contratoId) { import('./investimentos.js').then(m => m.abrirRegistrarMovimento(contratoId)); return; }
     if (typeof abrirSheetAcoes !== 'function') return;
     abrirSheetAcoes({ titulo: 'Registrar movimento', acoes: [
+        ...(modelo === 'trabalho' ? [{ icone: 'receipt', titulo: 'Holerite', sub: 'PDF, print ou foto', codigo: 'holerite.importar', aoTocar: () => import('./holerite.js').then(m => m.importarHolerite({ contratoId })) }] : []),
         { icone: 'arrow-down-left', titulo: 'Recebimento', sub: contratoId ? 'Avulso, deste contrato' : 'Algo que entrou', codigo: 'mensal.ver', aoTocar: () => abrirNovoRecebimento(contratoId || undefined) },
         { icone: 'arrow-up-right', titulo: 'Despesa', sub: 'Algo que foi pago', codigo: 'saidas.registrar', aoTocar: () => abrirNovaDespesa(ativoId || null) },
     ] });

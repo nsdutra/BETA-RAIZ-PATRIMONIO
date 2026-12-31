@@ -1,6 +1,12 @@
 // ============================================================================
 // js/holerite.js — Raiz Patrimônio · holerite do contrato de trabalho (Recebimentos)
-// Versão: 1.5.0 · 22/12/2026
+// Versão: 1.6.0 · 31/12/2026
+//
+// v1.6.0 (31/12/2026, sessão 20261231-1202-holerite-importar, demanda 99d623d6; PLANO_EXECUCAO_HOLERITE_IMPORTAR_RAIZ v1.0.0, de acordo do Nicola
+// 31/12 12:14) — IMPORTAR HOLERITE de ponta a ponta (importarHolerite, funcionalidade holerite.importar): PDF, print ou foto, lidos no
+// aparelho; todas as linhas de vencimentos e descontos; só grava quando fecham com o líquido; dá baixa na data e na conta do depósito
+// (fn_holerite_importar), sem extrato; vale para mensal, 13º e férias. A imagem do reembolso cobre até o fim da página, é relida depois de
+// coberta e não sai se sobrar valor que não é de saúde (antes o salário podia ficar à mostra em tela de celular). Versão anterior: 1.5.0
 //
 // v1.5.0 (22/12/2026, sessão 20261222-2015-aposentadoria-p2c2, demanda 99d623d6; PLANO_EXECUCAO_P2C_HOLERITE_REEMBOLSO_RAIZ v1.0.0, de acordo
 // do Nicola 22/12 20:13, R1–R4) — a máscara da foto sai do holerite e vai para a Raiz IA (importarHoleriteIA, funcionalidade
@@ -23,16 +29,13 @@
 // v1.2.0 (21/12/2026, sessão 20261221-0020-aposentadoria-inss-ir, demanda 99d623d6; PLANO_EXECUCAO_P2B2_13O_FERIAS_RAIZ v1.3.0 §7, de acordo
 // do Nicola 21/12 00:18) — INSS e IR estimados pelo banco (tabelas de 2026): o item mostra "estimado"; ao mudar o valor ele vira manual e
 // a estimativa não o sobrescreve mais. Versão anterior: 1.1.0
-//
-// v1.1.0 (21/12/2026, sessão 20261221-0000-aposentadoria-p2b2, demanda 99d623d6; PLANO_EXECUCAO_P2B2_13O_FERIAS_RAIZ v1.1.0, de acordo do Nicola 20/12 23:54) — holerite do 13º e de férias como o mensal (título e ícone pelo tipo); "+ Adicionar desconto" (INSS, IR, outros
-// descontos e créditos: fn_holerite_item_incluir); abrirHoleriteId (ficha da pessoa abre o holerite pelo id). Versão anterior: 1.0.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.1.0 … v1.1.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzToast, rzConfirmar } from './raiz-ui.js';
 
-export const VERSAO = '1.5.0';
+export const VERSAO = '1.6.0';
 
 const db = () => (typeof dbAuth !== 'undefined' ? dbAuth : window.dbAuth);
 const cliente = () => (typeof CLIENTE_ID_SUPABASE !== 'undefined' ? CLIENTE_ID_SUPABASE : window.CLIENTE_ID_SUPABASE);
@@ -127,6 +130,7 @@ export async function abrirHolerite(id) { // v1.3.0: async (resumo de saúde)
         aoTocar: aberto ? () => editarItem(h, i) : () => {},
     });
     const acoes = [...entradas.map(item), ...saidas.map(item)];
+    if (podeImportar(h)) acoes.push({ icone: 'file-up', titulo: aberto ? 'Importar holerite' : 'Importar de novo', codigo: 'holerite.importar', sub: aberto ? 'PDF, print ou foto' : 'Corrige ou desfaz a baixa', aoTocar: () => importarHolerite({ holeriteId: h.id }) });
     if (aberto) acoes.push({ icone: 'plus', titulo: 'Adicionar desconto', sub: 'INSS, IR, coparticipação ou outro valor do holerite', aoTocar: () => adicionarItem(h) }); // v1.1.0
     if (aberto) acoes.push({ icone: 'link', titulo: 'Conciliar com o extrato', sub: 'Opcional: escolha o crédito do salário e os itens ficam recebidos', aoTocar: () => conciliarPeloExtrato(h) });
     // v1.3.0 (P2b-4) — saúde
@@ -290,88 +294,203 @@ async function imagemReembolso(h) {
 }
 
 // ---------------------------------------------------------------------------
-// v1.4.0 — foto do holerite com os valores escondidos (só a saúde à mostra)
+// Leitura do holerite no aparelho: linhas, totais e máscara (só a saúde à mostra)
 // ---------------------------------------------------------------------------
-const SAUDE_TXT = /ASSIST|MEDIC|SAUDE|COPART|ODONT|UNIMED|AMIL|SULAMER|HAPVIDA|PLANODES|CONVENIO/;
+const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const SAUDE_TXT = /ASSIST|MEDICA|SAUDE|COPART|ODONT|UNIMED|AMIL\b|SULAMER|HAPVIDA|PLANODES|PLANOMED/;
+const DINHEIRO = /^\d{1,3}(\.?\d{3})*,\d{2}$/;
+const numero = (t) => Number(t.replace(/\./g, '').replace(',', '.'));
 
-// Regiões a cobrir, a partir das palavras lidas (bbox em px da imagem). null = não achou as colunas.
-export function regioesMascara(words, W, H) {
-    const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    const ws = words.map(w => ({ t: norm(w.text), raw: String(w.text || '').replace(/[^0-9.,]/g, ''), x0: w.bbox.x0, y0: w.bbox.y0, x1: w.bbox.x1, y1: w.bbox.y1 })).filter(w => w.t);
-    const alt = ws.length ? ws.map(w => w.y1 - w.y0).sort((a, b) => a - b)[Math.floor(ws.length / 2)] : 12;
-    const valores = ws.filter(w => w.t === 'VALOR').sort((a, b) => a.x0 - b.x0);
-    if (!valores.length) return null;
-    const vDesc = valores[valores.length - 1];
-    const linhaCab = ws.filter(w => Math.abs(w.y0 - vDesc.y0) < alt * 1.2);
-    const verbas = linhaCab.filter(w => w.t === 'VERBA').sort((a, b) => a.x0 - b.x0);
-    const vVenc = valores.length > 1 ? valores[valores.length - 2] : null;
-    const razao = linhaCab.find(w => /^(RAZ|REF)/.test(w.t)) || vVenc;
-    const divisor = verbas.length > 1 ? verbas[verbas.length - 1].x0 - alt * 3 : (vVenc ? (vVenc.x1 + vDesc.x0) / 2 : W / 2);
-    const topo = Math.max(...linhaCab.map(w => w.y1)) + alt * 0.4;
-    // fim: a linha do líquido (depois do último TOTAL) ou, sem ela, o fim da imagem
-    const liq = ws.filter(w => w.y0 > topo && /^(TLFP|LIQUIDO)/.test(w.t)).sort((a, b) => b.y1 - a.y1)[0];
-    const tot = ws.filter(w => w.y0 > topo && w.t === 'TOTAL').sort((a, b) => b.y1 - a.y1)[0];
-    const fim = Math.min(H - 2, Math.max(liq ? liq.y1 + alt * 0.9 : 0, tot ? tot.y1 + alt * 3.2 : 0) || H - 2);
-    const rects = [];
-    if (razao && razao.x0 < divisor) rects.push([razao.x0 - alt * 0.6, topo, divisor - alt * 0.3, fim]); // vencimentos
-    const aCol = linhaCab.find(w => w.t === 'A' && w.x0 > divisor && w.x1 < vDesc.x0);
-    const xIni = aCol ? aCol.x1 + alt * 0.6 : vDesc.x0 - alt * 3;
-    const lin = [];
-    const VAL = /^\d{1,3}(\.?\d{3})*,\d{2}$/;
-    ws.filter(w => w.y0 > topo && w.y1 < fim && w.x0 > divisor).forEach(w => {
-        const c = (w.y0 + w.y1) / 2; let l = lin.find(x => Math.abs(x.c - c) < alt * 0.7);
-        if (!l) { l = { c, y0: w.y0, y1: w.y1, t: '', v: null }; lin.push(l); }
-        if (w.x1 < xIni) { l.t += w.t; l.y0 = Math.min(l.y0, w.y0); l.y1 = Math.max(l.y1, w.y1); }
-        else if (w.x0 >= xIni - alt * 2 && VAL.test(w.raw)) l.v = Number(w.raw.replace(/\./g, '').replace(',', '.')); // v1.5.0
-    });
-    const livres = lin.filter(l => SAUDE_TXT.test(l.t)).map(l => [l.y0 - alt * 0.5, l.y1 + alt * 0.5]).sort((a, b) => a[0] - b[0]);
-    let y = topo; // descontos: a coluna do valor inteira, menos as linhas de saúde
-    livres.forEach(([a, b]) => { if (a > y) rects.push([xIni, y, W - alt, a]); y = Math.max(y, b); });
-    if (y < fim) rects.push([xIni, y, W - alt, fim]);
-    const sb = ws.find(w => w.t.startsWith('SALARIO') && w.y1 < topo && ws.some(z => Math.abs(z.y0 - w.y0) < alt && z.x0 > w.x1 && z.x0 < w.x1 + alt * 4 && /^BA/.test(z.t)));
-    if (sb) { // salário base
-        const prox = ws.filter(z => Math.abs(z.y0 - sb.y0) < alt && z.x0 > sb.x1 + alt * 4).sort((a, b) => a.x0 - b.x0)[0];
-        rects.push([sb.x0 - alt * 0.5, sb.y1 + alt * 0.3, (prox ? prox.x0 : sb.x1 + alt * 12) - alt * 0.6, sb.y1 + alt * 2.6]);
+// Tipo da linha pelo nome. A ordem importa: "ASSIST MEDICA COPART" é coparticipação e "BASE INSS" nunca chega aqui (fica fora da tabela).
+export function tipoDaLinha(texto, direcao) {
+    const t = norm(texto);
+    if (direcao === 'saida') {
+        if (/COPART/.test(t)) return 'copart';
+        if (/(ADIANT|ANTECIP|1PARC).*13|13.*(ADIANT|ANTECIP|1PARC)/.test(t)) return 'adiantamento_decimo';
+        if (/INSS|PREVIDENCIASOCIAL/.test(t)) return 'inss';
+        if (/IMPOSTODERENDA|IRRF|IRFONTE|IMPRENDA/.test(t)) return 'irrf';
+        if (/PREVID/.test(t)) return 'previdencia';
+        if (/VALETRANSP|VTRANSP/.test(t)) return 'vt';
+        if (SAUDE_TXT.test(t) && !/FARMAC/.test(t)) return 'plano';
+        return 'outros';
     }
-    // v1.5.0 — valores dos descontos (INSS, IR, plano, coparticipação) e a competência (mm/aaaa abaixo de "Competência")
-    const valores2 = { inss: 0, irrf: 0, plano: 0, copart: 0 };
-    lin.filter(l => l.v > 0 && l.t).forEach(l => {
-        const k = /COPART/.test(l.t) ? 'copart' : /INSS/.test(l.t) ? 'inss' : /(IMPOSTODERENDA|IRRF)/.test(l.t) ? 'irrf' : SAUDE_TXT.test(l.t) ? 'plano' : null;
-        if (k) valores2[k] = Math.round((valores2[k] + l.v) * 100) / 100;
-    });
-    let competencia = null;
-    const cab = words.find(w => /^COMPET/.test(norm(w.text)));
-    if (cab) {
-        const abaixo = words.filter(w => w.bbox.y0 > cab.bbox.y1 && w.bbox.y0 < cab.bbox.y1 + alt * 3 && w.bbox.x0 > cab.bbox.x0 - alt * 3 && w.bbox.x0 < cab.bbox.x1 + alt * 6)
-            .sort((a, b) => a.bbox.x0 - b.bbox.x0).map(w => w.text).join(' ');
-        const m = abaixo.match(/(\d{1,2})\s*\/\s*(20\d{2})/);
-        if (m && Number(m[1]) >= 1 && Number(m[1]) <= 12) competencia = `${m[2]}-${String(m[1]).padStart(2, '0')}`;
-    }
-    return { rects, saude: livres.length, valores: valores2, competencia };
+    if (/PECUNIARIO|ABONOFERIAS|FERIASVENDID/.test(t)) return 'abono';
+    if (/13|DECIMO/.test(t)) return 'decimo';
+    if (/TERCO|13FERIAS/.test(t)) return 'terco';
+    if (/FERIAS/.test(t)) return 'ferias';
+    if (/PLR|PPR|BONUS|PARTICIPACAONOSLUCROS|PARTICLUCROS/.test(t)) return 'bonus';
+    if (/^(SALARIO(MENSAL|BASE|NORMAL|MES)?|ORDENADO|SALDODESALARIO|DIASNORMAIS|HORASNORMAIS)$/.test(t)) return 'salario';
+    return 'outros';
+}
+const NOME_TIPO = { salario: 'Salário bruto', bonus: 'Bônus ou PLR', decimo: '13º salário', adiantamento_decimo: 'Adiantamento do 13º', ferias: 'Férias', terco: '1/3 de férias', abono: 'Abono de férias',
+    inss: 'INSS', irrf: 'IR retido', plano: 'Plano de saúde', copart: 'Coparticipação', previdencia: 'Previdência', vt: 'Vale-transporte' };
+function nomeDaLinha(tipo, texto) {
+    const t = norm(texto);
+    if (tipo === 'previdencia') return /ADIC/.test(t) ? 'Previdência adicional' : 'Previdência';
+    if (NOME_TIPO[tipo]) return NOME_TIPO[tipo];
+    if (/VALEREFEI|VALEALIM|REFEICAO|ALIMENTACAO/.test(t)) return 'Vale-refeição';
+    if (/SEGURODEVIDA/.test(t)) return 'Seguro de vida';
+    const s = String(texto || '').trim().toLowerCase();
+    return s ? s.charAt(0).toUpperCase() + s.slice(1, 60) : 'Outro';
 }
 
-// v1.5.0 — lê a foto no aparelho e devolve { blob, r } com a máscara aplicada (null = não achou as colunas)
-async function lerEMascarar(arq) {
+// words = [{ text, bbox:{x0,y0,x1,y1} }] em px da imagem. null = não achou a tabela de vencimentos e descontos.
+// textoCompleto = o texto veio do próprio PDF (nada deixa de ser lido): a cobertura pode parar na última linha.
+export function analisarHolerite(words, W, H, textoCompleto = false) {
+    const ws = words.map(w => ({ t: norm(w.text), txt: String(w.text || '').trim(), raw: String(w.text || '').replace(/[^0-9.,]/g, ''), x0: w.bbox.x0, y0: w.bbox.y0, x1: w.bbox.x1, y1: w.bbox.y1 })).filter(w => w.t);
+    if (!ws.length) return null;
+    const alt = ws.map(w => w.y1 - w.y0).sort((a, b) => a - b)[Math.floor(ws.length / 2)] || 12;
+    const cy = (w) => (w.y0 + w.y1) / 2;
+    // cabeçalho = a primeira linha, de cima para baixo, com duas colunas VALOR (abaixo dela vêm outras tabelas com VALOR: bases e benefícios)
+    const valores = ws.filter(w => w.t === 'VALOR').sort((a, b) => a.y0 - b.y0);
+    const v0 = valores.find(v => valores.some(z => z !== v && Math.abs(cy(z) - cy(v)) < alt * 1.2));
+    if (!v0) return null;
+    const linhaCab = ws.filter(w => Math.abs(cy(w) - cy(v0)) < alt * 1.2);
+    const vs = linhaCab.filter(w => w.t === 'VALOR').sort((a, b) => a.x0 - b.x0);
+    const vVenc = vs[vs.length - 2], vDesc = vs[vs.length - 1];
+    const verbas = linhaCab.filter(w => /^(VERBA|DESCRICAO|COD|CODIGO|EVENTO)/.test(w.t)).sort((a, b) => a.x0 - b.x0);
+    const vb2 = verbas.filter(w => w.x0 > vVenc.x1).pop();
+    const divisor = vb2 ? Math.max(vVenc.x1 + alt * 0.3, vb2.x0 - alt * 3) : (vVenc.x1 + vDesc.x0) / 2;
+    const topo = Math.max(...linhaCab.map(w => w.y1)) + alt * 0.4;
+    const razao = linhaCab.find(w => /^(RAZ|REF)/.test(w.t) && w.x0 < vVenc.x0);
+    const colRef = linhaCab.filter(w => /^(QTD|QUANT|REF|RAZ)/.test(w.t) && w.x0 < vVenc.x0).sort((a, b) => a.x0 - b.x0)[0] || vVenc;
+    const aCol = linhaCab.find(w => w.t === 'A' && w.x0 > divisor && w.x1 < vDesc.x0);
+    const xIni = aCol ? aCol.x1 + alt * 0.6 : vDesc.x0 - alt * 3;
+
+    // linhas de cada lado; o valor é o número mais à direita e o nome é o que vem antes das colunas de número
+    const lado = (de, ate, xNome) => {
+        const lin = [];
+        ws.filter(w => w.y0 > topo && (w.x0 + w.x1) / 2 >= de && (w.x0 + w.x1) / 2 < ate).sort((a, b) => cy(a) - cy(b)).forEach(w => {
+            let l = lin.find(x => Math.abs(x.c - cy(w)) < alt * 0.6);
+            if (!l) { l = { c: cy(w), ws: [] }; lin.push(l); }
+            l.ws.push(w);
+        });
+        return lin.map(l => {
+            const o = l.ws.sort((a, b) => a.x0 - b.x0); const nums = o.filter(w => DINHEIRO.test(w.raw) && w.raw.length >= w.txt.replace(/[^0-9.,]/g, '').length);
+            const v = nums[nums.length - 1] || null;
+            const nome = o.filter(w => w.x0 < xNome && !DINHEIRO.test(w.raw)).filter((w, i) => !(i === 0 && (/^[A-Z]{0,2}[\dO]{2,5}$/.test(w.t) && /\d/.test(w.t) || /^T[VDL]FP$/.test(w.t))))
+                .filter(w => !/^[N+=-]$/.test(w.txt)).map(w => w.txt).join(' ').trim();
+            return { c: l.c, nome, v, valor: v ? numero(v.raw) : null };
+        });
+    };
+    const venc = lado(0, divisor, colRef.x0 - alt * 0.2), desc = lado(divisor, W + 1, xIni);
+    const ehTotal = (l) => /TOTAL|LIQUIDO/.test(norm(l.nome));
+    const corte = Math.min(...[...venc, ...desc].filter(ehTotal).map(l => l.c), Infinity); // a tabela acaba no primeiro total
+    const fimTab = corte === Infinity ? H : corte - alt * 0.4;
+    const linhas = [...venc.map(l => ({ ...l, direcao: 'entrada' })), ...desc.map(l => ({ ...l, direcao: 'saida' }))]
+        .filter(l => l.c < fimTab && l.valor > 0 && l.nome)
+        .map(l => { const tipo = tipoDaLinha(l.nome, l.direcao); return { tipo, direcao: l.direcao, descricao: nomeDaLinha(tipo, l.nome), valor: l.valor, v: l.v }; });
+    const liqL = [...desc, ...venc].find(l => /LIQUIDO/.test(norm(l.nome)) && l.valor != null);
+    const totalDe = (ls) => (ls.find(l => /TOTAL/.test(norm(l.nome)) && !/LIQUIDO/.test(norm(l.nome)) && l.valor != null && l.c < fimTab + alt * 4) || {}).valor ?? null;
+    const totVenc = totalDe(venc), totDesc = totalDe(desc);
+    // o líquido costuma vir em letra branca no fundo preto e sair errado: entre ele e os totais, vale o que fecha com as linhas
+    const soma = linhas.reduce((t, l) => t + (l.direcao === 'entrada' ? l.valor : -l.valor), 0);
+    const opcoes = [liqL ? liqL.valor : null, totVenc != null && totDesc != null ? Math.round((totVenc - totDesc) * 100) / 100 : null].filter(v => v != null);
+    const liquido = opcoes.find(v => Math.abs(v - soma) < 0.01) ?? opcoes[0] ?? null;
+
+    // campo do cabeçalho: o que está logo abaixo do rótulo
+    const abaixo = (re, larg = 6) => {
+        const c = ws.find(w => re.test(w.t) && w.y1 < topo); if (!c) return '';
+        return ws.filter(w => w.y0 > c.y1 - alt * 0.3 && w.y0 < c.y1 + alt * 2.4 && w.x0 > c.x0 - alt * 3 && w.x0 < c.x1 + alt * larg).sort((a, b) => a.x0 - b.x0).map(w => w.txt).join(' ');
+    };
+    const mC = abaixo(/^COMPET/).match(/(\d{1,2})\s*\/?\s*(20\d{2})/);
+    const competencia = mC && Number(mC[1]) >= 1 && Number(mC[1]) <= 12 ? `${mC[2]}-${String(mC[1]).padStart(2, '0')}` : null;
+    const rotDep = ws.find(w => /^DEPOSITO|^CREDITO|^PAGAMENTO$/.test(w.t) && w.y1 < topo && ws.some(z => /^DATA/.test(z.t) && Math.abs(cy(z) - cy(w)) < alt && z.x1 <= w.x0));
+    const mD = rotDep ? ws.filter(w => w.y0 > rotDep.y1 - alt * 0.3 && w.y0 < rotDep.y1 + alt * 2.4 && w.x1 > rotDep.x0 - alt * 8).map(w => w.txt.match(/^(\d{2})\/(\d{2})\/(20\d{2})$/)).find(Boolean) : null;
+    const tipoPg = norm(abaixo(/^TIPO/, 10));
+    const tipoHol = /13|DECIMO/.test(tipoPg) ? 'holerite_13' : /FERIAS/.test(tipoPg) ? 'holerite_ferias'
+        : linhas.some(l => l.tipo === 'salario') ? 'holerite_mensal' : linhas.some(l => l.tipo === 'decimo') ? 'holerite_13' : linhas.some(l => l.tipo === 'ferias') ? 'holerite_ferias' : 'holerite_mensal';
+
+    // máscara: as colunas de valor até o fim da página, menos o próprio número das linhas de saúde; e todo número de dinheiro fora delas
+    const fim = textoCompleto ? Math.min(H, Math.max(...ws.map(w => w.y1)) + alt) : H;
+    const saude = linhas.filter(l => l.direcao === 'saida' && (l.tipo === 'plano' || l.tipo === 'copart') && l.v);
+    const rects = [[(razao || vVenc).x0 - alt * 0.6, topo, divisor - alt * 0.3, fim]];
+    let y = topo;
+    saude.map(l => [l.v.y0 - alt * 0.3, l.v.y1 + alt * 0.3]).sort((a, b) => a[0] - b[0]).forEach(([a, b]) => { if (a > y) rects.push([xIni, y, W, a]); y = Math.max(y, b); });
+    if (y < fim) rects.push([xIni, y, W, fim]);
+    const sb = ws.find(w => w.t.startsWith('SALARIO') && w.y1 < topo);
+    if (sb) { // salário base, no cabeçalho
+        const prox = ws.filter(z => Math.abs(cy(z) - cy(sb)) < alt && z.x0 > sb.x1 + alt * 4).sort((a, b) => a.x0 - b.x0)[0];
+        rects.push([sb.x0 - alt * 0.5, sb.y1 + alt * 0.3, (prox ? prox.x0 : sb.x1 + alt * 12) - alt * 0.6, sb.y1 + alt * 2.6]);
+    }
+    const livre = new Set(saude.map(l => l.v));
+    const coberto = (w) => rects.some(([a, b, c, d]) => w.x0 >= a - 1 && w.x1 <= c + 1 && w.y0 >= b - 1 && w.y1 <= d + 1);
+    ws.filter(w => DINHEIRO.test(w.raw) && !livre.has(w) && !coberto(w)).forEach(w => rects.push([w.x0 - alt * 0.4, w.y0 - alt * 0.3, w.x1 + alt * 0.4, w.y1 + alt * 0.3]));
+    return { linhas: linhas.map(({ v, ...l }) => l), liquido, totVenc, totDesc, competencia, data: mD ? `${mD[3]}-${mD[2]}-${mD[1]}` : null, tipoHol, conta: abaixo(/^CONTA/, 14).replace(/\D/g, ''),
+        empresa: norm(abaixo(/^EMPRESA/, 20)), rects, saude: saude.map(l => l.valor), fim };
+}
+
+// Depois de cobrir: os números de dinheiro que ainda dá para ler e não são os de saúde. Vazio = pode mandar.
+export function sobrasDaMascara(words, saude) {
+    const ok = [...saude]; const sobra = [];
+    words.forEach(w => {
+        const raw = String(w.text || '').replace(/[^0-9.,]/g, ''); if (!/\d[.,]\d{2}$/.test(raw) || /\d\/\d/.test(w.text)) return;
+        const n = Number(raw.replace(/[.,](?=\d{3})/g, '').replace(',', '.')); const i = ok.findIndex(v => Math.abs(v - n) < 0.005);
+        if (i >= 0) ok.splice(i, 1); else sobra.push(raw);
+    });
+    return sobra;
+}
+
+const novoCanvas = (W, H) => { const c = document.createElement('canvas'); c.width = Math.round(W); c.height = Math.round(H); return c; };
+
+// Texto do PDF na posição da página desenhada. ARMADILHA: o pdf.js devolve frases inteiras; a largura de cada palavra é proporcional às letras.
+async function palavrasDoPdf(pagina, vp, escala) {
+    const tc = await pagina.getTextContent(); const words = [];
+    tc.items.forEach(i => {
+        const s = i.str || ''; if (!s.trim()) return;
+        const [x, y] = vp.convertToViewportPoint(i.transform[4], i.transform[5]);
+        const h = Math.hypot(i.transform[2], i.transform[3]) * escala, cw = i.width * escala / s.length;
+        for (const m of s.matchAll(/\S+/g)) words.push({ text: m[0], bbox: { x0: x + m.index * cw, x1: x + (m.index + m[0].length) * cw, y0: y - h * 0.8, y1: y + h * 0.2 } });
+    });
+    return words;
+}
+async function palavrasDaImagem(worker, cv) {
+    const { data } = await worker.recognize(cv, {}, { blocks: true }); const words = [];
+    (data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => (l.words || []).forEach(w => words.push(w)))));
+    return words;
+}
+
+// Lê o arquivo no aparelho. Devolve { r, mascarada } (mascarada = blob ou null quando a conferência achou valor à mostra); null = não achou a tabela.
+async function lerArquivo(arq, comMascara) {
+    const { carregarBiblioteca } = await import('./nucleo/bibliotecas.js');
     let worker = null;
+    const leitor = async () => {
+        if (!worker) { const T = await carregarBiblioteca('tesseract'); worker = await T.createWorker('por'); await worker.setParameters({ tessedit_pageseg_mode: '11' }); }
+        return worker;
+    };
     try {
-        const img = new Image(); const url = URL.createObjectURL(arq); img.src = url; await img.decode(); URL.revokeObjectURL(url);
-        const esc = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
-        const W = Math.round(img.naturalWidth * esc), H = Math.round(img.naturalHeight * esc);
-        const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-        const g = cv.getContext('2d'); g.drawImage(img, 0, 0, W, H); // redesenhar tira os metadados da foto (local, data)
-        const { carregarBiblioteca } = await import('./nucleo/bibliotecas.js');
-        const T = await carregarBiblioteca('tesseract');
-        worker = await T.createWorker('por');
-        await worker.setParameters({ tessedit_pageseg_mode: '11' });
-        const { data } = await worker.recognize(cv, {}, { blocks: true });
-        const words = [];
-        (data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => (l.words || []).forEach(w => words.push(w)))));
-        const r = regioesMascara(words, W, H);
-        if (!r || !r.rects.length) return null;
-        g.fillStyle = '#2EE59D';
-        r.rects.forEach(([x0, y0, x1, y1]) => { g.beginPath(); (g.roundRect ? g.roundRect(x0, y0, x1 - x0, y1 - y0, 8) : g.rect(x0, y0, x1 - x0, y1 - y0)); g.fill(); });
-        const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.9));
-        return blob ? { blob, r } : null;
+        let cv = null, r = null, porTexto = false;
+        if (arq.type === 'application/pdf' || /\.pdf$/i.test(arq.name || '')) {
+            const lib = await carregarBiblioteca('pdfjs');
+            let doc; try { doc = await lib.getDocument({ data: new Uint8Array(await arq.arrayBuffer()) }).promise; }
+            catch (e) { if (e?.name === 'PasswordException') throw new Error('Esse PDF tem senha. Abra e mande um print da tela.'); throw e; }
+            for (let n = 1; n <= Math.min(doc.numPages, 3) && !r; n++) {
+                const pagina = await doc.getPage(n); const escala = 1654 / pagina.getViewport({ scale: 1 }).width; const vp = pagina.getViewport({ scale: escala });
+                cv = novoCanvas(vp.width, vp.height);
+                await pagina.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+                const words = await palavrasDoPdf(pagina, vp, escala);
+                porTexto = words.length > 20;
+                r = analisarHolerite(porTexto ? words : await palavrasDaImagem(await leitor(), cv), cv.width, cv.height, porTexto);
+            }
+        } else {
+            const img = new Image(); const url = URL.createObjectURL(arq); img.src = url; await img.decode(); URL.revokeObjectURL(url);
+            // print pequeno é ampliado antes de ler: letra miúda faz a leitura pular linha
+            const e = Math.min(2.5, 2200 / Math.max(img.naturalWidth, img.naturalHeight));
+            cv = novoCanvas(img.naturalWidth * e, img.naturalHeight * e);
+            const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, cv.width, cv.height); // redesenhar tira os metadados da foto (local, data)
+            r = analisarHolerite(await palavrasDaImagem(await leitor(), cv), cv.width, cv.height);
+        }
+        if (!r) return null;
+        if (!comMascara || !r.saude.length) return { r, mascarada: null };
+        const alto = porTexto ? Math.round(r.fim) : cv.height;
+        const saida = novoCanvas(cv.width, alto); const g = saida.getContext('2d');
+        g.drawImage(cv, 0, 0); g.fillStyle = '#2EE59D';
+        r.rects.forEach(([x0, y0, x1, y1]) => g.fillRect(x0, y0, x1 - x0, y1 - y0));
+        // relê a imagem já coberta: sobrou valor que não é de saúde, a imagem não sai
+        const sobra = sobrasDaMascara(await palavrasDaImagem(await leitor(), saida), r.saude);
+        if (sobra.length) return { r, mascarada: null, recusada: true };
+        const blob = await new Promise(ok => saida.toBlob(ok, 'image/jpeg', 0.9));
+        return { r, mascarada: blob || null };
     } finally { if (worker) worker.terminate().catch(() => {}); }
 }
 
@@ -393,79 +512,127 @@ async function compartilharReembolso(h) {
     } catch (e) { rzToast('Não consegui abrir a imagem: ' + (e?.message || e), { tipo: 'danger' }); }
 }
 
-// v1.5.0 — Raiz IA › Importar com IA › Holerite (programa Reembolso de saúde)
-export async function importarHoleriteIA() {
-    const cli = cliente();
-    const { data: pode, error } = await db().rpc('fn_holerite_reembolso_pode', { p_cliente_id: cli, p_competencia: null });
-    if (error) { rzToast('Não consegui abrir: ' + error.message, { tipo: 'danger' }); return; }
-    if (!pode?.acesso) { rzToast('Disponível no ramo Família, no plano Patrimônio ou acima.'); return; }
-    const pessoas = pode.pessoas || [];
-    if (!pessoas.length) {
-        abrirSheetAcoes({ titulo: 'Holerite para reembolso', sub: 'Primeiro ligue o programa', acoes: [
-            { icone: 'heart-pulse', titulo: 'Ligue o programa Reembolso de saúde', sub: 'Na ficha da pessoa › Programas. Vale do mês em que ligar em diante.', aoTocar: () => {} }] });
-        return;
+const mesBR = (c) => String(c || '').slice(0, 7).split('-').reverse().join('/');
+const recebidoPorImportacao = (h) => h.status === 'concluido' && !!h.medidas?.importado?.recebido;
+const podeImportar = (h) => h.status === 'aberto' || recebidoPorImportacao(h);
+
+// Importar holerite: Raiz IA, Registrar movimento do contrato, holerite aberto e Documentos (que já traz o arquivo)
+export async function importarHolerite({ contratoId = null, holeriteId = null, arquivo = null } = {}) {
+    if (typeof window.rzMostrarBloqueio === 'function' && window.rzMostrarBloqueio('holerite.importar')) return;
+    let arq = arquivo; // o seletor abre antes de qualquer consulta: o navegador só deixa dentro do toque
+    if (!arq) {
+        const dev = window.RaizDevice;
+        const esc1 = dev ? await dev.escolherArquivo({ aceitar: 'image/*,application/pdf' }) : { ok: false };
+        arq = esc1.ok && esc1.arquivos && esc1.arquivos[0];
     }
-    if (pessoas.length > 1) {
-        abrirSheetAcoes({ titulo: 'De quem é o holerite?', acoes: pessoas.map(p => ({ icone: 'user', titulo: p.nome, sub: 'Programa desde ' + p.desde.split('-').reverse().join('/'), aoTocar: () => importarPara(p) })) });
-        return;
+    if (!arq) return;
+    rzToast('Lendo no aparelho, aguarde…');
+    const cli = cliente(); let lista = [], pode = null;
+    try {
+        await db().rpc('fn_holerite_garantir_cliente', { p_cliente_id: cli });
+        const [l, p] = await Promise.all([db().rpc('fn_holerite_listar', { p_cliente_id: cli, p_competencia: null }), db().rpc('fn_holerite_reembolso_pode', { p_cliente_id: cli, p_competencia: null })]);
+        if (l.error) throw l.error;
+        lista = (l.data || []).filter(h => !(h.itens || []).some(i => /^pes_aposentadoria/.test(i.categoria))); // contracheque de aposentado tem outras linhas
+        pode = p.data;
+    } catch (e) { rzToast('Não consegui abrir os holerites: ' + (e?.message || e), { tipo: 'danger' }); return; }
+    if (contratoId) lista = lista.filter(h => h.contrato_id === contratoId);
+    if (holeriteId) lista = lista.filter(h => h.id === holeriteId);
+    if (!lista.length) { rzToast('Cadastre antes o contrato CLT da pessoa', { tipo: 'danger' }); return; }
+    const comPrograma = (pode?.pessoas || []).filter(p => lista.some(h => h.ativo_id === p.ativo_id));
+    let res = null;
+    try { res = await lerArquivo(arq, comPrograma.length > 0); } catch (e) { rzToast('Não consegui ler: ' + (e?.message || e), { tipo: 'danger' }); return; }
+    if (!res || !res.r.linhas.length) { rzToast('Não achei os valores. Mande o PDF.', { tipo: 'danger' }); return; }
+    const { r } = res;
+    let cand = lista;
+    if (!holeriteId) {
+        if (r.competencia) cand = cand.filter(h => String(h.competencia).slice(0, 7) === r.competencia);
+        const doTipo = cand.filter(h => h.tipo === r.tipoHol); if (doTipo.length) cand = doTipo;
+        const daEmpresa = cand.filter(h => { const e = norm(String(h.empregador || '').split(' ')[0]); return e.length >= 3 && r.empresa.includes(e); }); if (daEmpresa.length) cand = daEmpresa;
+        if (!cand.length) { rzToast(`Sem holerite de ${mesBR(r.competencia)} no Raiz`, { tipo: 'danger' }); return; }
+    } else if (r.competencia && String(cand[0].competencia).slice(0, 7) !== r.competencia) {
+        rzToast(`O arquivo é de ${mesBR(r.competencia)}: outro mês`, { tipo: 'danger' }); return;
     }
-    return importarPara(pessoas[0]);
+    const livres = cand.filter(podeImportar);
+    if (!livres.length) { rzToast('Holerite já conciliado com o extrato', { tipo: 'danger' }); return; }
+    let contas = [];
+    try { contas = (await db().from('conta_controle').select('id, nome, final_identificador').eq('cliente_id', cli).eq('tipo', 'conta').eq('situacao', 'ativa').order('nome')).data || []; } catch (_) { /* sem conta: a baixa sai sem conta */ }
+    conferir(livres, res, contas, comPrograma);
 }
 
-async function importarPara(p) {
-    const dev = window.RaizDevice;
-    const esc1 = dev ? await dev.escolherArquivo({ aceitar: 'image/*' }) : { ok: false };
-    const arq = esc1.ok && esc1.arquivos && esc1.arquivos[0];
-    if (!arq) return;
-    rzToast('Lendo a foto no aparelho… pode levar alguns segundos');
-    let res = null;
-    try { res = await lerEMascarar(arq); } catch (e) { rzToast('Não consegui ler a foto: ' + (e?.message || e), { tipo: 'danger' }); return; }
-    if (!res) { rzToast('Não achei as colunas de valores do holerite. Tente uma foto reta, inteira e nítida.', { tipo: 'danger' }); return; }
-    const { blob, r } = res;
-    const prev = URL.createObjectURL(blob);
-    const hoje = new Date(); const compPadrao = r.competencia || `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
-    const v = r.valores || {};
-    const ROT = [['inss', 'INSS'], ['irrf', 'IR retido'], ['plano', 'Plano de saúde'], ['copart', 'Coparticipação']];
-    const linhasVal = ROT.map(([k, nome]) => `<label class="rz-row rz-chk"><input type="checkbox" id="hrb-c-${k}" ${v[k] > 0 ? 'checked' : ''}>
-        <span style="flex:1">${nome}</span><input type="number" id="hrb-v-${k}" step="0.01" min="0" inputmode="decimal" value="${v[k] > 0 ? v[k] : ''}" style="max-width:9rem"></label>`).join('');
-    abrirSheetForm({ titulo: 'Holerite para reembolso', sub: p.nome + (r.saude ? ` · ${r.saude} linha(s) de saúde à mostra` : ' · nenhuma linha de saúde achada: confira'),
-        rotuloSalvar: 'Gravar no Cofre', empilhar: true,
-        corpo: `<img src="${prev}" alt="Holerite com valores escondidos" style="width:100%;border-radius:8px;border:1px solid var(--line, #e3e7e3)">
-            <div class="rz-f"><label for="hrb-comp">Mês do holerite</label><input type="month" id="hrb-comp" value="${compPadrao}" min="${p.desde}"></div>
-            <p class="rz-desc">Valores lidos para o holerite do mês (marque o que confere; os marcados trocam a estimativa):</p>${linhasVal}
-            <p class="rz-desc">Confira a imagem: só a saúde deve estar à mostra. A foto original foi lida no aparelho e não é gravada.</p>`,
-        aoSalvar: async () => {
-            const comp = document.getElementById('hrb-comp')?.value;
-            if (!comp) { rzToast('Informe o mês do holerite.', { tipo: 'danger' }); return false; }
-            if (comp < p.desde) { rzToast(`O programa vale de ${p.desde.split('-').reverse().join('/')} em diante: holerite anterior não é aceito.`, { tipo: 'danger' }); return false; }
-            const api = await import('./cofre-api.js');
-            const cli = cliente(); const docId = crypto.randomUUID();
-            const path = `${cli}/${comp.slice(0, 4)}/${comp.slice(5, 7)}/${docId}/holerite_reembolso_${comp.replace('-', '_')}.jpg`;
-            const arqM = new File([blob], `holerite_reembolso_${comp}.jpg`, { type: 'image/jpeg' });
-            try { await api.uploadArquivoDocumento(path, arqM); } catch (e) { rzToast('Não consegui enviar a imagem: ' + (e?.message || e), { tipo: 'danger' }); return false; }
-            let hash = null; try { hash = await api.calcularHashSha256(arqM); } catch (_) { /* segue */ }
-            const { data: g, error } = await db().rpc('fn_holerite_reembolso_gravar', { p_cliente_id: cli, p_ativo_id: p.ativo_id, p_competencia: comp + '-01',
-                p_documento_id: docId, p_storage_path: path, p_tamanho: blob.size, p_hash: hash });
-            if (error) { api.removerArquivoDocumento(path).catch(() => {}); rzToast(error.message, { tipo: 'danger' }); return false; }
-            if (g?.apagar_arquivo) api.removerArquivoDocumento(g.apagar_arquivo).catch(() => {});
-            // valores reais no holerite do mês (só os marcados; holerite já conciliado não muda)
-            let n = 0;
-            if (g?.holerite_id) {
-                for (const [k] of ROT) {
-                    if (!document.getElementById('hrb-c-' + k)?.checked) continue;
-                    const val = Number(String(document.getElementById('hrb-v-' + k)?.value || '').replace(',', '.'));
-                    if (!(val > 0)) continue;
-                    const { error: eI } = await db().rpc('fn_holerite_item_incluir', { p_ocorrencia_id: g.holerite_id, p_tipo: k, p_valor: val });
-                    if (!eI) n++;
-                }
-            }
-            recarregarTela();
-            rzToast('Imagem gravada no Cofre' + (n ? ` · ${n} valor(es) no holerite` : ''));
-            setTimeout(() => abrirSheetAcoes({ titulo: 'Imagem pronta', sub: 'Holerite com só a saúde à mostra', acoes: [
-                { icone: 'share-2', titulo: 'Compartilhar', sub: 'WhatsApp, e-mail ou outro app', aoTocar: () => compartilharArquivo(blob, `holerite-reembolso-${comp}.jpg`) }] }), 300);
-            return true;
-        } });
+function conferir(livres, res, contas, comPrograma) {
+    const { r, mascarada, recusada } = res;
+    const linhas = [...r.linhas, { tipo: 'outros', direcao: 'saida', descricao: 'Outro desconto (se faltou)', valor: 0, extra: 'Outros descontos' }, { tipo: 'outros', direcao: 'entrada', descricao: 'Outro crédito (se faltou)', valor: 0, extra: 'Outros créditos' }];
+    const contaPadrao = contas.find(c => c.final_identificador && r.conta.startsWith(c.final_identificador)) || null;
+    const dataPadrao = r.data && r.data <= hojeIso() ? r.data : '';
+    const comImagem = mascarada && comPrograma.find(p => livres.some(h => h.ativo_id === p.ativo_id));
+    const prev = comImagem ? URL.createObjectURL(mascarada) : null;
+    const campo = (l, i) => `<div class="rz-f"><label for="hi-v-${i}">${esc(l.descricao)}</label><input type="number" id="hi-v-${i}" data-hi="${i}" step="0.01" min="0" inputmode="decimal" value="${l.valor > 0 ? l.valor : ''}"></div>`;
+    const grupo = (dir) => linhas.map((l, i) => (l.direcao === dir ? campo(l, i) : '')).join('');
+    const img = comImagem ? `<p class="rz-desc">Imagem do reembolso: só a saúde deve estar à mostra. Confira antes de gravar.</p><img src="${prev}" alt="Holerite com os valores escondidos" style="width:100%;border-radius:8px;border:1px solid var(--line)">`
+        : comPrograma.length && r.tipoHol === 'holerite_mensal' ? `<p class="rz-desc">${recusada ? 'A imagem do reembolso não foi gerada: sobrou valor à mostra. Mande o PDF do holerite.' : 'Sem imagem do reembolso: não achei linha de saúde neste holerite.'}</p>` : '';
+    abrirSheetForm({
+        titulo: 'Conferir holerite', sub: `${livres[0].empregador ? livres[0].empregador + ' · ' : ''}${mesBR(livres[0].competencia)}`, rotuloSalvar: 'Gravar', empilhar: true,
+        aoFechar: () => { if (prev) URL.revokeObjectURL(prev); },
+        corpo: `${livres.length > 1 ? `<div class="rz-f"><label for="hi-hol">Holerite</label><select id="hi-hol">${livres.map(h => `<option value="${esc(h.id)}">${esc(tituloDe(h))}</option>`).join('')}</select></div>` : ''}
+            <div class="rz-f"><label for="hi-sit">Situação</label><select id="hi-sit"><option value="sim"${dataPadrao ? ' selected' : ''}>Já caiu na conta</option><option value="nao"${dataPadrao ? '' : ' selected'}>Ainda não caiu</option></select></div>
+            <div id="hi-rec"><div class="rz-f"><label for="hi-data">Data em que caiu</label><input type="date" id="hi-data" max="${hojeIso()}" value="${dataPadrao}"></div>
+            ${contas.length ? `<div class="rz-f"><label for="hi-conta">Conta</label><select id="hi-conta"><option value="">Não informar</option>${contas.map(c => `<option value="${esc(c.id)}"${c === contaPadrao ? ' selected' : ''}>${esc(c.nome)}${c.final_identificador ? ' ··' + esc(c.final_identificador) : ''}</option>`).join('')}</select></div>` : ''}</div>
+            <div class="rz-f"><label for="hi-liq">Líquido do holerite</label><input type="number" id="hi-liq" step="0.01" min="0" inputmode="decimal" value="${r.liquido ?? ''}"><span class="rz-hint" id="hi-fecha" aria-live="polite"></span></div>
+            <p class="rz-desc" style="margin:14px 0 8px"><b>Vencimentos</b></p>${grupo('entrada')}<p class="rz-desc" style="margin:14px 0 8px"><b>Descontos</b></p>${grupo('saida')}${img}
+            <p class="rz-desc">O arquivo foi lido no aparelho e não é guardado.</p>`,
+        aoSalvar: async (el) => gravarImportado(el, livres, linhas, comImagem ? mascarada : null, comPrograma),
+    });
+    const corpo = document.getElementById('hi-liq')?.closest('.rz-sh-b'); if (!corpo) return;
+    const ver = () => {
+        const { soma, liq } = somar(corpo, linhas), dif = Math.round((soma - liq) * 100) / 100, h = corpo.querySelector('#hi-fecha');
+        h.textContent = Math.abs(dif) < 0.01 ? `Fecha: vencimentos menos descontos = ${moeda(soma)}` : `Não fecha: as linhas somam ${moeda(soma)}, diferença de ${moeda(Math.abs(dif))}. Confira ou preencha o que faltou.`;
+        h.style.color = Math.abs(dif) < 0.01 ? 'var(--success)' : 'var(--danger)';
+        corpo.querySelector('#hi-rec').hidden = corpo.querySelector('#hi-sit').value !== 'sim';
+    };
+    corpo.addEventListener('input', ver); corpo.addEventListener('change', ver); ver();
 }
+const lerNum = (el) => { const v = Number(String(el?.value || '').replace(',', '.')); return v > 0 ? Math.round(v * 100) / 100 : 0; };
+function somar(corpo, linhas) {
+    let s = 0; linhas.forEach((l, i) => { const v = lerNum(corpo.querySelector(`[data-hi="${i}"]`)); s += l.direcao === 'entrada' ? v : -v; });
+    return { soma: Math.round(s * 100) / 100, liq: lerNum(corpo.querySelector('#hi-liq')) };
+}
+
+async function gravarImportado(corpo, livres, linhas, imagem, comPrograma) {
+    const h = livres.find(x => x.id === corpo.querySelector('#hi-hol')?.value) || livres[0];
+    const { soma, liq } = somar(corpo, linhas);
+    if (!(liq > 0) || Math.abs(soma - liq) >= 0.01) { rzToast('As linhas não fecham com o líquido', { tipo: 'danger' }); return false; }
+    const recebido = corpo.querySelector('#hi-sit').value === 'sim', data = corpo.querySelector('#hi-data')?.value || null;
+    if (recebido && !data) { rzToast('Informe a data em que caiu.', { tipo: 'danger' }); return false; }
+    const itens = linhas.map((l, i) => ({ tipo: l.tipo, direcao: l.direcao, descricao: l.extra || l.descricao, valor: lerNum(corpo.querySelector(`[data-hi="${i}"]`)) })).filter(i => i.valor > 0);
+    const { error } = await db().rpc('fn_holerite_importar', { p_ocorrencia_id: h.id, p_itens: itens, p_liquido: liq, p_data: recebido ? data : null,
+        p_conta_id: recebido ? (corpo.querySelector('#hi-conta')?.value || null) : null, p_receber: recebido });
+    if (error) { rzToast('Não consegui gravar: ' + error.message, { tipo: 'danger' }); return false; }
+    const comp = String(h.competencia).slice(0, 7);
+    const p = imagem && h.tipo === 'holerite_mensal' ? comPrograma.find(x => x.ativo_id === h.ativo_id && comp >= x.desde) : null;
+    let erroImg = null; if (p) erroImg = await gravarImagem(imagem, p, comp);
+    recarregarTela();
+    if (h.contrato_id) import('./contratos.js').then(m => m.reabrirFichaSeFor?.(h.contrato_id)).catch(() => {});
+    if (erroImg) { rzToast('Holerite gravado, mas a imagem não: ' + erroImg, { tipo: 'danger' }); return true; }
+    rzToast(recebido ? `Holerite recebido · ${moeda(liq)}` : `Holerite gravado · ${moeda(liq)}`);
+    if (p) setTimeout(() => abrirSheetAcoes({ titulo: 'Imagem pronta', sub: 'Guardada no Cofre', acoes: [
+        { icone: 'share-2', titulo: 'Compartilhar', sub: 'WhatsApp ou outro app', aoTocar: () => compartilharArquivo(imagem, `holerite-reembolso-${comp}.jpg`) }] }), 350);
+    return true;
+}
+
+// Guarda no Cofre só a imagem coberta (o mesmo mês substitui). Devolve o texto do erro ou null.
+async function gravarImagem(blob, p, comp) {
+    const api = await import('./cofre-api.js'); const cli = cliente(), docId = crypto.randomUUID();
+    const path = `${cli}/${comp.slice(0, 4)}/${comp.slice(5, 7)}/${docId}/holerite_reembolso_${comp.replace('-', '_')}.jpg`;
+    const arqM = new File([blob], `holerite_reembolso_${comp}.jpg`, { type: 'image/jpeg' });
+    try { await api.uploadArquivoDocumento(path, arqM); } catch (e) { return e?.message || String(e); }
+    let hash = null; try { hash = await api.calcularHashSha256(arqM); } catch (_) { /* segue */ }
+    const { data: g, error } = await db().rpc('fn_holerite_reembolso_gravar', { p_cliente_id: cli, p_ativo_id: p.ativo_id, p_competencia: comp + '-01',
+        p_documento_id: docId, p_storage_path: path, p_tamanho: blob.size, p_hash: hash });
+    if (error) { api.removerArquivoDocumento(path).catch(() => {}); return error.message; }
+    if (g?.apagar_arquivo) api.removerArquivoDocumento(g.apagar_arquivo).catch(() => {});
+    return null;
+}
+export const importarHoleriteIA = () => importarHolerite();
 
 window.rzAbrirHolerite = (id) => abrirHolerite(id);
 window.rzAbrirHoleriteId = (id) => abrirHoleriteId(id); // v1.1.0

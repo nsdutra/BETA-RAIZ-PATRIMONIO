@@ -1,7 +1,11 @@
 // ============================================================================
 // contratos.js — Raiz Patrimônio · Contratos (lista · ficha · formulário ·
 //                 status/reajuste/detalhes · fiadores · documentos · histórico)
-// Versão: 1.96.0 · 30/12/2026
+// Versão: 1.97.0 · 31/12/2026
+//
+// v1.97.0 (31/12/2026, sessão 20261231-1202-holerite-importar, demanda 99d623d6; PLANO_EXECUCAO_HOLERITE_IMPORTAR_RAIZ v1.0.0, de acordo do Nicola 31/12 12:14)
+// — contrato de trabalho: "Em aberto" e o número do chip Financeiro contam os holerites vencidos (antes só olhavam aluguel e diziam "em dia").
+// Versão anterior: 1.96.0.
 //
 // v1.96.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
 // — o "i" dos cartões abre a explicação do banco, no painel da Ajuda; o texto sai do código. Versão anterior: 1.95.0.
@@ -17,14 +21,8 @@
 // v1.93.0 (22/12/2026, sessão 20261222-2205-e5c-agenda, demanda e1736e90; pedido do Nicola 22/12 22:07: "não vejo necessidade do escrito
 // sem fiador. O card partes deveria ser padrão mostrando as partes relacionadas") — card Partes: sai a frase "Nenhum fiador. Só se a
 // minuta exigir." e o subtítulo "Locatário e garantias"/"Empregador"; o card mostra só as partes ligadas ao contrato. Versão anterior: 1.92.0
-//
-// v1.92.0 (22/12/2026, sessão 20261222-2140-e5b-ficha-contrato, demanda e1736e90; DE_PARA_TELAS_RAIZ v1.5.0 aprovado pelo Nicola
-// 22/12 20:33, etapa E5b) — FICHA DO CONTRATO no visual novo: chip Renovação, "Pelo contrato" vira "Reajuste <ano>" com um número
-// só (o aluguel novo), etiqueta do índice com o %, a linha "vale a partir de … · hoje R$ …" e a curva do índice acumulado nos
-// últimos 12 meses (indicador_valores); sai o card "Pelo mercado" (estava vazio). Partes: avatar com as iniciais no lugar da placa
-// e o papel numa etiqueta à direita (Locatário, Fiador, Empregador). Versão anterior: 1.91.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.91.0 … v1.91.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.92.0 … v1.92.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { avaliarProntidaoContratoParaMinuta } from './minutas.js'; // v1.0.1
@@ -38,7 +36,7 @@ import { formatarEnderecoParte } from './comum-partes.js';
 import { sincronizarAdministradoraContrato } from './nucleo/porta.js'; // v1.72.0 — M3 prestadores→partes
 import { VALIDADE_LINK_DOCUMENTO_S, abrirDocumentoContrato, abrirVisualizador, caminhoDocumentoContrato, tipoVisualizavel } from './nucleo/visualizador-documento.js'; // v1.87.0 · v1.95.0
 
-export const VERSAO = '1.96.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.97.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // Faixa do cabeçalho da ficha do contrato: o resumo que se procura primeiro (valor, o que está em aberto e até quando vai).
 // Fim em mês/ano curto ("fev/28"); a data inteira fica no card Condições.
@@ -50,7 +48,20 @@ function fcFaixaNumerosHtml(con, atrasadas, rotuloValor = 'Aluguel') { // v1.89.
     const valor = typeof formatarMoedaBR === 'function' ? formatarMoedaBR(con.valor).replace(/,00$/, '') : String(con.valor || '');
     const n = (atrasadas || []).length;
     const aberto = n ? `<b class="rz-neg">${n} ${n === 1 ? 'mês' : 'meses'}</b>` : '<b>em dia</b>';
-    return `<div class="rz-fc-faixa"><div><small>${rotuloValor}</small><b>${valor}</b></div><div><small>Em aberto</small>${aberto}</div><div><small>Fim</small><b>${fim}</b></div></div>`;
+    return `<div class="rz-fc-faixa"><div><small>${rotuloValor}</small><b>${valor}</b></div><div><small>Em aberto</small><span data-fc-aberto>${aberto}</span></div><div><small>Fim</small><b>${fim}</b></div></div>`;
+}
+
+// Contrato de trabalho: o que está em aberto são os holerites vencidos (mensal, 13º e férias), não mensalidades
+async function atualizarAbertoTrabalho(contratoId) {
+    try {
+        const { data, error } = await dbAuth.rpc('fn_holerite_listar', { p_cliente_id: CLIENTE_ID_SUPABASE, p_competencia: null });
+        if (error || fichaContratoAtualId !== contratoId) return;
+        const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+        const n = (data || []).filter(h => h.contrato_id === contratoId && h.status === 'aberto' && h.data < hoje).length;
+        const el = document.querySelector('#ficha-contrato-conteudo [data-fc-aberto]'), chip = document.querySelector('#fc-chips [data-fc-chip="cobrancas"]');
+        if (el) el.innerHTML = n ? `<b class="rz-neg">${n} ${n === 1 ? 'holerite' : 'holerites'}</b>` : '<b>em dia</b>';
+        if (chip) { chip.classList.toggle('rz-warn', n > 0); const q = chip.querySelector('.rz-n'); if (q) q.textContent = n; }
+    } catch (e) { console.warn('[contratos] holerites em aberto:', e?.message || e); }
 }
 
 /** Ponto de entrada do switchTab('tab-contratos'). */
@@ -1992,6 +2003,7 @@ if (!window.__rzListenerEscritaParteContratoLigado) {
             }
             montarPartesEncerradasContrato(con.id); // v1.43.0 — demanda b94ef7d5
             montarDistribuicaoContrato(con.id); // NOVO (19/09/2026, rodada 10)
+            if (con.modelo === 'trabalho') atualizarAbertoTrabalho(con.id);
             montarCobrancaContrato(con.id); // v1.70.0 — cobrança do mês
             montarSimulacaoReajusteContrato(con.id); // v1.14.0 (B1.2)
             montarItensControleContrato(con.id); // v1.27.0 (Bloco B)

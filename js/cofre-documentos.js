@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-documentos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 2.49.0 · 20/12/2026
+// Versão: 2.50.0 · 31/12/2026
+//
+// v2.50.0 (31/12/2026, sessão 20261231-1202-holerite-importar, demanda 99d623d6; PLANO_EXECUCAO_HOLERITE_IMPORTAR_RAIZ v1.0.0, de acordo do Nicola
+// 31/12 12:14) — HOLERITE na porta de documentos: a leitura que parece holerite oferece "Importar como holerite", que leva o mesmo arquivo para a
+// importação do holerite e apaga a cópia enviada (antes entrava como comprovante de pagamento com o valor bruto). Versão anterior: 2.49.0
 //
 // v2.49.0 (20/12/2026, sessão 20261220-2344-escala-e3a, demanda e1736e90; PLANO_EXECUCAO_ESCALA_LETRAS_CARDS_RAIZ v1.1.0, etapa E3) — ESCALA DE
 // LETRAS: 5 tamanhos em px soltos (text-[10–13px], font-size em px) trocados pelos tokens --fs-sec (12) e --fs-corpo (12,5).
@@ -19,16 +23,11 @@
 // v2.47.0 (06/12/2026, sessão 20261206-1525-leitura-gerencial-ajustes, demanda 885410f9) — o visualizador de PDF e imagem da Ficha do
 // Documento (v2.40.0) passou para js/nucleo/visualizador-documento.js, para os anexos do contrato abrirem do mesmo jeito; aqui só
 // chama o núcleo com o link, o Baixar e o registro de acesso. Mesmo comportamento. Versão anterior: 2.46.0
-//
-// v2.46.0 (29/11/2026, sessão 20261129-0945-itens-programa, demanda d8061e47; FICHA_ITENS_NO_PROGRAMA_E_CPF v1.1.0, de acordo do Nicola
-// 29/11 09:44) — na confirmação do upload: (1) documento de uma vida que traz CPF (CNH, RG/CIN, passaporte, CPF) garante o CPF da
-// vida (fn_vida_cpf_garantir: guarda o número e cria o item CPF se faltar; CPF diferente só avisa); (2) com o item criado, o Raiz
-// indica o programa que combina e a pessoa escolhe ou deixa fora (sugerirProgramaItem do cofre-controles.js). Versão anterior: 2.45.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.45.0 … v2.45.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.46.0 … v2.46.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.49.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
+export const VERSAO = '2.50.0'; // v-check (22/09/2026): lido por Dev › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 // v2.3.1 — import TOLERANTE: na v2.2.0 isto era um import estático. Quando o
 // cofre-imagem.js não subiu no deploy (faltava a linha no manifesto), o import
@@ -697,8 +696,15 @@ function pareceComprovanteRecebimento() {
     const txt = [up?.motor?.subtipo_codigo, up?.motor?.subtipo_nome, up?.ia?.tipoDocumentoDetectado, up?.ia?.resumo, up?.arquivo?.name].filter(Boolean).join(' ');
     return /comprovante|\bpix\b|transfer[eê]ncia|\bted\b|\bdoc\b/i.test(txt);
 }
+// Holerite tem porta própria (js/holerite.js): aqui ele seria lido como comprovante, com o salário bruto no lugar do líquido
+function pareceHolerite() {
+    if (!up?.arquivo) return false;
+    const m = up?.motor;
+    const txt = [m?.nome_sugerido, m?.campos?.referencia, up?.ia?.tipoDocumentoDetectado, up?.ia?.nomeSugerido, up?.ia?.resumo, up.arquivo.name].filter(Boolean).join(' ');
+    return /holerite|contra-?cheque|demonstrativo de pagamento|folha de pagamento|sal[aá]rio mensal/i.test(txt);
+}
 function botaoLancarRecebimento() {
-    return pareceComprovanteRecebimento() ? '<button type="button" class="rz-btn rz-btn-2" data-up="recebimento">Lançar como recebimento</button>' : '';
+    return !pareceHolerite() && pareceComprovanteRecebimento() ? '<button type="button" class="rz-btn rz-btn-2" data-up="recebimento">Lançar como recebimento</button>' : '';
 }
 
 function rotuloConfiancaLeitura() {
@@ -730,6 +736,7 @@ function mostrarResultadoLeitura(estadoRes, info = {}) {
             ${cartaoArquivoLeitura()}${aviso}
             <div class="up-acoes">
                 <button type="button" class="rz-btn rz-btn-1" data-up="conferir">Conferir e classificar</button>
+                ${pareceHolerite() ? '<button type="button" class="rz-btn rz-btn-2" data-up="holerite">Importar como holerite</button>' : ''}
                 ${botaoLancarRecebimento()}
                 <button type="button" class="rz-btn rz-btn-2" data-up="outra">${outra}</button>
                 ${up?.config ? '<button type="button" class="rz-btn rz-btn-2" data-up="equipe">Pedir para a equipe Raiz</button>' : ''}
@@ -741,7 +748,8 @@ function mostrarResultadoLeitura(estadoRes, info = {}) {
         html = `<div class="up-res ok"><div class="up-res-ic">✓</div><div><b>Pronto. Lido como ${escapeHtml(tipo)}</b><span>${rotuloConfiancaLeitura()} · ${seg} s${fora}</span></div></div>
             ${up?.ia?.resumo ? `<div class="up-resumo">${escapeHtml(up.ia.resumo)}</div>` : cartaoArquivoLeitura()}
             ${aviso}
-            <div class="up-acoes"><button type="button" class="rz-btn rz-btn-1" data-up="conferir">Conferir e salvar</button>${botaoLancarRecebimento()}</div>
+            <div class="up-acoes">${pareceHolerite() ? '<button type="button" class="rz-btn rz-btn-1" data-up="holerite">Importar como holerite</button><button type="button" class="rz-btn rz-btn-2" data-up="conferir">Guardar como documento</button>'
+                : `<button type="button" class="rz-btn rz-btn-1" data-up="conferir">Conferir e salvar</button>${botaoLancarRecebimento()}`}</div>
             <div class="up-trava">Na próxima tela você confere os dados lidos, ajusta o tipo se precisar e salva. Nada é gravado antes disso.</div>`;
     } else if (estadoRes === 'falha' && info.falhaIA) {
         tituloEnvio('Leitura indisponível');
@@ -813,7 +821,8 @@ async function aoTocarResultadoLeitura(ev) {
         return;
     }
     if (acao === 'reenviar') { encerrarLeitura(); await processarArquivoUpload(); return; }
-    if (acao === 'outra' || acao === 'cancelar') {
+    if (acao === 'outra' || acao === 'cancelar' || acao === 'holerite') {
+        const arqHolerite = acao === 'holerite' ? up.arquivo : null;
         esquecerLeituraPendente(); // v2.28.0 (U2)
         // v2.28.0 — sem await: "outra foto" abre o seletor ainda dentro do toque (o navegador exige)
         if (up.storagePath) api.removerArquivoDocumento(up.storagePath).catch(() => { /* melhor esforço */ });
@@ -821,6 +830,7 @@ async function aoTocarResultadoLeitura(ev) {
         encerrarLeitura();
         if (acao === 'outra') { up.arquivo = null; tentarOutraFotoUpload(); }
         else fecharUpload();
+        if (arqHolerite) import('./holerite.js').then(m => m.importarHolerite({ arquivo: arqHolerite })).catch(e => mostrarToast('Não consegui abrir o holerite: ' + (e?.message || e), 'erro'));
     }
 }
 
