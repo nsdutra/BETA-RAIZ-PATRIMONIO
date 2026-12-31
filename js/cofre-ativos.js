@@ -1,6 +1,9 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.203.0 · 31/12/2026
+// Versão: 1.204.0 · 31/12/2026
+//
+// v1.204.0 (31/12/2026, sessão 20261231-1605-jornada-fase3, demanda f1f72c3b; de acordo do Nicola 31/12 16:05) — a edição da ficha registra
+// quais campos mudaram, só o nome do campo, nunca o valor; campo de saúde sai como "saude". Versão anterior: 1.203.0.
 //
 // v1.203.0 (31/12/2026, sessão 20261231-1200-app-lento, demanda 66aff76c; de acordo do Nicola 31/12 11:56) — tocar várias vezes no mesmo bem
 // abre a ficha uma vez só. Os toques ficavam presos esperando o catálogo de tipos e saíam juntos: 7 fichas iguais no mesmo segundo, que
@@ -16,15 +19,11 @@
 //
 // v1.200.0 (30/12/2026, sessão 20261230-1350-familia-a2, demanda a71aac2c; FICHA_A2_RELACOES_FAMILIA_RAIZ v1.1.0, de acordo do Nicola 30/12 13:39)
 // — a ficha da pessoa mostra casamento, cônjuge e filhos, abaixo da pessoa do cadastro (módulo js/pessoa-relacoes.js). Versão anterior: 1.199.0.
-//
-// v1.199.0 (30/12/2026, sessão 20261230-1340-maquinas, demanda f52d9910; de acordo do Nicola 30/12 13:37)
-// — categoria Máquinas e equipamentos no cadastro; máquina e rebanho dentro da fazenda guardam o valor, que soma no total; a lista de tipos da
-// fazenda vem separada por grupo e o botão diz o que cabe ali. Versão anterior: 1.198.1.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.198.1 … v1.198.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.199.0 … v1.199.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.203.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.204.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -5309,6 +5308,17 @@ export function aoMudarTipoDetalheEditarAtivo() {
     document.querySelector('.rz-campos-imovel')?.classList.toggle('hidden', !!bl && !bl.has('dados_imovel'));
 }
 
+// Nome dos campos que mudaram, para o registro de uso. O valor nunca sai daqui.
+function camposAlterados(antes, patch) {
+    const igual = (x, y) => JSON.stringify(x ?? '') === JSON.stringify(y ?? '') || String(x ?? '') === String(y ?? '');
+    const doTipo = antes.dados_especificos || {}, novos = patch.dados_especificos || {};
+    const l = [
+        ...Object.keys(patch).filter(k => k !== 'dados_especificos' && k !== 'destinacao_origem' && !igual(antes[k], patch[k])),
+        ...[...new Set([...Object.keys(doTipo), ...Object.keys(novos)])].filter(k => !igual(doTipo[k], novos[k])),
+    ].map(k => (/saude|alerg|sangu|medic|convenio|deficien|vacina|exame|peso|altura/.test(k) ? 'saude' : k));
+    return [...new Set(l)].filter(k => /^[a-z][a-z0-9_]{0,39}$/.test(k)).slice(0, 40);
+}
+
 export async function salvarEdicaoAtivo() {
     const a = estado.ativoEmFoco;
     const nome = document.getElementById('fa-editar-nome').value.trim();
@@ -5378,6 +5388,8 @@ export async function salvarEdicaoAtivo() {
         // não-imóvel: só empreendimento/valor, direto em cofre_ativos
         Object.assign(patch, empValLido);
     }
+    const campos = camposAlterados(a, patch);
+    if (compraEd && compraEd.valor !== null && (String(Number(compraEd.valor)) !== compraEd.valorOriginal || compraEd.data !== compraEd.dataOriginal)) campos.push('compra');
     try {
         await api.atualizarAtivo(a.id, patch);
         // v1.61.0 — BUG REAL achado pelo Nicola testando o wrapper: editar um
@@ -5402,7 +5414,7 @@ export async function salvarEdicaoAtivo() {
             const fresco = await api.buscarAtivoPorId(a.id).catch(() => null);
             if (fresco) { a.destinacao = fresco.destinacao; a.destinacao_origem = fresco.destinacao_origem; }
         }
-        await api.registrarLogAcessos(estado.clienteId, estado.pessoa.id, 'cofre.editar', { ativoId: a.id, acao: 'editar_ativo' });
+        await api.registrarLogAcessos(estado.clienteId, estado.pessoa.id, 'cofre.editar', { ativoId: a.id, acao: 'editar_ativo', campos });
         await gravarCompraSeInformada(a, compraEd);
         mostrarToast('Ativo atualizado');
         window.dispatchEvent(new CustomEvent('cofre:recarregar-ativos'));
