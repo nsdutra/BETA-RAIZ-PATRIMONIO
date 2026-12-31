@@ -1,11 +1,11 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-31T16:03:08",
+  "gerado_em": "2026-12-31T16:49:14",
   "arquivos": {
-    "index.html": "1.499.127",
+    "index.html": "1.499.128",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
-    "js/financeiro.js": "1.130.1",
+    "js/financeiro.js": "1.130.2",
     "js/fechamento.js": "1.16.0",
     "js/contratos.js": "1.97.0",
     "js/minutas.js": "1.10.0",
@@ -97,7 +97,7 @@
     "js/veiculo-fipe.js": "1.0.0",
     "js/financeiro-natureza.js": "1.1.0",
     "js/relatorio-aposentadoria.js": "1.0.0",
-    "js/holerite.js": "1.6.1",
+    "js/holerite.js": "1.6.2",
     "js/ferias.js": "1.0.0",
     "js/relatorio-informe-ir.js": "1.3.0",
     "js/relatorio-projecao-equilibrio.js": "1.3.0",
@@ -119,7 +119,7 @@
   },
   "detalhes": {
     "index.html": {
-      "linhas": 15167,
+      "linhas": 15168,
       "funcoes": 85
     },
     "sw.js": {
@@ -131,7 +131,7 @@
       "funcoes": 7
     },
     "js/financeiro.js": {
-      "linhas": 8277,
+      "linhas": 8275,
       "funcoes": 311
     },
     "js/fechamento.js": {
@@ -499,8 +499,8 @@
       "funcoes": 12
     },
     "js/holerite.js": {
-      "linhas": 712,
-      "funcoes": 34
+      "linhas": 745,
+      "funcoes": 36
     },
     "js/ferias.js": {
       "linhas": 86,
