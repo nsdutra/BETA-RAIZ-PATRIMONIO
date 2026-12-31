@@ -1,6 +1,10 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.32.0 · 31/12/2026
+// Versão: 1.33.0 · 31/12/2026
+//
+// v1.33.0 (31/12/2026, sessão 20261231-1555-acompanhamento, demanda 3f7b38aa; FICHA_ACOMPANHAMENTO_ITENS_RAIZ v1.0.0, de acordo do Nicola 31/12 15:54)
+// — no card Ocorrências da aplicação, cada item mostra como é acompanhado (Avisar, Só na agenda ou Automático) e troca com um toque.
+// Versão anterior: 1.32.0
 //
 // v1.32.0 (31/12/2026, sessão 20261231-0005-ramos-f6, demanda 2be7ea1c; de acordo do Nicola 31/12 00:03) — Raiz IA › Investimentos mostra
 // também a conta ainda sem aplicações (a que o robô acabou de criar); antes dizia "Nenhuma conta com aplicações". Versão anterior: 1.31.0
@@ -15,16 +19,11 @@
 // v1.29.0 (20/12/2026, sessão 20261220-2250-aposentadoria-patrocinador, demanda 99d623d6; de acordo do Nicola 20/12 22:45 "Sim") — aplicação nova com mais de uma parte no formulário
 // (fundo de pensão e FGTS: entidade + empresa patrocinadora, papel pagador): carrega a lista de cada campo e grava todos os papéis
 // (contrato-catalogo 1.4.0, campos 1.1.0). Versão anterior: 1.28.0
-//
-// v1.28.0 (19/12/2026, sessão 20261219-1430-lancamento-ficha, demanda 3298491f; de acordo do Nicola 19/12 14:28 "Isto deveria ser um
-//   padrão evitando múltiplas telas espalhadas pra mesma coisa") — porta única abrirLancamentoSeInvestimento: Recebimentos, Saídas e
-//   Agenda abrem a ficha do movimento para todo lançamento de aplicação. A ficha mostra o previsto (bruto, IR, líquido, "Previsto ·
-//   valor estimado") com "Registrar o valor real" e "Excluir previsto"; o resgate previsto pela rotina é sempre o total.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.27.0 … v1.27.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.28.0 … v1.28.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.32.0';
+export const VERSAO = '1.33.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -1214,7 +1213,7 @@ const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set'
 const mesAno = (iso) => { const [y, m] = String(iso || '').slice(0, 7).split('-'); return y && m ? `${MES_CURTO[Number(m) - 1]}/${y}` : '—'; };
 async function montarOcorrenciasAplicacao(con) {
     const card = document.getElementById('fc-card-apl-oc'); if (!card) return;
-    const { data: itens, error: e1 } = await db().from('cofre_itens_controle').select('id, titulo, frequencia_intervalo, frequencia_unidade, ativo, subtipo_id, data_fim').eq('contrato_id', con.id);
+    const { data: itens, error: e1 } = await db().from('cofre_itens_controle').select('id, titulo, frequencia_intervalo, frequencia_unidade, ativo, subtipo_id, data_fim, contrato_id, acompanhamento').eq('contrato_id', con.id);
     if (e1) throw e1;
     const porItem = Object.fromEntries((itens || []).map(i => [i.id, i]));
     let oc = [];
@@ -1227,7 +1226,10 @@ async function montarOcorrenciasAplicacao(con) {
     const UN = { dia: 'dia', semana: 'semana', mes: 'mês', ano: 'ano' };
     const freq = (i) => (i.frequencia_intervalo ? (i.frequencia_intervalo > 1 ? `a cada ${i.frequencia_intervalo} ${UN[i.frequencia_unidade] || i.frequencia_unidade}` : `todo ${UN[i.frequencia_unidade] || i.frequencia_unidade}`) : 'uma vez');
     const vivos = (itens || []).filter(i => i.ativo);
-    const subt = vivos.map(i => `${i.titulo} · ${freq(i)}`).join(' · ');
+    const acomp = vivos.length ? await import('./item-acompanhamento.js') : null; // v1.33.0
+    const linhaItem = (i) => `<div class="rz-row rz-link" data-apl-it="${i.id}"><div class="rz-ic"><i data-lucide="${i.acompanhamento === 'automatico' ? 'refresh-cw' : i.acompanhamento === 'avisar' ? 'bell' : 'calendar'}"></i></div>
+            <div class="rz-tx"><b>${esc(i.titulo)}</b><span>${esc(freq(i))}</span></div>
+            <div class="rz-rt"><span class="rz-st rz-${i.acompanhamento === 'automatico' ? 'ok' : 'neu'}">${esc(acomp.rotuloAcompanhamento(i))}</span></div><i data-lucide="chevron-right" class="rz-chev"></i></div>`;
     const abertas = oc.filter(o => o.status_execucao === 'aberto').sort((a, b) => String(a.data_prevista_atual).localeCompare(String(b.data_prevista_atual)));
     const feitas = oc.filter(o => o.status_execucao !== 'aberto').sort((a, b) => String(b.data_prevista_atual).localeCompare(String(a.data_prevista_atual)));
     const lista = [...abertas, ...feitas].slice(0, 12);
@@ -1242,8 +1244,12 @@ async function montarOcorrenciasAplicacao(con) {
             <div class="rz-tx"><b>${esc(it.titulo || 'Ocorrência')}</b><span>${esc(sub)}</span></div>
             <div class="rz-rt">${o.valor_real != null ? `<b>${esc(moeda(o.valor_real))}</b>` : ''}${aberta ? '<span class="rz-st rz-warn">Em aberto</span>' : ''}</div><i data-lucide="chevron-right" class="rz-chev"></i></div>`;
     };
-    card.innerHTML = `<div class="rz-card-h"><h3>Ocorrências</h3>${subt ? `<span class="rz-sub">${esc(subt)}</span>` : ''}</div>
+    card.innerHTML = `<div class="rz-card-h"><h3>Ocorrências</h3></div>
+        ${vivos.map(linhaItem).join('')}
         ${lista.length ? lista.map(linha).join('') : '<div class="rz-empty"><div class="rz-ic"><i data-lucide="calendar-check"></i></div><p>Nada registrado ainda.</p></div>'}`;
+    card.querySelectorAll('[data-apl-it]').forEach(r => r.addEventListener('click', async () => {
+        const i = porItem[r.dataset.aplIt]; if (i && await acomp.escolherAcompanhamento(i)) await montarOcorrenciasAplicacao(con);
+    }));
     card.querySelectorAll('[data-apl-oc]').forEach(r => r.addEventListener('click', () => {
         const o = oc.find(x => x.id === r.dataset.aplOc); if (!o) return;
         if (o.status_execucao === 'aberto' && ehProvento(o)) { abrirFormRendimento(con, con.tipoContrato === 'inv_rv_fii' ? 'rendimento' : 'dividendo', null, { ...o, item: porItem[o.item_controle_id], provento: true }); return; }

@@ -1,8 +1,12 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/agenda.js
-// VERSÃO: Beta v1.28.1 (24/12/2026 — ícone do rebanho)
+// VERSÃO: Beta v1.29.0 (31/12/2026 — nome da aplicação)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v1.29.0) (31/12/2026, sessão 20261231-1555-acompanhamento, demanda 3f7b38aa; FICHA_ACOMPANHAMENTO_ITENS_RAIZ v1.0.0, de acordo do Nicola 31/12 15:54)
+// — em Próximos 7 dias, compromissos com o mesmo nome aparecem uma vez, com a quantidade; o vencimento da aplicação diz a conta. O nome da
+// aplicação na linha do computador vem do banco (fn_agenda_linhas).
+//   Versão anterior: 1.28.1
 // NOVIDADES (Beta v1.28.1) (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf) — o rebanho usa o rosto de vaca no lugar do bife.
 //   Versão anterior: 1.28.0
 // NOVIDADES (Beta v1.28.0) (22/12/2026, sessão 20261222-2220-e5c1-agenda, demanda e1736e90; teste do Nicola 22/12 22:16: "compromissos do dia
@@ -45,16 +49,13 @@
 // NOVIDADES (Beta v1.20.0) (16/11/2026, sessão 20261116-0853-doc-criar-item, demanda 711f52e5; FICHA_DOCUMENTO_CRIAR_ITEM_AGENDA_RAIZ
 // v1.0.0, de acordo do Nicola 16/11 08:53) — abrirNovoCompromisso(pref) aceita pref.aoSalvar(resultado, idsVinculados) e
 // pref.aoCancelar(): quem abriu a cortina (a ficha do documento) termina o trabalho depois de salvar ou volta ao cancelar.
-// Versão anterior: 1.19.0
-// NOVIDADES (Beta v1.19.0) (14/11/2026, sessão 20261114-1910-crm-reuniao-1; FICHA_REUNIAO_LEAD_GOOGLE_MEET_RAIZ v1.0.2) — reunião
-// confirmada com link do Google Meet (cofre_ocorrencias_controle.evento_externo) abre "Entrar no Meet" e "Detalhes".
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.18.0 … v1.18.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.19.0 … v1.19.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.16.0 — calendário único (DS §6.3)
 
-export const VERSAO = '1.28.1';
+export const VERSAO = '1.29.0';
 
 const TIPOS = {
     ocorrencia:   { rotulo: 'Ocorrência',  icone: 'wrench',          dominio: 'ocorrencias' },
@@ -330,7 +331,7 @@ function linhaHtml(r, i) {
     const s = statusCompromisso(r);
     const faixa = r.inicio_em ? [r.inicio_em, r.fim_em].filter(Boolean).map(x => new Date(x).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })).join('–') : ''; // v1.16.0
     const quem = r.titulo_curto != null ? [r.bem_curto, r.quem].filter(Boolean).join(' · ') : r.sub;
-    const sub = [faixa, quem, r.situacao === 'realizado' ? 'realizado' : '', r.situacao === 'aguardando' ? 'aguardando' : ''].filter(Boolean).join(' · ') || t.rotulo;
+    const sub = [faixa, quem, r.situacao === 'realizado' ? 'realizado' : '', r.situacao === 'aguardando' ? 'aguardando' : ''].filter(Boolean).join(' · ') || (r.tipo === 'contrato_fim' && r.sub) || t.rotulo; // v1.29.0
     const diasAtraso = r.atrasado ? Math.round((hoje() - deIso(r.data)) / 86400000) : 0;
     const selo = diasAtraso > 0 ? ((typeof renderStatus === 'function') ? renderStatus('bad', `Há ${diasAtraso}d`) : `<span class="rz-st rz-bad">Há ${diasAtraso}d</span>`) : '';
     return `<button type="button" class="rz-row rz-link rz-ag-linha rz-ag-${s}" data-ag-i="${i}">
@@ -503,7 +504,9 @@ function proximosDiasHtml(its) {
         const doDia = its.filter(it => it.dia === di);
         if (!doDia.length) continue;
         const nomes = doDia.map(it => it.tipo === 'c' ? (it.r.titulo || '') : (it.a.titulo || '')).filter(Boolean);
-        linhas.push(`<button type="button" class="rz-row rz-link" data-ag-dia="${di}"><div class="rz-tx"><b>${DIA_SEM[d.getDay()]} ${d.getDate()} · ${doDia.length} ${doDia.length > 1 ? 'itens' : 'item'}</b><span>${rzEsc(nomes.slice(0, 3).join(' · '))}</span></div><svg data-lucide="chevron-right" class="rz-chev"></svg></button>`);
+        const qtd = new Map(); nomes.forEach(n => qtd.set(n, (qtd.get(n) || 0) + 1)); // v1.29.0
+        const juntos = [...qtd].map(([n, q]) => (q > 1 ? `${n} (${q})` : n));
+        linhas.push(`<button type="button" class="rz-row rz-link" data-ag-dia="${di}"><div class="rz-tx"><b>${DIA_SEM[d.getDay()]} ${d.getDate()} · ${doDia.length} ${doDia.length > 1 ? 'itens' : 'item'}</b><span>${rzEsc(juntos.slice(0, 3).join(' · '))}</span></div><svg data-lucide="chevron-right" class="rz-chev"></svg></button>`);
     }
     return linhas.length ? `<div class="rz-group">Próximos 7 dias</div><div class="rz-card rz-list">${linhas.join('')}</div>` : '';
 }

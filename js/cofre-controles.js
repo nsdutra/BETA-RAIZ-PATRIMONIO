@@ -1,6 +1,10 @@
 // ============================================================================
 // cofre-controles.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.111.1 · 30/12/2026
+// Versão: 1.112.0 · 31/12/2026
+//
+// v1.112.0 (31/12/2026, sessão 20261231-1555-acompanhamento, demanda 3f7b38aa; FICHA_ACOMPANHAMENTO_ITENS_RAIZ v1.0.0, de acordo do Nicola 31/12 15:54)
+// — a ficha do item ganha "Como acompanhar" (Avisar, Só na agenda ou Automático), que se troca com um toque; o prazo do alerta só aparece em
+// Avisar. "Alertas desligados" vira "Só na agenda" quando foi essa a escolha. Versão anterior: 1.111.1.
 //
 // v1.111.1 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
 // — o botão do programa concorda com o nome: "Ver o desenvolvimento", não "Ver a desenvolvimento". Versão anterior: 1.111.0.
@@ -16,19 +20,15 @@
 // v1.109.0 (24/12/2026, sessão 20261224-1816-vacinas-rebanho, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.1.0, de acordo do Nicola
 // 24/12 18:16) — programa Vacinas do rebanho: o grupo ganha "Abrir as vacinas" e a ficha da Vacina de brucelose (e das outras vacinas do lote)
 // abre a lista de animais (js/pecuaria-vacinas.js). Versão anterior: 1.108.0
-//
-// v1.108.0 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola
-// 24/12 16:29) — Controle leiteiro abre a tela de produção
-// (js/pecuaria-leite.js) e o grupo ganha "Lançar pesagem"; a ficha da Pesagem do leite lista litros, vacas e média de cada pesagem; o
-// cabeçalho da ficha do item usa o ícone do subtipo (fim da chave de fenda na pesagem); "+ Nova safra" volta a ter ícone e permissão. Versão anterior: 1.107.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.107.0 … v1.107.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.108.0 … v1.108.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.111.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.112.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import * as api from './cofre-api.js';
 import { mostrarToast, refrescarIcones, abrirModal, fecharModal, modalGenerico, perguntar, escolher, avisarComDesfazer } from './cofre-ui.js';
+import { rotuloAcompanhamento, escolherAcompanhamento } from './item-acompanhamento.js'; // v1.112.0
 import { mudarTela } from './cofre-navegacao.js';
 import { abrirUploadContextual, abrirUploadCotacaoSeguro } from './cofre-documentos.js';
 import {
@@ -1578,7 +1578,7 @@ function iconeItemConta(item) { return ehItemCartao(item) ? 'credit-card' : 'lan
 // encerrado, pausado e sem aviso. Fonte única da linha e da etiqueta do grupo.
 function statusDoItem(item) {
     if (item.ativo === false) return item.situacao === 'pausado' ? ['warn', 'Pausado'] : ['neu', 'Concluído'];
-    if (item.alerta_ativo === false) return ['neu', item.tipo === 'conta' ? 'Sem aviso' : 'Alertas desligados'];
+    if (item.alerta_ativo === false) return ['neu', item.acompanhamento === 'agenda' ? 'Só na agenda' : item.tipo === 'conta' ? 'Sem aviso' : 'Alertas desligados']; // v1.112.0
     const dias = diasProximaOcorrencia(item);
     if (item.tipo === 'evento' && dias !== null && dias < 0) return ['neu', 'Passou']; // v1.102.1 — evento passado não pede ação
     if (item.tipo === 'evento' && dias === null) { // v1.103.1 — evento sem ocorrência aberta: vale a data dele
@@ -2131,7 +2131,8 @@ function renderizarFichaItemControle() {
     const proxima = ocorrencias.find(o => o.status_execucao === 'aberto');
     const diasProx = item.alerta_ativo === false ? null : (proxima ? diasAte(proxima.data_prevista_atual) : null);
     const statusItem = item.ativo === false ? (item.situacao === 'pausado' ? statusHtml('warn', 'Pausado') : statusHtml('neu', 'Concluído')) // v1.20.0; v1.56.0 situação
-        : item.alerta_ativo === false ? statusHtml('neu', 'Alertas desligados')
+        : item.alerta_ativo === false ? statusHtml('neu', item.acompanhamento === 'agenda' ? 'Só na agenda' : 'Alertas desligados')
+        : item.acompanhamento === 'automatico' && !proxima ? statusHtml('ok', 'Automático') // v1.112.0
         : diasProx === null ? statusHtml('ok', 'Sem pendência')
         : diasProx < 0 ? statusHtml('bad', `há ${Math.abs(diasProx)}d`)
         : diasProx === 0 ? statusHtml('warn', 'Vence hoje')
@@ -2150,7 +2151,8 @@ function renderizarFichaItemControle() {
         kv('Início', formatarDataBR(item.data_base)) +
         kv('Fim', item.data_fim ? formatarDataBR(item.data_fim) : 'Sem fim de vigência') +
         kv('Frequência', escapeHtml(rotuloFrequencia(item.frequencia_intervalo, item.frequencia_unidade))) +
-        kv('Alerta', `${item.antecedencia_alerta_dias} dias antes · ${item.direcao_alerta === 'fim' ? 'a partir do fim' : 'a partir do início'}`) +
+        `<div class="rz-link" id="fic-acompanhar" role="button" tabindex="0" style="cursor:pointer"><small>Como acompanhar</small><b>${escapeHtml(rotuloAcompanhamento(item))} <i data-lucide="pencil" style="display:inline-block;width:13px;height:13px;vertical-align:-2px;color:var(--muted)"></i></b></div>` + // v1.112.0
+        (item.acompanhamento === 'agenda' || item.acompanhamento === 'automatico' ? '' : kv('Alerta', `${item.antecedencia_alerta_dias} dias antes · ${item.direcao_alerta === 'fim' ? 'a partir do fim' : 'a partir do início'}`)) +
         // v1.36.0 (demanda 854f6343) — definido pelo contrato vigente do imóvel
         ((item.responsavel_pagamento || ['tributo', 'taxa'].includes(item.tipo)) ? kv('Quem paga', escapeHtml(item.rateio
             ? (item.rateio.vago ? 'Proprietário · imóvel sem contrato' : item.responsavel_pagamento === 'locatario' ? 'Locatário (contrato) · sem saída no Financeiro' : 'Proprietário (contrato)')
@@ -2159,6 +2161,12 @@ function renderizarFichaItemControle() {
         memoriaRateioHtml(item, kv) +
         `<div id="fic-pessoas-kv" style="display:contents"></div>`; // v1.67.0 — Pessoas (vinculos), preenchido abaixo
     montarPessoasItem(item);
+    const elAc = document.getElementById('fic-acompanhar'); // v1.112.0
+    if (elAc) {
+        const trocar = async () => { if (await escolherAcompanhamento(item)) await recarregarFichaItemControle(); };
+        elAc.addEventListener('click', trocar);
+        elAc.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); trocar(); } });
+    }
 
     // v1.34.0 (demanda 4a609dbb) — clicar no alerta "documento pendente"
     // abria a ficha sem nenhum indicador de que falta o documento; esse
@@ -3209,8 +3217,8 @@ export async function salvarEdicaoItem() {
     // (pedido explícito): data início entrou nessa lista também — mudar
     // o início muda a base de contagem no modo "início" da mesma forma
     // que data fim muda no modo "fim".
-    const mudouGeracaoAlertas = (freqIntervalo !== item.frequencia_intervalo) || (freqUnidade !== item.frequencia_unidade)
-        || (dataFim !== (item.data_fim || null)) || (direcaoAlerta !== (item.direcao_alerta || 'inicio')) || (dataInicio !== item.data_base);
+    const mudouGeracaoAlertas = item.acompanhamento !== 'automatico' && ((freqIntervalo !== item.frequencia_intervalo) || (freqUnidade !== item.frequencia_unidade) // v1.112.0 — automático não tem próximas datas
+        || (dataFim !== (item.data_fim || null)) || (direcaoAlerta !== (item.direcao_alerta || 'inicio')) || (dataInicio !== item.data_base));
 
     // v1.44.0 — a decisão sobre as ocorrências vem ANTES de gravar: fechar sem escolher
     // não salva nada (o formulário continua aberto para ajustar ou desistir).
