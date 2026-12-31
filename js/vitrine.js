@@ -1,7 +1,11 @@
 // ============================================================================
 // vitrine.js — Raiz Patrimônio · Compartilhar imóveis (links públicos de imóveis, lightbox)
 //               e contratação pública (formulário do interessado via link)
-// Versão: 1.11.0 · 31/12/2026
+// Versão: 1.12.0 · 31/12/2026
+//
+// v1.12.0 (31/12/2026, sessão 20261231-1619-compartilhar-2, demanda 8cf999ac; de acordo do Nicola 31/12 16:19)
+// — a placa sai do nome do veículo na mensagem (na página, quem tira é fn_vitrine_publica_obter); veículo e máquina mostram marca, modelo, ano e km
+// ou horas. Versão anterior: 1.11.0.
 //
 // v1.11.0 (31/12/2026, sessão 20261231-1150-compartilhar, demanda 8cf999ac; PLANO_EXECUCAO_COMPARTILHAR_BENS_RAIZ v1.1.0, de acordo do Nicola 31/12 11:50)
 // — a tela Compartilhar lista imóveis, terrenos, veículos e máquinas, em qualquer uso ou situação; o link vale 30 dias e a data vai na mensagem; a página pública não
@@ -15,19 +19,14 @@
 // Campo de formulário fica em 16. Versão anterior: 1.8.1
 //
 // v1.8.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
-//   Versão anterior: 1.8.0
-//
-// v1.8.0 (17/11/2026, sessão 20261116-2330-crm-f4t2, demanda 09277cba; entrega 3b aprovada pelo Nicola 17/11 20:09) —
-// "Pedir reserva" acrescenta à mensagem do WhatsApp o código "Código: <link>-<6 do bem>-<entrada AAAAMMDD>-<saída AAAAMMDD>",
-// que o robô usa para achar a empresa e o bem e criar a pré-reserva (fn_vitrine_reserva_pedir). Vitrine sem mudança visual.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.7.0 … v1.7.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.8.0 … v1.8.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { encontrarMinutaParaImovel } from './minutas.js'; // retorno usado de forma síncrona — import, não ponte
 import { rzCalendario } from './nucleo/calendario.js'; // v1.7.0 — calendário único, modo público
 
-export const VERSAO = '1.11.0'; // v-check: manter igual ao header
+export const VERSAO = '1.12.0'; // v-check: manter igual ao header
 
 /** Ponto de entrada do switchTab('tab-vitrine'). */
 export async function montarAbaVitrine() {
@@ -54,16 +53,38 @@ const nomeBens = (lista, n = lista.length) => lista.every(b => grupoDoBem(b) ===
 let bensCompartilhar = null; // null = ainda carregando
 let grupoEscolhido = 'todos';
 
+// O que sai para fora leva o nome sem a placa; na lista do app o nome continua inteiro. Mesma regra em fn_vitrine_publica_obter,
+// repetida aqui porque o WhatsApp abre no toque, sem esperar o banco: a placa do cadastro, a Mercosul (ABC1D23) e a antiga (ABC-1234).
+export function nomeSemPlaca(texto, placa) {
+    let s = String(texto || '');
+    const antes = '\\s*[—–·(,-]*\\s*(?:placa\\s*:?\\s*)?\\b', limpa = String(placa || '').replace(/[^A-Za-z0-9]/g, '');
+    if (limpa.length >= 5) s = s.replace(new RegExp(antes + limpa.split('').join('[ -]?') + '\\b\\)?', 'gi'), '');
+    s = s.replace(new RegExp(antes + '[A-Z]{3}[ -]?[0-9][A-Z][0-9]{2}\\b\\)?', 'gi'), '');
+    return s.replace(/\s*[—–·(,-]*\s*(?:placa\s*:?\s*[A-Z]{3}[ -]?[0-9]{4}|\b[A-Z]{3}-?[0-9]{4})\b\)?/gi, '').trim();
+}
+
+// "Jeep Commander · 2022 · 27.730 km" — só veículo e máquina, e só o que está preenchido.
+export function detalhesDoBem(b) {
+    const d = b && b.detalhes;
+    if (!d || grupoDoBem(b) === 'imovel') return '';
+    const marca = String(d.marca || '').trim(), modelo = String(d.modelo || '').trim();
+    const nome = marca.length > 1 && !modelo.toLowerCase().includes(marca.toLowerCase()) ? [marca, modelo].filter(Boolean).join(' ') : modelo;
+    const num = (v, un) => Number(v) > 0 ? moedaV(v) + ' ' + un : '';
+    return [nome, d.ano, num(d.km, 'km'), num(d.horimetro, 'horas'), num(d.potencia_cv, 'cv')].filter(Boolean).join(' · ');
+}
+
 // Linha de cofre_ativos no formato da lista e da mensagem. Empreendimento, condomínio e situação do imóvel vêm da lista em memória.
 function bemDaLinha(row) {
     const imo = (Array.isArray(imoveis) ? imoveis.find(i => i.id === row.id) : null) || {};
+    const d = row.dados_especificos || {}, placa = d.placa || '';
     const fora = { vendido: 'Vendido', baixado: 'Baixado', arquivado: 'Arquivado' }[row.status];
     return {
         id: row.id, categoria: row.tipo_ativo, nomeExibicao: row.nome_exibicao || '', tipo: row.ativo_tipos?.nome || row.tipoNome || imo.tipo || '',
         empreendimento: row.empreendimentos?.nome || imo.empreendimento || '', enderecoRua: row.endereco_rua || '', enderecoNum: row.endereco_num || '',
         enderecoComp: row.endereco_comp || '', enderecoBairro: row.endereco_bairro || '', enderecoCidade: row.endereco_cidade || '',
         tamanho: Number(row.area_m2) || 0, valor: Number(row.dados_especificos?.aluguel_desejado) || 0, condominio: imo.condominio || 0,
-        status: fora || imo.status || '',
+        status: fora || imo.status || '', placa,
+        detalhes: { marca: d.marca, modelo: nomeSemPlaca(d.modelo, placa), ano: d.ano, km: d.km, horimetro: d.horimetro, potencia_cv: d.potencia_cv },
     };
 }
 
@@ -128,7 +149,10 @@ async function carregarBensCompartilhar() {
         }
 
         function resumoImovelTexto(imo) {
-            const linhas = [(GRUPOS_BENS[grupoDoBem(imo)] || GRUPOS_BENS.imovel).emoji + ' *' + tituloImovelCompartilhar(imo) + '*'];
+            const nome = grupoDoBem(imo) === 'imovel' ? tituloImovelCompartilhar(imo) : (nomeSemPlaca(tituloImovelCompartilhar(imo), imo.placa) || imo.tipo || 'Bem');
+            const linhas = [(GRUPOS_BENS[grupoDoBem(imo)] || GRUPOS_BENS.imovel).emoji + ' *' + nome + '*'];
+            const det = detalhesDoBem(imo);
+            if (det) linhas.push('📋 ' + det);
             const end = enderecoCurtoImovel(imo);
             if (end) linhas.push('📍 ' + end);
             if (Number(imo.tamanho) > 0) linhas.push('📐 ' + moedaV(imo.tamanho) + ' m²');
@@ -812,6 +836,7 @@ async function carregarBensCompartilhar() {
                             ${subPub ? `<span class="rz-tag">${escV(subPub)}</span>` : ''}
                             <h2>${escV(tituloPub)}</h2>
                             ${endPub ? `<p class="rz-pub-end"><svg data-lucide="map-pin"></svg>${escV(endPub)}</p>` : ''}
+                            ${detalhesDoBem(imo) ? `<p class="rz-pub-info">${escV(detalhesDoBem(imo))}</p>` : ''}
                             ${Number(imo.tamanho) > 0 ? `<p class="rz-pub-info">${moedaV(imo.tamanho)} m²</p>` : ''}
                             ${badgeEnergia}
                             ${slideFotos}

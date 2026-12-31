@@ -4,7 +4,10 @@
 //                   o estado do app (ativos, contratos, mensalidades, repasses,
 //                   lançamentos, prestadores, pessoas, empreendimentos, tipos,
 //                   minutas, links da vitrine, logs e a vitrine pública)
-// Versão: 1.14.0 · 31/12/2026
+// Versão: 1.15.0 · 31/12/2026
+//
+// v1.15.0 (31/12/2026, sessão 20261231-1619-compartilhar-2, demanda 8cf999ac; de acordo do Nicola 31/12 16:19)
+// — a página pública recebe marca, modelo, ano e km ou horas de veículo e máquina. Versão anterior: 1.14.0.
 //
 // v1.14.0 (31/12/2026, sessão 20261231-1150-compartilhar, demanda 8cf999ac; PLANO_EXECUCAO_COMPARTILHAR_BENS_RAIZ v1.1.0, de acordo do Nicola 31/12 11:50)
 // — os links compartilhados trazem a data em que vencem e deixam de misturar convites, pesagem e rateio; a página pública recebe a categoria do bem e não recebe mais
@@ -21,17 +24,11 @@
 // PLANO_EXECUCAO_PERFORMANCE_CARGA v1.0.0, P1.2) — SAÍDAS, MENSALIDADES E RETIRADAS EM PÁGINAS. A API corta em 1.000 linhas sem
 // erro, e a maior empresa já tem 995 saídas: passando disso, despesas sumiam da tela. Novo lerTodasAsPaginas (ordem por id,
 // páginas de 1.000 até acabar) nos três leitores. Quem tem menos de 1.000 linhas continua com uma consulta só. Versão anterior: 1.10.0
-//
-// v1.10.0 (15/11/2026, sessão 20261115-0840-conciliacao-b, demanda 2a51055a; de acordo do Nicola 15/11 08:38) — ALUGUEL A VENCER
-// DEIXA DE VIRAR "ATRASADO" AO SALVAR. Em memória o app junta pendente e atrasado em "Inadimplente"; ao gravar, "Inadimplente"
-// virava sempre "atrasado" — toda gravação em massa marcava os aluguéis futuros como atrasados (156 corrigidos no banco em 15/11).
-// Agora o status lido do banco fica guardado (statusBanco) e volta igual; aluguel que deixa de estar pago volta como "pendente"
-// (a rotina diária fn_atualizar_mensalidades_vencidas marca atrasado só o que já venceu). Versão anterior: 1.9.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.9.0 … v1.9.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.10.0 … v1.10.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.14.0';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.15.0';  // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // ----------------------------------------------------------------------------
 // Injeção do host (index.html ou cofre.html). Os leitores abaixo usam estes
@@ -791,6 +788,7 @@ export async function resolverVitrinePublicaSupabase(token) {
             tipo: row.tipo || '',
             tamanho: Number(row.area_m2) || 0,
             categoria: row.categoria || 'imovel_predial',
+            detalhes: row.detalhes || null,
             energiaRumo: row.energia ? 'Sim' : 'Não',
             valor: Number(row.aluguel) || 0,
             fotos: (row.fotos || []).map(function(caminho) { return dbAuth.storage.from('imoveis-fotos').getPublicUrl(caminho).data.publicUrl; }),
