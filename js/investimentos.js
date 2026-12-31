@@ -1,6 +1,9 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.31.0 · 30/12/2026
+// Versão: 1.32.0 · 31/12/2026
+//
+// v1.32.0 (31/12/2026, sessão 20261231-0005-ramos-f6, demanda 2be7ea1c; de acordo do Nicola 31/12 00:03) — Raiz IA › Investimentos mostra
+// também a conta ainda sem aplicações (a que o robô acabou de criar); antes dizia "Nenhuma conta com aplicações". Versão anterior: 1.31.0
 //
 // v1.31.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
 // — as explicações dos indicadores e dos movimentos saem do código: "i" e texto de apoio vêm do banco. Versão anterior: 1.30.0.
@@ -17,16 +20,11 @@
 //   padrão evitando múltiplas telas espalhadas pra mesma coisa") — porta única abrirLancamentoSeInvestimento: Recebimentos, Saídas e
 //   Agenda abrem a ficha do movimento para todo lançamento de aplicação. A ficha mostra o previsto (bruto, IR, líquido, "Previsto ·
 //   valor estimado") com "Registrar o valor real" e "Excluir previsto"; o resgate previsto pela rotina é sempre o total.
-//   Versão anterior: 1.27.0
-//
-// v1.27.0 (19/12/2026, sessão 20261219-1200-resgate-vencimento, demanda 3298491f; FICHA_RESGATE_VENCIMENTO_RENDA_FIXA_RAIZ v1.0.0, de
-//   acordo do Nicola 19/12 11:59) — resgate no vencimento (PV02) e cupom do Tesouro (PV03) baixados pela rotina abrem a mesma ficha da
-//   baixa automática do provento: mostram que foi a rotina e quando, e ganham "Voltar para previsto". Versão anterior: 1.26.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.26.0 … v1.26.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.27.0 … v1.27.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.31.0';
+export const VERSAO = '1.32.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -238,13 +236,12 @@ export async function abrirLerPrintDaConta(a) {
 }
 export async function abrirLerPrintEscolherConta() {
     const cli = typeof CLIENTE_ID_SUPABASE !== 'undefined' ? CLIENTE_ID_SUPABASE : window.CLIENTE_ID_SUPABASE;
-    const { data: cs, error } = await db().from('contratos').select('ativo_id').eq('cliente_id', cli).eq('modelo', 'investimento');
+    // v1.32.0 — a conta é o ativo do tipo "Conta de investimento", com ou sem aplicações
+    const { data: contas, error } = await db().from('cofre_ativos').select('id, cliente_id, nome_exibicao, ativo_tipos!inner(codigo)')
+        .eq('cliente_id', cli).eq('status', 'ativo').eq('ativo_tipos.codigo', 'conta_investimento');
     if (error) { toast(error.message || 'Não consegui ler as contas.', 'erro'); return; }
-    const ids = [...new Set((cs || []).map(c => c.ativo_id).filter(Boolean))];
-    if (!ids.length) { toast('Nenhuma conta de investimento com aplicações ainda.', 'erro'); return; }
-    const { data: contas } = await db().from('cofre_ativos').select('id, cliente_id, nome_exibicao').in('id', ids).eq('status', 'ativo');
     const l = (contas || []).sort((x, y) => String(x.nome_exibicao).localeCompare(String(y.nome_exibicao), 'pt-BR'));
-    if (!l.length) { toast('Nenhuma conta de investimento ativa.', 'erro'); return; }
+    if (!l.length) { toast('Crie antes a conta de investimento, em Patrimônio › Novo ativo.', 'erro'); return; }
     if (l.length === 1) return abrirLerPrintDaConta(l[0]);
     const escolher = window.rzEscolher || (await import('./raiz-ui.js')).rzEscolher;
     const a = await escolher({ titulo: 'Ler print ou extrato', sub: 'De qual conta?', opcoes: l.map(c => ({ icone: 'landmark', titulo: c.nome_exibicao, valor: c })) });
