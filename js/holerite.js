@@ -1,6 +1,10 @@
 // ============================================================================
 // js/holerite.js — Raiz Patrimônio · holerite do contrato de trabalho (Recebimentos)
-// Versão: 1.6.0 · 31/12/2026
+// Versão: 1.6.1 · 31/12/2026
+//
+// v1.6.1 (31/12/2026, sessão 20261231-1253-holerite-ajustes, demanda 99d623d6; pedido do Nicola 31/12 12:53) — a imagem do reembolso cobre só os
+// números, um a um, em tarjas discretas (antes eram faixas verdes de alto a baixo). Nas colunas de valor, o que a leitura não reconheceu também é
+// coberto, achado pelo contraste. "Importar holerite" com a marca da Raiz IA, e a frase escrita ou falada na Raiz IA abre a importação (pedidoHolerite). Versão anterior: 1.6.0
 //
 // v1.6.0 (31/12/2026, sessão 20261231-1202-holerite-importar, demanda 99d623d6; PLANO_EXECUCAO_HOLERITE_IMPORTAR_RAIZ v1.0.0, de acordo do Nicola
 // 31/12 12:14) — IMPORTAR HOLERITE de ponta a ponta (importarHolerite, funcionalidade holerite.importar): PDF, print ou foto, lidos no
@@ -25,17 +29,13 @@
 // aparecem em Recebimentos e em Saídas por conta própria; no holerite não mudam o líquido. P2b-4 (saúde): "Coparticipação" em Adicionar;
 // "Imagem para reembolso" (holerite só com os valores de saúde, o resto escondido, para compartilhar); "Lançar reembolso recebido"
 // (fn_saude_reembolso_lancar) e o gasto de saúde do ano (fn_saude_resumo). Versão anterior: 1.2.0
-//
-// v1.2.0 (21/12/2026, sessão 20261221-0020-aposentadoria-inss-ir, demanda 99d623d6; PLANO_EXECUCAO_P2B2_13O_FERIAS_RAIZ v1.3.0 §7, de acordo
-// do Nicola 21/12 00:18) — INSS e IR estimados pelo banco (tabelas de 2026): o item mostra "estimado"; ao mudar o valor ele vira manual e
-// a estimativa não o sobrescreve mais. Versão anterior: 1.1.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.1.0 … v1.1.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.2.0 … v1.2.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzToast, rzConfirmar } from './raiz-ui.js';
 
-export const VERSAO = '1.6.0';
+export const VERSAO = '1.6.1';
 
 const db = () => (typeof dbAuth !== 'undefined' ? dbAuth : window.dbAuth);
 const cliente = () => (typeof CLIENTE_ID_SUPABASE !== 'undefined' ? CLIENTE_ID_SUPABASE : window.CLIENTE_ID_SUPABASE);
@@ -130,7 +130,7 @@ export async function abrirHolerite(id) { // v1.3.0: async (resumo de saúde)
         aoTocar: aberto ? () => editarItem(h, i) : () => {},
     });
     const acoes = [...entradas.map(item), ...saidas.map(item)];
-    if (podeImportar(h)) acoes.push({ icone: 'file-up', titulo: aberto ? 'Importar holerite' : 'Importar de novo', codigo: 'holerite.importar', sub: aberto ? 'PDF, print ou foto' : 'Corrige ou desfaz a baixa', aoTocar: () => importarHolerite({ holeriteId: h.id }) });
+    if (podeImportar(h)) acoes.push({ icone: 'file-up', tipo: 'ia', titulo: aberto ? 'Importar holerite' : 'Importar de novo', codigo: 'holerite.importar', sub: aberto ? 'PDF, print ou foto' : 'Corrige ou desfaz a baixa', aoTocar: () => importarHolerite({ holeriteId: h.id }) });
     if (aberto) acoes.push({ icone: 'plus', titulo: 'Adicionar desconto', sub: 'INSS, IR, coparticipação ou outro valor do holerite', aoTocar: () => adicionarItem(h) }); // v1.1.0
     if (aberto) acoes.push({ icone: 'link', titulo: 'Conciliar com o extrato', sub: 'Opcional: escolha o crédito do salário e os itens ficam recebidos', aoTocar: () => conciliarPeloExtrato(h) });
     // v1.3.0 (P2b-4) — saúde
@@ -401,32 +401,93 @@ export function analisarHolerite(words, W, H, textoCompleto = false) {
     const tipoHol = /13|DECIMO/.test(tipoPg) ? 'holerite_13' : /FERIAS/.test(tipoPg) ? 'holerite_ferias'
         : linhas.some(l => l.tipo === 'salario') ? 'holerite_mensal' : linhas.some(l => l.tipo === 'decimo') ? 'holerite_13' : linhas.some(l => l.tipo === 'ferias') ? 'holerite_ferias' : 'holerite_mensal';
 
-    // máscara: as colunas de valor até o fim da página, menos o próprio número das linhas de saúde; e todo número de dinheiro fora delas
+    // máscara: só os números. As zonas são as colunas de valor (até o fim da página) e o salário base: nelas cobrirValores procura também a
+    // tinta que a leitura não reconheceu, porque número não lido não pode ficar à mostra
     const fim = textoCompleto ? Math.min(H, Math.max(...ws.map(w => w.y1)) + alt) : H;
+    const zonas = [];
     const saude = linhas.filter(l => l.direcao === 'saida' && (l.tipo === 'plano' || l.tipo === 'copart') && l.v);
-    const rects = [[(razao || vVenc).x0 - alt * 0.6, topo, divisor - alt * 0.3, fim]];
-    let y = topo;
-    saude.map(l => [l.v.y0 - alt * 0.3, l.v.y1 + alt * 0.3]).sort((a, b) => a[0] - b[0]).forEach(([a, b]) => { if (a > y) rects.push([xIni, y, W, a]); y = Math.max(y, b); });
-    if (y < fim) rects.push([xIni, y, W, fim]);
+    const livre = saude.map(l => l.v);
+
     const sb = ws.find(w => w.t.startsWith('SALARIO') && w.y1 < topo);
-    if (sb) { // salário base, no cabeçalho
+    if (sb) {
         const prox = ws.filter(z => Math.abs(cy(z) - cy(sb)) < alt && z.x0 > sb.x1 + alt * 4).sort((a, b) => a.x0 - b.x0)[0];
-        rects.push([sb.x0 - alt * 0.5, sb.y1 + alt * 0.3, (prox ? prox.x0 : sb.x1 + alt * 12) - alt * 0.6, sb.y1 + alt * 2.6]);
+        zonas.push([sb.x0 - alt * 0.5, sb.y1 + alt * 0.3, (prox ? prox.x0 : sb.x1 + alt * 12) - alt * 0.6, sb.y1 + alt * 2.6]);
     }
-    const livre = new Set(saude.map(l => l.v));
-    const coberto = (w) => rects.some(([a, b, c, d]) => w.x0 >= a - 1 && w.x1 <= c + 1 && w.y0 >= b - 1 && w.y1 <= d + 1);
-    ws.filter(w => DINHEIRO.test(w.raw) && !livre.has(w) && !coberto(w)).forEach(w => rects.push([w.x0 - alt * 0.4, w.y0 - alt * 0.3, w.x1 + alt * 0.4, w.y1 + alt * 0.3]));
+    // quantidade de dias (30,00) não é valor
+    const qtd = linhaCab.find(w => /^(QTD|QUANT)/.test(w.t) && w.x0 < vVenc.x0);
+    // título RAZÃO não lido: a zona começa logo depois da quantidade, senão o valor do dia (salário ÷ 30) escaparia
+    zonas.unshift([razao ? razao.x0 - alt * 0.6 : qtd ? qtd.x1 + alt * 0.6 : vVenc.x0 - alt * 12, topo, divisor - alt * 0.3, fim], [xIni, topo, W, fim]);
+    const ehQtd = (w) => !!qtd && !!razao && w.y0 > topo && w.y1 < fimTab && w.x1 > qtd.x0 - alt && w.x1 < razao.x0 - alt * 0.5;
+    const dias = ws.filter(w => DINHEIRO.test(w.raw) && ehQtd(w));
+    const valoresNaPagina = ws.filter(w => DINHEIRO.test(w.raw) && !livre.includes(w) && !dias.includes(w)).map(w => [w.x0, w.y0, w.x1, w.y1]);
+    const mascara = { alt, zonas, valores: valoresNaPagina, livres: livre.map(w => [w.x0, w.y0, w.x1, w.y1]), textos: ws.filter(w => /^[A-Z]{2,}$|[A-Z]{3}/.test(w.t) || /^\d{2}\/\d{2}\/\d{4}$/.test(w.txt)).map(w => [w.x0, w.y0, w.x1, w.y1]), letras: ws.filter(w => /^[A-Z]$/.test(w.t)).map(w => [w.x0, w.y0, w.x1, w.y1]) };
     return { linhas: linhas.map(({ v, ...l }) => l), liquido, totVenc, totDesc, competencia, data: mD ? `${mD[3]}-${mD[2]}-${mD[1]}` : null, tipoHol, conta: abaixo(/^CONTA/, 14).replace(/\D/g, ''),
-        empresa: norm(abaixo(/^EMPRESA/, 20)), rects, saude: saude.map(l => l.valor), fim };
+        empresa: norm(abaixo(/^EMPRESA/, 20)), mascara, saude: saude.map(l => l.valor), aMostra: dias.map(w => numero(w.raw)), fim };
 }
 
-// Depois de cobrir: os números de dinheiro que ainda dá para ler e não são os de saúde. Vazio = pode mandar.
-export function sobrasDaMascara(words, saude) {
-    const ok = [...saude]; const sobra = [];
+// Pedaços de texto dentro de uma zona, achados pelo contraste (não pela leitura): borda de tabela e linha não entram.
+export function tintaNaZona(img, [zx0, zy0, zx1, zy1], alt) {
+    const { data, width: W, height: H } = img;
+    const x0 = Math.max(0, Math.floor(zx0)), y0 = Math.max(0, Math.floor(zy0)), x1 = Math.min(W - 1, Math.ceil(zx1)), y1 = Math.min(H, Math.ceil(zy1)), w = x1 - x0, h = y1 - y0;
+    if (w < 4 || h < 4) return [];
+    const luz = (x, y) => { const i = (y * W + x) * 4; return data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11; };
+    const e = new Uint8Array(w * h); // 1 = salto forte de claro para escuro na horizontal
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (Math.abs(luz(x0 + x, y0 + y) - luz(x0 + x + 1, y0 + y)) > 45) e[y * w + x] = 1;
+    // borda vertical de tabela: salto na mesma coluna por mais de duas alturas de letra
+    const lim = Math.round(alt * 2.2);
+    for (let x = 0; x < w; x++) for (let y = 0, ini = -1; y <= h; y++) {
+        const on = y < h && e[y * w + x]; if (on && ini < 0) ini = y;
+        if (!on && ini >= 0) { if (y - ini > lim) for (let k = ini; k < y; k++) e[k * w + x] = 0; ini = -1; }
+    }
+    const achados = [];
+    for (let y = 0, ini = -1, vazio = 0; y <= h; y++) {
+        let n = 0; if (y < h) for (let x = 0; x < w; x++) n += e[y * w + x];
+        if (n >= 3) { if (ini < 0) ini = y; vazio = 0; continue; }
+        if (ini < 0) continue;
+        if (y < h && ++vazio <= 1) continue;
+        const fimF = y - vazio + (y < h ? 1 : 0), alto = fimF - ini;
+        if (alto >= alt * 0.35) { // faixa de texto: separa os pedaços pelos vãos
+            const cols = []; for (let x = 0; x < w; x++) { let t = 0; for (let k = ini; k < fimF; k++) t += e[k * w + x]; if (t) cols.push(x); }
+            let a = cols[0], ant = cols[0];
+            cols.concat(Infinity).forEach(c => { if (c - ant > alt * 0.9) { if (ant - a >= alt * 0.9) achados.push([x0 + a, y0 + ini, x0 + ant + 1, y0 + fimF]); a = c; } ant = c; });
+        }
+        ini = -1; vazio = 0;
+    }
+    return achados;
+}
+
+// Cobre os números um a um, na mesma linha do texto. Devolve os retângulos usados.
+export function cobrirValores(cv, m, extras = []) {
+    const g = cv.getContext('2d'), { alt } = m;
+    const toca = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+    const alvos = [...m.valores, ...extras].map(r => [...r]);
+    const img = g.getImageData(0, 0, cv.width, cv.height);
+    m.zonas.forEach(z => tintaNaZona(img, z, alt).forEach(t => {
+        if (m.livres.some(l => toca(t, l)) || t[2] - t[0] > (z[2] - z[0]) * 0.9) return; // título que atravessa a coluna inteira não é valor
+        const escrito = m.textos.filter(x => toca(x, t)).reduce((n, x) => n + Math.min(x[2], t[2]) - Math.max(x[0], t[0]), 0);
+        if (escrito > (t[2] - t[0]) * 0.6) return; // já lido como palavra ou data
+        const junto = alvos.find(a => toca(a, t));
+        if (junto) { junto[0] = Math.min(junto[0], t[0]); junto[1] = Math.min(junto[1], t[1]); junto[2] = Math.max(junto[2], t[2]); junto[3] = Math.max(junto[3], t[3]); } else alvos.push(t);
+    }));
+    // tarjas da mesma coluna com o mesmo começo: o tamanho do número também não aparece
+    alvos.forEach(a => { const col = alvos.filter(b => Math.abs(b[2] - a[2]) < alt * 1.2); a[4] = Math.min(...col.map(b => b[0])); });
+    const rects = alvos.map(a => {
+        let x0 = a[4]; [...m.textos, ...m.letras].forEach(t => { if (t[2] <= a[0] + 1 && t[2] > x0 && t[1] < a[3] && t[3] > a[1]) x0 = t[2] + alt * 0.3; }); // não encosta no texto à esquerda
+        const c = (a[1] + a[3]) / 2, meia = Math.max((a[3] - a[1]) / 2 + alt * 0.12, alt * 0.55);
+        return [Math.min(x0, a[0]) - alt * 0.25, c - meia, a[2] + alt * 0.25, c + meia];
+    });
+    g.fillStyle = '#CDD5CF';
+    rects.forEach(([x0, y0, x1, y1]) => { g.beginPath(); if (g.roundRect) g.roundRect(x0, y0, x1 - x0, y1 - y0, alt * 0.25); else g.rect(x0, y0, x1 - x0, y1 - y0); g.fill(); });
+    return rects;
+}
+
+// Depois de cobrir: onde ainda dá para ler número que não é de saúde nem de dias. Vazio = pode mandar.
+export function sobrasDaMascara(words, aMostra) {
+    const ok = [...aMostra]; const sobra = [];
     words.forEach(w => {
         const raw = String(w.text || '').replace(/[^0-9.,]/g, ''); if (!/\d[.,]\d{2}$/.test(raw) || /\d\/\d/.test(w.text)) return;
         const n = Number(raw.replace(/[.,](?=\d{3})/g, '').replace(',', '.')); const i = ok.findIndex(v => Math.abs(v - n) < 0.005);
-        if (i >= 0) ok.splice(i, 1); else sobra.push(raw);
+        if (i >= 0) ok.splice(i, 1); else sobra.push([w.bbox.x0, w.bbox.y0, w.bbox.x1, w.bbox.y1]);
     });
     return sobra;
 }
@@ -484,11 +545,15 @@ async function lerArquivo(arq, comMascara) {
         if (!comMascara || !r.saude.length) return { r, mascarada: null };
         const alto = porTexto ? Math.round(r.fim) : cv.height;
         const saida = novoCanvas(cv.width, alto); const g = saida.getContext('2d');
-        g.drawImage(cv, 0, 0); g.fillStyle = '#2EE59D';
-        r.rects.forEach(([x0, y0, x1, y1]) => g.fillRect(x0, y0, x1 - x0, y1 - y0));
-        // relê a imagem já coberta: sobrou valor que não é de saúde, a imagem não sai
-        const sobra = sobrasDaMascara(await palavrasDaImagem(await leitor(), saida), r.saude);
-        if (sobra.length) return { r, mascarada: null, recusada: true };
+        g.drawImage(cv, 0, 0);
+        cobrirValores(saida, r.mascara);
+        // relê a imagem já coberta: o que sobrou é coberto e conferido de novo; se ainda sobrar, a imagem não sai
+        const conferir = async () => sobrasDaMascara(await palavrasDaImagem(await leitor(), saida), [...r.saude, ...r.aMostra]);
+        const sobra = await conferir();
+        if (sobra.length) {
+            cobrirValores(saida, { ...r.mascara, valores: [], zonas: [] }, sobra);
+            if ((await conferir()).length) return { r, mascarada: null, recusada: true };
+        }
         const blob = await new Promise(ok => saida.toBlob(ok, 'image/jpeg', 0.9));
         return { r, mascarada: blob || null };
     } finally { if (worker) worker.terminate().catch(() => {}); }
@@ -632,7 +697,16 @@ async function gravarImagem(blob, p, comp) {
     if (g?.apagar_arquivo) api.removerArquivoDocumento(g.apagar_arquivo).catch(() => {});
     return null;
 }
-export const importarHoleriteIA = () => importarHolerite();
+
+// Pedido escrito ou falado na Raiz IA ("importar holerite", "onde mando o comprovante de pagamento do CLT"). Abre um toque, e não o seletor
+// direto: depois da voz o navegador não deixa abrir arquivo sem um toque novo. Devolve false quando a frase é outra coisa.
+export function pedidoHolerite(texto) {
+    if (!/(import|mand|envi|encaminh|anex|coloc|subir|\bler\b|leia|lan[cç])[^.]*(holerite|contra-?cheque|comprovante[^.]*(\bclt\b|sal[aá]rio))/i.test(texto)) return false;
+    if (typeof fecharSheet === 'function') fecharSheet(); // sai da folha da Raiz IA, como nos outros pedidos
+    abrirSheetAcoes({ titulo: 'Importar holerite', sub: 'Lido no próprio aparelho', acoes: [
+        { icone: 'receipt', tipo: 'ia', titulo: 'Escolher o holerite', sub: 'PDF, print ou foto', codigo: 'holerite.importar', aoTocar: () => importarHolerite() }] });
+    return true;
+}
 
 window.rzAbrirHolerite = (id) => abrirHolerite(id);
 window.rzAbrirHoleriteId = (id) => abrirHoleriteId(id); // v1.1.0

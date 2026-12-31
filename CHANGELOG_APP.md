@@ -4,6 +4,14 @@ Histórico completo de versões do `index.html`, movido automaticamente pelo `ge
 
 ---
 
+NOVIDADES (Beta v1.499.122) Conta.
+------------------------------------------------------------------
+Versões anteriores (v1.499.121 … v1.499.121): CHANGELOG_APP.md, na raiz do
+repositório — o gerar_versoes.py rola pra lá automaticamente tudo além
+das 5 versões mais recentes deste cabeçalho.
+
+---
+
 NOVIDADES (Beta v1.499.121) Sai a seção de relações da ficha da pessoa.
 ------------------------------------------------------------------
 Versões anteriores (v1.499.120 … v1.499.120): CHANGELOG_APP.md, na raiz do

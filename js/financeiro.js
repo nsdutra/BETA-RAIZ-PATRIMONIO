@@ -1,7 +1,10 @@
 // ============================================================================
 // financeiro.js — Raiz Patrimônio · Financeiro (Recebimentos · Atrasados · Saídas
 //                  · conciliação de extrato · recibo · detalhe do recebimento)
-// Versão: 1.130.0 · 31/12/2026
+// Versão: 1.130.1 · 31/12/2026
+//
+// v1.130.1 (31/12/2026, sessão 20261231-1253-holerite-ajustes, demanda 99d623d6; pedido do Nicola 31/12 12:53) — "Holerite" com a marca da Raiz IA em
+// Registrar movimento, e também no ⋮ do Financeiro › Importar. Versão anterior: 1.130.0.
 //
 // v1.130.0 (31/12/2026, sessão 20261231-1202-holerite-importar, demanda 99d623d6; PLANO_EXECUCAO_HOLERITE_IMPORTAR_RAIZ v1.0.0, de acordo do Nicola 31/12 12:14)
 // — Financeiro do contrato de trabalho: o líquido do holerite e do 13º desconta a previdência, que é lançada no contrato do plano (antes ficava
@@ -18,15 +21,11 @@
 // todas as parcelas da mesma compra na mesma fatura e um crédito com o total delas (financeiroCancelamentosFatura). Na importação ficam de
 // fora, marcadas ("Não importar essas N linhas"); na fatura já importada, aviso com "Descartar" (mesma exclusão de "Excluir compra",
 // registrada com origem cancelamento). Versão anterior: 1.126.0
-//
-// v1.126.0 (26/12/2026, sessão 20261226-1358-fatura-pdf-senha, demanda 99a3f009; de acordo do Nicola 26/12 13:58)
-// — Importar fatura do cartão aceita PDF com senha: pede a senha e abre o arquivo no celular com o mesmo recurso do Cofre
-// (cofre-imagem.js); a senha não sai do aparelho. Antes dava "Não consegui ler as compras dessa fatura". Versão anterior: 1.125.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.125.0 … v1.125.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.126.0 … v1.126.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.130.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.130.1'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 
 // v1.17.0 (Fase 1 do wrapper de escrita, rollout Financeiro) — emitirEscrita
 // é o evento padrão pra "algo mudou que módulos DE FORA deste arquivo podem
@@ -442,6 +441,7 @@ export function abrirLancarFinanceiro(aba) {
         { icone: 'credit-card', tipo: 'ia', titulo: 'Fatura do cartão (IA)', codigo: 'cartao.importar', sub: 'PDF ou foto', aoTocar: () => financeiroImportarFatura() }, // v1.37.0 (P5a)
         { icone: 'file-plus', tipo: 'ia', titulo: 'Documento (IA)', codigo: 'cofre.analisar_ia', sub: 'Comprovante, boleto, nota', aoTocar: () => { if (typeof abrirUploadDocumentoNoApp === 'function') abrirUploadDocumentoNoApp(); } },
     ];
+    if (typeof podeUsar !== 'function' || podeUsar('holerite.importar').ok) importar.splice(3, 0, { icone: 'receipt', tipo: 'ia', titulo: 'Holerite (IA)', codigo: 'holerite.importar', sub: 'PDF, print ou foto', aoTocar: () => import('./holerite.js').then(m => m.importarHolerite()) }); // só quem tem o ramo Família vê
     const lancar = [
         { icone: 'arrow-down-left', titulo: 'Nova entrada', sub: fechada ? 'Mês fechado: reabra' : 'De contrato, avulsa ou de sócio', aoTocar: () => { if (fechada) return avisoFechada(); irPara('tab-mensal'); abrirAdicionarRecebimento(); } },
         { icone: 'arrow-up-right', titulo: 'Nova saída', sub: fechada ? 'Mês fechado: reabra' : 'Avulsa ou para sócio', aoTocar: () => { if (fechada) return avisoFechada(); abrirAdicionarSaida(irPara); } }, // v1.101.0
@@ -8238,7 +8238,7 @@ export function rzRegistrarMovimento({ contratoId = null, ativoId = null, modelo
     if (modelo === 'investimento' && contratoId) { import('./investimentos.js').then(m => m.abrirRegistrarMovimento(contratoId)); return; }
     if (typeof abrirSheetAcoes !== 'function') return;
     abrirSheetAcoes({ titulo: 'Registrar movimento', acoes: [
-        ...(modelo === 'trabalho' ? [{ icone: 'receipt', titulo: 'Holerite', sub: 'PDF, print ou foto', codigo: 'holerite.importar', aoTocar: () => import('./holerite.js').then(m => m.importarHolerite({ contratoId })) }] : []),
+        ...(modelo === 'trabalho' ? [{ icone: 'receipt', tipo: 'ia', titulo: 'Importar holerite', sub: 'PDF, print ou foto', codigo: 'holerite.importar', aoTocar: () => import('./holerite.js').then(m => m.importarHolerite({ contratoId })) }] : []),
         { icone: 'arrow-down-left', titulo: 'Recebimento', sub: contratoId ? 'Avulso, deste contrato' : 'Algo que entrou', codigo: 'mensal.ver', aoTocar: () => abrirNovoRecebimento(contratoId || undefined) },
         { icone: 'arrow-up-right', titulo: 'Despesa', sub: 'Algo que foi pago', codigo: 'saidas.registrar', aoTocar: () => abrirNovaDespesa(ativoId || null) },
     ] });
