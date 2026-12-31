@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-31T16:49:14",
+  "gerado_em": "2026-12-31T15:25:12",
   "arquivos": {
-    "index.html": "1.499.128",
+    "index.html": "1.499.129",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.130.2",
@@ -54,15 +54,15 @@
     "js/ativo-disponibilidade.js": "1.0.0",
     "js/ativo-interessados.js": "1.9.0",
     "js/contrato-licenca.js": "1.1.1",
-    "js/comercial-itens.js": "1.3.0",
+    "js/comercial-itens.js": "1.4.0",
     "js/ativo-forma-pagamento.js": "1.0.0",
     "js/pessoas-extrato.js": "1.5.0",
     "js/pessoas-revisar.js": "1.0.0",
-    "js/comercial-tabelas.js": "1.0.1",
+    "js/comercial-tabelas.js": "1.1.0",
     "js/comum-ramos-oferta.js": "1.3.1",
     "js/conciliacao-pilhas.js": "1.2.0",
     "js/financeiro-resumo.js": "1.2.0",
-    "js/comercial-pedidos.js": "1.4.0",
+    "js/comercial-pedidos.js": "1.4.1",
     "js/nucleo/lente.js": "1.1.1",
     "js/cartao-descobrir.js": "1.1.0",
     "js/cofre-seguro-renovacao.js": "1.0.1",
@@ -119,7 +119,7 @@
   },
   "detalhes": {
     "index.html": {
-      "linhas": 15168,
+      "linhas": 15167,
       "funcoes": 85
     },
     "sw.js": {
@@ -327,7 +327,7 @@
       "funcoes": 7
     },
     "js/comercial-itens.js": {
-      "linhas": 371,
+      "linhas": 373,
       "funcoes": 16
     },
     "js/ativo-forma-pagamento.js": {
@@ -343,7 +343,7 @@
       "funcoes": 10
     },
     "js/comercial-tabelas.js": {
-      "linhas": 286,
+      "linhas": 298,
       "funcoes": 12
     },
     "js/comum-ramos-oferta.js": {
@@ -359,7 +359,7 @@
       "funcoes": 1
     },
     "js/comercial-pedidos.js": {
-      "linhas": 357,
+      "linhas": 358,
       "funcoes": 8
     },
     "js/nucleo/lente.js": {

@@ -1,7 +1,8 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/comercial-pedidos.js
-// Versão: 1.4.0 · 30/12/2026
+// Versão: 1.4.1 · 31/12/2026
 // -----------------------------------------------------------------
+// v1.4.1 (31/12/2026, sessão 20261231-1220-licencas-precos, demanda 66aff76c) — preço com período (assinatura) não entra como item com preço no pedido: fecha em contrato. Versão anterior: 1.4.0
 // v1.4.0 (30/12/2026, sessão 20261230-1145-compra-cep, demanda 6affad0a; PLANO_EXECUCAO_COMPRA_E_CEP_RAIZ v1.0.0, de acordo do Nicola 30/12 11:50) — a entrega do pedido ganha a busca do CEP nas duas vias (ligarEndereco, comum-endereco.js). Versão anterior: 1.3.0
 // v1.3.0 (17/11/2026, sessão 20261117-2350-comercial-c3, demanda 285a0058; FICHA v1.14.0 §13.5a e §6.4) — Novo pedido com "Safra (ciclo)" quando o ativo tem ciclos (vem marcada a mais recente com itens produzidos): o custo sugerido do item sai do rateio do fechamento por item e o pedido entra na margem por safra. Versão anterior: 1.2.0
 // v1.2.0 (17/11/2026, sessão 20261117-2335-comercial-relatorios2, demanda 285a0058; FICHA v1.14.0 §13.15) — Relatórios do card Pedidos e do catálogo com os 9 relatórios do Comercial (+ margem, funil, recebíveis, entregas, preços e tabelas). Versão anterior: 1.1.0
@@ -17,7 +18,7 @@
 //     Financeiro), Marcar enviado/entregue, Converter amostra em pedido e Cancelar (tira só as parcelas previstas).
 //   · Interessado movido para "Pedido" abre o Novo pedido com o comprador (ativo-interessados.js chama abrirNovoPedido).
 // =====================================================================
-export const VERSAO = '1.4.0';
+export const VERSAO = '1.4.1';
 
 const esc = (s) => (typeof rzEsc === 'function' ? rzEsc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -215,7 +216,7 @@ async function abrirFormPedido(a, v, itensIni, partesIni, opcoes = {}) {
     const cicloPadrao = v.id ? (v.ciclo_id || '') : ((ciclos.find(c => (c.resultado?.itens || []).length) || {}).id || '');
     // itens com preço numa tabela ativa no ativo primeiro; os demais ficam disponíveis (preço à mão)
     let comPreco = new Set();
-    if (tabsAtivo.length) { const { data } = await dbAuth.from('catalogo_precos').select('item_id, vigencia_inicio, vigencia_fim').in('tabela_id', tabsAtivo);
+    if (tabsAtivo.length) { const { data } = await dbAuth.from('catalogo_precos').select('item_id, vigencia_inicio, vigencia_fim').in('tabela_id', tabsAtivo).is('periodo_meses', null); // assinatura fecha em contrato, não em pedido
         comPreco = new Set((data || []).filter(p => p.vigencia_inicio <= hoje() && (!p.vigencia_fim || p.vigencia_fim >= hoje())).map(p => p.item_id)); }
     const catOrd = [...cat.filter(i => comPreco.has(i.id)), ...cat.filter(i => !comPreco.has(i.id))];
     const st = { itens: (itensIni.length ? itensIni : [{}]).map(i => ({ item_id: i.item_id || '', descricao: i.descricao || '', quantidade: i.quantidade ?? 1, unidade: i.unidade || '',

@@ -1,6 +1,7 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/comercial-itens.js
-// Versão: 1.3.0 · 17/11/2026
+// Versão: 1.4.0 · 31/12/2026
+// v1.4.0 (31/12/2026, sessão 20261231-1220-licencas-precos, demanda 66aff76c; FICHA_COMERCIAL_LICENCAS_NO_APP v1.7.0 E1, E2) — ⋮ Preços diz a cobrança (por mês, trimestre, ano) e o preço cheio. Versão anterior: 1.3.0
 // v1.3.0 (17/11/2026, sessão 20261117-2350-comercial-c3, demanda 285a0058; FICHA_RECEITA_UNIDADES_GERADORAS v1.14.0 §13.5a, Q5 de acordo 23:30) — C3: itens produzidos nas fases do programa (preencherProduzidos, abrirItensProduzidosFase → fn_ciclo_itens_salvar) e fechamento Total geral | Por item (montarFechamentoPorItem → resultado.itens), só com o Comercial. Versão anterior: 1.2.2
 // v1.2.2 (17/11/2026, sessão 20261117-2250-comercial-relatorios, demanda 285a0058; achados do Nicola 17/11 23:11) — ⋮ do catálogo ganha Relatórios (os 4 do Comercial); título do grupo numa linha só (subgrupo e receita à esquerda, com reticências; só o contador à direita — quebrava em duas colunas); a caixa "Aplicar a todos os itens do subgrupo" no tamanho normal (no computador herdava a altura de 40–48px dos campos). Versão anterior: 1.2.1
 // v1.2.1 (17/11/2026, sessão 20261117-1700-comercial-r5, demanda 285a0058) — cabeçalhos de grupo com o contador à direita (rz-group-t).
@@ -30,7 +31,7 @@ import * as api from './cofre-api.js';
 import { estado } from './cofre-estado.js';
 import { avisarComDesfazer } from './cofre-ui.js';
 
-export const VERSAO = '1.3.0';
+export const VERSAO = '1.4.0';
 
 const esc = (s) => (typeof rzEsc === 'function' ? rzEsc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -257,16 +258,17 @@ function acoesFoto(i, f) {
 const cabSheet = (t, s) => (typeof rzSheetCabecalho === 'function' ? rzSheetCabecalho(t, s) : `<div class="rz-sh-h"><h3>${esc(t)}</h3></div>`);
 const doRecorte = (t, i) => !t.grupo || ((i.grupo || '').toLowerCase() === t.grupo.toLowerCase() && (!t.subgrupo || (i.subgrupo || '').toLowerCase() === t.subgrupo.toLowerCase()));
 async function abrirPrecos(i) {
-    const { data, error } = await dbAuth.from('catalogo_precos').select('id, tabela_id, parte_id, quantidade_min, preco, vigencia_inicio, vigencia_fim, partes(nome), catalogo_tabelas(nome)')
+    const { data, error } = await dbAuth.from('catalogo_precos').select('id, tabela_id, parte_id, quantidade_min, preco, preco_referencia, periodo_meses, vigencia_inicio, vigencia_fim, partes(nome), catalogo_tabelas(nome)')
         .eq('item_id', i.id).not('tabela_id', 'is', null).order('vigencia_inicio', { ascending: false });
     if (error) { toast(error.message, 'erro'); return; }
+    const { periodoTxt } = await import('./comercial-tabelas.js');
     const hoje = new Date().toISOString().slice(0, 10);
     const vig = (p) => p.vigencia_inicio <= hoje && (!p.vigencia_fim || p.vigencia_fim >= hoje);
     const grupos = new Map();
     (data || []).forEach(p => { const k = p.catalogo_tabelas?.nome || 'Tabela'; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(p); });
     const linha = (p) => `<div class="rz-row"><div class="rz-ic"><svg data-lucide="${p.parte_id ? 'user-round' : p.quantidade_min > 0 ? 'boxes' : 'tag'}"></svg></div>
-        <div class="rz-tx"><b>${esc([p.partes?.nome ? 'Só ' + p.partes.nome : 'Preço base', p.quantidade_min > 0 ? `a partir de ${p.quantidade_min} ${i.unidade}` : ''].filter(Boolean).join(' · '))}</b><span>${dataBR(p.vigencia_inicio)}${p.vigencia_fim ? ' a ' + dataBR(p.vigencia_fim) : ' em diante'}</span></div>
-        <div class="rz-rt"><b>${moeda(p.preco)}</b>${vig(p) ? '<span class="rz-st rz-ok">Vigente</span>' : p.vigencia_inicio > hoje ? '<span class="rz-st rz-neu">A partir de</span>' : '<span class="rz-st rz-neu">Antigo</span>'}</div></div>`;
+        <div class="rz-tx"><b>${esc([p.partes?.nome ? 'Só ' + p.partes.nome : 'Preço base', periodoTxt(p.periodo_meses), p.quantidade_min > 0 ? `a partir de ${p.quantidade_min} ${i.unidade}` : ''].filter(Boolean).join(' · '))}</b><span>${dataBR(p.vigencia_inicio)}${p.vigencia_fim ? ' a ' + dataBR(p.vigencia_fim) : ' em diante'}</span></div>
+        <div class="rz-rt">${p.preco_referencia ? `<s class="rz-desc">${moeda(p.preco_referencia)}</s>` : ''}<b>${moeda(p.preco)}</b>${vig(p) ? '<span class="rz-st rz-ok">Vigente</span>' : p.vigencia_inicio > hoje ? '<span class="rz-st rz-neu">A partir de</span>' : '<span class="rz-st rz-neu">Antigo</span>'}</div></div>`;
     const s = abrirSheet(`${cabSheet('Preços', i.nome)}
         <div class="rz-sh-b">${[...grupos.entries()].map(([k, ps]) => `<div class="rz-group rz-group-t"><span>${esc(k)}</span><b>${ps.length}</b></div><div class="rz-card rz-list">${ps.map(linha).join('')}</div>`).join('')
             || '<div class="rz-card"><p class="rz-desc" style="margin:0">Sem preço ainda. O preço mora numa tabela de preço do Raiz Comercial.</p></div>'}

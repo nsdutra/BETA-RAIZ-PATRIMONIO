@@ -1,7 +1,10 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/comercial-tabelas.js
-// Versão: 1.0.1 · 17/11/2026
+// Versão: 1.1.0 · 31/12/2026
 // -----------------------------------------------------------------
+// v1.1.0 (31/12/2026, sessão 20261231-1220-licencas-precos, demanda 66aff76c; FICHA_COMERCIAL_LICENCAS_NO_APP v1.7.0 E1 e E2, de acordo do Nicola
+//   30/12 e 31/12 12:16) — o preço ganha "Cobrança" (avulsa, mensal, trimestral, anual) e "Preço cheio", opcional, que aparece riscado. O mesmo
+//   item pode ter um preço por período na mesma tabela. Versão anterior: 1.0.1
 // v1.0.1 (17/11/2026, sessão 20261117-1700-comercial-r5, demanda 285a0058 — nota de 17/11 20:45) — cabeçalhos de grupo com o contador à
 //   direita (rz-group-t): sai o "Vale em0" / "Café1" colado. A tela que mostrava "Ativa em 0 ativos" era a policy de vinculos
 //   (corrigida no banco, comercial_vinculos_policy_fix_v1). Versão anterior: 1.0.0
@@ -15,13 +18,16 @@
 // Escrita só pelas funções (fn_catalogo_tabela_salvar, fn_catalogo_tabela_ativar, fn_catalogo_preco_salvar); leitura pela RLS
 // (catalogo_tabelas, catalogo_precos, vinculos com origem catalogo_tabela, partes_papeis).
 // =====================================================================
-export const VERSAO = '1.0.1';
+export const VERSAO = '1.1.0';
 
 const esc = (s) => (typeof rzEsc === 'function' ? rzEsc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
 const icones = () => { if (typeof refrescarIcones === 'function') refrescarIcones(); else if (window.lucide) window.lucide.createIcons(); };
 const moeda = (v) => (v == null ? '—' : (typeof formatarMoedaBR === 'function' ? formatarMoedaBR(v) : `R$ ${Number(v).toFixed(2)}`));
 const dataBR = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—');
+// v1.1.0 — de quanto em quanto tempo se paga; vazio = venda avulsa
+const PERIODOS = [[1, 'por mês', 'Mensal'], [3, 'por trimestre', 'Trimestral'], [6, 'por semestre', 'Semestral'], [12, 'por ano', 'Anual']];
+export const periodoTxt = (m) => (m ? (PERIODOS.find(p => p[0] === Number(m)) || [0, `a cada ${m} meses`])[1] : '');
 const cliente = () => (typeof CLIENTE_ID_SUPABASE !== 'undefined' ? CLIENTE_ID_SUPABASE : null);
 const hoje = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const vigente = (v) => (!v.vigencia_ate || v.vigencia_ate >= hoje()) && (!v.vigencia_de || v.vigencia_de <= hoje());
@@ -48,7 +54,7 @@ async function lerTabelas() {
 }
 async function lerPrecos(tabelaId) {
     const { data, error } = await dbAuth.from('catalogo_precos')
-        .select('id, item_id, parte_id, quantidade_min, preco, vigencia_inicio, vigencia_fim, catalogo_itens(nome, unidade, grupo, subgrupo), partes(nome)')
+        .select('id, item_id, parte_id, quantidade_min, preco, preco_referencia, periodo_meses, vigencia_inicio, vigencia_fim, catalogo_itens(nome, unidade, grupo, subgrupo), partes(nome)')
         .eq('tabela_id', tabelaId).order('vigencia_inicio', { ascending: false });
     if (error) throw error;
     return data || [];
@@ -127,11 +133,12 @@ export async function abrirTelaTabela(tabelaId, ctx = {}) {
     const nItens = new Set(vig.map(p => p.item_id)).size;
     const grupos = new Map();
     [...vig, ...futuros].forEach(p => { const k = p.catalogo_itens?.subgrupo || p.catalogo_itens?.grupo || 'Itens'; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(p); });
+    grupos.forEach(ps => ps.sort((x, y) => (x.catalogo_itens?.nome || '').localeCompare(y.catalogo_itens?.nome || '', 'pt-BR') || (x.periodo_meses || 0) - (y.periodo_meses || 0) || x.quantidade_min - y.quantidade_min));
     const linhaPreco = (p) => {
-        const det = [p.catalogo_itens?.unidade, p.quantidade_min > 0 ? `a partir de ${Number(p.quantidade_min).toLocaleString('pt-BR')}` : '', p.partes?.nome ? 'só ' + p.partes.nome : ''].filter(Boolean).join(' · ');
+        const det = [p.periodo_meses ? periodoTxt(p.periodo_meses) : p.catalogo_itens?.unidade, p.quantidade_min > 0 ? `a partir de ${Number(p.quantidade_min).toLocaleString('pt-BR')}` : '', p.partes?.nome ? 'só ' + p.partes.nome : ''].filter(Boolean).join(' · ');
         return `<div class="rz-row"><div class="rz-ic"><i data-lucide="${p.parte_id ? 'user-round' : p.quantidade_min > 0 ? 'boxes' : 'package'}"></i></div>
             <div class="rz-tx"><b>${esc(p.catalogo_itens?.nome || 'Item')}</b><span>${esc(det)}</span></div>
-            <div class="rz-rt"><b>${moeda(p.preco)}</b>${precoVigente(p) ? '<span class="rz-st rz-ok">Vigente</span>' : `<span class="rz-st rz-neu">A partir de ${dataBR(p.vigencia_inicio)}</span>`}</div>
+            <div class="rz-rt">${p.preco_referencia ? `<s class="rz-desc">${moeda(p.preco_referencia)}</s>` : ''}<b>${moeda(p.preco)}</b>${precoVigente(p) ? '<span class="rz-st rz-ok">Vigente</span>' : `<span class="rz-st rz-neu">A partir de ${dataBR(p.vigencia_inicio)}</span>`}</div>
             <button type="button" class="rz-more" data-tt-preco="${p.id}" aria-label="Ações do preço"><i data-lucide="ellipsis-vertical"></i></button></div>`;
     };
     const sheet = abrirSheet(`${cabecalho(t.nome, [recorte(t), t.comprador ? 'só ' + (t.comprador.partes?.nome || 'um cliente') : '', t.ativa ? '' : 'desativada'].filter(Boolean).join(' · '), true)}
@@ -150,7 +157,7 @@ export async function abrirTelaTabela(tabelaId, ctx = {}) {
     sheet.querySelector('[data-tt-novo]')?.addEventListener('click', () => abrirPrecoNaTabela(t, null, reabrir));
     sheet.querySelectorAll('[data-tt-preco]').forEach(b => b.addEventListener('click', () => {
         const p = precos.find(x => x.id === b.dataset.ttPreco);
-        abrirSheetAcoes({ titulo: p?.catalogo_itens?.nome || 'Preço', sub: t.nome, empilhar: true, acoes: [
+        abrirSheetAcoes({ titulo: p?.catalogo_itens?.nome || 'Preço', sub: [t.nome, periodoTxt(p?.periodo_meses)].filter(Boolean).join(' · '), empilhar: true, acoes: [
             { icone: 'pencil', titulo: 'Mudar o preço', sub: 'O anterior termina na véspera', aoTocar: () => setTimeout(() => abrirPrecoNaTabela(t, p, reabrir), 60) },
         ] });
     }));
@@ -213,19 +220,24 @@ export async function abrirPrecoNaTabela(t, p, depois, opcoes = {}) {
             <div class="rz-f"><label for="tp-item">Item <i>*</i></label><select id="tp-item"${p ? ' disabled' : ''}>${itens.map(i => `<option value="${i.id}"${i.id === sel ? ' selected' : ''}>${esc(i.nome)} · ${esc(i.unidade)}</option>`).join('')}</select></div>
             <div class="rz-f2 rz-f2-curto">
                 <div class="rz-f"><label for="tp-preco">Preço <i>*</i></label><input type="number" id="tp-preco" min="0" step="0.01" inputmode="decimal" value="${p ? p.preco : ''}"></div>
+                <div class="rz-f"><label for="tp-cheio">Preço cheio</label><input type="number" id="tp-cheio" min="0" step="0.01" inputmode="decimal" value="${p?.preco_referencia ?? ''}" placeholder="Opcional"></div>
+            </div>
+            <div class="rz-f2 rz-f2-curto">
+                <div class="rz-f"><label for="tp-per">Cobrança</label><select id="tp-per"${p ? ' disabled' : ''}><option value="">Avulsa</option>${(p?.periodo_meses && !PERIODOS.some(x => x[0] === p.periodo_meses) ? [...PERIODOS, [p.periodo_meses, '', `A cada ${p.periodo_meses} meses`]] : PERIODOS).map(x => `<option value="${x[0]}"${p?.periodo_meses === x[0] ? ' selected' : ''}>${x[2]}</option>`).join('')}</select></div>
                 <div class="rz-f"><label for="tp-ini">Vale a partir de</label><input type="date" id="tp-ini" value="${hoje()}"></div>
             </div>
             <div class="rz-f2 rz-f2-curto">
                 <div class="rz-f"><label for="tp-qtd">A partir de (qtd)</label><input type="number" id="tp-qtd" min="0" step="any" value="${p ? p.quantidade_min : 0}"${p ? ' disabled' : ''}></div>
                 <div class="rz-f"><label for="tp-parte">Só para o cliente</label><select id="tp-parte"${p ? ' disabled' : ''}><option value="">Todos</option>${(partes || []).map(x => `<option value="${x.id}"${p?.parte_id === x.id ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></div>
             </div>
-            <p class="rz-desc" style="margin:0">O preço anterior do mesmo item, quantidade e cliente nesta tabela termina na véspera.</p>`,
+            <p class="rz-desc" style="margin:0">O preço cheio aparece riscado e não entra na conta. O preço anterior do mesmo item, cobrança, quantidade e cliente termina na véspera.</p>`,
         aoSalvar: async () => {
             const val = (id) => document.getElementById(id)?.value ?? '';
             if (val('tp-preco') === '') { toast('Informe o preço.', 'erro'); return false; }
+            if (val('tp-cheio') !== '' && Number(val('tp-cheio')) <= Number(val('tp-preco'))) { toast('O preço cheio precisa ser maior que o preço.', 'erro'); return false; }
             const { data: r, error } = await dbAuth.rpc('fn_catalogo_preco_salvar', { p_cliente_id: cliente(), p_item_id: p?.item_id || val('tp-item'), p_tabela_id: t.id,
                 p_preco: Number(val('tp-preco')), p_parte_id: (p ? p.parte_id : val('tp-parte')) || null, p_quantidade_min: Number((p ? p.quantidade_min : val('tp-qtd')) || 0),
-                p_vigencia_inicio: val('tp-ini') || hoje(), p_canal: 'app' });
+                p_vigencia_inicio: val('tp-ini') || hoje(), p_canal: 'app', p_periodo_meses: Number(p ? p.periodo_meses : val('tp-per')) || null, p_preco_referencia: val('tp-cheio') === '' ? null : Number(val('tp-cheio')) });
             if (error || !r?.ok) { toast(r?.mensagem || error?.message || 'Não consegui salvar o preço.', 'erro'); return false; }
             toast('Preço salvo.', 'sucesso'); setTimeout(() => depois && depois(), 80); return true;
         },
