@@ -1,8 +1,11 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/hoje-leve.js
-// VERSÃO: Beta v1.4.0 (24/12/2026 — Próximos eventos pela lista da Agenda)
+// VERSÃO: Beta v1.5.0 (31/12/2026 — o patrimônio aparece antes da agenda)
 // LINHAS: (ver versoes.json)
 // -----------------------------------------------------------------
+// NOVIDADES (Beta v1.5.0) (31/12/2026, sessão 20261231-1200-app-lento, demanda 66aff76c; de acordo do Nicola 31/12 11:56) — a leitura sai em
+//   duas levas: patrimônio e resultado primeiro (aoHeroi desenha o topo na hora) e só depois agenda e fluxo de caixa, as pesadas.
+//   Versão anterior: 1.4.0
 // NOVIDADES (Beta v1.4.0) (24/12/2026, sessão 20261224-2300-eventos-rebanho, demanda e32bdcaf; de acordo do Nicola 24/12 22:51) — "Próximos eventos" lê a
 //   mesma lista da Agenda e do robô (fn_agenda_linhas: viagem só reservada, cartão numa linha) mais os animais perto da data
 //   (fn_membros_agenda), que na Agenda viram alerta. Junta só o repetido do mesmo dia: animais do mesmo lote e "Atualizar valor".
@@ -29,7 +32,7 @@
 //   Próximos 30 dias vem do fluxo de caixa, que não separa por ramo, e mostra o total com a etiqueta "todo o patrimônio".
 //   Quem desenha a página é js/resultados.js, que passa as peças de desenho comuns (kit) para não duplicar regra.
 // -----------------------------------------------------------------
-export const VERSAO = '1.4.0';
+export const VERSAO = '1.5.0';
 
 const hojeIso = (d = 0) => { const h = new Date(); h.setDate(h.getDate() + d); return h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0'); };
 const umDe = r => (Array.isArray(r?.data) ? r.data[0] : r?.data) || null;
@@ -37,19 +40,17 @@ const num = v => Number(v) || 0;
 const diaMes = iso => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? `${m[2]}/${m[1]}` : ''; };
 const seguro = p => Promise.resolve(p).then(r => r, error => ({ data: null, error }));
 
-// Lê tudo o que os 4 cards precisam, de uma vez. ramos: null (todo o patrimônio) ou a lista de ramos da lente.
-export async function lerVisaoLeve({ cliente, ano, ramos }) {
+// Lê o que os cards precisam. aoHeroi(d): chamado com o que o topo usa, antes das leituras pesadas. ramos: null (todo o patrimônio) ou a lista de ramos da lente.
+export async function lerVisaoLeve({ cliente, ano, ramos, aoHeroi = null }) {
     const lista = ramos && ramos.length ? ramos : [null];
     const porRamo = (fn, args) => Promise.all(lista.map(r => seguro(dbAuth.rpc(fn, { ...args, p_ramo: r }))));
     const ativosQ = seguro(dbAuth.from('cofre_ativos').select('id, ramo, tipo_ativo, modelo_repouso, valor_referencia, tipo_detalhe:ativo_tipos(ramo, codigo)').eq('cliente_id', cliente).eq('status', 'ativo'));
-    const [perf, resumo, ant, mensal, agenda, ativosR, fluxoR] = await Promise.all([
+    const [perf, resumo, ant, mensal, ativosR] = await Promise.all([
         porRamo('fn_performance_carteira', { p_cliente_id: cliente, p_uso: null, p_ano: ano }),
         porRamo('fn_resumo_resultados', { p_cliente_id: cliente, p_uso: null, p_ano: ano }),
         porRamo('fn_resumo_resultados', { p_cliente_id: cliente, p_uso: null, p_ano: ano - 1 }),
         porRamo('fn_resultado_mensal', { p_cliente_id: cliente, p_ano: ano, p_nivel: 'carteira', p_id: null, p_uso: null }),
-        porRamo('fn_agenda_linhas', { p_cliente_id: cliente, p_de: hojeIso(), p_ate: hojeIso(30), p_ativos: null, p_pessoa_id: null }),
         ativosQ,
-        seguro(dbAuth.rpc('fn_contas_fluxo_caixa', { p_cliente_id: cliente, p_de: hojeIso(), p_ate: hojeIso(30), p_conta_id: null, p_pessoa_id: null, p_canal: 'app' })),
     ]);
     const ativos = ativosR.error ? [] : (ativosR.data || []);
     const ramoDe = typeof rzRamoDoAtivo === 'function' ? rzRamoDoAtivo : (x => x?.ramo || x?.tipo_detalhe?.ramo || 'outros');
@@ -59,26 +60,33 @@ export async function lerVisaoLeve({ cliente, ano, ramos }) {
     const doRecorte = ramos && ramos.length ? ativos.filter(a => ramos.includes(ramoDe(a))) : ativos;
     const ids = doRecorte.map(a => a.id);
     const comRebanho = doRecorte.some(a => a.tipo_ativo === 'pecuaria');
-    const [contagem, rebanho] = await Promise.all([lerContagens(cliente, ramos && ramos.length ? ids : null),
-        comRebanho ? seguro(dbAuth.rpc('fn_membros_agenda', { p_cliente_id: cliente, p_dias: 30 })) : null]); // v1.4.0
     const soma = (rs, k) => rs.reduce((t, r) => t + num(umDe(r)?.[k]), 0);
     const meses = Array.from({ length: 12 }, (_, i) => mensal.reduce((t, r) => t + num(((r.data || []).find(m => Number(m.mes) === i + 1) || {}).resultado), 0));
     const qtdPorRamo = {}, valorPorRamo = {}, vidasPorRamo = {};
     ativos.filter(a => !ehGrupo(a)).forEach(a => { const k = ramoDe(a); qtdPorRamo[k] = (qtdPorRamo[k] || 0) + 1;
         if (ehVida(a)) vidasPorRamo[k] = (vidasPorRamo[k] || 0) + 1; else valorPorRamo[k] = (valorPorRamo[k] || 0) + num(a.valor_referencia); });
-    const eventos = juntarRepetidos([...agenda.flatMap(r => r.error ? [] : (r.data || [])).filter(e => e.tipo !== 'feriado' && e.tipo !== 'membro'),
-        ...animaisPrevistos(rebanho, new Set(ids))]).sort((a, b) => String(a.data).localeCompare(String(b.data)));
-    const ramoPorAtivo = Object.fromEntries(ativos.map(a => [a.id, ramoDe(a)]));
-    eventos.forEach(e => { if (e.ativo_id) e.ramo = ramoPorAtivo[e.ativo_id]; }); // v1.1.0 — ponto do ramo no evento
-    const fluxo = !fluxoR.error && fluxoR.data?.ok !== false ? (fluxoR.data?.dados?.a_vencer || null) : null;
-    return {
+    const topo = {
         temResumo: resumo.some(r => !r.error && umDe(r)),
         // contagem pela regra única (dem df13dba3): arquivado não conta; pai e filhos contam; vidas (ramo que não soma valor) à parte
         patrimonio: soma(perf, 'patrimonio'), totalAtivos: doRecorte.filter(a => !ehVida(a)).length, vidas: doRecorte.filter(a => ehVida(a) && !ehGrupo(a)).length,
         resultado: soma(resumo, 'resultado_liquido_ano'), saidas: soma(resumo, 'saidas_ano'),
         resultadoAnt: ant.some(r => umDe(r)) ? soma(ant, 'resultado_liquido_ano') : null,
         saidasAnt: ant.some(r => umDe(r)) ? soma(ant, 'saidas_ano') : null,
-        meses, qtdPorRamo, valorPorRamo, vidasPorRamo, eventos, fluxo, contagem,
+        meses, qtdPorRamo, valorPorRamo, vidasPorRamo,
+    };
+    if (aoHeroi) aoHeroi(topo);
+    const [agenda, fluxoR, contagem, rebanho] = await Promise.all([
+        porRamo('fn_agenda_linhas', { p_cliente_id: cliente, p_de: hojeIso(), p_ate: hojeIso(30), p_ativos: null, p_pessoa_id: null }),
+        seguro(dbAuth.rpc('fn_contas_fluxo_caixa', { p_cliente_id: cliente, p_de: hojeIso(), p_ate: hojeIso(30), p_conta_id: null, p_pessoa_id: null, p_canal: 'app' })),
+        lerContagens(cliente, ramos && ramos.length ? ids : null),
+        comRebanho ? seguro(dbAuth.rpc('fn_membros_agenda', { p_cliente_id: cliente, p_dias: 30 })) : null]); // v1.4.0
+    const eventos = juntarRepetidos([...agenda.flatMap(r => r.error ? [] : (r.data || [])).filter(e => e.tipo !== 'feriado' && e.tipo !== 'membro'),
+        ...animaisPrevistos(rebanho, new Set(ids))]).sort((a, b) => String(a.data).localeCompare(String(b.data)));
+    const ramoPorAtivo = Object.fromEntries(ativos.map(a => [a.id, ramoDe(a)]));
+    eventos.forEach(e => { if (e.ativo_id) e.ramo = ramoPorAtivo[e.ativo_id]; }); // v1.1.0 — ponto do ramo no evento
+    const fluxo = !fluxoR.error && fluxoR.data?.ok !== false ? (fluxoR.data?.dados?.a_vencer || null) : null;
+    return {
+        ...topo, eventos, fluxo, contagem,
     };
 }
 

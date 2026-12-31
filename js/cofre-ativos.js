@@ -1,6 +1,11 @@
 // ============================================================================
 // cofre-ativos.js — Raiz Patrimônio · Cofre de Documentos
-// Versão: 1.202.0 · 31/12/2026
+// Versão: 1.203.0 · 31/12/2026
+//
+// v1.203.0 (31/12/2026, sessão 20261231-1200-app-lento, demanda 66aff76c; de acordo do Nicola 31/12 11:56) — tocar várias vezes no mesmo bem
+// abre a ficha uma vez só. Os toques ficavam presos esperando o catálogo de tipos e saíam juntos: 7 fichas iguais no mesmo segundo, que
+// ocuparam todas as conexões com o banco. O catálogo também é buscado uma vez só, e a linha tocada fica esmaecida até a ficha abrir.
+// Versão anterior: 1.202.0.
 //
 // v1.202.0 (31/12/2026, sessão 20261231-1150-compartilhar, demanda 8cf999ac; PLANO_EXECUCAO_COMPARTILHAR_BENS_RAIZ v1.1.0, de acordo do Nicola 31/12 11:50)
 // — Compartilhar aparece na ficha de imóvel, terreno, veículo e máquina, em qualquer uso ou situação; cada foto ganha ⋮ com Mostrar ao compartilhar e Remover foto
@@ -15,14 +20,11 @@
 // v1.199.0 (30/12/2026, sessão 20261230-1340-maquinas, demanda f52d9910; de acordo do Nicola 30/12 13:37)
 // — categoria Máquinas e equipamentos no cadastro; máquina e rebanho dentro da fazenda guardam o valor, que soma no total; a lista de tipos da
 // fazenda vem separada por grupo e o botão diz o que cabe ali. Versão anterior: 1.198.1.
-//
-// v1.198.1 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
-// — o "i" também abre na página do Cofre avulso. Versão anterior: 1.198.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.198.0 … v1.198.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.198.1 … v1.198.1): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.202.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
+export const VERSAO = '1.203.0'; // v-check: lido por ⚙️ › Conta › Versões — manter igual ao header
 import { estado } from './cofre-estado.js';
 import { rzCalendario, rzCalItemDaAgenda } from './nucleo/calendario.js'; // v1.152.0 — calendário único (DS §6.3)
 import { carregarBiblioteca } from './nucleo/bibliotecas.js'; // bibliotecas pesadas, sob demanda (dem 6b11c602)
@@ -138,8 +140,14 @@ let revisaoValorAtual = null;
 // sessão. Falha não trava nada: obterCamposPorTipo/listarTiposPorCategoria
 // já degradam sozinhas (fallback hardcoded / seletor de tipo específico
 // vazio) — só loga e tenta de novo na próxima chamada.
-async function garantirCatalogoTiposAtivo() {
-    if (_catalogoTiposAtivoCarregado) return;
+let _catalogoEmCurso = null; // v1.203.0 — quem chega durante a busca espera a mesma
+function garantirCatalogoTiposAtivo() {
+    if (_catalogoTiposAtivoCarregado) return Promise.resolve();
+    if (!_catalogoEmCurso) _catalogoEmCurso = buscarCatalogoTiposAtivo().finally(() => { _catalogoEmCurso = null; });
+    return _catalogoEmCurso;
+}
+async function buscarCatalogoTiposAtivo() {
+    if (!estado.clienteId) return; // empresa ainda não escolhida: a próxima chamada busca
     try {
         const catalogo = await api.listarTiposAtivo(estado.clienteId);
         inicializarCatalogoTiposAtivo(catalogo);
@@ -2387,12 +2395,23 @@ export async function salvarAtivo() {
 // ============================================================================
 // FICHA DO ATIVO — abre SEMPRE em Resumo (Adendo §7.1)
 // ============================================================================
+let fichaAbrindo = null; // v1.203.0 — { id } até a ficha aparecer na tela
 export async function abrirFichaAtivo(id, chipInicial = 'resumo') {
-    const a = estado.ativos.find(x => x.id === id) || await api.buscarAtivoPorId(id);
-    if (!a) { mostrarToast('Ativo não encontrado.', 'erro'); return; }
+    if (fichaAbrindo?.id === id) return; // toque repetido
+    const minha = fichaAbrindo = { id };
+    const linhas = [...document.querySelectorAll(`[data-action="abrir-ativo"][data-id="${CSS.escape(String(id))}"]`)];
+    linhas.forEach(l => { l.style.opacity = '.55'; l.setAttribute('aria-busy', 'true'); });
+    const soltar = () => { if (fichaAbrindo === minha) fichaAbrindo = null; linhas.forEach(l => { l.style.opacity = ''; l.removeAttribute('aria-busy'); }); };
+    let a;
+    try { a = estado.ativos.find(x => x.id === id) || await api.buscarAtivoPorId(id); } catch (e) { soltar(); throw e; }
+    if (fichaAbrindo !== minha) { soltar(); return; } // outro bem foi tocado no meio
+    if (!a) { soltar(); mostrarToast('Ativo não encontrado.', 'erro'); return; }
     // a ficha lê o tipo do catálogo (cabeçalho, usos permitidos, campos): sem esperar o catálogo, quem abre a ficha direto
     // via "Terreno" e só os usos do ramo, sem Arrendamento (dem 9404081c, 18/10)
     await garantirCatalogoTiposAtivo();
+    const ultima = fichaAbrindo === minha;
+    soltar();
+    if (!ultima) return;
     ativoAtualId = id;
     estado.ativoEmFoco = a;
     // traço da aba ativa na cor do ramo deste ativo; sem ramo, o CSS cai na cor da lente (dem a05ad2ee)

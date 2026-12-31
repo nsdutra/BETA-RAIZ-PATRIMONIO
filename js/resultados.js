@@ -1,6 +1,9 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/resultados.js
-// VERSÃO: Beta v2.55.0 (30/12/2026 — Carteira × índices na largura do cartão)
+// VERSÃO: Beta v2.56.0 (31/12/2026 — o topo do Hoje aparece antes da agenda)
+//
+// v2.56.0 (31/12/2026, sessão 20261231-1200-app-lento, demanda 66aff76c; de acordo do Nicola 31/12 11:56) — o patrimônio e o resultado do ano
+// aparecem assim que chegam, sem esperar agenda e fluxo de caixa (js/hoje-leve.js 1.5.0). Versão anterior: 2.55.0.
 //
 // v2.55.0 (30/12/2026, sessão 20261230-1318-graficos-largura, demanda e1736e90; Nicola 30/12 13:18: "mais um card com letras grandes no computador")
 // — o gráfico Carteira × índices desenha na largura real do cartão (naLargura, js/nucleo/colunas.js 1.1.0). Sem resultado
@@ -14,15 +17,11 @@
 //
 // v2.52.0 (24/12/2026, sessão 20261224-2225-hoje-pecuaria, demanda e32bdcaf; pedido do Nicola 24/12 22:23 com prints) — card "Entradas e saídas" (hoje.entradas) no Raio-X, com
 // estrela, em qualquer lente; na Pecuária, "animais em N lotes" conta só os lotes de animais (a fazenda não é lote). Versão anterior: 2.51.0
-//
-// v2.51.0 (24/12/2026, sessão 20261224-1630-programa-leite, demanda e32bdcaf; FICHA_PROGRAMA_LEITE_L1_RAIZ v1.1.0, de acordo do Nicola 24/12
-// 16:29) — Pecuária com lote de leite: cards Leite por vaca, Grupos de produção, Partos e cobertura (no lugar de Próximos 30 dias) e Vacas
-// para olhar, cheios pelo pecuaria-leite.js; a Produção do leite sem custo sai de Ciclos abertos. Versão anterior: 2.50.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v2.50.0 … v2.50.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v2.51.0 … v2.51.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '2.55.0';
+export const VERSAO = '2.56.0';
 import { colunasSvg, unidadeColunas, numeroNaUnidade, rzDesk, naLargura } from './nucleo/colunas.js'; // v2.25.0 — desenho comum (REGRAS §18.1)
 // v2.32.0 (dem a707c5b7) — código e estrela de cada card; "Seus favoritos" em Todo o patrimônio
 import { marcarCard as hf, carregarFavoritos, favoritos as favoritosHoje, definirAoMudar, limparMapa, cardDoMapa,
@@ -781,7 +780,8 @@ async function renderizarVisaoLeve(noLugar = false) {
     if (heroi && !noLugar) heroi.innerHTML = leve.heroiLeve(null, kit);
     if (typeof rzIcones === 'function') rzIcones();
     let d = null;
-    try { d = await leve.lerVisaoLeve({ cliente: CLIENTE_ID_SUPABASE, ano: filtro.ano, ramos: lenteAtual() }); }
+    const aoHeroi = noLugar || !heroi ? null : (t) => { if (minha !== geracaoLeve) return; heroi.innerHTML = leve.heroiLeve(t, kit); if (typeof rzIcones === 'function') rzIcones(); };
+    try { d = await leve.lerVisaoLeve({ cliente: CLIENTE_ID_SUPABASE, ano: filtro.ano, ramos: lenteAtual(), aoHeroi }); }
     catch (e) { console.warn('[hoje] visão geral:', e?.message); }
     if (minha !== geracaoLeve) return;
     if (!d && noLugar) return; // fica o que já estava na tela
@@ -792,7 +792,7 @@ async function renderizarVisaoLeve(noLugar = false) {
     }
     dadosLeve = { chave: chaveVisao(), d }; // v2.52.0 — o favorito Entradas e saídas usa a mesma leitura
     const hHeroi = leve.heroiLeve(d, kit), cs = leve.cardsLeves(d, kit), hCards = cs.join('');
-    if (heroi && (!noLugar || visaoAtual?.heroi !== hHeroi)) heroi.innerHTML = hHeroi; // v2.39.0 — só troca o que mudou
+    if (heroi && (!noLugar ? !aoHeroi : visaoAtual?.heroi !== hHeroi)) heroi.innerHTML = hHeroi; // v2.39.0 — só troca o que mudou
     if (!noLugar || visaoAtual?.cards !== hCards) { devolverArvore(); montarGradeLeve(alvo, cs); }
     visaoAtual = { chave: chaveVisao(), heroi: hHeroi, cards: hCards };
     if (typeof rzIcones === 'function') rzIcones();
