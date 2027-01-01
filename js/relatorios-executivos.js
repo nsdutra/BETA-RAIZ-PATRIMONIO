@@ -1,6 +1,9 @@
 // ============================================================================
 // relatorios-executivos.js — Raiz Patrimônio · Relatórios no modelo executivo
-// Versão: 1.44.1 · 30/12/2026
+// Versão: 1.45.0 · 01/01/2027
+//
+// v1.45.0 (01/01/2027, sessão 20270101-1114-provento-cota, demanda 885410f9; FICHA_RELATORIO_PROVENTO_POR_COTA_RAIZ v1.5.0, de acordo do Nicola 01/01 12:37)
+// — Investimentos ganha "Provento por cota" (abre js/relatorio-provento-cota.js); exporta listarTitulares; planilha aceita o formato cota. Versão anterior: 1.44.1.
 //
 // v1.44.1 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
 // — "Sem distribuição ainda" troca o "i" por ícone próprio. Versão anterior: 1.44.0.
@@ -13,19 +16,15 @@
 //
 // v1.42.0 (25/12/2026, sessão 20261225-1430-contrato-funcionario, demanda 4caaaa07; FICHA_MEDICOES_CICLOS_E_TRABALHO_RAIZ v1.3.0, seção 3, de acordo do Nicola 25/12 14:05)
 // — Pecuária ganha "Acerto do mês" do funcionário (páginas e dados em relatorios-pecuaria.js 1.1.0), com escolha do mês e do funcionário. Versão anterior: 1.41.0.
-//
-// v1.41.0 (24/12/2026, sessão 20261224-1935-vinculo-funcionario, demanda e32bdcaf; FICHA_LEITE_L2_L3_VACINAS_RAIZ v1.3.0, §3, de acordo do
-//   Nicola 24/12 19:31) — botão Pecuária no catálogo, com Produção de leite, Vida da vaca e Partos e inseminação (páginas e dados em
-//   relatorios-pecuaria.js 1.0.0). Só fatos e dados, sem manchete (Nicola 24/12 19:40, REL-56). Versão anterior: 1.40.0.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.40.0 … v1.40.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.41.0 … v1.41.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
 import { rzMostrarBloqueio } from './comum-licenca.js';
 import { rzToast } from './raiz-ui.js';
 import RaizDevice from './raiz-device.js';
 
-export const VERSAO = '1.44.1';
+export const VERSAO = '1.45.0';
 
 // ---------------------------------------------------------------------------
 // Formatos (REL-13 a REL-17)
@@ -1568,11 +1567,12 @@ function montarInvCustos(d) {
 }
 // contas de investimento da empresa (bens com aplicações)
 // v1.32.0 — pessoas donas dos bens (Propriedade do ativo): da empresa pelo id, externas por 'ext:<nome>' (a mesma chave do FGC).
-async function escolherTitular() {
+// só Investimentos ou todos os ramos; devolve { lista: [{ k, nome, ic, sub }] } ou { erro }
+export async function listarTitulares(soInvestimentos) {
     let q = dbAuth.from('cofre_ativos').select('id').eq('cliente_id', CLIENTE_ID_SUPABASE).eq('status', 'ativo');
-    if (estado.tipo !== 'patrimonio') q = q.eq('ramo', 'investimentos');
+    if (soInvestimentos) q = q.eq('ramo', 'investimentos');
     const { data: ats, error } = await q;
-    if (error) { rzToast('Não foi possível listar as pessoas: ' + error.message, 'danger'); return; }
+    if (error) return { erro: error.message, lista: [] };
     const ids = (ats || []).map(a => a.id);
     const { data: props } = ids.length ? await dbAuth.from('propriedade_ativo').select('pessoa_id, nome_externo').in('ativo_id', ids) : { data: [] };
     const pids = [...new Set((props || []).map(x => x.pessoa_id).filter(Boolean))];
@@ -1580,6 +1580,11 @@ async function escolherTitular() {
     const lista = [...(pes || []).map(p => ({ k: p.id, nome: p.nome, ic: 'user' })),
         ...[...new Set((props || []).filter(x => !x.pessoa_id && x.nome_externo).map(x => x.nome_externo.trim()))].map(n => ({ k: 'ext:' + n.toLowerCase(), nome: n, ic: 'user-round', sub: 'externa' }))]
         .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    return { lista };
+}
+async function escolherTitular() {
+    const { lista, erro } = await listarTitulares(estado.tipo !== 'patrimonio');
+    if (erro) { rzToast('Não foi possível listar as pessoas: ' + erro, 'danger'); return; }
     abrirSheetAcoes({ titulo: 'Pessoa', sub: RELATORIOS[estado.tipo].nome, acoes: [
         { icone: 'users', titulo: 'Todas as pessoas', aoTocar: () => { Object.assign(estado.filtro, { titular: null, titularNome: null }); carregar(); } },
         ...lista.map(p => ({ icone: p.ic, titulo: p.nome, sub: p.sub, aoTocar: () => { Object.assign(estado.filtro, { titular: p.k, titularNome: p.nome }); carregar(); } }))] });
@@ -2732,9 +2737,9 @@ async function baixarPlanilhaCadastro(empId, empNome) {
 // diz as colunas e entrega as linhas já lidas da tela (REL-02: a planilha não recalcula, só soma com fórmula).
 //   o = { titulo, recorte, arquivo, aba, colunas: [{ cab, larg, fmt, ler, total, alerta }], linhas,
 //         kpis: [{ rot, formula: (faixa) => 'SUM(' + faixa('Valor (R$)') + ')', fmt }], sobre: [[a, b]], fonte }
-//   fmt: 'moeda' | 'data' | 'int' | null · total: soma a coluna na linha Total · alerta(valor) → true pinta a célula de vermelho
+//   fmt: 'moeda' | 'cota' (4 casas) | 'data' | 'int' | null · total: soma a coluna na linha Total · alerta(valor) → true pinta a célula de vermelho
 // ---------------------------------------------------------------------------
-const FMT_PLANILHA = { moeda: '#,##0.00', data: 'dd/mm/yyyy', int: '0' };
+const FMT_PLANILHA = { moeda: '#,##0.00', cota: '#,##0.0000', data: 'dd/mm/yyyy', int: '0' };
 export async function baixarPlanilhaLista(o) {
     rzToast('Montando a planilha…');
     try {
@@ -2776,7 +2781,7 @@ export async function baixarPlanilhaLista(o) {
             [5, 6].forEach(rr => [c0, c0 + 1].forEach(cc => { if (cc <= Math.max(NC, 8)) ws.getCell(rr, cc).fill = fundo(CC.paper); }));
         });
 
-        const direita = (c) => c.fmt === 'moeda' || c.fmt === 'int';
+        const direita = (c) => ['moeda', 'cota', 'int'].includes(c.fmt);
         cols.forEach((c, i) => {
             const cl = ws.getCell(HDR, i + 1); cl.value = c.cab; cl.font = F(9, true, CC.pine); cl.fill = fundo(CC.paper);
             cl.alignment = { wrapText: true, vertical: 'middle', horizontal: direita(c) ? 'right' : 'left' };
@@ -2789,7 +2794,7 @@ export async function baixarPlanilhaLista(o) {
                 const cl = ws.getCell(rr, i + 1);
                 let v = c.ler(r);
                 if (c.fmt === 'data') v = dataXl(v);
-                else if (c.fmt === 'moeda' || c.fmt === 'int') v = nOuNulo(v);
+                else if (direita(c)) v = nOuNulo(v);
                 else v = tOuNulo(v);
                 cl.value = v; cl.font = F(9); cl.border = { bottom: fio };
                 if (FMT_PLANILHA[c.fmt]) cl.numFmt = FMT_PLANILHA[c.fmt];
@@ -4114,6 +4119,7 @@ function catalogoItens() {
         { r: 'investimentos', g: 'R', codigo: 'relatorios.investimentos', icone: 'line-chart', titulo: 'Renda variável', sub: 'Posição e resultado', acao: ex('rv') },
         { r: 'investimentos', g: 'R', codigo: 'relatorios.investimentos', icone: 'trending-up', titulo: 'Evolução da carteira', sub: 'Valor e ganho mês a mês', acao: ex('inv_evolucao') },
         { r: 'investimentos', g: 'R', codigo: 'relatorios.investimentos', icone: 'coins', titulo: 'Proventos e rendimentos', sub: 'Recebido e a receber, ativo por ativo', acao: ex('inv_proventos') },
+        { r: 'investimentos', g: 'R', codigo: 'relatorios.provento_cota', icone: 'bar-chart-2', titulo: 'Provento por cota', sub: 'FIIs e ações × IPCA e CDI', acao: () => import('./relatorio-provento-cota.js').then(m => m.abrirProventoCota()) }, // v1.45.0
         { r: 'investimentos', g: 'R', codigo: 'relatorios.investimentos', icone: 'receipt', titulo: 'Custos dos investimentos', sub: 'IR, IOF e taxas', acao: ex('inv_custos') },
         { r: 'investimentos', g: 'R', codigo: 'relatorios.aposentadoria', icone: 'hourglass', titulo: 'Renda na aposentadoria', sub: 'Previdência e FGTS na meta', acao: ex('aposentadoria') }, // v1.36.0
         { r: 'investimentos', g: 'R', codigo: 'relatorios.projecao_equilibrio', icone: 'scale', titulo: 'Projeção de equilíbrio', sub: 'A família ano a ano até os 95', acao: ex('projecao') }, // v1.38.0

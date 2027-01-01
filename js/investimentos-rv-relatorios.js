@@ -1,6 +1,10 @@
 // ============================================================================
 // investimentos-rv-relatorios.js — Raiz Patrimônio · Ramo Investimentos · relatórios da renda variável
-// Versão: 1.0.0 · 06/12/2026
+// Versão: 1.1.0 · 01/01/2027
+//
+// v1.1.0 (01/01/2027, sessão 20270101-1114-provento-cota, demanda 885410f9; FICHA_RELATORIO_PROVENTO_POR_COTA_RAIZ v1.5.0, de acordo do Nicola 01/01 12:37)
+//   — a estimativa da projeção passa a ser a mediana dos 3 últimos proventos pagos (um pagamento extra não puxa mais a média) e a aba
+//   "Por ativo" abre o relatório Provento por cota. Versão anterior: 1.0.0
 //
 // v1.0.0 (06/12/2026, sessão 20261206-0010-rv-relatorios, demanda 885410f9; F66 do PLANO_EXECUCAO_INVESTIMENTOS_I5 v1.12.0, protótipos
 //   PROTOTIPO_RELATORIO_DIVIDENDOS_RV v1.3.0 e PROTOTIPO_RELATORIO_CARTEIRA_INTERNA_FII v1.1.0, de acordo do Nicola 05/12 23:48 "Excelente!
@@ -12,7 +16,7 @@
 //     relatório gerencial confirmado), FIIs por dentro (direto + via fundos, sem contar duas vezes) e Por fundo.
 //   Dados: fn_rv_relatorio_dividendos e fn_rv_relatorio_composicao (F65). Amortização fica fora do DY e da média.
 // ============================================================================
-export const VERSAO = '1.0.0';
+export const VERSAO = '1.1.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const db = () => (typeof dbAuth !== 'undefined' ? dbAuth : window.dbAuth);
@@ -90,7 +94,7 @@ function preparar(d) {
     const base = new Date(String(d.base || new Date().toISOString().slice(0, 10)) + 'T12:00:00');
     const atual = ym(base), M24 = mesesAte(base, 24, 0);
     const M12 = mesesAte(new Date(base.getFullYear(), base.getMonth() - 1, 1), 12), P12 = mesesAte(new Date(base.getFullYear(), base.getMonth() - 13, 1), 12);
-    const M6 = M12.slice(-6), M3 = M12.slice(-3), PROX = mesesAte(base, 1, 5);
+    const M3 = M12.slice(-3), PROX = mesesAte(base, 1, 5);
     const ativos = (d.ativos || []).map(a => {
         const meses = a.meses || {};
         const pago = (m) => { const t = meses[m] || {}; return (t.rend || 0) + (t.div || 0) + (t.jcp || 0); };
@@ -102,18 +106,18 @@ function preparar(d) {
         const ext = M12.filter(m => pago(m) > med * 1.3).length;
         const ult = [...M24].reverse().find(m => m <= atual && pago(m) > 0);
         const m3 = M3.reduce((t, m) => t + pago(m), 0) / 3;
-        const v6 = M6.map(pago).filter(x => x > 0), est6 = v6.length ? v6.reduce((t, x) => t + x, 0) / v6.length : 0;
+        const v3 = M24.filter(m => m <= M12[11]).map(pago).filter(x => x > 0).slice(-3).sort((x, y) => x - y), estP = v3.length === 2 ? (v3[0] + v3[1]) / 2 : v3[v3.length >> 1] || 0; // mediana dos 3 últimos
         const preco = Number(a.preco || 0), pm = Number(a.pm || 0), q = Number(a.quantidade || 0);
         const vp = a.tipo === 'fii' ? Number(a.cvm?.vp_cota || 0) : Number(a.brapi?.vp_cota || 0);
         let pvp = vp > 0 && preco > 0 ? preco / vp : null; const pvpDuvida = pvp !== null && (pvp < 0.2 || pvp > 5); if (pvpDuvida) pvp = null;
         const o = a.gestor?.valida?.orientacao || null, ate = o?.ate ? String(o.ate).slice(2, 4) + String(o.ate).slice(5, 7) : null;
         const proj = PROX.map(m => (anun(m) > 0 ? { m, v: anun(m), f: 'anun' }
-            : (o && Number(o.min) > 0 && (!ate || m <= ate)) ? { m, v: (Number(o.min) + Number(o.max || o.min)) / 2, f: 'guia' } : { m, v: est6, f: 'est' }));
+            : (o && Number(o.min) > 0 && (!ate || m <= ate)) ? { m, v: (Number(o.min) + Number(o.max || o.min)) / 2, f: 'guia' } : { m, v: estP, f: 'est' }));
         const p6 = proj.reduce((t, x) => t + x.v, 0);
         return { ...a, q, pm, preco, valor: q * (preco || pm), custo: q * pm, meses, pago, amort, anun, s12, sp, med, cv, ext, ult, ultv: ult ? pago(ult) : 0,
             dy: preco ? s12 / preco * 100 : 0, yoc: pm ? s12 / pm * 100 : 0, cres: sp ? (s12 / sp - 1) * 100 : null,
             tend: m3 > med * 1.03 ? 'up' : m3 < med * 0.97 ? 'dn' : 'eq', padrao: cv < 0.06 && !ext ? 'Estável' : cv < 0.25 ? 'Oscila' : 'Irregular',
-            vpm: pm && preco ? (preco / pm - 1) * 100 : 0, vp, pvp, pvpDuvida, est6, proj, dyp: preco ? p6 * 2 / preco * 100 : 0, yocp: pm ? p6 * 2 / pm * 100 : 0,
+            vpm: pm && preco ? (preco / pm - 1) * 100 : 0, vp, pvp, pvpDuvida, estP, proj, dyp: preco ? p6 * 2 / preco * 100 : 0, yocp: pm ? p6 * 2 / pm * 100 : 0,
             segmento: a.tipo === 'fii' ? (a.cvm?.segmento || '—') : (a.brapi?.segmento || '—') };
     });
     return { ...d, base, atual, M24, M12, P12, PROX, ativos };
@@ -134,13 +138,14 @@ function desenhar() {
     const D = est.dados; let html;
     if (!D.ativos.length) html = `<div class="rz-card"><div class="rz-empty"><p>Nenhum ${est.tipo === 'composicao' ? 'FII' : 'FII ou ação'} em aberto${est.titularNome ? ' para ' + esc(est.titularNome) : ''}.</p></div></div>`;
     else if (est.tipo === 'composicao') html = ({ A: compCarteira, B: compPorFundo, C: compFiis })[est.aba]();
-    else html = ({ A: visaoGeral, B: porAtivo, C: evolucao, D: projecao })[est.aba]();
+    else html = ({ A: visaoGeral, C: evolucao, D: projecao })[est.aba]();
     corpo(abas() + html);
     const raiz = document.getElementById('rz-rvrel');
-    raiz.querySelectorAll('[data-rv-aba]').forEach(b => b.addEventListener('click', () => { est.aba = b.dataset.rvAba; desenhar(); }));
+    raiz.querySelectorAll('[data-rv-aba]').forEach(b => b.addEventListener('click', () => { if (est.tipo !== 'composicao' && b.dataset.rvAba === 'B') { abrirPorAtivo(); return; } est.aba = b.dataset.rvAba; desenhar(); }));
     raiz.querySelectorAll('[data-rv-ord]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.rvOrd; est.ord = { k, d: est.ord.k === k ? -est.ord.d : -1 }; desenhar(); }));
     raiz.querySelectorAll('[data-tk]').forEach(b => b.addEventListener('click', () => {
-        if (est.tipo === 'composicao') est.sel = est.sel === b.dataset.tk ? null : b.dataset.tk; else { est.sel = b.dataset.tk; est.aba = 'B'; }
+        if (est.tipo !== 'composicao') { abrirPorAtivo(b.dataset.tk); return; }
+        est.sel = est.sel === b.dataset.tk ? null : b.dataset.tk;
         desenhar();
     }));
     raiz.querySelectorAll('[data-rv-vis]').forEach(b => b.addEventListener('click', () => { est.vis = b.dataset.rvVis; desenhar(); }));
@@ -202,45 +207,7 @@ function visaoGeral() {
       ${mult}
       ${duvidas.length || semPreco.length ? `<div class="rz-card"><p class="rz-desc">${duvidas.length ? 'P/VP a conferir (valor patrimonial fora do esperado no informe da CVM): ' + esc(duvidas.join(', ')) + '. ' : ''}${semPreco.length ? 'Sem cotação na brapi: ' + esc(semPreco.join(', ')) + '.' : ''}</p></div>` : ''}`;
 }
-function porAtivo() {
-    const D = est.dados, A = [...D.ativos].sort((x, y) => x.codigo.localeCompare(y.codigo));
-    if (!est.sel || !A.find(a => a.codigo === est.sel)) est.sel = D.ativos[0].codigo;
-    const a = A.find(x => x.codigo === est.sel), ms = D.M24, mm = (m) => a.meses[m] || {};
-    const sr = [{ cor: TP.rend[1], vals: ms.map(m => mm(m).rend || 0) }, { cor: TP.div[1], vals: ms.map(m => mm(m).div || 0) }, { cor: TP.jcp[1], vals: ms.map(m => mm(m).jcp || 0) },
-        { cor: 'var(--warning)', vals: ms.map(m => a.anun(m)) }, { cor: TP.amort[1], vals: ms.map(m => a.amort(m) + (mm(m).anun_amort || 0)) }];
-    const am = Object.entries(a.meses).filter(([, t]) => t.amort || t.anun_amort).map(([m, t]) => ({ k: '20' + m.slice(0, 2) + '-' + m.slice(2), mes: true, t: 'Amortização',
-        d: `R$ ${br(t.amort || t.anun_amort, 4)}/cota${t.anun_amort ? ' · anunciada' : ''} · reduz o PM` }));
-    const NE = { bonificacao: 'Bonificação', desdobramento: 'Desdobramento', grupamento: 'Grupamento', subscricao: 'Subscrição' };
-    const ev = (a.eventos || []).filter(e => e.tipo !== 'amortizacao').map(e => ({ k: String(e.data), t: NE[e.tipo] || e.tipo,
-        d: e.tipo === 'desdobramento' || e.tipo === 'grupamento' ? `fator ${br(e.fator, 0)}` : `${br(e.quantidade, 0)} cotas${e.preco ? ' a R$ ' + br(e.preco) : ''}${e.tipo === 'bonificacao' ? ' · sem dinheiro' : ''}` }));
-    const outros = [...am, ...ev].sort((x, y) => y.k.localeCompare(x.k));
-    const h = a.historico || [];
-    let cotaSvg = '<p class="rz-desc">Sem histórico de cotação ainda.</p>';
-    if (h.length > 1) {
-        const W = 400, H = 120, ps = h.map(x => Number(x.preco)), mn = Math.min(...ps, a.pm || ps[0]) * 0.95, mx = Math.max(...ps, a.pm || ps[0]) * 1.05, y = (v) => H - (v - mn) / (mx - mn) * H;
-        cotaSvg = `<svg viewBox="0 0 ${W} ${H + 22}" width="100%" role="img"><polyline fill="none" stroke="var(--pine)" stroke-width="2" points="${ps.map((p, i) => `${i * W / (ps.length - 1)},${y(p)}`).join(' ')}"/>
-        ${a.pm ? `<line x1="0" x2="${W}" y1="${y(a.pm)}" y2="${y(a.pm)}" stroke="var(--danger)" stroke-dasharray="4 3"/><text x="${W - 2}" y="${y(a.pm) - 4}" font-size="10" text-anchor="end" fill="var(--danger)">PM R$ ${br(a.pm)}</text>` : ''}
-        ${h.map((x, i) => (i % 3 === 0 ? `<text x="${i * W / (h.length - 1)}" y="${H + 15}" font-size="10" text-anchor="middle" fill="var(--muted)">${rot(x.m)}</text>` : '')).join('')}</svg>`;
-    }
-    const v12 = D.M12.map(a.pago).filter(x => x > 0);
-    return `<div class="rv-chips">${A.map(x => `<button type="button" class="rz-chip${x.codigo === a.codigo ? ' rz-on' : ''}" data-tk="${esc(x.codigo)}">${esc(x.codigo)}</button>`).join('')}</div>
-      <div class="rz-card"><div class="rz-card-h"><h3>${esc(a.codigo)} · provento por cota</h3></div><p class="rz-desc">${esc(a.segmento)} · ${rot(ms[0])} a ${rot(ms[ms.length - 1])} · tracejado = média de 12 meses</p>
-        ${barras(sr, ms, { media: a.med, fmt: (v) => 'R$ ' + br(v, 4) })}
-        ${leg([[a.tipo === 'fii' ? 'rendimento' : 'dividendo', a.tipo === 'fii' ? TP.rend[1] : TP.div[1]], ...(a.tipo === 'acao' ? [['JCP', TP.jcp[1]]] : []), ['anunciado', 'var(--warning)'], ['amortização (fora da média e do DY)', TP.amort[1]]])}
-        ${linha('Último pago', a.ult ? `R$ ${br(a.ultv, 4)} · ${rot(a.ult)}` : '—')}${linha('Média de 12 meses', a.med ? 'R$ ' + br(a.med, 4) : '—')}
-        ${linha('Soma 12m × 12m anteriores', a.cres == null ? (a.s12 ? 'R$ ' + br(a.s12) : '—') : `R$ ${br(a.s12)} × R$ ${br(a.sp)} (${pc(a.cres)})`)}
-        ${v12.length ? linha('Mínimo e máximo em 12m', `R$ ${br(Math.min(...v12), 4)} – R$ ${br(Math.max(...v12), 4)}`) : ''}
-        ${linha('Pagamentos extraordinários', a.ext ? a.ext + ' em 12 meses' : 'nenhum')}${linha('Padrão', a.med ? a.padrao : '—')}</div>
-      <div class="rz-card"><div class="rz-card-h"><h3>Outros proventos e eventos</h3></div><p class="rz-desc">O que não é provento do mês</p>
-        ${outros.length ? outros.map(e => linha(`${e.mes ? rot(e.k.slice(2, 4) + e.k.slice(5, 7)) : e.k.split('-').reverse().join('/')} · <b style="color:var(--ink)">${esc(e.t)}</b>`, `<span class="rv-mut">${esc(e.d)}</span>`)).join('') : '<p class="rz-desc">Nenhum em 24 meses.</p>'}</div>
-      <div class="rz-card"><div class="rz-card-h"><h3>Seu preço médio</h3></div><p class="rz-desc">${br(a.q, 0)} ${a.tipo === 'fii' ? 'cotas' : 'ações'}</p>
-        ${linha('Preço médio', 'R$ ' + br(a.pm))}${a.vp ? linha('Valor patrimonial', `R$ ${br(a.vp)}${a.pvp ? ' · P/VP ' + br(a.pvp) : ' · a conferir'}`) : ''}
-        ${linha('Custo da posição', kbr(a.custo))}${a.preco ? linha('Valor hoje', `${kbr(a.valor)} · <span class="${a.vpm < 0 ? 'rv-dn' : 'rv-up'}">${pc(a.vpm)}</span>`) : ''}
-        ${a.ultv && a.pm ? linha('Último provento sobre o PM', br(a.ultv / a.pm * 100, 2) + '% ao mês') : ''}${linha('Rendimento sobre o custo 12m', br(a.yoc, 1) + '%')}
-        ${a.preco && a.med ? (a.vpm < 0 ? linha('Queda coberta por proventos em', Math.ceil((a.pm - a.preco) / a.med) + ' meses') : linha('Ganho sobre o PM equivale a', br((a.preco - a.pm) / a.med, 0) + ' meses de provento')) : ''}</div>
-      <div class="rz-card"><div class="rz-card-h"><h3>Cotação mês a mês</h3></div><p class="rz-desc">Fechamento de cada mês (brapi) e o seu preço médio</p>${cotaSvg}
-        ${a.preco ? linha('Cotação hoje', `R$ ${br(a.preco)} · ${pc(a.vpm)} contra o PM`) : ''}${a.preco ? linha('DY 12m sobre a cotação de hoje', br(a.dy, 1) + '%') : ''}</div>`;
-}
+const abrirPorAtivo = (codigo) => import('./relatorio-provento-cota.js').then(m => m.abrirProventoCota({ codigo, titular: est?.titular, titularNome: est?.titularNome }));
 function projecao() {
     const D = est.dados, A = D.ativos, COR = { anun: 'var(--pine)', guia: 'var(--sprout)', est: 'var(--line)' };
     const series = ['anun', 'guia', 'est'].map(f => ({ cor: COR[f], vals: D.PROX.map((m, j) => A.reduce((t, a) => t + (a.proj[j].f === f ? a.proj[j].v * a.q : 0), 0)) }));
@@ -248,7 +215,7 @@ function projecao() {
     const amAn = A.filter(a => D.PROX.some(m => (a.meses[m] || {}).anun_amort));
     const confirmados = A.filter(a => a.gestor?.valida?.orientacao?.min).length, pendentes = A.filter(a => ['confirmar', 'mudou'].includes(a.gestor?.estado)).map(a => a.codigo);
     return `<div class="rz-card"><div class="rz-card-h"><h3>Proventos previstos · 6 meses</h3></div><p class="rz-desc">Com as cotas de hoje · a cor diz de onde veio o valor</p>
-        ${barras(series, D.PROX, { fmt: (v) => 'R$ ' + br(v, 0) })}${leg([['anunciado oficialmente', COR.anun], ['orientação do gestor confirmada', COR.guia], ['estimativa (média de 6 meses)', COR.est]])}
+        ${barras(series, D.PROX, { fmt: (v) => 'R$ ' + br(v, 0) })}${leg([['anunciado oficialmente', COR.anun], ['orientação do gestor confirmada', COR.guia], ['estimativa (mediana dos 3 últimos)', COR.est]])}
         ${amAn.map(a => linha(`+ Amortização anunciada ${esc(a.codigo)}`, kbr(D.PROX.reduce((t, m) => t + ((a.meses[m] || {}).anun_amort || 0), 0) * a.q))).join('')}
         ${linha('Total previsto em 6 meses (sem amortização)', 'R$ ' + br(soma, 0))}${linha('Anualizado sobre o custo · sobre o valor', `${br(cus ? soma * 2 / cus * 100 : 0, 1)}% · ${br(val ? soma * 2 / val * 100 : 0, 1)}%`)}
         <p class="rv-nota">Orientação do gestor confirmada em ${confirmados} ${confirmados === 1 ? 'fundo' : 'fundos'}.${pendentes.length ? ' Para confirmar no card "Gestor e estrutura" do FII: ' + esc(pendentes.join(', ')) + '.' : ''}</p></div>
@@ -258,7 +225,7 @@ function projecao() {
             return `<tr data-tk="${esc(a.codigo)}"><td><b>${esc(a.codigo)}</b>${o && o.min ? `<br><span class="rv-mut">gestor: ${br(o.min)}${o.max && Number(o.max) !== Number(o.min) ? '–' + br(o.max) : ''}${o.ate ? ' até ' + String(o.ate).slice(5, 7) + '/' + String(o.ate).slice(2, 4) : ''}</span>` : ''}</td><td>${br(a.pm)}</td>
             ${a.proj.map(p => `<td style="color:${p.f === 'est' ? 'var(--muted)' : p.f === 'anun' ? 'var(--pine)' : 'var(--success)'};font-weight:${p.f === 'anun' ? 700 : 400}">${p.v ? cota(p.v) : '—'}</td>`).join('')}
             <td><b>${br(a.yocp, 1)}%</b></td><td>${a.preco ? br(a.dyp, 1) + '%' : '—'}</td></tr>`; }).join('')}</table>
-        <p class="rv-nota">Ordem: anunciado oficialmente → orientação do gestor (relatório gerencial confirmado, meio da faixa) → média dos últimos 6 meses. YoC e DY previstos = 6 meses × 2.</p></div>`;
+        <p class="rv-nota">Ordem: anunciado oficialmente → orientação do gestor (relatório gerencial confirmado, meio da faixa) → mediana dos 3 últimos pagos. YoC e DY previstos = 6 meses × 2.</p></div>`;
 }
 function evolucao() {
     const D = est.dados, A = D.ativos;

@@ -1,6 +1,9 @@
 // ============================================================================
 // investimentos-rv.js — Raiz Patrimônio · Ramo Investimentos · renda variável (ações, BDR, ETF e fundos imobiliários)
-// Versão: 1.13.0 · 30/12/2026
+// Versão: 1.14.0 · 01/01/2027
+//
+// v1.14.0 (01/01/2027, sessão 20270101-1114-provento-cota, demanda 885410f9; FICHA_RELATORIO_PROVENTO_POR_COTA_RAIZ v1.5.0, de acordo do Nicola 01/01 12:37)
+// — na projeção do FII, a estimativa passa a dizer "mediana dos 3 últimos", a regra nova do relatório. Versão anterior: 1.13.0.
 //
 // v1.13.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
 // — o "i" e o texto de apoio dos eventos vêm do banco, no painel da Ajuda. Versão anterior: 1.12.0.
@@ -22,20 +25,11 @@
 // a opção dele seguir ali para um upgrade de plano") — "Todos os FIIs" deixa de julgar se cabe e de usar o consumo do mês: mostra os
 // FIIs em aberto (1 leitura por mês cada) e a Raiz IA do plano por mês, com Ligar os N FIIs e Ver opções de plano lado a lado. Plano
 // sem limite: diz que não tem limite e não oferece plano. Versão anterior: 1.9.0
-//
-// v1.9.0 (06/12/2026, sessão 20261206-1540-leitura-auto-todos, demanda 885410f9; pedido do Nicola 06/12 15:37 "Ao clicar em ligar rotina de
-// leitura do relatório gerencial, perguntar se quer só pra este FII ou todos. Ao clicar todos, verifique se a qtde de FII é suportada pela
-// qtde de IA que o plano cobre. Informe que o limite é X e se quer ver opções para upgrade do plano, levando pra tela de ofertas. Vamos
-// seguir.") — Leitura automática pergunta "Só o XXXX11" ou "Todos os FIIs"; em todos, compara os FIIs em aberto (1 leitura por FII por
-// mês) com a Raiz IA do plano (limite e uso do mês da porta, podeUsar('ia.usar')): cabendo, confirma e liga um a um
-// (fn_ativo_leitura_auto_definir); não cabendo, mostra o limite e leva para "Ver opções de plano" (abrirRenovacao, a tela de planos
-// e ofertas). Na conferência do relatório: a caixa de guardar diz "Relatório gerencial" e, quando o relatório já está em Documentos,
-// mostra isso no lugar da caixa; o aviso final só diz "guardado" se guardou. Versão anterior: 1.8.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.8.0 … v1.8.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.9.0 … v1.9.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.13.0';
+export const VERSAO = '1.14.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -325,7 +319,7 @@ export async function abrirProjecaoFII(con) {
     const a = (rel._interno.preparar(data || {}).ativos || []).find(x => x.codigo === tk);
     if (!a) { aviso('Projeção dos rendimentos', 'Sem posição em aberto deste FII.'); return; }
     const NM = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-    const FN = { anun: 'anunciado', guia: 'gestor', est: 'média de 6 meses' };
+    const FN = { anun: 'anunciado', guia: 'gestor', est: 'mediana dos 3 últimos' };
     const linhas = a.proj.map(p => `${NM[Number(p.m.slice(2)) - 1]}/${p.m.slice(0, 2)} · R$ ${n2(p.v, 4)}/cota · ${moeda(p.v * a.q)} · ${FN[p.f]}`);
     const soma = a.proj.reduce((t, p) => t + p.v, 0);
     linhas.push(`6 meses: ${moeda(soma * a.q)} · YoC ${n2(a.yocp, 1)}% ao ano sobre o PM`);
