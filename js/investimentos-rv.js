@@ -1,6 +1,10 @@
 // ============================================================================
 // investimentos-rv.js — Raiz Patrimônio · Ramo Investimentos · renda variável (ações, BDR, ETF e fundos imobiliários)
-// Versão: 1.14.1 · 01/01/2027
+// Versão: 1.15.0 · 01/01/2027
+//
+// v1.15.0 (01/01/2027, sessão 20270101-1332-gestor-proventos, demanda 885410f9; Nicola 01/01 13:32) — card "Gestor e estrutura" mostra os
+// três últimos meses com provento pago por cota, abaixo da orientação (histórico público; amortização fora). Informe da CVM sem valor
+// patrimonial não esconde o anterior. Versão anterior: 1.14.1.
 //
 // v1.14.1 (01/01/2027, sessão 20270101-1114-provento-cota, demanda 885410f9; Nicola 01/01 12:52) — o relatório do gestor guardado em
 // Documentos aparece na hora em Anexos, sem sair da ficha. Versão anterior: 1.14.0.
@@ -17,16 +21,11 @@
 // e pagamento até hoje (edge cotacoes-captura 1.10.0, modo completar) e mostra os que faltam já marcados; "Lançar N" grava como realizado.
 // Linha com bonificação ou desdobramento depois da data-com vem desmarcada ("valor a conferir"). Novo item "Conferir proventos" no
 // Registrar movimento da ação/FII. Exporta conferirProventos para o print em lote e para a conta. Versão anterior: 1.11.0
-//
-// v1.11.0 (06/12/2026, sessão 20261206-1620-leitura-rotina-sozinha, demanda 885410f9; Nicola 06/12 16:16 "Não deveria ter duas etapas") —
-// marcar o FII já liga a rotina "Relatórios gerenciais dos FIIs" da empresa e desmarcar o último a desliga (migration
-// investimentos_f70_rotina_acompanha_fiis_v1, na fn_ativo_leitura_auto_definir). Sai o aviso que mandava ligar a rotina em Minha empresa;
-// o texto passa a dizer quando roda e quanto conta. Versão anterior: 1.10.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.10.0 … v1.10.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.11.0 … v1.11.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.14.1';
+export const VERSAO = '1.15.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -192,15 +191,23 @@ const IX_GESTOR = { ipca: 'IPCA', igpm: 'IGP-M', cdi: 'CDI', pre: 'Pré', outros
 const pctTxt = (o, nomes) => Object.entries(o || {}).filter(([, v]) => Number(v) > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${nomes[k] || k} ${n2(v, 0)}%`).join(' · ');
 const orientTxt = (o) => (!o || !(Number(o.min) > 0) ? 'sem orientação de proventos'
     : `R$ ${n2(o.min)}${Number(o.max) && Number(o.max) !== Number(o.min) ? ' a ' + n2(o.max) : ''}/cota${o.ate ? ' até ' + String(o.ate).slice(5, 7) + '/' + String(o.ate).slice(0, 4) : ''}`);
+// três últimos meses com provento pago, do mais antigo para o mais novo: "out/26 R$ 0,92 · nov/26 R$ 0,80 · dez/26 R$ 0,80"
+function ultimosProventosTxt(linhas) {
+    const NM = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], hj = new Date();
+    const hoje = `${hj.getFullYear()}-${String(hj.getMonth() + 1).padStart(2, '0')}-${String(hj.getDate()).padStart(2, '0')}`, mes = {};
+    (linhas || []).flatMap(l => l.proventos || []).filter(p => p.t !== 'amort' && p.pg <= hoje).forEach(p => { const m = p.pg.slice(0, 7); mes[m] = (mes[m] || 0) + Number(p.v || 0); });
+    return Object.keys(mes).sort().slice(-3).map(m => `${NM[Number(m.slice(5)) - 1]}/${m.slice(2, 4)}\u00a0R$\u00a0${mes[m].toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`).join(' · ');
+}
 async function cardGestor(raiz, con) {
     raiz.querySelector('#fc-card-rv-gestor')?.remove();
     if (con.tipoContrato !== 'inv_rv_fii') return;
     const tk = String(codigo(con)).toUpperCase();
     const ref = raiz.querySelector('#fc-card-apl-oc') || raiz.querySelector('[data-fc-secao="resumo.condicoes"]'); if (!ref) return;
-    const [{ data: dados }, { data: cons }] = await Promise.all([
-        db().from('investimento_ativo_dados').select('id, fonte, competencia, segmento, vp_cota, composicao, orientacao, documento_url, lido_em').eq('codigo', tk).order('competencia', { ascending: false }).order('lido_em', { ascending: false }).limit(12),
-        db().from('contratos').select('dados_modelo').eq('cliente_id', con.clienteId).eq('modelo', 'investimento').eq('tipo_contrato', 'inv_rv_fii')]);
-    const cvm = (dados || []).find(d => d.fonte === 'cvm_informe_mensal'), ger = (dados || []).find(d => d.fonte === 'relatorio_gerencial');
+    const [{ data: dados }, { data: cons }, { data: prov }] = await Promise.all([
+        db().from('investimento_ativo_dados').select('id, fonte, competencia, segmento, vp_cota, composicao, orientacao, documento_url, lido_em').eq('codigo', tk).in('fonte', ['cvm_informe_mensal', 'relatorio_gerencial']).order('competencia', { ascending: false }).order('lido_em', { ascending: false }).limit(12),
+        db().from('contratos').select('dados_modelo').eq('cliente_id', con.clienteId).eq('modelo', 'investimento').eq('tipo_contrato', 'inv_rv_fii'),
+        db().from('investimento_ativo_dados').select('proventos').eq('codigo', tk).eq('fonte', 'brapi_proventos').order('competencia', { ascending: false }).limit(3)]);
+    const ehCvm = (d) => d.fonte === 'cvm_informe_mensal', cvm = (dados || []).find(d => ehCvm(d) && Number(d.vp_cota) > 0) || (dados || []).find(ehCvm), ger = (dados || []).find(d => d.fonte === 'relatorio_gerencial');
     if (!cvm && !ger) return;
     const confs = (cons || []).filter(c => String(c.dados_modelo?.ticker || '').toUpperCase() === tk && c.dados_modelo?.gestor_confirmacao).map(c => c.dados_modelo.gestor_confirmacao)
         .sort((a, b) => String(b.em || '').localeCompare(String(a.em || '')));
@@ -217,6 +224,7 @@ async function cardGestor(raiz, con) {
     }
     if (ger) {
         linhas.push(['Orientação de proventos', esc(orientTxt(o))]);
+        const ult = ultimosProventosTxt(prov); if (ult) linhas.push(['Últimos 3 proventos por cota', esc(ult)]);
         if (comp.indexador && pctTxt(comp.indexador, IX_GESTOR)) linhas.push(['Crédito por indexador', esc(pctTxt(comp.indexador, IX_GESTOR))]);
         if (comp.alugueis && pctTxt(comp.alugueis, IX_GESTOR)) linhas.push(['Aluguéis por índice', esc(pctTxt(comp.alugueis, IX_GESTOR))]);
         if ((comp.fiis || []).length) linhas.push(['FIIs de dentro', esc(comp.fiis.slice(0, 6).map(f => `${f.codigo} ${n2(f.pct, 1)}%`).join(' · ') + (comp.fiis.length > 6 ? ` e mais ${comp.fiis.length - 6}` : ''))]);
