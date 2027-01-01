@@ -1,8 +1,8 @@
 {
   "app": "patrimonio",
-  "gerado_em": "2026-12-31T19:23:01",
+  "gerado_em": "2026-12-31T22:51:28",
   "arquivos": {
-    "index.html": "1.499.133",
+    "index.html": "1.499.134",
     "sw.js": "3.6",
     "js/cadastros.js": "1.3.0",
     "js/financeiro.js": "1.130.2",
@@ -52,8 +52,8 @@
     "js/nucleo/calendario.js": "1.1.0",
     "js/agenda-form.js": "1.3.1",
     "js/ativo-disponibilidade.js": "1.0.0",
-    "js/ativo-interessados.js": "1.9.0",
-    "js/contrato-licenca.js": "1.1.1",
+    "js/ativo-interessados.js": "1.10.0",
+    "js/contrato-licenca.js": "1.2.0",
     "js/comercial-itens.js": "1.4.0",
     "js/ativo-forma-pagamento.js": "1.0.0",
     "js/pessoas-extrato.js": "1.5.0",
@@ -115,8 +115,7 @@
     "js/viagem-alocar.js": "1.1.0",
     "js/navegacao-log.js": "1.2.0",
     "js/raiz-ajuda.js": "1.6.0",
-    "js/pessoa-relacoes.js": "1.0.0",
-    "js/item-acompanhamento.js": "1.0.0"
+    "js/pessoa-relacoes.js": "1.0.0"
   },
   "detalhes": {
     "index.html": {
@@ -320,11 +319,11 @@
       "funcoes": 6
     },
     "js/ativo-interessados.js": {
-      "linhas": 634,
-      "funcoes": 22
+      "linhas": 805,
+      "funcoes": 28
     },
     "js/contrato-licenca.js": {
-      "linhas": 237,
+      "linhas": 244,
       "funcoes": 7
     },
     "js/comercial-itens.js": {
@@ -574,10 +573,6 @@
     "js/pessoa-relacoes.js": {
       "linhas": 154,
       "funcoes": 7
-    },
-    "js/item-acompanhamento.js": {
-      "linhas": 53,
-      "funcoes": 2
     }
   }
 }

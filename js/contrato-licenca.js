@@ -1,7 +1,9 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/contrato-licenca.js
-// Versão: 1.1.1 · 09/12/2026
+// Versão: 1.2.0 · 31/12/2026
 //
+// v1.2.0 (31/12/2026, sessão 20261231-1530-lead-proposta, demanda 66aff76c) — contrato gerado pelo lead: Condições mostra ramos, fim, valor por
+//   período (mês, trimestre, ano), as primeiras cobranças com ajuste e a data da primeira. Versão anterior: 1.1.1
 // v1.1.1 (09/12/2026, sessão 20261208-1945-app-android, demanda 720492fa; PLANO_EXECUCAO_TELA_DENSA_LETRA_RAMO_RAIZ v1.0.0, de acordo do Nicola 09/12 13:39) — escala de letras, fase 2: font-size em px passa a usar o token --fs-* da faixa (mesma tabela da fase 1); campo de formulário em 16 px e desenho ficam em px.
 //   Versão anterior: 1.1.0
 // -----------------------------------------------------------------
@@ -21,7 +23,7 @@
 //     fica na própria ocorrência; a geração de mensalidades segue a carência, licencas_contratos_l2_v1) e oferece marcar
 //     como isentas as mensalidades pendentes dos meses inteiros dentro do período (o aluguel; encargos não mudam).
 // =====================================================================
-export const VERSAO = '1.1.1';
+export const VERSAO = '1.2.0';
 
 const esc = (s) => (typeof rzEsc === 'function' ? rzEsc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -99,18 +101,23 @@ function ajustarLicenca(con, raiz) {
     const sub = raiz.querySelector('.rz-entity .rz-tx span');
     if (sub) sub.textContent = ['Licença de uso', NOMES_PLANO[dm.plano] || dm.plano].filter(Boolean).join(' · ');
     const faixa = raiz.querySelector('.rz-fc-faixa small');
-    if (faixa) faixa.textContent = dm.cortesia ? 'Cortesia' : 'Mensalidade';
+    const as = dm.assinatura, cada = as ? ({ 1: 'por mês', 3: 'por trimestre', 12: 'por ano' }[as.periodo_meses] || `a cada ${as.periodo_meses} meses`) : ''; // v do lead: cobrança por período
+    if (faixa) faixa.textContent = dm.cortesia ? 'Cortesia' : as && as.periodo_meses !== 1 ? 'Valor ' + cada : 'Mensalidade';
     const kv = raiz.querySelector('[data-fc-secao="resumo.condicoes"] .rz-kv');
     if (kv) {
         const k = (r, v) => `<div><small>${esc(r)}</small><b>${v}</b></div>`;
         kv.innerHTML = [
             k('Plano', esc(NOMES_PLANO[dm.plano] || dm.plano || '—')),
             k('Início', dataBR(con.inicio)),
-            k('Vencimento', `Dia ${con.vencimentoDia || 1}`),
-            k(dm.cortesia ? 'Valor' : 'Mensalidade', dm.cortesia ? 'Cortesia, sem cobrança' : `${moeda(con.valor)}/mês${dm.valor_a_confirmar ? ' · a confirmar' : ''}`),
+            con.fim ? k('Fim', dataBR(con.fim)) : '',
+            ...(as ? [k('Primeira cobrança', dataBR(as.primeira)), as.iniciais ? k(as.iniciais === 1 ? 'Primeira cobrança, valor' : `${as.iniciais} primeiras cobranças`, moeda(as.valor_inicial)) : ''] : dm.cortesia ? [] : [k('Vencimento', `Dia ${con.vencimentoDia || 1}`)]),
+            as ? k(as.iniciais ? 'Depois' : 'Valor', `${moeda(con.valor)} ${cada}`) : k(dm.cortesia ? 'Valor' : 'Mensalidade', dm.cortesia ? 'Cortesia, sem cobrança' : `${moeda(con.valor)}/mês${dm.valor_a_confirmar ? ' · a confirmar' : ''}`),
             k('Cobrança', esc(con.formaPagamento || 'PIX')),
             k('Data-base da licença', 'criação da empresa'),
-        ].join('') + '<div class="rz-full" id="fc-lic-carencia"></div>';
+        ].join('') + '<div class="rz-full" id="fc-lic-ramos"></div><div class="rz-full" id="fc-lic-carencia"></div>';
+        if (dm.ramos?.length) dbAuth.from('ativo_ramos').select('codigo, nome, ordem').in('codigo', dm.ramos).order('ordem').then(({ data }) => {
+            const el = document.getElementById('fc-lic-ramos'); if (el && data?.length) el.innerHTML = `<small>Ramos</small><b>${esc(data.map(r => r.nome).join(', '))}</b>`;
+        });
         // a carência vem das ocorrências (o card as lê); aqui só o resumo
         dbAuth.from('cofre_ocorrencias_controle').select('inicio_em, fim_em').eq('contrato_id', con.id).eq('tipo', 'carencia').neq('status_execucao', 'cancelado')
             .order('fim_em', { ascending: false }).limit(1).then(({ data }) => {

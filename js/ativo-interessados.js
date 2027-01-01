@@ -1,7 +1,12 @@
 // =====================================================================
 // RAIZ PATRIMÔNIO — js/ativo-interessados.js
-// Versão: 1.9.0 · 31/12/2026
+// Versão: 1.10.0 · 31/12/2026
 // -----------------------------------------------------------------
+// v1.10.0 (31/12/2026, sessão 20261231-1530-lead-proposta, demanda 66aff76c; FICHA_COMERCIAL_LICENCAS_NO_APP v1.8.0 §11 e §12, protótipo
+//   4.1.0, de acordo do Nicola 31/12 00:51 e 15:30) — "Proposta" e "Gerar contrato" na ficha do interessado da Venda de licença. A conta é
+//   uma só, no banco (fn_licenca_proposta_calcular, preço da tabela Licenças). Gerar contrato fecha o lead com o retrato de como estava e
+//   abre o contrato; por isso Cliente sai das etapas de escolha. O resumo do lead fechado ganha teste, proposta e valor. Versão anterior: 1.9.0
+//
 // v1.9.0 (31/12/2026, sessão 20261231-0815-comercial-lead-ficha, demanda 66aff76c; FICHA_COMERCIAL_LICENCAS_NO_APP v1.6.0 §11 e §12, protótipo
 //   4.1.0, de acordo do Nicola 31/12 00:51) — o teste vive no lead: plano, ramos e fim do teste mudam aqui (fn_lead_teste_ajustar) e
 //   "Criar empresa" fica ao lado do Link de convite (fn_lead_empresa_criar: em branco ou cópia de massa). A ficha ganha "O que ele contou"
@@ -34,24 +39,11 @@
 //   "Novo interessado" sem o "Pelo WhatsApp" e o formulário aceita só o nome (WhatsApp opcional, como a
 //   fn_interessado_registrar já permite); sai "Ver todos" (o chip Todos já faz isso); entram os atalhos de configuração —
 //   Dados da empresa (validade dos pedidos e dados do recebedor) e Disponibilidade e reservas de cada uso de agenda do bem.
-//   Versão anterior: 1.3.0
-// v1.3.0 (15/11/2026, sessão 20261115-1735-licencas-leads, demanda 954b4cca; FICHA_LICENCAS_LEADS_RAIZ v1.3.0 L1 — de acordo
-//   do Nicola 15/11 17:34) — o card deixa de listar os interessados corridos: vira o card "Leads" com o RESUMO por etapa
-//   (quantidade em cada uma e quantos próximos passos vencem em 7 dias); pedidos de reserva aguardando seguem como linhas.
-//   Tocar no resumo abre a tela "Leads e interessados" (sheet): ⋮ padrão no topo (Novo interessado, Ver todos, O que é cada
-//   etapa), busca, chips por etapa com contagem, lista agrupada por etapa na largura toda e ⋮ em cada lead (abrir, propor
-//   reunião, WhatsApp, marcar como perdido). A lista vem da fn_leads_listar (regra no banco); a ficha do interessado abre
-//   por cima (empilhar) e, ao salvar, tela e card se atualizam. Versão anterior: 1.2.0
-// v1.2.0 (14/11/2026, sessão 20261114-1910-crm-reuniao-1; FICHA_REUNIAO_LEAD_GOOGLE_MEET_RAIZ v1.0.2) — lead da Raiz (Venda de
-//   licença) com WhatsApp ganha "Propor reunião" na ficha: até 3 faixas de dias, duração, prévia dos horários e envio do convite
-//   (Edge agenda-google, só master). Preferências, adoção e dores ficam na ficha do Gestão › Leads. Versão anterior: 1.1.0
-// v1.1.0 (14/11/2026, sessão 20261114-1710-crm-f3-3; FICHA_LEADS_AJUSTES_RAIZ v1.0.0 A3) — na ficha do interessado, o
-//   significado da etapa escolhida (fluxo_etapas.descricao) aparece embaixo dos chips e muda junto com a escolha.
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.0.0 … v1.0.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.3.0 … v1.3.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.9.0';
+export const VERSAO = '1.10.0';
 
 const MODELOS_AGENDA = ['temporada', 'short_stay', 'cowork', 'atendimento'];
 const esc = (s) => (typeof rzEsc === 'function' ? rzEsc(s) : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
@@ -153,7 +145,8 @@ function abrirNovoInteressado(a, aoMudar, empilhar = false) {
 
 async function abrirFichaInteressado(a, i, aoMudar, voltar = null) {
     if (!i) return;
-    const cat = (await etapas()).filter(x => x.fluxo_codigo === i.fluxo_codigo);
+    // na Venda de licença, Cliente é consequência de gerar o contrato, não uma escolha
+    const cat = (await etapas()).filter(x => x.fluxo_codigo === i.fluxo_codigo && !(x.fluxo_codigo === 'venda_licenca' && x.natureza === 'ganho' && x.etapa_codigo !== i.etapa_codigo));
     const st = { etapa: i.etapa_codigo };
     const chip = (e) => `<button type="button" class="rz-chip${e.etapa_codigo === st.etapa ? ' rz-on' : ''}" data-ai-et="${e.etapa_codigo}">${esc(e.etapa_nome)}</button>`;
     const nomeAtual = i.partes?.nome ?? i.nome ?? '';
@@ -164,10 +157,11 @@ async function abrirFichaInteressado(a, i, aoMudar, voltar = null) {
         <div class="rz-f"><label for="ai-f-wa">WhatsApp</label><input type="tel" inputmode="tel" id="ai-f-wa" value="${esc(waAtual ? telVisivel(waAtual) : '')}" placeholder="(11) 9…"></div>
         ${wa ? `<p class="rz-desc" style="margin:0 0 8px"><a href="https://wa.me/${wa}" target="_blank" rel="noopener">${esc(telVisivel(wa))} · abrir o WhatsApp</a></p>` : ''}
         ${i.fluxo_codigo === 'venda_licenca' ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px">
+            ${contratoLiberado().ok ? '<button type="button" class="rz-btn rz-btn-1 rz-sm" id="ai-gerar"><i data-lucide="file-signature"></i> Gerar contrato</button><button type="button" class="rz-btn rz-btn-2 rz-sm" id="ai-prop"><i data-lucide="file-text"></i> Proposta</button>' : ''}
             ${wa ? '<button type="button" class="rz-btn rz-btn-2 rz-sm" id="ai-propor"><i data-lucide="video"></i> Propor reunião</button>' : ''}
             <button type="button" class="rz-btn rz-btn-2 rz-sm" id="ai-link"><i data-lucide="${linkLiberado().ok ? 'link' : 'lock'}"></i> Link de convite</button>
             ${!i.cliente_lead_id && testeLiberado().ok ? '<button type="button" class="rz-btn rz-btn-2 rz-sm" id="ai-empresa"><i data-lucide="building"></i> Criar empresa</button>' : ''}</div>
-        <div id="ai-teste"></div>` : ''}
+        <div id="ai-teste"></div><div id="ai-proposta"></div>` : ''}
         ${cat.length ? `<div class="rz-group">Etapa${cat[0] ? ' · ' + esc(cat[0].fluxo_nome) : ''}</div>
         <div class="rz-chips" id="ai-etapas" style="margin:0 0 4px">${cat.filter(e => !e.opcional).map(chip).join('')}</div>
         ${cat.some(e => e.opcional) ? `<div class="rz-chips" style="margin:0 0 4px"><span class="rz-desc" style="align-self:center;margin-right:4px">Opcional:</span>${cat.filter(e => e.opcional).map(chip).join('')}</div>` : ''}
@@ -210,6 +204,15 @@ async function abrirFichaInteressado(a, i, aoMudar, voltar = null) {
     raiz.querySelector('#ai-propor')?.addEventListener('click', () => setTimeout(() => abrirProporReuniao(a, i), 50)); // v1.2.0
     raiz.querySelector('#ai-link')?.addEventListener('click', () => setTimeout(() => abrirLinkConvite(a, i), 50));
     raiz.querySelector('#ai-empresa')?.addEventListener('click', () => setTimeout(() => abrirCriarEmpresa(a, i, recarregar), 50)); // v1.9.0
+    // v1.10.0
+    let ficha = null;
+    const comFicha = (f) => () => { if (ficha) setTimeout(() => f(ficha), 50); else toast('Ainda lendo o interessado. Tente de novo.', 'erro'); };
+    const verProposta = comFicha((l) => abrirProposta(l, () => recarregar(true)));
+    raiz.querySelector('#ai-prop')?.addEventListener('click', verProposta);
+    raiz.querySelector('#ai-gerar')?.addEventListener('click', comFicha((l) => {
+        if (!l.empresa_id) { toast('Crie a empresa antes: o contrato libera o acesso dela.', 'erro'); if (testeLiberado().ok) abrirCriarEmpresa(a, i, recarregar); return; }
+        abrirGerarContrato(l, (id) => { if (aoMudar) aoMudar(); raiz._aoFechar = null; fecharSheet(); mostrarContratoNovo(id); });
+    }));
     const marcarEtapa = (cod) => {
         st.etapa = cod;
         raiz.querySelectorAll('[data-ai-et]').forEach(x => x.classList.toggle('rz-on', x.dataset.aiEt === st.etapa));
@@ -224,7 +227,7 @@ async function abrirFichaInteressado(a, i, aoMudar, voltar = null) {
         if (!raiz.querySelector('#ai-notas')) return;
         if (eL) { raiz.querySelector('#ai-notas').innerHTML = '<p class="rz-desc">Não consegui ler as anotações agora.</p>'; }
         else {
-            i.cliente_lead_id = l.empresa_id; i.empresa = l.empresa; i.ramos = l.ramos;
+            ficha = l; i.cliente_lead_id = l.empresa_id; i.empresa = l.empresa; i.ramos = l.ramos;
             if (l.empresa_id) raiz.querySelector('#ai-empresa')?.remove();
             if (l.etapa !== i.etapa_codigo) { const seguia = st.etapa === i.etapa_codigo; i.etapa_codigo = l.etapa; if (seguia) marcarEtapa(l.etapa); }
             raiz.querySelector('#ai-notas').innerHTML = notasHtml(l) || '<p class="rz-desc" style="margin:0 0 8px">Nenhuma ainda.</p>';
@@ -232,6 +235,11 @@ async function abrirFichaInteressado(a, i, aoMudar, voltar = null) {
             if (t && (l.teste || !l.empresa_id)) {
                 t.innerHTML = await testeHtml(l);
                 t.querySelectorAll('[data-ai-teste]').forEach(b => b.addEventListener('click', () => setTimeout(() => abrirTesteLead(l, () => recarregar(true)), 50)));
+            }
+            const p = raiz.querySelector('#ai-proposta');
+            if (p) {
+                p.innerHTML = l.proposta ? `<div class="rz-group">Proposta</div><div class="rz-card rz-list" style="margin-bottom:10px"><div class="rz-row${contratoLiberado().ok ? ' rz-link' : ''}"${contratoLiberado().ok ? ' role="button" tabindex="0" data-ai-prop' : ''}><div class="rz-ic"><i data-lucide="file-text"></i></div><div class="rz-tx"><b>${esc(valorProposta(l.proposta))}</b><span>${esc(`${l.proposta.plano_nome}, ${l.proposta.ramos_nomes}. Feita em ${dBR(l.proposta.em)}`)}</span></div><div class="rz-rt"><span class="rz-st rz-warn">Aguardando</span></div></div></div>` : '';
+                p.querySelector('[data-ai-prop]')?.addEventListener('click', verProposta);
             }
         }
         icones();
@@ -294,13 +302,13 @@ async function testeHtml(l) {
         ${lin('hourglass', periodoTeste(t), t.fim ? (p && p[0] === 'warn' ? p[1] : 'O acesso acompanha esta data') : 'O acesso fica aberto', p && p[0] === 'bad' ? `<div class="rz-rt"><span class="rz-st rz-${p[0]}">${esc(p[1])}</span></div>` : '')}</div>${usoHtml(t)}`;
 }
 
-function chipsRamos(raiz, sel, ramos, escolhidos) {
+function chipsRamos(raiz, sel, ramos, escolhidos, aoMudar) {
     const pinta = () => {
         raiz.querySelector(sel).innerHTML = ramos.map(r => `<button type="button" class="rz-chip${escolhidos.includes(r.codigo) ? ' rz-on' : ''}" data-ramo="${esc(r.codigo)}">${esc(r.nome)}</button>`).join('');
         raiz.querySelectorAll(sel + ' [data-ramo]').forEach(b => b.addEventListener('click', () => {
             const k = escolhidos.indexOf(b.dataset.ramo);
             if (k >= 0) escolhidos.splice(k, 1); else escolhidos.push(b.dataset.ramo);
-            pinta();
+            pinta(); if (aoMudar) aoMudar();
         }));
     };
     pinta();
@@ -380,6 +388,168 @@ async function abrirCriarEmpresa(a, i, aoMudar) {
     icones();
 }
 
+// =====================================================================
+// v1.10.0 — Proposta e contrato (Venda de licença). A conta vem do banco; a tela só mostra.
+// =====================================================================
+const contratoLiberado = () => (typeof window.podeUsar === 'function' ? window.podeUsar('comercial.lead_contrato') : { ok: true }) || { ok: false };
+const PLANOS_VENDA = ['essencial', 'patrimonio', 'plus', 'Premium'].map(c => PLANOS_TESTE.find(p => p[0] === c)).flatMap(([c, n]) => [[c, n], [c.toLowerCase() + '_ampliado', n + ' Ampliado']]);
+const COBRANCA = [[1, 'Mensal'], [3, 'Trimestral'], [12, 'Anual']];
+const AJUSTES = [['tabela', 'Preço de tabela'], ['combinado', 'Preço combinado'], ['desconto', 'Desconto'], ['acrescimo', 'Acréscimo'], ['cortesia', 'Cortesia']];
+const reais = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const lerNumero = (t) => { const x = String(t || '').trim().replace(/^(\d{1,3})((?:\.\d{3})+)$/, (m) => m.replace(/\./g, '')); // 1.450 é mil e quatrocentos e cinquenta
+    const n = Number(x.includes(',') ? x.replace(/\./g, '').replace(',', '.') : x); return x && Number.isFinite(n) ? n : null; };
+const quantas = (n) => (n === 1 ? 'na primeira cobrança' : `nas ${n} primeiras cobranças`);
+const valorProposta = (p) => (p.situacao === 'cortesia' ? 'Cortesia' : p.iniciais ? `${reais(p.valor_inicial)} ${quantas(p.iniciais)}` : `${reais(p.valor)} ${p.cada}`);
+const contaHtml = (l) => l.filter(Boolean).map(([k, v, forte]) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:var(--fs-corpo)"><span${forte ? ' style="font-weight:700"' : ' class="rz-desc"'}>${esc(k)}</span><b style="text-align:right;font-weight:${forte ? 700 : 600}">${esc(v)}</b></div>`).join('');
+function linhasValor(k) {
+    if (k.situacao === 'cortesia') return [['Cobrança', 'nenhuma', 1]];
+    const aj = k.ajuste || {}, total = `Total ${k.cada}`, final = k.iniciais ? k.valor_inicial : k.valor;
+    if (aj.tipo === 'tabela') return [[total, reais(k.valor), 1]];
+    const nome = { combinado: 'Preço combinado', cortesia: 'Cortesia', desconto: 'Desconto', acrescimo: 'Acréscimo' }[aj.tipo] + (aj.unidade === '%' ? ` de ${String(aj.valor).replace('.', ',')}%` : '');
+    return [['Preço de tabela', reais(k.tabela)], [nome, `${final < k.tabela ? '− ' : '+ '}${reais(Math.abs(final - k.tabela))}`],
+        k.iniciais ? [k.iniciais === 1 ? 'Primeira cobrança' : `${k.iniciais} primeiras cobranças`, reais(final), 1] : [total, reais(final), 1], k.iniciais ? ['Depois', `${reais(k.valor)} ${k.cada}`] : null];
+}
+const chipsUm = (raiz, sel, opcoes, atual, aoEscolher) => {
+    const el = raiz.querySelector(sel);
+    el.innerHTML = opcoes.map(([c, n]) => `<button type="button" class="rz-chip${c === atual ? ' rz-on' : ''}" data-op="${esc(c)}" aria-pressed="${c === atual}">${esc(n)}</button>`).join('');
+    el.querySelectorAll('[data-op]').forEach((b, k) => b.addEventListener('click', () => { chipsUm(raiz, sel, opcoes, opcoes[k][0], aoEscolher); aoEscolher(opcoes[k][0]); }));
+};
+const CHIPS = 'style="margin:0 0 10px;padding:0;flex-wrap:wrap"';
+const planoRamosHtml = (st) => `<div class="rz-f"><label for="lp-plano">Plano</label><select id="lp-plano">${(PLANOS_VENDA.some(p => p[0] === st.plano) ? PLANOS_VENDA : [[st.plano, nomePlano(st.plano)], ...PLANOS_VENDA]).map(p => `<option value="${esc(p[0])}"${p[0] === st.plano ? ' selected' : ''}>${esc(p[1])}</option>`).join('')}</select></div>
+    <div class="rz-group">Ramos</div><div class="rz-chips" id="lp-ramos" ${CHIPS}></div>`;
+const cobrancaHtml = `<div class="rz-group">Cobrança</div><div class="rz-chips" id="lp-per" ${CHIPS}></div>
+    <div class="rz-group">Valor</div><div class="rz-chips" id="lp-aj" ${CHIPS}></div><div id="lp-aj-campos"></div>`;
+// Parte da proposta aberta ou do teste
+function partida(l) {
+    const p = l.proposta, t = l.teste, aj = p?.ajuste || {};
+    return { plano: p?.plano || t?.plano || 'plus', ramos: [...(p?.ramos || t?.ramos || l.ramos || [])], per: p?.periodo_meses || 1,
+        aj: { tipo: aj.tipo || 'tabela', valor: aj.valor != null ? String(aj.valor).replace('.', ',') : '', unidade: aj.unidade || '%', cobrancas: aj.cobrancas ? String(aj.cobrancas) : '', motivo: aj.motivo || '' } };
+}
+const condicoesDe = (st) => ({ plano: st.plano, ramos: st.ramos, periodo_meses: st.per, ajuste: st.aj.tipo === 'tabela' ? { tipo: 'tabela' }
+    : { tipo: st.aj.tipo, valor: lerNumero(st.aj.valor), unidade: st.aj.unidade, cobrancas: lerNumero(st.aj.cobrancas), motivo: st.aj.motivo.trim() || null } });
+// Liga os campos ao estado e pede a conta ao banco a cada mudança; pintar(conta) desenha o resultado.
+async function ligarCondicoes(raiz, st, condicoes, pintar) {
+    let vez = 0, espera = null;
+    const calcular = async () => {
+        const minha = ++vez; st.conta = null;
+        const { data, error } = await dbAuth.rpc('fn_licenca_proposta_calcular', { p_condicoes: condicoes() });
+        if (minha !== vez || !raiz.isConnected) return;
+        st.conta = data?.ok ? data : null;
+        pintar(st.conta, error ? (error.message || 'Não consegui calcular agora.') : data?.ok ? '' : data?.mensagem || 'Não consegui calcular.');
+    };
+    const mudou = (quieto) => { vez++; st.conta = null; clearTimeout(espera); espera = setTimeout(calcular, quieto ? 300 : 0); };
+    const campos = () => {
+        const el = raiz.querySelector('#lp-aj-campos'), a = st.aj;
+        const quanto = a.tipo === 'combinado' ? '<div class="rz-f"><label for="lp-v">Preço (R$)</label><input type="text" inputmode="decimal" id="lp-v"></div>'
+            : ['desconto', 'acrescimo'].includes(a.tipo) ? `<div class="rz-f2 rz-f2-curto"><div class="rz-f"><label for="lp-v">Quanto</label><input type="text" inputmode="decimal" id="lp-v"></div><div class="rz-f"><label>Em</label><div class="rz-chips" id="lp-un" style="margin:0;padding:0"></div></div></div>` : '';
+        el.innerHTML = a.tipo === 'tabela' ? '' : `${quanto}<div class="rz-f"><label for="lp-n">Por quantas cobranças</label><input type="text" inputmode="numeric" id="lp-n" maxlength="3" placeholder="Vazio vale para todas"></div>
+            <div class="rz-f"><label for="lp-m">Motivo</label><input type="text" id="lp-m" maxlength="200" placeholder="Fica nas ocorrências do contrato"></div>`;
+        for (const [id, k] of [['#lp-v', 'valor'], ['#lp-n', 'cobrancas'], ['#lp-m', 'motivo']]) {
+            const c = el.querySelector(id); if (!c) continue;
+            c.value = a[k]; c.addEventListener('input', () => { a[k] = c.value; if (k !== 'motivo') mudou(true); });
+        }
+        if (el.querySelector('#lp-un')) chipsUm(raiz, '#lp-un', [['%', '%'], ['R$', 'R$']], a.unidade, (v) => { a.unidade = v; mudou(); });
+    };
+    raiz.querySelector('#lp-plano').addEventListener('change', (ev) => { st.plano = ev.target.value; mudou(); });
+    chipsRamos(raiz, '#lp-ramos', await ramosAtivos(), st.ramos, () => mudou());
+    chipsUm(raiz, '#lp-per', COBRANCA, st.per, (v) => { st.per = v; mudou(); });
+    chipsUm(raiz, '#lp-aj', AJUSTES, st.aj.tipo, (v) => { st.aj.tipo = v; campos(); mudou(); });
+    campos(); calcular(); icones();
+    return mudou;
+}
+
+async function abrirProposta(l, aoMudar) {
+    const st = partida(l), amanha = l.teste?.fim ? somaDias(l.teste.fim, 1) : hojeISO();
+    st.inicio = [l.proposta?.inicio, amanha, hojeISO()].find(d => d && d >= hojeISO());
+    let raiz = document;
+    const texto = (k) => `Oi, ${String(l.nome || '').trim().split(/\s+/)[0]}! Segue a proposta do Raiz:\nPlano ${k.plano_nome}, com ${k.ramos_nomes}.\n${k.situacao === 'cortesia' ? 'Sem custo'
+        : k.iniciais ? `${k.valor_inicial > 0 ? reais(k.valor_inicial) : 'Sem custo'} ${quantas(k.iniciais)}, depois ${reais(k.valor)} ${k.cada}` : `${reais(k.valor)} ${k.cada}`}, a partir de ${dBR(st.inicio)}.`;
+    const pintar = (k, aviso) => {
+        raiz.querySelector('#lp-conta').innerHTML = k ? contaHtml(linhasValor(k)) : `<p class="rz-desc" style="margin:0">${esc(aviso)}</p>`;
+        raiz.querySelector('#lp-msg').textContent = k ? texto(k) : '';
+        raiz.querySelector('#lp-msg-t').classList.toggle('hidden', !k);
+    };
+    const sheet = abrirSheetForm({
+        titulo: 'Proposta', sub: [l.nome, l.empresa].filter(Boolean).join(', '), rotuloSalvar: 'Salvar e copiar mensagem', empilhar: true,
+        corpo: `${planoRamosHtml(st)}${cobrancaHtml}
+            <div class="rz-f"><label for="lp-ini">Começa a pagar em</label><input type="date" id="lp-ini" min="${hojeISO()}" value="${esc(st.inicio)}"></div>
+            <div class="rz-card" id="lp-conta" style="margin:0 0 10px"><p class="rz-desc" style="margin:0">Calculando</p></div>
+            <div class="rz-group hidden" id="lp-msg-t">Mensagem</div><p class="rz-desc" id="lp-msg" style="white-space:pre-line;margin:0;user-select:text;-webkit-user-select:text"></p>`,
+        aoSalvar: async () => {
+            const ini = raiz.querySelector('#lp-ini').value;
+            if (!ini || ini < hojeISO()) { toast('Escolha uma data de hoje em diante.', 'erro'); return false; }
+            if (!st.conta) { toast(raiz.querySelector('#lp-conta').innerText.trim() || 'Espere a conta terminar.', 'erro'); return false; }
+            let copiou = true; // antes de gravar: o iPhone só deixa copiar logo depois do toque
+            try { await navigator.clipboard.writeText(texto(st.conta)); } catch (_) { copiou = false; }
+            const { data, error } = await dbAuth.rpc('fn_lead_proposta_salvar', { p_papel_id: l.id, p_condicoes: { ...condicoesDe(st), inicio: ini }, p_canal: 'app' });
+            if (error || !data?.ok) { toast(error?.message || 'Não consegui salvar a proposta.', 'erro'); return false; }
+            toast(copiou ? 'Proposta salva e mensagem copiada.' : 'Proposta salva. A mensagem não foi copiada: abra a proposta e copie o texto.', 'sucesso');
+            if (aoMudar) aoMudar();
+            return true;
+        },
+    });
+    raiz = sheet || document;
+    raiz.querySelector('#lp-ini').addEventListener('change', (ev) => { st.inicio = ev.target.value; if (st.conta) pintar(st.conta); });
+    await ligarCondicoes(raiz, st, () => condicoesDe(st), pintar);
+}
+
+async function abrirGerarContrato(l, aoGerar) {
+    const st = partida(l), p = l.proposta, hoje = hojeISO();
+    st.sit = p?.situacao === 'cortesia' ? 'cortesia' : 'pagante';
+    if (st.sit === 'cortesia') st.aj = { ...st.aj, tipo: 'tabela' };
+    const motivoCortesia = p?.situacao === 'cortesia' ? p.ajuste?.motivo || null : null;
+    let raiz = document, gerado = null;
+    const v = (id) => raiz.querySelector(id)?.value || '';
+    const condicoes = () => (st.sit === 'cortesia' ? { ...condicoesDe(st), ajuste: { tipo: 'cortesia', motivo: motivoCortesia } } : condicoesDe(st));
+    const pintar = (k, aviso) => {
+        const ini = v('#lg-ini'), fim = v('#lg-fim'), prim = v('#lg-prim'), pg = st.sit === 'pagante';
+        raiz.querySelector('#lp-conta').innerHTML = !k ? `<p class="rz-desc" style="margin:0">${esc(aviso)}</p>`
+            : contaHtml([pg && prim > ini ? ['Carência', `${dBR(ini)} a ${dBR(somaDias(prim, -1))}`] : null, [pg ? 'Pagante' : 'Cortesia', `desde ${dBR(pg && prim > ini ? prim : ini)}`], ...linhasValor(k), ['Acesso ao app', fim ? `até ${dBR(fim)}` : 'sem data de fim']]);
+    };
+    const sheet = abrirSheetForm({
+        titulo: 'Gerar contrato', sub: [l.nome, l.empresa].filter(Boolean).join(', '), rotuloSalvar: 'Gerar contrato', empilhar: true,
+        corpo: `<p class="rz-desc" style="margin:0 0 8px">${p ? `Preenchido com a proposta de ${dBR(p.em)}.` : 'Preenchido com o plano do teste.'}</p>
+            <div class="rz-group">Começa como</div><div class="rz-chips" id="lg-sit" ${CHIPS}></div>
+            ${planoRamosHtml(st)}
+            <div class="rz-f2 rz-f2-curto"><div class="rz-f"><label for="lg-ini">Vigência de</label><input type="date" id="lg-ini" max="${somaDias(hoje, 60)}" value="${hoje}"></div>
+            <div class="rz-f"><label for="lg-fim">Até</label><input type="date" id="lg-fim" min="${somaDias(hoje, 1)}"></div></div>
+            <p class="rz-desc" style="margin:0 0 10px">Sem data em "Até", o contrato não tem fim.</p>
+            <div id="lg-cobranca"><div class="rz-f"><label for="lg-prim">Primeira cobrança em</label><input type="date" id="lg-prim" min="${hoje}" value="${esc(p?.inicio > hoje ? p.inicio : hoje)}"></div>${cobrancaHtml}</div>
+            <div class="rz-card" id="lp-conta" style="margin:0 0 10px"><p class="rz-desc" style="margin:0">Calculando</p></div>
+            <div class="rz-group">Vai junto do lead</div><p class="rz-desc" style="margin:0">Origem, o que ele contou, anotações, teste, proposta e histórico, como estão hoje. O lead fecha como Cliente.</p>`,
+        aoSalvar: async () => {
+            if (gerado) return true;
+            const ini = v('#lg-ini'), fim = v('#lg-fim'), prim = v('#lg-prim'), pg = st.sit === 'pagante';
+            if (raiz.querySelector('#lg-fim').validity?.badInput) { toast('Complete a data do fim ou deixe vazia.', 'erro'); return false; }
+            if (!ini || (fim && fim <= ini)) { toast('O fim vem depois do começo.', 'erro'); return false; }
+            if (pg && (!prim || prim < ini)) { toast('A primeira cobrança vem depois do começo.', 'erro'); return false; }
+            if (pg && st.aj.tipo === 'cortesia' && !lerNumero(st.aj.cobrancas)) { toast('Diga por quantas cobranças, ou escolha Cortesia em "Começa como".', 'erro'); return false; }
+            if (!st.conta) { toast(raiz.querySelector('#lp-conta').innerText.trim() || 'Espere a conta terminar.', 'erro'); return false; }
+            const { data, error } = await dbAuth.rpc('fn_lead_contrato_gerar', { p_papel_id: l.id, p_condicoes: { ...condicoes(), inicio: ini, fim: fim || null, primeira: pg ? prim : null }, p_canal: 'app' });
+            if (error || !data?.ok) { toast(error?.message || 'Não consegui gerar o contrato.', 'erro'); return false; }
+            gerado = data.contrato_id;
+            toast('Contrato gerado. O lead foi fechado.', 'sucesso');
+            setTimeout(() => aoGerar(gerado), 80); // depois que esta janela fechar
+            return true;
+        },
+    });
+    raiz = sheet || document;
+    const situacao = () => raiz.querySelector('#lg-cobranca').classList.toggle('hidden', st.sit === 'cortesia');
+    const mudou = await ligarCondicoes(raiz, st, condicoes, pintar);
+    chipsUm(raiz, '#lg-sit', [['pagante', 'Pagante'], ['cortesia', 'Cortesia']], st.sit, (x) => { st.sit = x; situacao(); mudou(); });
+    raiz.querySelectorAll('#lg-ini, #lg-fim, #lg-prim').forEach(c => c.addEventListener('change', () => { if (st.conta) pintar(st.conta); }));
+    situacao();
+}
+
+// O contrato novo ainda não está nas listas que o app carregou ao abrir
+async function mostrarContratoNovo(id) {
+    try {
+        if (typeof window.carregarContratosSupabase === 'function' && typeof contratos !== 'undefined') contratos = await window.carregarContratosSupabase(); // eslint-disable-line no-global-assign
+        if (typeof window.carregarMensalidadesSupabase === 'function' && typeof mensalidades !== 'undefined') mensalidades = await window.carregarMensalidadesSupabase(); // eslint-disable-line no-global-assign
+    } catch (e) { console.warn('[ativo-interessados] recarregar contratos:', e?.message || e); }
+    window.abrirFichaContrato?.(id);
+}
+
 // Resumo completo do lead, só leitura. Pela lista mostra o contrato que nasceu dele; pelo contrato (semContrato), não.
 export async function abrirResumoLead(clienteId, papelId, { voltar = null, semContrato = false } = {}) {
     const topo = (t, s) => `<div class="rz-sh-h"><div style="flex:1;min-width:0"><h3>${esc(t)}</h3><span class="rz-sub">${esc(s)}</span></div><button type="button" class="rz-x" onclick="fecharSheet()" aria-label="Fechar"><i data-lucide="x"></i></button></div>`;
@@ -393,7 +563,7 @@ export async function abrirResumoLead(clienteId, papelId, { voltar = null, semCo
     const kv = (k, v, largo) => (v ? `<div${largo ? ' class="rz-full"' : ''}><small>${esc(k)}</small><b>${esc(v)}</b></div>` : '');
     const card = (t, x) => (x ? `<div class="rz-card"><div class="rz-card-h"><h3>${esc(t)}</h3></div>${x}</div>` : '');
     const lista = (x) => (x ? `<div class="rz-list">${x}</div>` : '');
-    const f = l.ao_fechar, t = l.teste, ganho = l.natureza === 'ganho';
+    const f = l.ao_fechar, t = l.teste, ganho = l.natureza === 'ganho', prop = ganho ? f?.proposta : l.proposta, tst = ganho ? f?.teste : t; // depois do contrato, vale o retrato
     const ramosTxt = await nomesRamos(l.ramos.length ? l.ramos : t?.ramos);
     if (!alvo.isConnected) return;
     const fora = (com || []).filter(c => !['dor', 'esteira'].includes(c.fonte)), hist = (com || []).filter(c => c.fonte === 'esteira');
@@ -404,8 +574,9 @@ export async function abrirResumoLead(clienteId, papelId, { voltar = null, semCo
         ${card('Contato', `<div class="rz-kv">${kv('Empresa', l.empresa)}${kv('WhatsApp', l.whatsapp ? telVisivel(l.whatsapp) : '')}${kv('E-mail', l.email, true)}${kv('Veio de', l.origem)}${kv('Interessado desde', diaDe(l.desde))}${kv('Ramos', ramosTxt, true)}</div>`)}
         ${card('O que ele contou', lista(contouHtml(com)))}
         ${card('Anotações', notasHtml(l).replace('rz-card rz-list', 'rz-list'))}
-        ${ganho && f ? card('Ao fechar', `<div class="rz-kv">${kv('Plano', nomePlano(f.plano))}${kv('Situação', f.situacao ? f.situacao[0].toUpperCase() + f.situacao.slice(1) : '')}${kv('Contrato desde', dBR(f.inicio))}</div>`) : ''}
-        ${!ganho && t ? card('Teste', `<div class="rz-kv">${kv('Período', periodoTeste(t), true)}${kv('Plano', nomePlano(t.plano))}${kv('Dias com uso em 30', String(t.uso?.dias ?? 0))}${kv('Último acesso', t.uso?.ultimo ? diaDe(t.uso.ultimo) : 'nunca')}</div>`) : ''}
+        ${ganho && f ? card('Ao fechar', `<div class="rz-kv">${kv('Plano', nomePlano(f.plano))}${kv('Situação', f.situacao ? f.situacao[0].toUpperCase() + f.situacao.slice(1) : '')}${kv('Contrato desde', dBR(f.inicio))}${kv('Primeira cobrança', dBR(f.primeira))}${f.cada && f.situacao !== 'cortesia' ? kv('Valor', valorProposta(f), true) : ''}${kv('Motivo do ajuste', f.ajuste?.motivo, true)}</div>`) : ''}
+        ${prop ? card('Proposta', `<div class="rz-kv">${kv('Valor', valorProposta(prop), true)}${kv('Plano', prop.plano_nome)}${kv('Feita em', dBR(prop.em))}${kv('Ramos', prop.ramos_nomes, true)}</div>`) : ''}
+        ${tst ? card('Teste', `<div class="rz-kv">${kv('Período', periodoTeste(tst), true)}${kv('Plano', nomePlano(tst.plano))}${kv('Dias com uso em 30', String(tst.uso?.dias ?? 0))}${kv('Último acesso', tst.uso?.ultimo ? diaDe(tst.uso.ultimo) : 'nunca')}</div>`) : ''}
         ${t?.mais_usado?.length ? card('O que mais usou', `<p class="rz-desc" style="margin:0">${esc(t.mais_usado.join(', '))}</p>`) : ''}
         ${card('Comunicações', lista(fora.map(comHtml).join('')))}
         ${card('Histórico', lista(hist.map(comHtml).join('') + linhaRow('user-plus', 'Entrou como interessado', diaDe(l.desde))))}`;
