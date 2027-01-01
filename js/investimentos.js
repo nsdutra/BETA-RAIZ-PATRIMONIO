@@ -1,6 +1,9 @@
 // ============================================================================
 // investimentos.js — Raiz Patrimônio · Ramo Investimentos (conta e aplicações)
-// Versão: 1.33.0 · 31/12/2026
+// Versão: 1.34.0 · 01/01/2027
+//
+// v1.34.0 (01/01/2027, sessão 20270101-1338-leitura-agenda, demanda 885410f9; Nicola 01/01 13:38 e 14:30) — o card Ocorrências do FII mostra
+// também "Projeção do gestor venceu" (aviso da Raiz, aberto até o relatório do mês sair). Versão anterior: 1.33.0
 //
 // v1.33.0 (31/12/2026, sessão 20261231-1555-acompanhamento, demanda 3f7b38aa; FICHA_ACOMPANHAMENTO_ITENS_RAIZ v1.0.0, de acordo do Nicola 31/12 15:54)
 // — no card Ocorrências da aplicação, cada item mostra como é acompanhado (Avisar, Só na agenda ou Automático) e troca com um toque.
@@ -15,15 +18,11 @@
 // v1.30.0 (22/12/2026, sessão 20261222-1615-aposentadoria-p2b3, demanda 99d623d6; PLANO_EXECUCAO_P2B3_PREVIDENCIA_FOLHA_RAIZ v1.2.0, de acordo do
 // Nicola 22/12 16:15) — "Aplicado" da aplicação e o custo do resgate contam a previdência descontada no holerite (pes_previdencia_folha) e só o
 // que já foi baixado (previsto do holerite futuro não conta). Versão anterior: 1.29.0
-//
-// v1.29.0 (20/12/2026, sessão 20261220-2250-aposentadoria-patrocinador, demanda 99d623d6; de acordo do Nicola 20/12 22:45 "Sim") — aplicação nova com mais de uma parte no formulário
-// (fundo de pensão e FGTS: entidade + empresa patrocinadora, papel pagador): carrega a lista de cada campo e grava todos os papéis
-// (contrato-catalogo 1.4.0, campos 1.1.0). Versão anterior: 1.28.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.28.0 … v1.28.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.29.0 … v1.29.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.33.0';
+export const VERSAO = '1.34.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -1223,6 +1222,12 @@ async function montarOcorrenciasAplicacao(con) {
         if (error) throw error;
         oc = data || [];
     }
+    if (con.tipoContrato === 'inv_rv_fii') { // v1.34.0 — aviso da projeção vencida: fica no contrato, sem item de controle
+        const { data } = await db().from('cofre_ocorrencias_controle').select('id, item_controle_id, status_execucao, data_prevista_atual, valor_real, valor_previsto, descricao, origem, tratado_em, tratamento_descricao')
+            .eq('contrato_id', con.id).eq('origem', 'projecao_gestor').neq('status_execucao', 'cancelado');
+        oc = oc.concat(data || []);
+    }
+    const ehProjecao = (o) => o.origem === 'projecao_gestor';
     const UN = { dia: 'dia', semana: 'semana', mes: 'mês', ano: 'ano' };
     const freq = (i) => (i.frequencia_intervalo ? (i.frequencia_intervalo > 1 ? `a cada ${i.frequencia_intervalo} ${UN[i.frequencia_unidade] || i.frequencia_unidade}` : `todo ${UN[i.frequencia_unidade] || i.frequencia_unidade}`) : 'uma vez');
     const vivos = (itens || []).filter(i => i.ativo);
@@ -1238,6 +1243,9 @@ async function montarOcorrenciasAplicacao(con) {
     const ehProvento = (o) => /provento/i.test(porItem[o.item_controle_id]?.titulo || ''); // v1.18.0 — F56
     const linha = (o) => {
         const it = porItem[o.item_controle_id] || {}, aberta = o.status_execucao === 'aberto';
+        if (ehProjecao(o)) return `<div class="rz-row rz-link" data-apl-oc="${o.id}"><div class="rz-ic"><i data-lucide="bell"></i></div>
+            <div class="rz-tx"><b>Projeção do gestor venceu</b><span>${esc(mesAno(o.data_prevista_atual))} · ${aberta ? 'conferindo todo dia' : esc(o.tratamento_descricao || 'encerrada')}</span></div>
+            <div class="rz-rt"><span class="rz-st rz-neu">${aberta ? 'Informativo' : 'Encerrada'}</span></div><i data-lucide="chevron-right" class="rz-chev"></i></div>`;
         const sub = aberta ? `${mesAno(o.data_prevista_atual)} · a fazer até ${dataBR(o.data_prevista_atual)}`
             : `${mesAno(o.data_prevista_atual)} · ${dataBR(o.data_prevista_atual)} · ${ORIGEM_ROT[o.origem] || 'Informado'}`;
         return `<div class="rz-row rz-link" data-apl-oc="${o.id}"><div class="rz-ic"><i data-lucide="${ehAporte(o) || ehCupom(o) || ehProvento(o) ? 'coins' : 'refresh-cw'}"></i></div>
@@ -1252,6 +1260,11 @@ async function montarOcorrenciasAplicacao(con) {
     }));
     card.querySelectorAll('[data-apl-oc]').forEach(r => r.addEventListener('click', () => {
         const o = oc.find(x => x.id === r.dataset.aplOc); if (!o) return;
+        if (ehProjecao(o)) { // só informa: quem encerra é a rotina, quando o relatório do mês sai
+            const linhas = [o.descricao || '', o.status_execucao === 'aberto' ? 'A Raiz confere todo dia e encerra sozinha.' : (o.tratamento_descricao || '')].filter(Boolean);
+            if (typeof rzAviso === 'function') rzAviso({ titulo: 'Projeção do gestor venceu', linhas }); else toast(linhas.join(' · '));
+            return;
+        }
         if (o.status_execucao === 'aberto' && ehProvento(o)) { abrirFormRendimento(con, con.tipoContrato === 'inv_rv_fii' ? 'rendimento' : 'dividendo', null, { ...o, item: porItem[o.item_controle_id], provento: true }); return; }
         if (o.status_execucao === 'aberto') { if (ehCupom(o)) abrirFormRendimento(con, 'juros', null, { ...o, item: porItem[o.item_controle_id] }); else if (ehAporte(o)) abrirFormAporte(con); else abrirInformarValor(con, o.data_prevista_atual); return; }
         const it = porItem[o.item_controle_id] || {};

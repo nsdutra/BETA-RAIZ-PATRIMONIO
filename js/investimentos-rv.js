@@ -1,6 +1,9 @@
 // ============================================================================
 // investimentos-rv.js — Raiz Patrimônio · Ramo Investimentos · renda variável (ações, BDR, ETF e fundos imobiliários)
-// Versão: 1.15.0 · 01/01/2027
+// Versão: 1.16.0 · 01/01/2027
+//
+// v1.16.0 (01/01/2027, sessão 20270101-1338-leitura-agenda, demanda 885410f9; FICHA_LEITURA_GESTORES_AGENDA_RAIZ v1.0.0, de acordo do Nicola
+// 01/01 14:01) — card "Gestor e estrutura" avisa quando a projeção do gestor venceu e a Raiz está conferindo todo dia. Versão anterior: 1.15.0.
 //
 // v1.15.0 (01/01/2027, sessão 20270101-1332-gestor-proventos, demanda 885410f9; Nicola 01/01 13:32) — card "Gestor e estrutura" mostra os
 // três últimos meses com provento pago por cota, abaixo da orientação (histórico público; amortização fora). Informe da CVM sem valor
@@ -14,18 +17,11 @@
 //
 // v1.13.0 (30/12/2026, sessão 20261228-1233-central-ajuda, demanda 52a1bb14; PLANO_EXECUCAO_I_DAS_TELAS_RAIZ v1.0.0, de acordo do Nicola 30/12 11:57)
 // — o "i" e o texto de apoio dos eventos vêm do banco, no painel da Ajuda. Versão anterior: 1.12.0.
-//
-// v1.12.0 (16/12/2026, sessão 20261216-2315-proventos-completar, demanda 885410f9; FICHA_COMPLETAR_PROVENTOS_APOS_COMPRA_RAIZ v1.0.0 e
-// PROTOTIPO_COMPLETAR_PROVENTOS_RAIZ v1.0.0, de acordo do Nicola 16/12 23:11) — "Proventos já pagos": depois de lançar uma compra com data
-// passada (Registrar movimento, nova aplicação ou várias compras e vendas) a Raiz confere na brapi os proventos com data-com desde a compra
-// e pagamento até hoje (edge cotacoes-captura 1.10.0, modo completar) e mostra os que faltam já marcados; "Lançar N" grava como realizado.
-// Linha com bonificação ou desdobramento depois da data-com vem desmarcada ("valor a conferir"). Novo item "Conferir proventos" no
-// Registrar movimento da ação/FII. Exporta conferirProventos para o print em lote e para a conta. Versão anterior: 1.11.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.11.0 … v1.11.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.12.0 … v1.12.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.15.0';
+export const VERSAO = '1.16.0';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -203,10 +199,12 @@ async function cardGestor(raiz, con) {
     if (con.tipoContrato !== 'inv_rv_fii') return;
     const tk = String(codigo(con)).toUpperCase();
     const ref = raiz.querySelector('#fc-card-apl-oc') || raiz.querySelector('[data-fc-secao="resumo.condicoes"]'); if (!ref) return;
-    const [{ data: dados }, { data: cons }, { data: prov }] = await Promise.all([
+    const [{ data: dados }, { data: cons }, { data: prov }, { data: venc }] = await Promise.all([
         db().from('investimento_ativo_dados').select('id, fonte, competencia, segmento, vp_cota, composicao, orientacao, documento_url, lido_em').eq('codigo', tk).in('fonte', ['cvm_informe_mensal', 'relatorio_gerencial']).order('competencia', { ascending: false }).order('lido_em', { ascending: false }).limit(12),
         db().from('contratos').select('dados_modelo').eq('cliente_id', con.clienteId).eq('modelo', 'investimento').eq('tipo_contrato', 'inv_rv_fii'),
-        db().from('investimento_ativo_dados').select('proventos').eq('codigo', tk).eq('fonte', 'brapi_proventos').order('competencia', { ascending: false }).limit(3)]);
+        db().from('investimento_ativo_dados').select('proventos').eq('codigo', tk).eq('fonte', 'brapi_proventos').order('competencia', { ascending: false }).limit(3),
+        db().from('cofre_ocorrencias_controle').select('descricao, contratos!cofre_ocorrencias_controle_contrato_id_fkey!inner(dados_modelo)').eq('cliente_id', con.clienteId).eq('origem', 'projecao_gestor').eq('status_execucao', 'aberto')]);
+    const vencida = (venc || []).find(v => String(v.contratos?.dados_modelo?.ticker || '').toUpperCase() === tk);
     const ehCvm = (d) => d.fonte === 'cvm_informe_mensal', cvm = (dados || []).find(d => ehCvm(d) && Number(d.vp_cota) > 0) || (dados || []).find(ehCvm), ger = (dados || []).find(d => d.fonte === 'relatorio_gerencial');
     if (!cvm && !ger) return;
     const confs = (cons || []).filter(c => String(c.dados_modelo?.ticker || '').toUpperCase() === tk && c.dados_modelo?.gestor_confirmacao).map(c => c.dados_modelo.gestor_confirmacao)
@@ -234,6 +232,7 @@ async function cardGestor(raiz, con) {
     const fonteTxt = `${cvm ? 'Informe da CVM de ' + mesAno(cvm.competencia) : ''}${cvm && ger ? ' · ' : ''}${ger ? 'relatório gerencial de ' + mesAno(ger.competencia) + ' lido pela IA' : ''}`;
     ref.insertAdjacentHTML('beforebegin', `<div class="rz-card" id="fc-card-rv-gestor"><div class="rz-card-h"><h3>Gestor e estrutura</h3>${infoBtn('gestor')}</div>
         ${st ? `<p class="rz-desc"><span class="rz-st ${st[0]}">${esc(st[1])}</span></p>` : ''}
+        ${vencida ? `<p class="rz-desc"><span class="rz-st rz-neu">Conferindo todo dia</span> ${esc(vencida.descricao)}</p>` : ''}
         <div class="rz-kv">${linhas.map(([k, v]) => `<div class="rz-full"><small>${esc(k)}</small><b>${v}</b></div>`).join('')}</div>
         ${o?.trecho ? `<p class="rz-desc">“${esc(o.trecho)}”${o.pagina ? ' · página ' + esc(o.pagina) : ''}</p>` : ''}
         <p class="rz-desc">${esc(fonteTxt)}${ger?.documento_url ? ` · <a href="${esc(ger.documento_url)}" target="_blank" rel="noopener">abrir o relatório</a>` : ''}</p>
