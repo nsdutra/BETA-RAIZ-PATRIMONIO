@@ -1,6 +1,9 @@
 // ============================================================================
 // investimentos-rv.js — Raiz Patrimônio · Ramo Investimentos · renda variável (ações, BDR, ETF e fundos imobiliários)
-// Versão: 1.14.0 · 01/01/2027
+// Versão: 1.14.1 · 01/01/2027
+//
+// v1.14.1 (01/01/2027, sessão 20270101-1114-provento-cota, demanda 885410f9; Nicola 01/01 12:52) — o relatório do gestor guardado em
+// Documentos aparece na hora em Anexos, sem sair da ficha. Versão anterior: 1.14.0.
 //
 // v1.14.0 (01/01/2027, sessão 20270101-1114-provento-cota, demanda 885410f9; FICHA_RELATORIO_PROVENTO_POR_COTA_RAIZ v1.5.0, de acordo do Nicola 01/01 12:37)
 // — na projeção do FII, a estimativa passa a dizer "mediana dos 3 últimos", a regra nova do relatório. Versão anterior: 1.13.0.
@@ -19,17 +22,11 @@
 // marcar o FII já liga a rotina "Relatórios gerenciais dos FIIs" da empresa e desmarcar o último a desliga (migration
 // investimentos_f70_rotina_acompanha_fiis_v1, na fn_ativo_leitura_auto_definir). Sai o aviso que mandava ligar a rotina em Minha empresa;
 // o texto passa a dizer quando roda e quanto conta. Versão anterior: 1.10.0
-//
-// v1.10.0 (06/12/2026, sessão 20261206-1610-leitura-auto-todos-2, demanda 885410f9; Nicola 06/12 16:07 "só comparar o total de FIIs em
-// aberto com o total de IA do plano, e aí o próprio cliente tomar a decisão se ele quer ampliar ou não ... mostra as quantidades e aí dá
-// a opção dele seguir ali para um upgrade de plano") — "Todos os FIIs" deixa de julgar se cabe e de usar o consumo do mês: mostra os
-// FIIs em aberto (1 leitura por mês cada) e a Raiz IA do plano por mês, com Ligar os N FIIs e Ver opções de plano lado a lado. Plano
-// sem limite: diz que não tem limite e não oferece plano. Versão anterior: 1.9.0
 // --------------------------------------------------------------------------
-// Versões anteriores (v1.9.0 … v1.9.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
+// Versões anteriores (v1.10.0 … v1.10.0): CHANGELOG_MODULOS.md, na raiz do repositório — o
 // gerar_versoes.py rola pra lá automaticamente tudo além das 5 versões
 // mais recentes deste cabeçalho (VER-06).
-export const VERSAO = '1.14.0';
+export const VERSAO = '1.14.1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => (typeof mostrarToast === 'function' ? mostrarToast(m, t) : console.log(m));
@@ -308,6 +305,7 @@ export async function lerRelatorioGestor(con) {
             if (e2 || !g2?.ok) toast(await erroDaFuncao(e2, g2), 'erro'); else guardou = guardar && decisao === 'confirmado';
         }
         gW('fecharSheet')?.();
+        if (guardou) window.dispatchEvent(new Event('cofre:recarregar-documentos'));
         toast(decisao === 'confirmado' ? (guardou ? 'Confirmado e guardado' : 'Orientação confirmada') : 'Marcado como não confere');
         if (ctxFicha?.raiz) cardGestor(ctxFicha.raiz, con).catch(() => {});
     }));
